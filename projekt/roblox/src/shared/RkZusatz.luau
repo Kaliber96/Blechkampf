@@ -3,6 +3,7 @@
 -- hinten an RaketenDaten.RAKETEN an (Kauf-Nummern 15 bis 17). Regelfelder.luau lädt es als Erstes, damit Server und Spieler dieselbe Liste sehen.
 -- Längen bei den Raketen und Bauwerken in Spiel-Einheiten (16 = 1 Stud) wie dort, alles andere in Studs und Sekunden.
 local RD: any = require(script.Parent.RaketenDaten)
+local F = require(script.Parent.RkFeld) -- stellt Größe, Basen und Plätze der Karte um
 
 local X = {}
 
@@ -29,7 +30,7 @@ X.STOER = 6 -- Art des Störsenders (5 ist die Reparatur). Er hat seinen eigenen
 RD.BAUWERKE[X.STOER] = RD.BAUWERKE[X.STOER] or { id = "stoer", n = "Störsender", p = 400, hp = 350, max = 1, w = 64, h = 208, d = "Raketen auf deine Basis brauchen 2 s länger" }
 RD.STUFEN[X.STOER] = RD.STUFEN[X.STOER] or { p = {}, hp = { 350, 350, 350 } }
 X.STOER_SEK = 2
-X.STOER_ORT = { x = 470, y = 118 } -- in der Basis oben links (Einheiten); die andere Basis hat den gespiegelten Ort
+X.STOER_ORT = F.STOER -- in der linken Basis (Studs, Kartenmitte = 0/0); die rechte hat den gespiegelten Ort
 -- Kauf-Nummern (30 bis 59 gehören dem Zusatz)
 X.KAUF = { stoer = 30, netz = 31 }
 X.NETZ = { p = 200, bis = 800, pause = 60 } -- fängt die nächste Rakete bis zu diesem Schaden
@@ -48,7 +49,7 @@ X.WETTER_NAMEN = { sturm = "Sandsturm", strom = "EMP-Gewitter", regen = "Schrott
 -- ---------- Versorgungskiste ----------
 X.KISTE = { ab = 60, takt = 75, ansage = 8, fall = 4, sek = 4, r = 6.5, bleibt = 45, b = 5, h = 3.6,
 	schrott = 120, schild = 500, schildSek = 40, halb = 500, -- halb: so viel spart die nächste Rakete höchstens
-	orte = { { 44, -44 }, { -44, 44 }, { 78, -78 }, { -78, 78 } } :: { { number } } }
+	orte = F.KISTEN }
 X.KISTE_NAMEN = { schrott = "120 Schrott für jeden", schild = "500 Schild für den Kern", halb = "Nächste Rakete zum halben Preis" } :: { [string]: string }
 
 -- ---------- Funkturm ----------

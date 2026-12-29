@@ -1334,7 +1334,7 @@ E.ventile = function()
 	for i = 0, 1 do
 		local x, y = -1.1 + i * 2.2, 2.6 + i * 1.4
 		R(0.16, 1.3, x, y, 0.95, ROT, METALL)
-		R(0.2, 0.95, x, y, 0.98, c(120, 104, 100))
+		R(0.16, 0.95, x, y, 0.99, c(120, 104, 100)) -- (0,2 dick bei 0,98: Rückseite nur 0,01 vor der des Rades, das flackert)
 		K(1.2, 0.18, 0.18, x, y - 0.09, 1.04, ROT, METALL)
 		K(0.18, 1.2, 0.18, x, y - 0.6, 1.04, ROT, METALL)
 	end

@@ -10,9 +10,14 @@ local Ra = require(script.Parent.Raum)
 local DT = require(script.Parent.Detail)
 local HU = require(script.Parent.Huelle)
 local SW = require(script.Parent.Spruehwand)
+local IN = require(script.Parent.Innen)
 local KB = require(RS.Shared.Kartenbild)
 local ZmWege = require(script.Parent.ZmWege) -- die Zombie-Karte „Sperrwerk“ hat mehrere Ebenen: Steht sie, beantwortet ZmWege alle Fragen nach Wegen
 local ZmBau = require(script.Parent.ZmBau)
+local RkWege = require(script.Parent.RkWege) -- das Raketenfeld hat Gräben und einen Tunnel: ebenso eigene Wege mit Höhe
+local RkBau = require(RS.Shared.RkBau)
+local RkRaum = require(RS.Shared.RkRaum)
+local SP = require(script.Parent.Spielereien) -- kleine Dinge zum Entdecken an freien Wänden
 
 local K = {}
 K.aktuell = nil :: any
@@ -80,6 +85,7 @@ function K.abbauen()
 	for _, sp in sperren do sp:Destroy() end
 	table.clear(sperren)
 	if ZmWege.an then ZmBau.aus() end
+	if RkWege.an then RkWege.aus() end
 	if K.ordner then
 		K.ordner:Destroy()
 		K.ordner = nil
@@ -124,7 +130,7 @@ local WEISS = Color3.new(1, 1, 1)
 
 -- Natürliches Tageslicht (R-1.9, in echtem Studio abgestimmt): weiße Sonne, kühle fast neutrale Schatten, der Himmel hellt auf.
 -- Die Farbe einer Welt kommt aus ihren Dingen; Licht und Farbstich geben nur noch einen Hauch dazu – vorher war jeder Schatten grün oder gelb.
-local function licht(th: any, welt: string?)
+local function licht(th: any, welt: string?, feld: boolean?)
 	local hemi = Bau.farbe(th.hemi[1])
 	local sm = STIMMUNG[welt or "hall"] or STIMMUNG.hall
 	-- In echtem Studio abgestimmt (22.12.): Die Sonne steht immer über dem Horizont (ab 18 Uhr ist sie weg und alles wird schwarz),
@@ -135,6 +141,7 @@ local function licht(th: any, welt: string?)
 	Lighting.Brightness = if th.night then sm.mond or 7 else 3
 	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
 	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, sm.umgebung or 0.8) else matt(hemi, 0.6, sm.grund or 0.34)
+	if feld then Lighting.Ambient = matt(hemi, 0.8, 0.58) end -- Raketenfeld: helle, fast farblose Schatten unter den Dächern, so wie die anderen Tageskarten (draußen gilt OutdoorAmbient)
 	-- Nacht 0,8: Mit der Lichtart „Realistic“ (default.project.json) wären große Karten mit wenigen Lampen sonst zu dunkel zum Spielen (Großstadt, Vulkankrater)
 	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
 	Lighting.EnvironmentDiffuseScale = if th.night then 0.6 else 1
@@ -377,6 +384,7 @@ local function hauptgebiet(n: any): { boolean }
 	return n.haupt
 end
 function K.takt()
+	if RkWege.an then return RkWege.takt() end
 	taktZeit = os.clock()
 	uebrig = K.JE_TAKT
 	local n = K.netz
@@ -440,6 +448,7 @@ end
 -- (1 Stud), lief darüber hinaus und pendelte (Raketenfeld bei 31/-106, 0,01 Studs vor einer Mauer).
 function K.geradeFrei(a: Vector3, b: Vector3, schrumpf: number?): boolean
 	if ZmWege.an then return ZmWege.geradeFrei(a, b, schrumpf) end
+	if RkWege.an then return RkWege.geradeFrei(a, b, schrumpf) end
 	local n = K.netz
 	if not n then return true end
 	local s = schrumpf or 0
@@ -482,6 +491,7 @@ end
 
 -- Ein Rechteck (Kartenmitte = 0/0) nachträglich sperren, z. B. für ein Bauwerk. Gibt die Liste zurück, mit der K.freigeben es wieder öffnet.
 function K.sperren(x0: number, x1: number, z0: number, z1: number): any
+	if RkWege.an then return RkWege.sperren(x0, x1, z0, z1) end
 	local n = K.netz
 	if not n then return nil end
 	local zellen = {}
@@ -505,6 +515,7 @@ function K.sperren(x0: number, x1: number, z0: number, z1: number): any
 end
 
 function K.freigeben(s: any)
+	if RkWege.an then return RkWege.freigeben(s) end
 	local n = K.netz
 	if not s or not n or s.netz ~= n then return end
 	for _, c in s.zellen do n.zu[c] = false end
@@ -518,6 +529,7 @@ end
 -- y: nur auf der Karte mit mehreren Ebenen wichtig (Höhe am Boden oder darüber)
 function K.erreichbar(x: number, z: number, y: number?): boolean
 	if ZmWege.an then return ZmWege.erreichbar(Vector3.new(x, y or 0, z)) end
+	if RkWege.an then return RkWege.erreichbar(Vector3.new(x, y or 0, z)) end
 	local n = K.netz
 	if not n then return true end
 	local c = feldNr(n, Vector3.new(x, 0, z))
@@ -528,6 +540,7 @@ end
 -- Wo endet der Weg zu diesem Ziel? Die Mitte des Zielfelds; steckt das Ziel in einem Hindernis, die Mitte des nächsten freien Felds daneben.
 function K.endpunkt(ziel: Vector3): Vector3?
 	if ZmWege.an then return ZmWege.freierPlatz(ziel) end
+	if RkWege.an then return RkWege.endpunkt(ziel) end
 	local n = K.netz
 	if not n then return nil end
 	local c = feldNr(n, ziel)
@@ -578,6 +591,7 @@ K.gerechnet = 0 -- so viele Felder insgesamt (für die Prüfung)
 -- nötig ist (K.wegpunkt rechnet bei Bedarf weiter); ohne von die ganze Karte.
 function K.feld(ziel: Vector3, von: Vector3?): any
 	if ZmWege.an then return { ziel = ziel } end
+	if RkWege.an then return RkWege.feld(ziel, von) end
 	local n = K.netz
 	if not n then return nil end
 	local start = feldNr(n, ziel)
@@ -636,6 +650,7 @@ function K.wegpunkt(f: any, von: Vector3, halb: number?, geduldig: boolean?): (V
 		if not f or not f.ziel then return nil, 0 end
 		return ZmWege.weg(von, f.ziel, halb)
 	end
+	if RkWege.an then return RkWege.wegpunkt(f, von, halb, geduldig) end
 	local n = K.netz
 	if not n or not f then return nil, 0 end
 	local c = feldNr(n, von)
@@ -707,6 +722,7 @@ local function bauenEbenen(m: any, sanft: boolean?)
 	if KB.fuer(m.n) then ord:SetAttribute("Bild", m.n) end
 	local rest = deko:GetChildren()
 	deko:SetAttribute("Zahl", #rest)
+	local alle = ord:GetDescendants()
 	if sanft then
 		local l = Instance.new("Model")
 		for _, t in rest do t.Parent = l end
@@ -724,6 +740,92 @@ local function bauenEbenen(m: any, sanft: boolean?)
 	ord.Parent = workspace
 	K.ordner, K.aktuell, K.netz = ord, m, nil
 	table.clear(offen)
+	SP.karte(K, ord, m, alle, sanft)
+	return m
+end
+
+-- Das Raketenfeld (Plan: shared/RkFeld.luau) baut RkBau.luau. Von hier kommen Außenmauer, Licht, Staub in der Luft, die Körper um Zierde (Huelle.luau) und die Übergabe
+local function bauenFeld(m: any, sanft: boolean?)
+	local th = D.WELTEN[m.th]
+	local W, H = m.w, m.h
+	local ord = Instance.new("Model")
+	ord.Name = "Karte"
+	ord:SetAttribute("Welt", m.th)
+	ord:SetAttribute("Breite", W)
+	ord:SetAttribute("Tiefe", H)
+	ord:SetAttribute("Ebenen", true) -- Gräben und Tunnel: Was die Rechner der Spieler sonst an Wände und Böden hängen, bleibt hier weg
+	ord:SetAttribute("Feld", true) -- … die Landschaft hinter der Mauer (client/Ferne.luau) kommt trotzdem
+	local deko = Instance.new("Model")
+	deko.Name = "Zierde"
+	deko.Parent = ord
+	local akz = Bau.farbe(th.fc[3])
+	WD.beginn(deko, m.th, false, akz, true)
+	Ra.beginn(m, m.th, false, ord, deko, Ku.zufallFuer(m.n, 7000), {}, 0) -- (keine Räume hinter Fenstern; vergisst nur die der Karte davor)
+	RkBau.bauen(ord, RkRaum.einrichten) -- (nur das Feste; die Zierde baut jeder Rechner selbst: client/RkZier.luau)
+	local mauer = Color3.fromRGB(150, 140, 122)
+	for i, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
+		block(ord, "Mauer", Vector3.new(r[3], 14, r[4]), Vector3.new(r[1], 7, r[2]), mauer, Enum.Material.Concrete)
+		local sp = block(workspace:FindFirstChild("Effekte") or ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
+		sp.Transparency = 1
+		sp.CanTouch, sp.CastShadow = false, false
+		table.insert(sperren, sp)
+		zier(deko, "Mauerkrone", Vector3.new(r[3] + 0.8, 0.8, r[4] + 0.8), Vector3.new(r[1], 14.4, r[2]), Color3.fromRGB(62, 64, 68), Enum.Material.Metal)
+		-- Pfeiler alle 39 Studs, dazwischen ein Band aus Blech; an den Seiten der Teams in ihrer Farbe
+		local quer = r[3] > r[4]
+		local lang = if quer then W else H
+		local s = if r[1] + r[2] < 0 then 1 else -1
+		local n = math.floor(lang / 39)
+		for j = 0, n do
+			local a = (j / n - 0.5) * (lang - 2)
+			zier(deko, "Mauerpfeiler", if quer then Vector3.new(2, 14, 0.6) else Vector3.new(0.6, 14, 2), Vector3.new(if quer then a else r[1] + s * 1.7, 7, if quer then r[2] + s * 1.7 else a), Color3.fromRGB(116, 110, 100), Enum.Material.Concrete)
+		end
+		for _, hoch in { 1, 10.6 } do
+			zier(deko, "Mauerband", if quer then Vector3.new(W, if hoch < 5 then 2 else 0.7, 0.3) else Vector3.new(0.3, if hoch < 5 then 2 else 0.7, H), Vector3.new(if quer then 0 else r[1] + s * 1.6, hoch, if quer then r[2] + s * 1.6 else 0),
+				if hoch < 5 then Color3.fromRGB(98, 88, 74) elseif i >= 3 then WD.TEAM[i - 2] else Color3.fromRGB(134, 78, 52), if hoch < 5 then Enum.Material.Concrete else Enum.Material.CorrodedMetal)
+		end
+	end
+	Ho.bauen(deko, m.th, W, H, Ku.zufallFuer(m.n, 9300), true, function() return true end)
+	-- Alles Sichtbare bekommt eine Hitbox (nur unter freiem Himmel; in Gräben und im Tunnel ist nichts Loses dicker als 0,6)
+	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n })
+	m.huellen = HU.grundriss(m.formen)
+	local sm = STIMMUNG[m.th]
+	local luft = zier(deko, "Luft", Vector3.new(400, 1, 400), Vector3.new(0, 34, 0), Color3.new(), Enum.Material.SmoothPlastic)
+	luft.Transparency = 1
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Treiben"
+	pe.Color = ColorSequence.new(Bau.farbe(sm.luft[1]))
+	pe.LightEmission = 0.2
+	pe.Size = NumberSequence.new(sm.luft[4] :: number)
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(0.85, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	pe.Rate = 66
+	pe.Lifetime = NumberRange.new(6, 10)
+	pe.Speed = NumberRange.new(sm.luft[3] * 0.6, sm.luft[3] * 1.2 + 0.2)
+	pe.EmissionDirection = Enum.NormalId.Bottom
+	pe.SpreadAngle = Vector2.new(25, 25)
+	pe.Parent = luft
+	licht(th, m.th, true)
+	local rest = deko:GetChildren()
+	deko:SetAttribute("Zahl", #rest)
+	local alle = ord:GetDescendants()
+	if sanft then
+		local l = Instance.new("Model")
+		for _, t in rest do t.Parent = l end
+		task.spawn(function()
+			local i = 1
+			while i <= #rest do
+				task.wait()
+				if K.ordner ~= ord then break end
+				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = deko end
+				i += HAPPEN
+			end
+			l:Destroy()
+		end)
+	end
+	RkWege.beginn(m.parts, RkBau.fest, m.formen, m.huellen)
+	ord.Parent = workspace
+	K.ordner, K.aktuell, K.netz = ord, m, RkWege.netz
+	table.clear(offen)
+	SP.karte(K, ord, m, alle, sanft)
 	return m
 end
 
@@ -731,6 +833,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	K.abbauen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
 	if m.zm then return bauenEbenen(m, sanft) end
+	if m.feld then return bauenFeld(m, sanft) end
 	-- Karten aus der Liste werden größer (Raketenfeld nicht – es hat sein eigenes Maß)
 	if not karte then m = Ku.vergroessern(m, if m.big then Ku.FAKTOR_GROSS else Ku.FAKTOR_NORMAL) end
 	local th = D.WELTEN[m.th] or D.WELTEN.hall
@@ -767,7 +870,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	deko.Name = "Zierde"
 	deko.Parent = ord
 	WD.beginn(deko, m.th, th.night == true, akz, m.rk == true)
-	Ra.beginn(m, m.th, th.night == true, ord, deko, Ku.zufallFuer(m.n, 7000), Ho.tribuenen(W, m.rk)) -- Räume hinter Fenstern (Raum.luau)
+	Ra.beginn(m, m.th, th.night == true, ord, deko, Ku.zufallFuer(m.n, 7000 + (if m.wurf then m.wurf[1] else 0)), Ho.tribuenen(W, m.rk)) -- Räume hinter Fenstern (Raum.luau)
 	local fuge = bodenfarbe:Lerp(Color3.new(0, 0, 0), 0.35)
 	local abst = math.max(20, math.ceil(math.max(W, H) / 24))
 	-- Fugen nur dort, wo der Boden aus Platten besteht (nicht auf Gras, Sand, Eis und Fels)
@@ -849,9 +952,11 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		end
 	end
 	Ku.zierde(deko, ord, m, th, m.th, akz, bodenfarbe)
-	DT.bauen(deko, m, m.th, th.night == true, akz, Ku.zufallFuer(m.n, 9001), WD.TEAM)
+	DT.bauen(deko, m, m.th, th.night == true, akz, Ku.zufallFuer(m.n, 9001 + (if m.wurf then m.wurf[2] else 0)), WD.TEAM)
 	Ra.freiraeumen(deko)
 	SW.bauen(ord, deko, m, m.th, Ku.zufallFuer(m.n, 9600)) -- Plätze für gesprühte Wandbilder: Erst jetzt steht fest, wo noch Wand frei ist
+	local bild = if m.rk then nil else KB.fuer(m.n)
+	local innen = IN.bauen(ord, deko, m, th.night == true, bild) -- begehbare Häuser: nach den Wandbildern, damit dort keine hängen, und vor den Hüllen
 	-- Alles Sichtbare bekommt eine Hitbox. Die Hüllen stehen direkt in der Karte, also auch beim sanften Umbau sofort
 	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n })
 	m.huellen = HU.grundriss(m.formen)
@@ -893,12 +998,15 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	if th.night and sm.glut then horizont(deko, sm.glut) end
 	licht(th, m.th)
 	-- Karten mit neuem Aussehen (shared/Kartenbild.luau): erst ganz am Ende anstreichen, damit Zufall, Körper und Plätze für Wandbilder dieselben bleiben
-	local bild = if m.rk then nil else KB.fuer(m.n)
+	innen.raus() -- die begehbaren Häuser haben ihre eigenen Farben
 	if bild then
 		KB.anstreichen(ord, bild)
 		ord:SetAttribute("Bild", m.n)
 	end
+	innen.rein()
+	if m.wurf then ord:SetAttribute("Wurf", m.wurf[4]) end -- für den Wandschmuck (client/Mauerwerk.luau)
 	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
+	local alle = ord:GetDescendants()
 	local lager: Model? = nil
 	if sanft then
 		local l = Instance.new("Model")
@@ -925,6 +1033,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 			l:Destroy()
 		end)
 	end
+	SP.karte(K, ord, m, alle, sanft)
 	return m
 end
 
@@ -933,6 +1042,7 @@ function K.frei(x: number, z: number, rand: number, y: number?): boolean
 	local m = K.aktuell
 	if not m then return false end
 	if ZmWege.an then return ZmWege.freiHier(Vector3.new(x, y or 0, z)) end
+	if RkWege.an then return RkWege.frei(x, z, rand, y) end
 	local px, pz = x + m.w / 2, z + m.h / 2
 	if px < rand or pz < rand or px > m.w - rand or pz > m.h - rand then return false end
 	for _, p in m.parts do
@@ -952,6 +1062,7 @@ function K.imMauerwerk(pos: Vector3): boolean
 	local m = K.aktuell
 	if not m then return false end
 	if ZmWege.an then return ZmWege.imFesten(pos) end
+	if RkWege.an then return RkWege.imFesten(pos) end
 	local px, pz = pos.X + m.w / 2, pos.Z + m.h / 2
 	-- (pos.Y < 0.5: Die Mitte steckt im oder unter dem Boden – ehrlich liegt sie nie unter 1,1. Dort stehen keine Mauern im Weg, so ging es unter jeder hindurch bis zum Gegner)
 	if pos.Y < 0.5 or px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end

@@ -1082,6 +1082,7 @@ if teil(13) then
 	M.lauf(1)
 	pruefe("… die zweite Meldung dankt nicht noch einmal", X.antworten[b4.PurchaseId] == "ja" and gesagt(s, "Danke!") == 1 and vorrat(s) == 5)
 	-- Speichern gescheitert, ein späteres Zwischenspeichern nimmt den Kauf mit
+	M.lauf(12) -- das Zwischenspeichern alle 120 s kann noch mit den 11 s von eben unterwegs sein: Es nähme den Kauf sonst schon mit
 	M.ladenFehler = true
 	local b5 = X.bezahlt(s, FW, 5)
 	M.lauf(12)

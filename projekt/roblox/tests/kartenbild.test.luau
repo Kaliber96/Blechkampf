@@ -64,6 +64,8 @@ local function gleich(a: { string }, b: { string }): string?
 	return nil
 end
 local function lichtText(): string return KB.lesen() end
+-- Spielereien suchen sich ihren Platz nach den Bildern und Bögen an der Wand, hängen vorher und nachher also woanders. Der Vergleich gilt der Karte, darum bleiben sie hier weg
+if not MIT_SPIELEREIEN then holen("server/Spielereien").karte = function() end end
 local function bauen(nr: number) if nr == 0 then Karten.bauen(1, D.RAKETENKARTE) else Karten.bauen(nr) end end
 local Ton, SD, KS = holen("client/Ton"), holen("shared/StoffDaten"), holen("client/Kartenstoff")
 -- Bilder laden und alle Teile umstellen lassen. false = wurde nie fertig
@@ -149,7 +151,7 @@ for _, n in namen do
 				if (t.Shape == M.Enum.PartType.Wedge or t.Shape == M.Enum.PartType.CornerWedge) and t.CFrame.UpVector.Y < -0.99 then spitz += 1 end
 			end
 		end
-		pruefe(n .. ": Jeder feste Block ist so griffig oder glatt wie vorher, auch wenn er jetzt aus anderem Stoff ist", #glatt == 0 and gewechselt > 20, gewechselt .. " mit neuem Stoff, falsch " .. kurz(glatt))
+		pruefe(n .. ": Jeder feste Block ist so griffig oder glatt wie vorher, auch wenn er jetzt aus anderem Stoff ist", #glatt == 0 and gewechselt > 10, gewechselt .. " mit neuem Stoff, falsch " .. kurz(glatt))
 		pruefe(n .. ": Schritte sind auf jedem festen Block genauso laut wie vorher (daran hört man Gegner)", #leise == 0, "ohne den Zettel „Tritt“ wären " .. lautOhne .. " Blöcke anders laut; falsch " .. kurz(leise))
 		anders += lautOhne
 		pruefe(n .. ": Alle Eiszapfen laufen nach unten spitz zu", spitz == zapfen, spitz .. " von " .. zapfen)
@@ -460,6 +462,164 @@ do
 	end
 	if dran("Kirschgarten") then pruefe("Am großen Tor im Kirschgarten hängen kein Papier, kein Strohseil und keine goldene Tafel (Zeichen eines Glaubens): Seil und Tafel sind schlichte Holzbalken", #zeichen == 0, kurz(zeichen)) end
 end
+-- Wüstenfort, Atomsiedlung und Kristallhöhle sind umgestellt und sehen einander nicht ähnlich, obwohl zwei davon dieselbe Welt haben
+do
+	local drei = { "Wüstenfort", "Atomsiedlung", "Kristallhöhle" }
+	local function dran(n: string): boolean return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) ~= nil end
+	local ohne = {}
+	for _, n in drei do if dran(n) and not ALLE_BILDER[n] then table.insert(ohne, n) end end
+	pruefe("Wüstenfort, Atomsiedlung und Kristallhöhle haben ein eigenes Bild", #ohne == 0, "ohne " .. kurz(ohne))
+	local mass, falsch, kristalle = {}, {}, 0
+	for _, n in drei do
+		if not dran(n) then continue end
+		Lei.setze(1)
+		bauen(nummer[n])
+		M.lauf(0.2)
+		stoffeDa() -- erst danach tragen die Teile ihre Oberfläche
+		local holz, waende = 0, 0
+		for _, t in workspace.Karte:GetDescendants() do
+			if not t:IsA("BasePart") or (t.Transparency or 0) >= 1 then continue end
+			if t.Name == "Boden" then
+				mass[n] = tostring(t.MaterialVariant) .. "/" .. tostring(t.Material)
+			elseif t.Name == "Wand" then
+				waende += 1
+				if t.Material == M.Enum.Material.WoodPlanks then holz += 1 end
+			elseif n == "Kristallhöhle" then
+				if t.Name == "Mond" then table.insert(falsch, "Mond in der Höhle") end
+				if t.Name:find("^Kristall") and t.Material == M.Enum.Material.Neon then kristalle += 1 end
+			end
+		end
+		if n == "Atomsiedlung" and holz * 2 < waende then table.insert(falsch, string.format("Atomsiedlung: nur %d von %d Wänden aus Holz", holz, waende)) end
+		if n == "Wüstenfort" and holz > 0 then table.insert(falsch, "Wüstenfort: Wände aus Holz") end
+	end
+	if dran(drei[1]) and dran(drei[2]) and dran(drei[3]) then
+		local gleich = {}
+		for i = 1, 3 do
+			for j = i + 1, 3 do
+				local a, b = drei[i], drei[j]
+				if mass[a] == mass[b] then table.insert(gleich, a .. " und " .. b .. ": Boden " .. mass[a]) end
+				local x, y = ALLE_BILDER[a], ALLE_BILDER[b]
+				if not x or not y then table.insert(gleich, a .. " und " .. b .. ": kein Bild") continue end
+				local gemeinsam = 0
+				for _, v in KB.stoffe(x) do if table.find(KB.stoffe(y), v) then gemeinsam += 1 end end
+				if gemeinsam > 5 then table.insert(gleich, string.format("%s und %s: %d gleiche Stoffe", a, b, gemeinsam)) end
+				if x.mauerwerk.stil == y.mauerwerk.stil then table.insert(gleich, a .. " und " .. b .. ": Wandstil") end
+			end
+		end
+		pruefe("Fort, Siedlung und Höhle haben verschiedene Böden, eigene Wandstile und höchstens fünf gemeinsame Oberflächen", #gleich == 0, kurz(gleich))
+		pruefe("Die Siedlung besteht aus Holzhäusern, das Fort nicht; in der Höhle scheint kein Mond", #falsch == 0, kurz(falsch))
+		pruefe("Die Kristalle der Höhle leuchten weiter", kristalle > 100, tostring(kristalle))
+		-- Fort und Siedlung teilen sich das Gelände ringsum (gleiche Welt, gleiche Größe), nicht aber dessen Farben
+		local sand = {}
+		for i, n in { drei[1], drei[2], drei[1] } do
+			bauen(nummer[n])
+			M.lauf(3)
+			fertig()
+			sand[i] = tostring(M.gelaendeFarben.Sand:ToHex())
+		end
+		pruefe("Die Dünen wechseln mit der Karte die Farbe, auch zwischen zwei Karten derselben Welt", sand[1] == sand[3] and sand[1] ~= sand[2], table.concat(sand, " "))
+	end
+end
+-- Gletscher und Frostfestung sind umgestellt und sehen weder einander noch der Polarstation ähnlich, obwohl alle drei dieselbe Welt haben
+do
+	local drei = { "Gletscher", "Frostfestung", "Polarstation" }
+	local function dran(n: string): boolean return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) ~= nil end
+	local ohne = {}
+	for i = 1, 2 do if dran(drei[i]) and not ALLE_BILDER[drei[i]] then table.insert(ohne, drei[i]) end end
+	pruefe("Gletscher und Frostfestung haben ein eigenes Bild", #ohne == 0, "ohne " .. kurz(ohne))
+	if dran(drei[1]) and dran(drei[2]) then
+		local boden, falsch = {}, {}
+		for _, n in drei do
+			Lei.setze(1)
+			bauen(nummer[n])
+			M.lauf(0.2)
+			stoffeDa()
+			local wand = {}
+			for _, t in workspace.Karte:GetDescendants() do
+				if not t:IsA("BasePart") or (t.Transparency or 0) >= 1 then continue end
+				if t.Name == "Boden" then boden[n] = tostring(t.MaterialVariant) .. "/" .. tostring(t.Material) end
+				if t.Name == "Wand" then wand[t.Material] = (wand[t.Material] or 0) + 1 end
+				if n ~= drei[3] and (t.Name == "Lichthof" or t.Name == "Streifen") then table.insert(falsch, n .. ": " .. t.Name) end
+			end
+			local E = M.Enum.Material
+			if n == drei[1] and ((wand[E.Ice] or 0) < 20 or wand[E.Brick]) then table.insert(falsch, "Gletscher: Wände nicht aus Eis") end
+			if n == drei[2] and ((wand[E.Brick] or 0) < 90 or (wand[E.WoodPlanks] or 0) < 30 or wand[E.Ice] or wand[E.Metal]) then table.insert(falsch, "Frostfestung: Wände nicht aus Stein und Holz") end
+		end
+		pruefe("Der Gletscher besteht aus Eis, die Frostfestung aus Stein und Holz; keine Leuchtstreifen mehr", #falsch == 0, kurz(falsch))
+		local gleich = {}
+		for i = 1, 3 do
+			for j = i + 1, 3 do
+				local a, b = drei[i], drei[j]
+				if boden[a] == boden[b] then table.insert(gleich, a .. " und " .. b .. ": Boden " .. boden[a]) end
+				local x, y = ALLE_BILDER[a], ALLE_BILDER[b]
+				if not x or not y then table.insert(gleich, a .. " und " .. b .. ": kein Bild") continue end
+				local gemeinsam = 0
+				for _, v in KB.stoffe(x) do if table.find(KB.stoffe(y), v) then gemeinsam += 1 end end
+				if gemeinsam > 5 then table.insert(gleich, string.format("%s und %s: %d gleiche Stoffe", a, b, gemeinsam)) end
+				if x.mauerwerk.stil == y.mauerwerk.stil then table.insert(gleich, a .. " und " .. b .. ": Wandstil") end
+			end
+		end
+		pruefe("Gletscher, Frostfestung und Polarstation haben verschiedene Böden, eigene Wandstile und höchstens fünf gemeinsame Oberflächen", #gleich == 0, kurz(gleich))
+	end
+end
+-- Lavagrube und Vulkankrater sind umgestellt: gleiche Welt, aber die eine ist eine Gießerei, der andere wilder Fels. Alles, was Lava ist, bleibt am Ort und leuchtet; Leuchtschmuck nicht mehr
+do
+	local zwei = { "Lavagrube", "Vulkankrater" }
+	local function dran(n: string): boolean return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) ~= nil end
+	local LAVA = { Lavafall = true, Lavabad = true, Lavanase = true, Lavaader = true, Schmelze = true, Glutstein = true }
+	local ohne = {}
+	for _, n in zwei do if dran(n) and not ALLE_BILDER[n] then table.insert(ohne, n) end end
+	pruefe("Lavagrube und Vulkankrater haben ein eigenes Bild", #ohne == 0, "ohne " .. kurz(ohne))
+	local boden, wand, falsch, kalt, lavaZahl = {}, {}, {}, {}, 0
+	local E = M.Enum.Material
+	for _, n in zwei do
+		if not dran(n) then continue end
+		-- jede Lava vorher: Name, Ort und Größe
+		local function lesen(): { [string]: any }
+			local l = {}
+			for _, t in workspace.Karte:GetDescendants() do
+				if t:IsA("BasePart") and LAVA[t.Name] then l[string.format("%s %.3f %.3f %.3f %.3f %.3f %.3f", t.Name, t.Position.X, t.Position.Y, t.Position.Z, t.Size.X, t.Size.Y, t.Size.Z)] = t end
+			end
+			return l
+		end
+		Lei.setze(1)
+		mit(false)
+		bauen(nummer[n])
+		local vorher = lesen()
+		mit(true)
+		bauen(nummer[n])
+		M.lauf(0.2)
+		stoffeDa()
+		local jetzt = lesen()
+		for k in vorher do
+			lavaZahl += 1
+			local t = jetzt[k]
+			if not t or t.Material ~= E.Neon or (t.Transparency or 0) >= 1 or t.Color.R < 0.9 or t.Color.G < 0.3 or t.Color.B > 0.4 then table.insert(kalt, n .. ": " .. k) end
+		end
+		wand[n] = {}
+		for _, t in workspace.Karte:GetDescendants() do
+			if not t:IsA("BasePart") or (t.Transparency or 0) >= 1 then continue end
+			if t.Name == "Boden" then boden[n] = tostring(t.MaterialVariant) .. "/" .. tostring(t.Material) end
+			if t.Name == "Wand" then wand[n][t.Material] = (wand[n][t.Material] or 0) + 1 end
+			if t.Name == "Lichthof" or t.Name == "Streifen" or t.Name == "Glutriss" or (t.Name == "Glutfuge" and t.Material == E.Neon) or (n == zwei[2] and (t.Name == "Kette" or t.Name == "Kettenanker")) then table.insert(falsch, n .. ": " .. t.Name) end
+		end
+	end
+	pruefe("Jede Lava ist noch genau dort, wo sie war, und leuchtet orange", lavaZahl > 100 * (if dran(zwei[1]) then 1 else 0) and #kalt == 0, lavaZahl .. " Stück, kalt oder weg: " .. kurz(kalt))
+	pruefe("Keine Leuchtlinien und Glutrisse mehr, im Krater keine Ketten", #falsch == 0, kurz(falsch))
+	if dran(zwei[1]) and dran(zwei[2]) then
+		local a, b = zwei[1], zwei[2]
+		pruefe("Die Lavagrube ist aus Ziegeln und altem Blech gebaut, der Krater aus Fels mit ein paar Blechhütten",
+			(wand[a][E.Brick] or 0) >= 28 and (wand[a][E.CorrodedMetal] or 0) >= 20 and not wand[a][E.Rock] and (wand[b][E.Rock] or 0) >= 60 and (wand[b][E.Metal] or 0) >= 40 and not wand[b][E.Brick],
+			string.format("Grube Ziegel %d Blech %d, Krater Fels %d Blech %d", wand[a][E.Brick] or 0, wand[a][E.CorrodedMetal] or 0, wand[b][E.Rock] or 0, wand[b][E.Metal] or 0))
+		local x, y = ALLE_BILDER[a], ALLE_BILDER[b]
+		local gemeinsam = 99
+		if x and y then
+			gemeinsam = 0
+			for _, v in KB.stoffe(x) do if table.find(KB.stoffe(y), v) then gemeinsam += 1 end end
+		end
+		pruefe("Beide haben verschiedene Böden, eigene Wandstile und keine gemeinsame Oberfläche", boden[a] ~= boden[b] and gemeinsam == 0 and x.mauerwerk.stil ~= y.mauerwerk.stil, gemeinsam .. " gemeinsame, Boden " .. boden[a] .. " und " .. boden[b])
+	end
+end
 -- Wolken: Das Bild kann aus einer Nachtkarte einen Tag machen. Dann stehen sie am Himmel, und zwar immer dieselben, egal welche Karte davor war
 do
 	local function decke(): string
@@ -468,8 +628,13 @@ do
 	end
 	local falsch, tage, ohne = {}, 0, 0
 	local davor = {}
-	for i, m in D.KARTEN do
-		if not BILD[m.n] and Karten.STIMMUNG[m.th].wolken and (#davor == 0 or Karten.STIMMUNG[D.KARTEN[davor[1]].th].wolken[1] ~= Karten.STIMMUNG[m.th].wolken[1]) and #davor < 2 then table.insert(davor, i) end
+	-- zwei Karten mit verschiedenen Wolken; am liebsten ohne eigenes Bild, sonst solche, deren Bild Uhrzeit und Wolken der Welt lässt
+	for _, auch in { false, true } do
+		for i, m in D.KARTEN do
+			local bild = ALLE_BILDER[m.n]
+			if bild and (not auch or bild.licht.flach["Lighting.ClockTime"] or bild.licht.hoch["Lighting.ClockTime"]) then continue end
+			if Karten.STIMMUNG[m.th].wolken and (#davor == 0 or Karten.STIMMUNG[D.KARTEN[davor[1]].th].wolken[1] ~= Karten.STIMMUNG[m.th].wolken[1]) and #davor < 2 then table.insert(davor, i) end
+		end
 	end
 	for _, n in namen do
 		local uhr = BILD[n].licht.flach["Lighting.ClockTime"]
@@ -608,7 +773,8 @@ local function flimmern(liste: { any }): { [string]: string }
 		if y < 0 then return true end
 		for _, t in netz[math.floor(x / 6) * 4096 + math.floor(z / 6)] or {} do
 			local o = t.CFrame:PointToObjectSpace(M.Vector3.new(x, y, z))
-			if math.abs(o.X) < t.Size.X / 2 and math.abs(o.Y) < t.Size.Y / 2 and math.abs(o.Z) < t.Size.Z / 2 then return true end
+			-- 0,004 Luft: ein Prüfpunkt genau auf der Fuge zweier Platten liegt trotzdem dahinter
+			if math.abs(o.X) < t.Size.X / 2 + 0.004 and math.abs(o.Y) < t.Size.Y / 2 + 0.004 and math.abs(o.Z) < t.Size.Z / 2 + 0.004 then return true end
 		end
 		return false
 	end

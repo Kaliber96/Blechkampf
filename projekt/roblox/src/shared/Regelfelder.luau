@@ -6,7 +6,8 @@ local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
 require(RS.Shared.Regeln) -- setzt die Spielzeit des Raketenkriegs auf 6 Minuten: muss vor R.IMMER geschehen, sonst stünden dort die 12 aus dem Browser-Spiel
-require(RS.Shared.RkZusatz) -- hängen neue Raketen und Fähigkeiten an die erzeugten Listen an, bevor jemand sie liest
+require(RS.Shared.RkZusatz)
+require(RS.Shared.RkWaren) -- hängen neue Raketen und Fähigkeiten an die erzeugten Listen an, bevor jemand sie liest
 require(RS.Shared.KlPerks)
 
 local R = {}

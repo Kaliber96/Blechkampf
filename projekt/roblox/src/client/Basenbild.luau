@@ -1370,7 +1370,8 @@ end
 
 -- ---------- Aufstellen ----------
 -- brand: so viel größer brennt es · feld: gehört keinem Team, steht zwischen den Basen (Feldbild.luau) · nah: ab hier (Studs) eine Stufe einfacher
-type Plan = { bauen: (any) -> (), brand: number?, feld: boolean?, nah: number? }
+-- luft: hängt über dem Boden (Aufklärungsdrohne)
+type Plan = { bauen: (any) -> (), brand: number?, feld: boolean?, nah: number?, luft: boolean? }
 local PLAN_BRAND = 2.2 -- der Kern ist groß: So viel größer sind seine Flammen und Wolken
 local PLAN: { [string]: Plan } = {
 	kern = { bauen = kern, brand = PLAN_BRAND },
@@ -1384,6 +1385,8 @@ local PLAN: { [string]: Plan } = {
 	lager = { bauen = lager },
 }
 BB.PLAN = PLAN
+BB.beiAufstellen = nil :: ((any) -> ())? -- (b) ein Bauwerk steht da; b.neuAb ist bei einem frisch gekauften gesetzt
+BB.beiAusbau = nil :: ((any, number) -> ())? -- (b, neue Stufe) gleich wird es in der neuen Stufe gebaut
 BB.werkzeug = { gruppe = gruppe, ort = ort, lampe = lampe, ring = ring } -- für Feldbild.luau
 
 local function ordner(): Instance
@@ -1419,8 +1422,9 @@ local FAHREN = 0.9 -- so lange fährt ein neues Bauwerk aus dem Boden
 local function vorn(k: BasePart, art: string, o: Instance): Vector3
 	local p = k.Position
 	if PLAN[art].feld then return Vector3.new(0, 0, -1) end
-	if art == "lager" then return Vector3.new(0, 0, if p.Z > 0 then -1 else 1) end
+	if art == "lager" then return Vector3.new(if p.X > 0 then -1 else 1, 0, 0) end -- mit dem Rücken an der Mauer hinter der Basis
 	local heim = kernVon(o, k:GetAttribute("Team") :: number)
+	if k.Size.X > k.Size.Z + 0.5 then return Vector3.new(0, 0, if p.Z > 0 then -1 else 1) end -- lang und schmal, entlang x (Sandsäcke, Draht)
 	if art == "mast" then
 		for _, s in o:GetChildren() do
 			if s:GetAttribute("Basis") == "silo" and s:GetAttribute("Team") == k:GetAttribute("Team") then
@@ -1454,7 +1458,7 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 	local g = k.Size
 	local liegt = art == "silo" -- die Walze steht hochkant: ihre Höhe ist die Länge
 	local hoch, breit = if liegt then g.X else g.Y, if liegt then g.Y else g.X
-	local fuss = Vector3.new(k.Position.X, 0, k.Position.Z)
+	local fuss = Vector3.new(k.Position.X, if PLAN[art].luft then k.Position.Y - g.Y / 2 else 0, k.Position.Z)
 	local team = (k:GetAttribute("Team") or -1) :: number
 	local T = if team >= 0 then Bau.farbe(D.TEAMFARBEN[team + 1][1]) else HELL
 	local m = Instance.new("Model")
@@ -1466,6 +1470,7 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 	}
 	b.z = werk(b)
 	PLAN[art].bauen(b)
+	if BB.beiAufstellen then BB.beiAufstellen(b) end -- Haken für Bau und Ausbau (haken.md)
 	local heim = if art == "silo" then kernVon(o, team) else nil
 	if heim then
 		local f = heim:GetAttribute("Richtung")
@@ -1481,6 +1486,16 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 		for _, x in b.gruppen do x.setzen(x.lage) end
 		Effekte.ring(fuss + Vector3.new(0, 0.4, 0), T, breit * 2.4, 0.6)
 	end
+end
+
+-- Ein Modell ohne Server-Klotz, mitten im Nichts: für das Bild einer Ware im Menü (client/Kaufbau.luau)
+function BB.entwurf(m: Model, T: Color3, stufe: number, gu: number): any
+	local b: any = {
+		art = "", modell = m, ort = NULL, hoch = 5, breit = 4, seite = 0, stufe = stufe, guete = gu, team = T, teamDunkel = T:Lerp(SCHWARZ, 0.32), fest = {}, lagen = {}, gruppen = {}, licht = {}, blinker = {}, ringe = {},
+		turbinen = {}, zahl = 0, hub = 0, strom = true, schaden = 0, saat = 0.3, gier = 0, nick = 0, zielBis = 0,
+	}
+	b.z = werk(b)
+	return b
 end
 
 -- ---------- Zerbrechen ----------
@@ -1680,6 +1695,7 @@ function BB.pruefen(): boolean
 		local soll = guete(k :: BasePart, b.art, b.guete)
 		if b.guete ~= soll or b.stufe ~= stufeVon(k) then
 			local besser = b.guete == soll
+			if BB.beiAusbau and besser then BB.beiAusbau(b, stufeVon(k)) end
 			abraeumen(k, false)
 			if besser then -- ausgebaut: Lichtring und Funken, dann steht er mit neuen Rohren da
 				Effekte.ring(b.ort.Position + Vector3.new(0, 0.5, 0), b.team, b.breit * 3, 0.7)

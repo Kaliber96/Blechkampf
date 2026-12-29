@@ -1024,7 +1024,7 @@ do
 		Gui.standNeu(matchB("rk", { rk = basisB(30) }))
 		local BM = geladen["client/Basismenue"]
 		BM.stand(Gui.stand)
-		BM.zeigen(true, 2)
+		BM.zeigen(true, 4)
 		local function uhr(): string
 			for _, o in beschriftungen(pg:FindFirstChild("Basismenue", true)) do
 				local t = string.match(o.Text, "wieder in (%d+) s")

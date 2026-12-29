@@ -7,10 +7,14 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local RD: any = require(RS.Shared.RaketenDaten)
 local X = require(RS.Shared.RkZusatz)
+local Wa = require(RS.Shared.RkWaren)
+local F = require(RS.Shared.RkFeld)
+local RkWege = require(script.Parent.RkWege)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
 local Kampf: any = require(script.Parent.Kampf)
 local Raketen: any = require(script.Parent.Raketen)
+local RkKauf: any = require(script.Parent.RkKauf)
 local Regelwerk: any = require(script.Parent.Rundenregeln)
 
 local M = {}
@@ -87,7 +91,7 @@ end
 local function darin(q: any): { any }
 	local l = {}
 	for _, k in table.clone(Kampf.liste) do
-		if k.lebt and k.wurzel and not k.zombie and k.wurzel.Position.Y < 9 and flach(k.wurzel.Position, q.pos) <= q.r - 0.5 then table.insert(l, k) end
+		if k.lebt and k.wurzel and not k.zombie and k.wurzel.Position.Y < 9 and k.wurzel.Position.Y > F.DECKE - 3 and flach(k.wurzel.Position, q.pos) <= q.r - 0.5 then table.insert(l, k) end
 	end
 	return l
 end
@@ -131,9 +135,9 @@ local function stromOrt(): Vector3?
 		else
 			p = Vector3.new(math.random() * 150 - 75, 0, math.random() * 120 - 60)
 		end
-		local gut = Karten.erreichbar(p.X, p.Z) and p.Magnitude > r + 2 -- sonst lägen Schlag und Spiegelbild übereinander
+		local gut = Karten.erreichbar(p.X, p.Z) and math.abs(p.X) > r + 2 -- sonst lägen Schlag und Spiegelbild übereinander
 		for _, s in Raketen.seiten do
-			for _, q in { p, -p } do
+			for _, q in { p, F.spiegel(p) } do
 				if math.max(math.abs(q.X - s.pos.X), math.abs(q.Z - s.pos.Z)) < r + HAELFTE + 0.5 then gut = false end
 			end
 		end
@@ -146,7 +150,7 @@ local function regenOrt(): Vector3?
 	for _ = 1, 14 do
 		local a, d = math.random() * math.pi * 2, 14 + math.random() * (W.weit - 14)
 		local p = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
-		if platzFrei(p.X, p.Z, 2.5) and platzFrei(-p.X, -p.Z, 2.5) and offen(p) and offen(-p) then return p end
+		if math.abs(p.X) > 9 and platzFrei(p.X, p.Z, 2.5) and platzFrei(-p.X, p.Z, 2.5) and offen(p) and offen(F.spiegel(p)) then return p end
 	end
 	return nil
 end
@@ -202,7 +206,7 @@ local function wetterSchritt(dt: number)
 		local p = stromOrt()
 		if p then
 			kreis("strom", p, W.r, W.warn, stromschlag)
-			kreis("strom", -p, W.r, W.warn, stromschlag)
+			kreis("strom", F.spiegel(p), W.r, W.warn, stromschlag)
 		end
 	elseif w.art == "regen" and w.n < X.WETTER.regen.zahl then
 		local W = X.WETTER.regen
@@ -211,7 +215,7 @@ local function wetterSchritt(dt: number)
 		local p = regenOrt()
 		if p then
 			local v = math.random(W.v[1], W.v[2])
-			for _, ort in { p, -p } do
+			for _, ort in { p, F.spiegel(p) } do
 				kreis("regen", ort, W.r, W.warn, function(q)
 					for _, k in darin(q) do
 						-- fünf Punkte Schaden, aber nie der letzte: Vom Himmel fallender Schrott zählt niemandem als Abschuss
@@ -244,7 +248,7 @@ function M.rkSicht(_s: any, b: any): number?
 end
 function M.rkTreff(_s: any, b: any): number?
 	if not z then return nil end
-	return (if imRauch(b.pos) then 0.5 else 1) * (if gilt("sturm") then X.WETTER.sturm.abwehr else 1)
+	return (if imRauch(b.pos) then 0.5 else 1) * (if gilt("sturm") then X.WETTER.sturm.abwehr else 1) * RkKauf.treffMal(_s)
 end
 function M.rkFlug(ziel: any): number?
 	local b = ziel.sonder and ziel.sonder.b
@@ -305,9 +309,10 @@ end
 function M.rkPlus(k: any): number
 	local my = meine(k.team)
 	if not my then return 0 end
-	return my.stufe - 1 + (if my.strom then X.NOT.plus else 0)
+	return my.stufe - 1 + (if my.strom then X.NOT.plus else 0) + RkKauf.plus(k)
 end
 function M.rkWarum(k: any, nr: number): string?
+	if nr > Wa.KAUF then return if z then RkKauf.warum(k, nr) else "aus" end
 	local s, my = seite(k.team), meine(k.team)
 	if not s or not my or (nr ~= X.KAUF.stoer and nr ~= X.KAUF.netz) then return nil end
 	if not Regelwerk.neu(if nr == X.KAUF.stoer then "stoer" else "netz") then return nil end -- in dieser privaten Runde abgestellt
@@ -324,11 +329,12 @@ function M.rkWarum(k: any, nr: number): string?
 	return if (k.schrott or 0) < preis then "geld" else ""
 end
 function M.rkKaufen(k: any, nr: number): string?
+	if nr > Wa.KAUF then return if z then RkKauf.kaufen(k, nr) else "aus" end
 	local s, my = seite(k.team), meine(k.team)
 	if not s or not my then return "aus" end
 	if nr == X.KAUF.stoer then
 		WZ.zahlen(k, RD.BAUWERKE[X.STOER].p)
-		WZ.hinstellen(s, #s.alle, X.STOER, k)
+		WZ.hinstellen(s, #s.slots + 1, X.STOER, k) -- sein eigener Platz gleich hinter den sechs Bauplätzen
 		zaehle("stoersender")
 	else
 		WZ.zahlen(k, X.NETZ.p)
@@ -338,6 +344,10 @@ function M.rkKaufen(k: any, nr: number): string?
 	end
 	return ""
 end
+
+-- Waren aus shared/RkWaren.luau: alles dazu macht server/RkKauf.luau
+M.rkBauSchaden, M.rkBauWeg, M.rkRadar, M.rkZiele, M.rkRakete, M.rkStoerung, M.rkHaufen, M.rkBotWahl, M.werte, M.treffer =
+	RkKauf.bauSchaden, RkKauf.bauWeg, RkKauf.radar, RkKauf.ziele, RkKauf.raketenMal, RkKauf.stoerung, RkKauf.haufen, RkKauf.botWahl, RkKauf.werte, RkKauf.treffer
 
 -- ---------- Versorgungskiste ----------
 local INHALT = { "schrott", "schild", "halb" }
@@ -477,8 +487,9 @@ local function bahnFrei(von: Vector3, hin: Vector3, weit: number): boolean
 	for i = 1, n - 1 do
 		local u = i / n
 		local p = von + hin * (weit * u) + Vector3.new(0, 4 * X.KOM[1].hoch * u * (1 - u), 0)
-		local fuss = Vector3.new(p.X, math.max(1.1, p.Y - 1.8), p.Z) -- (geduckt liegt die Körpermitte tief: Die Füße stehen auf dem Boden, nicht darin)
-		if Karten.imMauerwerk(Vector3.new(p.X, math.max(1.1, p.Y), p.Z)) or Karten.imMauerwerk(fuss) or Kampf.inBauwerk(p) then return false end
+		local tief = 1.1 + (if RkWege.an then math.min(0, RkWege.bodenBei(p)) else 0) -- im Graben liegt der Boden tiefer
+		local fuss = Vector3.new(p.X, math.max(tief, p.Y - 1.8), p.Z) -- (geduckt liegt die Körpermitte tief: Die Füße stehen auf dem Boden, nicht darin)
+		if Karten.imMauerwerk(Vector3.new(p.X, math.max(tief, p.Y), p.Z)) or Karten.imMauerwerk(fuss) or Kampf.inBauwerk(p) then return false end
 	end
 	return true
 end
@@ -534,7 +545,7 @@ function M.kommando(k: any, winkel: number?): string
 		local grund = duese(k, hin.Unit)
 		if grund ~= "" then return grund end
 	elseif nr == 2 then
-		table.insert(z.felder, { pos = Vector3.new(hier.X, 0, hier.Z), team = k.team, bis = Raketen.t + W.sek })
+		table.insert(z.felder, { pos = Vector3.new(hier.X, 0, hier.Z), team = k.team, bis = Raketen.t + W.sek, y = hier.Y })
 	else
 		zeigen(k.team, hier, W.weit, W.sek, 8, "blick")
 	end
@@ -577,7 +588,7 @@ local function felderSchritt(dt: number)
 			end
 		end
 		for _, k in Kampf.liste do
-			if k.lebt and k.wurzel and k.team == f.team and flach(k.wurzel.Position, f.pos) <= W.r then heilen(k, W.leute * dt) end
+			if k.lebt and k.wurzel and k.team == f.team and flach(k.wurzel.Position, f.pos) <= W.r and math.abs(k.wurzel.Position.Y - (f.y or 3)) < 8 then heilen(k, W.leute * dt) end
 		end
 	end
 end
@@ -677,7 +688,7 @@ function M.rkBotKauf(k: any): boolean?
 	if my.aus >= 1500 and c >= RD.BAUWERKE[X.STOER].p + 100 and not Raketen.endspurt() and WZ.zahl(s, 2) > 0 and math.random() < 0.3 and M.rkWarum(k, X.KAUF.stoer) == "" then
 		return if Raketen.kaufen(k, X.KAUF.stoer) == "" then true else nil
 	end
-	return nil
+	return RkKauf.botKauf(k)
 end
 -- Der wievieltnächste Bot des Teams zu diesem Ort ist er?
 local function rang(k: any, ort: Vector3): number
@@ -703,6 +714,8 @@ function M.botPlan(k: any): any
 		end
 	end
 	if Raketen.ueber or WZ.imFeuer(hier, my, 6) then return nil end
+	local ware = RkKauf.botPlan(k, my, hier) -- Drohne abschießen, zur Heilstation, zur Munitionskiste, hinter die Sandsäcke
+	if ware then return ware end
 	-- Eindringlinge an der Basis gehen vor: Darum kümmert sich der gewöhnliche Plan
 	for _, g in Kampf.liste do
 		if g.lebt and g.wurzel and not g.zombie and g.team ~= my.i and flach(g.wurzel.Position, my.pos) < 60 and (k.rk.rolle == "def" or flach(hier, my.pos) < 94) then return nil end
@@ -768,6 +781,7 @@ function M.beginn()
 		WZ.merken(q.modell, "Ausbau", 1)
 		WZ.merken(q.modell, "Netz", false)
 	end
+	RkKauf.beginn({ kreis = kreis, zeigen = zeigen, heilen = heilen, offen = offen, zaehle = zaehle, anAlle = anAlle, sicht = M.rkSicht })
 end
 function M.schritt(dt: number)
 	local s = z
@@ -778,6 +792,7 @@ function M.schritt(dt: number)
 	kisteSchritt(dt)
 	funkSchritt()
 	felderSchritt(dt)
+	RkKauf.schritt(dt)
 	for i = #s.nebel, 1, -1 do
 		if Raketen.t >= s.nebel[i].bis then table.remove(s.nebel, i) end
 	end
@@ -812,6 +827,7 @@ function M.weg()
 		anAlle("rk_ende", {})
 	end
 	z = nil
+	RkKauf.weg()
 	Raketen.ueber = false
 	Kampf.sichtWeit = SICHT
 end
@@ -835,7 +851,7 @@ function M.stand(k: any, _sp: Player): any
 	if k and my then
 		for i, r in RD.RAKETEN do
 			local p = M.rkPreis(k, r.p)
-			if p and p ~= r.p then preise[tostring(4 + i)] = p end
+			if p and p ~= r.p then preise[tostring(Wa.nummer(i))] = p end
 		end
 	end
 	local n = s.plan[1]
@@ -848,6 +864,7 @@ function M.stand(k: any, _sp: Player): any
 		stufen = { s.seiten[1].stufe, s.seiten[2].stufe },
 		stufe = if my and Regelwerk.neu("stufen") then { n = my.stufe, aus = my.aus, ab = X.STUFE[my.stufe], von = X.STUFE[my.stufe - 1] or 0 } else nil,
 		netz = if my then { an = my.netz ~= nil, warte = math.max(0, math.ceil(my.netzAb - os.clock())) } else nil,
+		kauf = if k then RkKauf.stand(k) else nil, -- je Ware: Anzahl, Stufe, warum Kauf oder Ausbau gerade nicht geht
 		strom = if s.seiten[1].strom then 0 elseif s.seiten[2].strom then 1 else nil,
 		halb = k ~= nil and k.rkHalb == true, preise = preise, ueber = Raketen.ueber, aus = Regelwerk.neuAus(),
 	}

@@ -251,7 +251,7 @@ local function fuesse()
 	-- Karte mit mehreren Stockwerken („Sperrwerk“): Die Fläche liegt auf dem Boden, auf dem man gerade steht
 	local karte = workspace:FindFirstChild("Karte")
 	local ebenen = karte ~= nil and karte:GetAttribute("Ebenen") == true
-	local stock = if ebenen then math.floor((mitte.Y - 1) / B.STOCK) * B.STOCK else 0
+	local stock = if not ebenen or not karte then 0 elseif karte:GetAttribute("Feld") then (if mitte.Y < -3.5 then -12 else 0) else math.floor((mitte.Y - 1) / B.STOCK) * B.STOCK -- (Raketenfeld: Feld oder Tunnel)
 	local oy = B.HOEHE + 0.015 + stock
 	if platte.Position.X ~= ox or platte.Position.Z ~= oz or math.abs(platte.Position.Y - oy) > 0.01 then platte.CFrame = CFrame.new(ox, oy, oz) * CFrame.Angles(0, -PI / 2, 0) end
 	-- „Hoch“ hat am Tag echte Schatten: Dort reicht ein Hauch, damit die Füße den Boden berühren

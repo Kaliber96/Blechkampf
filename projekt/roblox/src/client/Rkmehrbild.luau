@@ -18,6 +18,7 @@ local Effekte = require(script.Parent.Effekte)
 local Raketenbild = require(script.Parent.Raketenbild)
 local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
+local Kaufbau = require(script.Parent.Kaufbau)
 local Lenkbild = require(script.Parent.Lenkbild)
 local Basismenue = require(script.Parent.Basismenue)
 local Ansage = require(script.Parent.Ansage)
@@ -156,7 +157,7 @@ end
 -- ---------- Warnkreise ----------
 -- Überall dasselbe Muster: weißer Rand, gefüllte Fläche, dunkle Querstreifen, und eine zweite Fläche wächst, bis sie im Augenblick des Schlages den Rand
 -- berührt. Rot = es tut weh, Blau = es lähmt. Der Rand liegt genau da, wo der Server misst.
-local WARNFARBE: { [string]: Color3 } = { strom = STROM, regen = ROT }
+local WARNFARBE: { [string]: Color3 } = { strom = STROM, regen = ROT, moerser = Color3.fromRGB(255, 150, 60) }
 local function warnkreis(e: any)
 	local r, sek = tonumber(e.r) or 3, tonumber(e.sek) or 1
 	local farbe = WARNFARBE[e.art] or ROT
@@ -953,6 +954,7 @@ function M.stand(_vor: any, s: any)
 end
 
 local EREIGNIS: { [string]: (any) -> () } = {
+	rk_ware = Kaufbau.ereignis, -- Waren aus shared/RkWaren.luau
 	rk_kreis = function(e)
 		warnkreis(e)
 		if e.art == "regen" then klumpen(Vector3.new(e.pos.X, 0, e.pos.Z), tonumber(e.sek) or 1.5) end

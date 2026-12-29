@@ -95,14 +95,14 @@ end
 
 -- ---------- Kisten und Wandfüße ----------
 -- Eckwinkel und Leisten statt nackter Kästen
-local function kisten(h: Bildart.Anbauzeug, blech: Color3, latte: Color3, bis: number)
+local function kisten(h: Bildart.Anbauzeug, blech: Color3, latte: Color3, bis: number, duenn: number?)
 	for nr, t in h.bloecke do
 		if t.Name ~= "Kiste" or not t:IsA("Part") or t.Shape ~= Enum.PartType.Block or t.Size.Y < 1.2 or t.CFrame.UpVector.Y < 0.99 then continue end
 		if h.platz() < bis or not h.weiter() then return end
 		local holz = t.Material == M.WoodPlanks
 		local f, mat = if holz then latte else blech, if holz then M.WoodPlanks else M.Metal
 		local breit = if holz then 0.34 else 0.26
-		local dick, flach = 0.128 + nr % 3 * 0.007, 0.038 + nr % 3 * 0.007 -- Nachbarkisten ungleich dick, sonst lägen die Winkel in einer Ebene
+		local dick, flach = 0.128 + nr % 3 * 0.007, (duenn or 0.038) + nr % 3 * 0.007 -- Nachbarkisten ungleich dick, sonst lägen die Winkel in einer Ebene
 		for i, s in h.seiten(t) do
 			for _, q in { -1, 1 } do h.teil(V(breit, s.h - 0.06, dick), s.cf * CFrame.new(q * (s.b / 2 - breit / 2 + 0.06), 0, dick / 2), f, mat) end
 			if h.stufe < 3 then continue end

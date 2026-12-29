@@ -57,6 +57,7 @@ local function ueberfluessig(t: BasePart): boolean
 	if t.Name == "Feinheit" then return true end -- Nieten, Gitterstäbe, Farbreste der Lobby-Halle: nur auf „Hoch“ (server/Hallenzeug.luau)
 	local g = t.Size
 	local eltern = t.Parent
+	if L.stufe <= 1 and t.Name == "Innenschmuck" then return true end -- Eckpfosten, Bänder und Bilder außen an den begehbaren Häusern (server/Innenform.luau)
 	if L.stufe <= 1 and eltern and (eltern.Name == "Zuschauer" or eltern.Name == "Flieger") then return true end -- sonst schwebten nur ihre Augen herum
 	if L.stufe <= 1 and t.Name == "Feder" then return true end -- Kopf, Schwanz und Flügelspitzen der Vögel (Leben.luau)
 	if L.stufe <= 1 and t.Name == "Fassade" then return true end -- Bilder an den Wänden: ganz oder gar nicht (ohne kleine und mit leuchtenden Teilen blieben halbe übrig)

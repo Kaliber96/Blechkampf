@@ -35,7 +35,7 @@ end
 
 function ZL.pruefen()
 	local k = workspace:FindFirstChild("Karte")
-	if not k or not k:GetAttribute("Ebenen") then
+	if not k or not k:GetAttribute("Ebenen") or k:GetAttribute("Feld") then
 		if karte then
 			karte = nil
 			table.clear(lampen)

@@ -40,6 +40,7 @@ export type Bild = {
 	anbau: Anbauten?,
 	fenster: { rahmen: Color3, bank: Color3, stoff: { Color3 } }?, -- Sprossen, Fensterbank und Vorhänge (client/Zierwerk.luau); der Leuchtstrich unter dunklen Fenstern fällt damit weg
 	glut: { Color3 }?, -- Lichtschein am Nachthorizont: unten, oben (sonst die Farben der Welt in Karten.luau)
+	land: { [Enum.Material]: Color3 }?, -- Farben der Berge und Dünen ringsum (Gelände in client/Ferne.luau); was fehlt, bleibt wie in der Welt
 	ferne: boolean?, -- true: Der Anstrich gilt auch für alles, was client/Ferne.luau hinter der Karte aufstellt (Stadt, Himmelskörper)
 	mauerwerk: { stil: string, teile: { number }, stoffe: { [string]: string }? }?, -- andere Dinge an den Wänden (client/Mauerwerk.luau: MW.BILD) und ihre Teile je Stufe; stoffe: wofür → Stoff (sockel, schiene, tuer, rohr, holz)
 }

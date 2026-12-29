@@ -372,7 +372,7 @@ do
 		holen("client/Feldbild") -- meldet Waffenständer, Funkturm und Schrott an
 		BB.start() -- hängt sich an RB.amSchacht und RB.ausRohr
 		local GRUND, WO = Lei.stufe, cam.CFrame
-		cam.CFrame = M.CFrame.new(-150, 20, -80) -- nah an Basis A: Was weiter als 260 Studs weg ist, bewegt sich nicht
+		cam.CFrame = M.CFrame.new(-255, 20, -40) -- nah an Basis A: Was weiter als 260 Studs weg ist, bewegt sich nicht
 		local function lauf(sek: number, team: number?, jeBild: (() -> ())?)
 			M.lauf(sek, function()
 				RB.bild(team)
@@ -1310,6 +1310,7 @@ do
 			local mitte = V3.new(t.Position.X, math.max(2.3, t.Position.Y - 3), t.Position.Z)
 			arten[t.Name] = true
 			k.wurzel.CFrame = M.CFrame.new(mitte + V3.new(-halb - 2, 0, 0))
+			k.hp = k.maxHp -- mitten in der fremden Basis: Die Türme dort sollen ihn nicht vorher zerstören
 			k.pruefFigur, k.flugFigur, k.startOrt, k.gutPos, k.schussSperre = nil, nil, nil, nil, 0
 			M.lauf(0.3)
 			local von = k.wurzel.Position
@@ -1318,7 +1319,7 @@ do
 			local ab = M.jetzt()
 			while M.jetzt() - ab < weg / 20 + 0.4 and SZ.mauer == vor do -- 20 Studs je Sekunde: nicht zu schnell; in der Mitte bleibt er noch 0,4 s stehen
 				k.wurzel.CFrame = M.CFrame.lookAt(von + (mitte - von) * math.min(1, (M.jetzt() - ab) * 20 / weg), mitte + V3.new(0.1, 0, 0))
-				k.flugFigur = nil
+				k.flugFigur, k.hp = nil, k.maxHp
 				M.lauf(0.03)
 			end
 			local p, h = k.wurzel.Position - t.Position, t.Size / 2

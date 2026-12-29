@@ -40,6 +40,7 @@ W.rutscht = false
 W.sichtPlus = 0 -- so viel Grad geht das Sichtfeld beim Sprinten und Rutschen auf
 W.zusatz = nil :: string?
 W.schussFarbe = 0 -- Nummer aus Zier.SCHUESSE, 0 = ohne (setzt Main aus dem eigenen Spielstand)
+W.nachSchuss = nil :: ((von: Vector3, nach: Vector3) -> ())? -- Rückruf je Kugel: Spielereibild.luau (Dinge an den Wänden)
 W.nachEinschlag = nil :: ((pos: Vector3, normale: Vector3, stoff: any, flug: Vector3?, eigen: boolean) -> ())? -- Rückruf: Effektkampf.luau spielt den Klang des Stoffs
 W.getroffen = nil :: Instance? -- Figur, die der letzte eigene Schuss auf diesem Rechner traf; sie leuchtet auf, sobald der Server den Treffer meldet
 local ladenBis = 0
@@ -592,6 +593,7 @@ local function schiessen(blick: CFrame)
 		-- Raketenkrieg: Die Raketen malt jeder Rechner selbst – der Server bekommt ihre Nummer statt des Teils
 		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
 		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
+		if W.nachSchuss then W.nachSchuss(von, ende) end
 		if waffenArt == "rpg" then Effekte.geschoss(muendung, ende) else Effekte.spur(muendung, ende, nil, farbe, i > FARBKUGELN or not sichtbar) end -- im Fernrohr nur der Kern: Schein und Blitz lägen genau auf dem Ziel
 		if hit then
 			local ziel = hit.Instance

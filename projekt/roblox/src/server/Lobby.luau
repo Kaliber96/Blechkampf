@@ -9,6 +9,7 @@ local F = require(RS.Shared.Fortschritt)
 local P = require(RS.Shared.PerkDaten)
 local HM = require(RS.Shared.Hallenmass)
 local KB = require(RS.Shared.Kartenbild)
+local Spielereien = require(script.Parent.Spielereien)
 local Bestenliste = require(script.Parent.Bestenliste)
 local Halle = require(script.Parent.Halle)
 local Hallenbau = require(script.Parent.Hallenbau)
@@ -341,6 +342,7 @@ function L.bauen()
 			for _, t in lager:GetChildren() do t.Parent = o end
 		end
 		lager:Destroy()
+		Spielereien.halle(o, mi, true)
 		return
 	end
 	task.spawn(function()
@@ -368,6 +370,7 @@ function L.bauen()
 			end
 		end
 		lager:Destroy()
+		if ordner == o then Spielereien.halle(o, mi) end -- zuletzt: Erst jetzt steht fest, wo an der Wand noch Platz ist
 	end)
 end
 

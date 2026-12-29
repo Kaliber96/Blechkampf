@@ -11,6 +11,7 @@ local Lack = require(RS.Shared.Lack)
 local Netz = require(RS.Shared.Netz)
 local Zier = require(RS.Shared.Zier)
 local Karten = require(script.Parent.Karten)
+local RkWege = require(script.Parent.RkWege) -- Raketenfeld: Gräben und Tunnel
 local ZmWege = require(script.Parent.ZmWege) -- Karte mit mehreren Ebenen (nur Zombies): Höhe des Bodens, Räume, Treppen
 local Spielstand = require(script.Parent.Spielstand)
 local Lernen = require(script.Parent.Lernen) -- schreibt mit, wie Menschen spielen
@@ -1129,6 +1130,7 @@ local function bewegungPruefen(k: any)
 	local inWand = Karten.imMauerwerk(pos)
 	-- Mehrere Ebenen: In ein anderes Stockwerk führt nur eine Treppe (oder der Sprung von der Galerie). Sonst ging es durch die Decke
 	if not inWand and ZmWege.an and jetzt >= (k.stossBis or 0) and not ZmWege.wechselGeht(alt, pos, max * (dt + 0.35) + 4) then inWand = true end
+	if not inWand and RkWege.an and jetzt >= (k.stossBis or 0) and not RkWege.wechselGeht(alt, pos, max * (dt + 0.35) + 4) then inWand = true end
 	if inWand and k.gutKarte ~= Karten.ordner then
 		-- Die Karte ist gerade eine andere geworden, die letzte gute Stelle gehört zur alten. Dafür kann niemand etwas: 3 s Zeit, dann geht es an einen freien Startpunkt.
 		if k.wandKarte ~= Karten.ordner then k.wandKarte, k.wandBis = Karten.ordner, jetzt + 3 end
@@ -1221,6 +1223,7 @@ local function flugPruefen(k: any)
 	local hoehe = pos.Y - (if k.flugBoden then k.flugBoden.Y else pos.Y)
 	-- (nur nach oben: Wer von der Galerie in die Gießerei springt, hat plötzlich 18 Studs mehr unter sich und ist trotzdem nicht höher gestiegen)
 	if ZmWege.an and k.flugBoden then hoehe -= math.max(0, ZmWege.bodenBei(pos) - ZmWege.bodenBei(k.flugBoden)) end
+	if RkWege.an and k.flugBoden then hoehe -= math.max(0, RkWege.bodenBei(pos) - RkWege.bodenBei(k.flugBoden)) end
 	local gestossen = jetzt < (k.stossBis or 0)
 	local steht = neu or gestossen or aufBoden(k)
 	local zuHoch = steht and not neu and not gestossen
@@ -1463,10 +1466,10 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	local unten = wurzel.Position + Vector3.new(0, -1.2, 0)
 	local oben = wurzel.Position + Vector3.new(0, 3.6, 0)
 	local dir = wunsch
-	local ebenen = ZmWege.an
+	local entlang: ((Vector3, Vector3, number) -> Vector3)? = if ZmWege.an then ZmWege.entlang :: any elseif RkWege.an then RkWege.entlang :: any else nil
 	for _, w in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
 		local r = schwenk(wunsch, w * k.ki.seite)
-		if not workspace:Raycast(unten, if ebenen then ZmWege.entlang(wurzel.Position, r, tast) else r * tast, p) then
+		if not workspace:Raycast(unten, if entlang then entlang(wurzel.Position, r, tast) else r * tast, p) then
 			dir = r
 			break
 		elseif w == 0 and not workspace:Raycast(oben, r * tast, p) and not k.zombie then

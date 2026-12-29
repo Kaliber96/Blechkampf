@@ -505,7 +505,18 @@ abschnitt("Schrottring", function()
 	Kl.zahl.botAusRing = 0
 	b.ki.deck = nil
 	lauf(0.1)
-	pruefe("Schrottring: Ein Bot draußen geht Richtung Mitte, auch mitten im Gefecht", Kl.zahl.botAusRing > 0 and b.ki.deck ~= nil and (b.ki.deck - g.mitte).Magnitude < (b.wurzel.Position - g.mitte).Magnitude, Kl.zahl.botAusRing)
+	-- Der erste Schritt darf seitlich um eine Ecke führen. Dafür muss er, immer seinem Ziel nach, wirklich im Ring ankommen
+	local ausRing, schritte, rest = Kl.zahl.botAusRing, 0, 24
+	while b.ki.deck and rest > 13 and schritte < 25 do
+		hin(b, b.ki.deck.X, b.ki.deck.Z)
+		b.hp, b.ki.deck = 100, nil
+		schritte += 1
+		lauf(0.1)
+		rest = V3.new(b.wurzel.Position.X - g.mitte.X, 0, b.wurzel.Position.Z - g.mitte.Z).Magnitude
+	end
+	pruefe("Schrottring: Ein Bot draußen geht Richtung Mitte, auch mitten im Gefecht, und kommt im Ring an", ausRing > 0 and schritte > 0 and rest <= 13, string.format("%d-mal, %d Schritte, noch %.1f Studs", ausRing, schritte, rest))
+	hin(b, g.mitte.X + 24, g.mitte.Z)
+	b.hp = 100
 	local abschuesse = taeter.k
 	Kampf.schaden(b, 5, taeter, false, nil, { fx = true })
 	b.hp = 3

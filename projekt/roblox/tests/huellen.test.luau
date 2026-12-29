@@ -329,7 +329,7 @@ end
 -- TEIL 1 = Karten und Raketenfeld, TEIL 2 = alles andere, 0 = beides (huellen.sh lässt beide Teile nebeneinander laufen)
 -- ================= Karten und Raketenfeld =================
 -- Sichtbare Teile auf „Niedrig“ vor den Hüllen (gezählt am Stand davor): mehr als ein Zehntel dürfen es dadurch nicht werden
-local NIEDRIG_VORHER = { 1307, 1565, 1133, 1336, 1074, 1157, 1492, 1059, 1206, 1496, 1654, 1564, 1101, 1327, 2612, 2920, 2403, 2172, 2968, 1219, 1720 }
+local NIEDRIG_VORHER = { 1307, 1565, 1133, 1336, 1074, 1157, 1492, 1059, 1206, 1496, 1654, 1564, 1101, 1327, 2612, 2920, 2403, 2172, 2968, 1219, 2900 } -- (Raketenfeld: bis R-4.6 waren es 1720; die Karte ist jetzt 2,6-mal so groß. Alle Teile samt Zierde zählt tests/rkfeld.test.luau)
 if TEIL ~= 2 then
 	(function()
 		local durch, zeilen, zuViel, form, ueber, tuer, start, netzfehler, gassen, wege, blind, viele = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
@@ -370,7 +370,8 @@ if TEIL ~= 2 then
 			summe.huellen += #b.huellen
 			dingeAlle += #dinge
 			-- 2. Zahl und Eigenschaften der Hüllen
-			if #b.huellen < 80 or #b.huellen > (if m.big then 450 else 270) then table.insert(zuViel, m.n .. " " .. #b.huellen) end
+			-- (Auf dem Raketenfeld ist alles, woran man stößt, von sich aus fest: m.feld – dort darf keine einzige Hülle nötig sein)
+			if (if m.feld then #b.huellen > 0 else #b.huellen < 80) or #b.huellen > (if m.big then 450 else 270) + 28 * #(m.innen or {}) then table.insert(zuViel, m.n .. " " .. #b.huellen) end
 			for _, f in b.huellen do
 				local t = f.t
 				if t.Parent ~= Karten.ordner or t.Transparency ~= 1 or t.CastShadow ~= false or t.Anchored ~= true or t.CanTouch ~= false or t.CanCollide == false or t.CanQuery == false then table.insert(form, m.n) break end
@@ -485,8 +486,18 @@ if TEIL ~= 2 then
 			-- 7. Gassen
 			local rechtecke: { { number } } = {}
 			for _, r in m.huellen or {} do table.insert(rechtecke, { r[1], r[2], r[3], r[4] }) end
+			-- (Möbel in den begehbaren Häusern stehen an der Wand, dahinter geht es nirgends hin: Dass dort alles frei und erreichbar bleibt, prüft innen.test.luau)
+			for i = #rechtecke, 1, -1 do
+				local r = rechtecke[i]
+				for _, h in m.innen or {} do
+					if r[1] + W > h.x and r[2] + W < h.x + h.b and r[3] + H > h.y and r[4] + H < h.y + h.t then
+						table.remove(rechtecke, i)
+						break
+					end
+				end
+			end
 			local eng = gassenZu(rechtecke, fest, W, H)
-			if #eng > 0 or #rechtecke < 60 then table.insert(gassen, m.n .. " " .. #eng .. " von " .. #rechtecke .. " " .. (eng[1] or "")) end
+			if #eng > 0 or (#rechtecke < 60 and not m.feld) then table.insert(gassen, m.n .. " " .. #eng .. " von " .. #rechtecke .. " " .. (eng[1] or "")) end
 			if nr == 1 then -- Gegenprobe: eine Säule mitten in einer Hallentür (6 breit) lässt auf keiner Seite 3,4 Studs
 				for _, p in m.parts do
 					if p[7] == "hallenwand" and p[5] > 5.2 and p[8] ~= "oben" then
@@ -599,7 +610,7 @@ if TEIL ~= 2 then
 			local niedrig = unsichtbar()
 			local bleibt, zeichen = 0, 0
 			for _, t in Karten.ordner:GetDescendants() do
-				if t:IsA("BasePart") and t.Name ~= "Huelle" and t.Name ~= "Raum" and t.Name ~= "RaumHuelle" and (t.LocalTransparencyModifier or 0) == 0 then -- (die Räume zählt raum.test.luau)
+				if t:IsA("BasePart") and t.Name ~= "Huelle" and t.Name ~= "Raum" and t.Name ~= "RaumHuelle" and t.Name ~= "Innen" and t.Name ~= "Innenwand" and (t.LocalTransparencyModifier or 0) == 0 then -- (die Räume zählen raum.test.luau und innen.test.luau)
 					bleibt += 1
 					if t:GetAttribute("Huelle") then zeichen += 1 end
 				end
@@ -608,15 +619,15 @@ if TEIL ~= 2 then
 			summe.n1 += bleibt
 			summe.n0 += NIEDRIG_VORHER[nr]
 			summe.blind = math.max(summe.blind, mittel, niedrig)
-			if math.max(mittel, niedrig) > 0.9 or zeichen == 0 then table.insert(blind, string.format("%s %.2f/%.2f, %d Kennzeichen", m.n, mittel, niedrig, zeichen)) end
-			if bleibt > NIEDRIG_VORHER[nr] * 1.1 or zeichen == 0 then table.insert(viele, m.n .. " " .. NIEDRIG_VORHER[nr] .. " → " .. bleibt) end
+			if math.max(mittel, niedrig) > 0.9 or (zeichen == 0 and not m.feld) then table.insert(blind, string.format("%s %.2f/%.2f, %d Kennzeichen", m.n, mittel, niedrig, zeichen)) end
+			if bleibt > NIEDRIG_VORHER[nr] * 1.1 or (zeichen == 0 and not m.feld) then table.insert(viele, m.n .. " " .. NIEDRIG_VORHER[nr] .. " → " .. bleibt) end
 		end
 		local aus = {}
 		for a, n in summe.aus do table.insert(aus, a .. " " .. n) end
 		table.sort(aus)
 		pruefe("Hüllen: Auf keiner der 20 Karten und nicht auf dem Raketenfeld geht man durch etwas Sichtbares (alles, was mehr als 0,6 Studs vorsteht, ist fest)", #durch == 0 and dingeAlle > 5000,
 			"durchlässig: " .. text(durch) .. "; fest gemacht: " .. dingeAlle .. " Teile in Körperhöhe; mit Grund durchlässig: " .. table.concat(aus, ", "))
-		pruefe("Hüllen: je Karte höchstens 270, große höchstens 450", #zuViel == 0, "zusammen " .. summe.huellen .. " bei " .. summe.teile .. " Teilen: " .. table.concat(zeilen, ", ") .. "; daneben: " .. text(zuViel))
+		pruefe("Hüllen: je Karte höchstens 270, große höchstens 450, dazu 28 je begehbarem Haus", #zuViel == 0, "zusammen " .. summe.huellen .. " bei " .. summe.teile .. " Teilen: " .. table.concat(zeilen, ", ") .. "; daneben: " .. text(zuViel))
 		pruefe("Hüllen: unsichtbar, ohne Schatten, verankert, fest für Läufer und Kugeln, direkt im Kartenmodell", #form == 0 and summe.huellen > 0, text(form))
 		pruefe("Hüllen: keine steht irgendwo mehr als 0,25 Studs über das Sichtbare hinaus", #ueber == 0 and summe.huellen > 0 and gegenprobe.ueber, string.format("höchstens %.3f; zu weit: %s; eine 0,3 dickere fällt auf: %s", summe.ueber, text(ueber), tostring(gegenprobe.ueber)))
 		pruefe("Hüllen: keine in einer Hallentür", #tuer == 0 and summe.huellen > 0 and gegenprobe.tuer, text(tuer) .. "; ein Pfosten in der Tür fällt auf: " .. tostring(gegenprobe.tuer))
@@ -694,7 +705,7 @@ if TEIL ~= 1 then
 		end
 		for _, q in RD.STAENDER do stelle("Waffenständer", q, 0.8, 3.4) end
 		for _, q in RD.SCHROTT do stelle("Schrott", q, 0.8, 1.6) end
-		pruefe("Raketenfeld: Keine Hülle steht an Bauplätzen, Startplätzen, Silos, Kernen, Waffenständern oder Schrott", #eng == 0 and #(m.huellen or {}) > 50, string.format("nächste %.1f Studs entfernt; ", nah) .. text(eng))
+		pruefe("Raketenfeld: Keine Hülle steht an Bauplätzen, Startplätzen, Silos, Kernen, Waffenständern oder Schrott", #eng == 0 and #(m.huellen or {}) == 0, string.format("nächste %.1f Studs entfernt; ", nah) .. text(eng))
 		-- Die Lampe auf dem Kern gehört zum Kern: Kugeln gehen nicht hindurch, und der Treffer zählt
 		Raketen.aufbauen(2, M.os.clock() + 100, 100)
 		local lampen, fest = 0, 0

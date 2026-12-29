@@ -347,6 +347,78 @@ local ART: { [string]: Art } = {
 			end
 			if t.guete >= 3 then t.rohr("Leuchtring", 1.16, 0.16, 1.5, rgb(255, 70, 50), NEON) end
 		end },
+	-- ---------- Die vier aus shared/RkWaren.luau. t.lv = Ausbau (1 bis 3): Jede Stufe sieht man der Rakete an ----------
+	-- Streurakete: schlanker Sprengkopf mit vier Klingen, fliegt zu fünft als Bündel, das sich auffächert. Je Stufe ein Kranz Kugeln mehr
+	streu = { mass = 1.15, lang = 5.6, dick = 1.9, heck = 2, rollen = 6, farbe = rgb(232, 140, 40), glut = { rgb(255, 176, 60), rgb(255, 244, 200) }, spur = { 0.7, 1.8, rgb(220, 208, 190), 0.35 },
+		flug = { 0.45, 200, 1.25 }, warnung = 3, ziel = WARNROT, bauen = function(t: any)
+			local farbe = rgb(232, 140, 40)
+			t.rohr("Rumpf", 0.8, 2.3, 0.3, rgb(74, 80, 94))
+			t.nase("Nase", 0.84, 1.4, -1.5, farbe)
+			t.flamme(0.66, 2, 1.75, rgb(255, 176, 60), rgb(255, 244, 200))
+			t.kreuz("Klinge", 1.7, 0.9, 0.1, 0.95, farbe)
+			for i = 1, t.lv do
+				t.rohr("Stufenring", 0.88, 0.2, -0.5 + i * 0.42, if i == 3 then rgb(255, 230, 150) else GELB, if i == 3 then NEON else METALL)
+				if t.guete >= 2 then for k = 0, 3 do
+					local w = k * math.pi / 2 + i * 0.4
+					t.ei("Kugel", Vector3.new(0.3, 0.3, 0.3), CFrame.new(math.cos(w) * 0.5, math.sin(w) * 0.5, -0.5 + i * 0.42), rgb(196, 202, 214), METALL)
+				end end
+			end
+		end },
+	-- Bunkerbrecher: Keil aus blankem Stahl auf kurzem dickem Rumpf, wie ein fliegender Meißel. Je Stufe eine Panzerplatte mehr am Hals
+	bunker = { mass = 1.2, lang = 9.4, dick = 3, heck = 4, rollen = 0.4, farbe = rgb(116, 104, 88), glut = { rgb(255, 130, 50), rgb(255, 236, 190) }, spur = { 1.6, 2.8, rgb(176, 168, 158), 0.35 }, rauch = rgb(132, 124, 116),
+		flug = { 0.75, 280, 0.8 }, warnung = 3.8, ziel = WARNROT, bauen = function(t: any)
+			local stahl, erde = rgb(190, 196, 208), rgb(116, 104, 88)
+			t.rohr("Rumpf", 1.7, 3.6, 1, erde)
+			t.kasten("Meissel", Vector3.new(0.5, 2.1, 2.4), CFrame.new(0, 0, -2.2), stahl, METALL)
+			t.kasten("Meissel", Vector3.new(2.1, 0.5, 2.4), CFrame.new(0, 0, -2.2), stahl, METALL)
+			t.nase("Spitze", 1.3, 1.6, -3, rgb(226, 230, 238), METALL)
+			t.flossen(4, "Flosse", 1.2, 1.6, 0.28, 2.1, 0.4, rgb(196, 60, 40), math.pi / 4)
+			t.flamme(1.35, 3.2, 3.3, rgb(255, 130, 50), rgb(255, 236, 190))
+			for i = 1, t.lv do t.rohr("Panzerring", 1.8 + i * 0.12, 0.36, -0.75 + i * 0.5, if i == 3 then GELB else rgb(84, 88, 100), METALL) end
+			if t.guete < 2 then return end
+			t.nase("Duese", 1.5, 0.8, 3, SCHWARZ, METALL)
+			for i = 0, 3 do t.kasten("Niet", Vector3.new(0.24, 0.24, 0.24), CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 0.88, 1.7), stahl, METALL) end
+		end },
+	-- Störrakete: dünner Mast voller Antennen mit violettem Kern. Je Stufe ein Antennenkranz mehr
+	stoerung = { mass = 1.2, lang = 7.8, dick = 2.8, heck = 3.1, rollen = 2.2, farbe = rgb(150, 96, 214), glut = { rgb(190, 120, 255), rgb(244, 230, 255) }, spur = { 1.2, 2.4, rgb(206, 190, 230), 0.4 },
+		flug = { 0.5, 230, 1.15 }, warnung = 3.4, ziel = rgb(196, 140, 255), bauen = function(t: any)
+			local lila = rgb(150, 96, 214)
+			t.rohr("Rumpf", 1, 3.6, 0.9, rgb(58, 60, 76))
+			t.ei("Kern", Vector3.new(1.5, 1.5, 1.7), CFrame.new(0, 0, -1.5), rgb(196, 140, 255), NEON)
+			t.nase("Nase", 0.7, 1.4, -2.9, rgb(206, 212, 224), METALL)
+			t.flossen(3, "Flosse", 0.9, 1.4, 0.14, 1.9, 0.5, lila)
+			t.flamme(0.9, 2.6, 2.7, rgb(190, 120, 255), rgb(244, 230, 255))
+			for i = 1, t.lv do
+				t.rohr("Kranz", 1.2, 0.16, -0.9 + i * 0.6, lila, METALL)
+				local n = if t.guete >= 2 then 4 else 2
+				for k = 0, n - 1 do
+					t.kasten("Antenne", Vector3.new(0.1, 1, 0.1), CFrame.Angles(0, 0, k * 2 * math.pi / n + i * 0.5) * CFrame.new(0, 0.9, -0.9 + i * 0.6) * CFrame.Angles(-0.35, 0, 0), rgb(206, 212, 224), METALL)
+				end
+			end
+		end },
+	-- Koloss: ein fliegendes Hochhaus. Vier Triebwerke, Rippen, ein Kranz aus Stacheln vorn. Je Stufe ein leuchtender Gürtel
+	koloss = { mass = 1.15, lang = 17, dick = 5.6, heck = 8.8, rollen = 0.1, farbe = rgb(48, 50, 62), glut = FEUER_GLUT, spur = { 4.6, 5, rgb(150, 144, 140), 0.25 }, rauch = rgb(96, 92, 92),
+		flug = { 1, 460, 0.5 }, warnung = 9, ziel = WARNROT, bauen = function(t: any)
+			local dunkel, rot = rgb(48, 50, 62), rgb(214, 48, 40)
+			t.rohr("Rumpf", 4, 10, 1.4, dunkel)
+			t.nase("Nase", 4, 5, -6, rot)
+			t.rohr("Kragen", 4.4, 0.9, -3.4, rgb(150, 156, 170), METALL)
+			t.flossen(4, "Flosse", 1.4, 4, 0.36, 4.6, 1.8, rot, math.pi / 4)
+			for i = 0, if t.guete < 2 then 0 else 3 do -- auf „Niedrig“ ein großes Triebwerk statt vier
+				local w = i * math.pi / 2
+				local ab, dick = if t.guete < 2 then 0 else 1.15, if t.guete < 2 then 1.7 else 1
+				local x, y = math.cos(w) * ab, math.sin(w) * ab
+				t.rohr("Triebwerk", 1.8 * dick, 1.6, 6.9, SCHWARZ, METALL, x, y)
+				t.kegel("Flamme", 1.5 * dick, 5.6, CFrame.new(x, y, 10.4) * NACH_HINTEN, FEUER_GLUT[1], NEON, 0.2)
+			end
+			for i = 1, 3 do t.rohr("Guertel", 4.9, 0.8, -2 + i * 1.9, if i <= t.lv then GELB else rgb(84, 88, 104), if i <= t.lv then NEON else METALL) end
+			if t.guete < 2 then return end
+			for i = 0, 7 do
+				local dreh = CFrame.Angles(0, 0, i * math.pi / 4)
+				t.kegel("Stachel", 0.7, 1.5, dreh * CFrame.new(0, 2.1, -4.3) * CFrame.Angles(-0.9, 0, 0), rgb(206, 212, 224), METALL)
+				if i % 2 == 0 and t.guete >= 3 then t.kasten("Rippe", Vector3.new(0.3, 0.3, 8), dreh * CFrame.new(0, 2.05, 1.8), rgb(84, 88, 104), METALL) end
+			end
+		end },
 }
 RB.ART = ART
 local function artVon(nr: number): Art
@@ -367,9 +439,9 @@ end
 -- ---------- Vorlagen ----------
 local vorlagen: { [string]: Part } = {}
 RB.gebaut = 0 -- so viele Vorlagen entstanden (für die Prüfungen: eine Salve baut nur eine)
-local function vorlage(nr: number, guete: number): Part
+local function vorlage(nr: number, guete: number, lv: number?): Part
 	local Rk = RD.RAKETEN[nr]
-	local kurz = (if Rk and ART[Rk.id] then Rk.id else "spatz") .. guete
+	local kurz = (if Rk and ART[Rk.id] then Rk.id else "spatz") .. guete .. (if lv and lv > 1 then "/" .. lv else "")
 	local fertig = vorlagen[kurz]
 	if fertig then return fertig end
 	local a = artVon(nr)
@@ -383,7 +455,9 @@ local function vorlage(nr: number, guete: number): Part
 	w.Color = a.farbe
 	w.Size = Vector3.new(a.dick, a.dick, a.lang)
 	w.CFrame = CFrame.new()
-	a.bauen(werkzeug(w, a.mass, guete))
+	local t = werkzeug(w, a.mass, guete)
+	t.lv = math.clamp(lv or 1, 1, 3)
+	a.bauen(t)
 	local heck = Instance.new("Attachment")
 	heck.Name = "Heck"
 	heck.CFrame = CFrame.new(0, 0, a.heck) * NACH_HINTEN
@@ -509,8 +583,8 @@ function RB.platz(nr: number, i: number): Vector3
 end
 
 -- Bild für das Basis-Menü: die Rakete schräg nach oben, ohne Rauch. Gibt zurück, wohin die Kamera schaut (wie PerkBild)
-function RB.zeichnen(eltern: Instance, nr: number): any
-	local w = vorlage(nr, math.max(2, Leistung.stufe)):Clone()
+function RB.zeichnen(eltern: Instance, nr: number, lv: number?): any
+	local w = vorlage(nr, math.max(2, Leistung.stufe), lv):Clone()
 	local dreh = CFrame.lookAt(Vector3.zero, Vector3.new(-0.8, 0.56, -0.3))
 	local m = Instance.new("Model")
 	m.Name = "Rakete"
@@ -793,7 +867,7 @@ function RB.start(e: any)
 	local a = artVon(e.art)
 	local T = math.max(0.5, tonumber(e.T) or 6)
 	local r: any = {
-		id = e.id, nr = e.art, art = a, p0 = e.p0, p1 = e.p1, T = T, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, von = e.von, salve = e.salve, feld = if type(e.feld) == "table" and typeof(e.feld[1]) == "Vector3" and typeof(e.feld[2]) == "Vector3" then e.feld else nil, neben = if typeof(e.neben) == "Vector3" then e.neben else Vector3.zero,
+		id = e.id, nr = e.art, lv = tonumber(e.lv), art = a, p0 = e.p0, p1 = e.p1, T = T, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, von = e.von, salve = e.salve, feld = if type(e.feld) == "table" and typeof(e.feld[1]) == "Vector3" and typeof(e.feld[2]) == "Vector3" then e.feld else nil, neben = if typeof(e.neben) == "Vector3" then e.neben else Vector3.zero,
 		i = tonumber(e.i) or 0, halb = a.lang / 2 - 0.6, kreisen = a.kreisen or 0, roll = math.random() * 6.28, bildAb = 0,
 		vor = math.clamp(tonumber(e.vor) or 0, 0, 3), platz = RB.platz(e.art, tonumber(e.i) or 0),
 		-- so weit reicht der Schaden an Robotern (der Server rechnet höchstens mit 300 Einheiten); beim Inferno das Feuer danach
@@ -809,7 +883,7 @@ end
 
 local dabei = 0 -- so viele Raketen sind gerade zu sehen
 local function erscheinen(r: any, lage: CFrame)
-	local w = vorlage(r.nr, if dabei >= RB.VIELE then 1 else math.clamp(Leistung.stufe, 1, 3)):Clone()
+	local w = vorlage(r.nr, if dabei >= RB.VIELE then 1 else math.clamp(Leistung.stufe, 1, 3), r.lv):Clone()
 	w:SetAttribute("Rakete", r.id)
 	w.CFrame = lage
 	r.teil = w
@@ -1232,6 +1306,28 @@ local EINSCHLAG: { [string]: Knall } = {
 			task.delay(i * 0.1, function() Effekte.ring(pos + Vector3.new(0, 0.4 + i * 0.4, 0), if i == 0 then rgb(255, 236, 206) else rgb(226, 60, 40), radius * (2 + i), 0.5) end)
 		end
 		Ton.ton("rk_druck", 1.1, 0.7, pos, 320)
+	end,
+	-- Aus shared/RkWaren.luau, schlicht: Hier setzen die nächsten Schritte an (haken.md)
+	streu = function(pos, radius, boden)
+		kleinerEinschlag(pos, radius * 1.3, boden)
+		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(255, 176, 60), radius * 2, 0.4)
+	end,
+	bunker = function(pos, radius, boden)
+		grosserEinschlag(pos, radius * 1.2, boden, 1)
+		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(206, 212, 224), radius * 2.6, 0.5)
+		Ton.ton("rk_presse", 1.2, 0.8, pos, 280)
+	end,
+	stoerung = function(pos, radius, boden)
+		grosserEinschlag(pos, 7, boden, 0.5)
+		for i = 0, 2 do task.delay(i * 0.14, function() Effekte.ring(pos + Vector3.new(0, 0.5 + i, 0), rgb(190, 120, 255), radius * (1 + i * 0.5), 0.6) end) end
+		Ton.ton("rk_blitz", 0.6, 0.8, pos, 300)
+	end,
+	koloss = function(pos, radius, boden)
+		grosserEinschlag(pos, radius, boden, 2.6)
+		atompilz(pos)
+		Effekte.blitzlicht(pos + Vector3.new(0, 8, 0), rgb(255, 214, 150), 70, 1.3)
+		Ton.ton("rk_titan", 0.85, 1.2, pos, 620)
+		Effekte.beben = math.min(1, Effekte.beben + 0.5)
 	end,
 }
 

@@ -1317,6 +1317,15 @@ end
 function METH.FillBlock(_, c, g, m)
 	M.gelaende.fuellungen += 1
 	assert(g.X > 0 and g.Y > 0 and g.Z > 0, "FillBlock: leerer Block")
+	if m == M.Enum.Material.Air then -- Luft räumt weg, was dort liegt (genau genug: Säulen, die im Kasten enden)
+		for x = c.p.X - g.X / 2 + 2, c.p.X + g.X / 2 - 2, 4 do
+			for z = c.p.Z - g.Z / 2 + 2, c.p.Z + g.Z / 2 - 2, 4 do
+				local nr = math.floor(x / 4) * 10000 + math.floor(z / 4)
+				for _, l in { M.gelaende.hoch, M.gelaende.wasser } do if l[nr] and l[nr] <= c.p.Y + g.Y / 2 + 0.01 then l[nr] = nil end end
+			end
+		end
+		return
+	end
 	for x = c.p.X - g.X / 2 + 2, c.p.X + g.X / 2 - 2, 4 do
 		for z = c.p.Z - g.Z / 2 + 2, c.p.Z + g.Z / 2 - 2, 4 do saeule(M.gelaende.hoch, x, z, c.p.Y + g.Y / 2, c.p.Y - g.Y / 2) end
 	end
@@ -1812,10 +1821,14 @@ end
 M.HUEFTE = 2.3 -- so hoch über dem Boden ist die Wurzel einer Figur der Größe 1
 function M.schrittEbene(pos: any, dx: number, dz: number, imSprung: boolean?, sc: number?): any
 	local fuss = pos.Y - M.HUEFTE * (sc or 1)
+	-- Nie mitten in eine Wand: Dort gibt es keinen Boden, und die Figur fiele durch die Karte. Im Sprung und im Fallen wird nur auf Kopfhöhe nach Wänden gesehen, darum gilt das für jeden Schritt
+	local steht = M.bodenUnter(pos.X, pos.Z, fuss) > -900
 	local function zu(x: number, z: number): boolean return M.blockiertEbene(x, z, imSprung, fuss, sc) end
-	if zu(pos.X, pos.Z) or not zu(pos.X + dx, pos.Z + dz) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end
-	if dx ~= 0 and not zu(pos.X + dx, pos.Z) then return vec(pos.X + dx, pos.Y, pos.Z) end
-	if dz ~= 0 and not zu(pos.X, pos.Z + dz) then return vec(pos.X, pos.Y, pos.Z + dz) end
+	local streift = zu(pos.X, pos.Z) -- berührt schon eine Wand: frei herauslaufen
+	local function geht(x: number, z: number): boolean return (streift or not zu(x, z)) and (not steht or M.bodenUnter(x, z, fuss) > -900) end
+	if geht(pos.X + dx, pos.Z + dz) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end
+	if dx ~= 0 and geht(pos.X + dx, pos.Z) then return vec(pos.X + dx, pos.Y, pos.Z) end
+	if dz ~= 0 and geht(pos.X, pos.Z + dz) then return vec(pos.X, pos.Y, pos.Z + dz) end
 	return pos
 end
 -- auf den Boden stellen: hinauf sofort (Schräge, Stufe), hinab fallend

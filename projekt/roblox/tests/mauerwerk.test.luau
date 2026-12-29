@@ -150,7 +150,7 @@ if NUR_KARTEN ~= "" then
 	for nr in string.gmatch(NUR_KARTEN, "%d+") do table.insert(LISTE, tonumber(nr) :: number) end
 else
 	for i = 1, #D.KARTEN do table.insert(LISTE, i) end
-	table.insert(LISTE, 0) -- das Raketenfeld
+	-- (ohne Raketenfeld: Dort gibt es kein Mauerwerk, sondern eigene Zierde: client/RkZier.luau, geprüft in tests/rkfeld.sh)
 end
 local wenig, weit, lose, verdeckt, fest, hell, zahlen, vorherAlle, nachherAlle, schwach, proKarte, luftig = {}, {}, {}, {}, {}, {}, {}, 0, 0, {}, {}, {}
 -- daran hängt etwas (Wand, Platten, Hauswände mit Fenstern): das darf berührt werden

@@ -785,7 +785,13 @@ function G.zmNutzen(an: boolean) -- [B] ZmOrte: Steht man vor etwas zum Kaufen?
 	if G.zmNah == an then return end
 	G.zmNah = an
 	local b = Hud.teile.nutzen
-	if b then b.Visible = an end
+	if b then b.Visible = an or G.spielNah end
+end
+G.spielNah = false
+function G.spielNutzen(an: boolean) -- Spielereibild: Steht man vor einem kleinen Ding zum Ausprobieren? (Wer den Knopf schon hat, behält ihn)
+	G.spielNah = an
+	local b, s = Hud.teile.nutzen, G.stand
+	if b and s then b.Visible = s.phase == "spiel" and (s.modus == "rk" or an or (s.modus == "zm" and G.zmNah)) end
 end
 function G.rkHinweis(t: string)
 	if eHinweis.Text ~= t then eHinweis.Text = t end
@@ -2095,7 +2101,7 @@ function G.standNeu(s: any)
 	end
 	for i, b in G.rkKnoepfe do
 		-- 1 = BASIS (Raketenkrieg), 2 = NUTZEN (Raketenkrieg; bei Zombies nur, wenn man vor etwas steht)
-		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (s.modus == "zm" and i == 2 and G.zmNah == true)) -- [B]
+		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (i == 2 and (G.spielNah or (s.modus == "zm" and G.zmNah == true)))) -- [B]
 	end
 	if Hud.teile.granate then Hud.teile.granate.Visible = s.phase == "spiel" and s.modus == "zm" and not s.untaetig end -- [B]
 	if tafel.Visible then tafelFuellen(tafel, s) end

@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.6)
+# Blechduell für Roblox (Fassung R-4.7)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.6, 29.12.): alle 64 Reihen grün, dazu acht lange Testspiele (Startwerte 1369 bis 1376), alle grün, 0 hängende Bots. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Nur in der Nachbildung geprüft: die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die sechs neu gestalteten Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.7, 29.12.): alle 68 Reihen grün (drei davon erst nach einer Korrektur und einem neuen Lauf), dazu acht lange Testspiele (Startwerte 1461 bis 1468), alle grün, 0 hängende Bots. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7 ist dort noch nichts angesehen. Nur in der Nachbildung geprüft: Raketenfeld und Käufe, begehbare Häuser, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die dreizehn zuletzt neu gestalteten Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,160 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.7: Großes Raketenfeld mit 23 neuen Käufen, 69 begehbare Häuser, Spielereien, sieben Karten mit echten Oberflächen
+
+### Das große Raketenfeld
+
+Das Feld für den Raketenkrieg ist neu gebaut: 702 mal 450 Studs, das ist 2,64-mal so viel Fläche wie vorher. Links steht die rote Basis, rechts die blaue. Beide Hälften sind gespiegelt.
+
+**Fünf Wege von Basis zu Basis:** offenes Feld mit Kratern, Grabenlinie mit Holzwänden, Tunnel unter dem Feld, Dorf im Süden, verbrannter Wald mit Feldlager und Flugzeugwrack im Norden. Vom Startpunkt bis zur Mitte läuft man 14,6 bis 20 Sekunden.
+
+**Fünf Räume je Basis:** Raketenlager, Kommandoraum, Funkraum, Werkstatt, Schlafraum. Dazu Bunker mit Schießscharten, Häuser und Zelte. Jeder Raum hat mindestens zwei Türen.
+
+**Wo was steht**
+
+| Datei | Aufgabe |
+|---|---|
+| `src/shared/RkFeld.luau` | Der Plan: Maße, Gräben, Tunnel, Häuser, Mauern, Dinge, Wege, freie Plätze. Hier ändert man die Karte. |
+| `src/shared/RkBau.luau` | Baut aus dem Plan Boden, Gräben, Wände, Dächer, Wracks und Bäume. |
+| `src/shared/RkRaum.luau` | Richtet die Räume und Häuser ein. |
+| `src/server/RkWege.luau` | Rechnet die Wege der Bots mit Höhe, also auch durch Graben und Tunnel. |
+| `src/client/RkZier.luau` | Baut auf jedem Gerät die Zierde, je nach Grafikstufe mehr oder weniger. |
+
+Der Server baut nur, woran man stößt. Kleinkram baut jedes Gerät selbst. Weit weg wird er ausgeblendet, auf Niedrig auch Möbel in fernen Räumen und dünne Pfähle. Fässer, Kisten, Säcke und Mauern bleiben immer sichtbar, weil sie Schüsse aufhalten.
+
+**Regeln beim Ändern**
+
+- Immer nur die linke Hälfte eintragen, die rechte entsteht von selbst.
+- `RaketenDaten.luau` nie von Hand ändern (kommt aus `tools/raketen.py`). Das größere Maß setzt `RkFeld` beim Laden darüber.
+- Flugzeit und Bogenhöhe der Raketen sind gleich geblieben, nur die Strecke ist länger.
+- Freie Plätze für spätere Bauten stehen in `RkFeld.luau` in der Liste `F.PLAETZE`.
+- Nach jeder Änderung: `sh tests/rkfeld.sh`. Schnell und nur die Karte: `OHNE_MATCH=true sh tests/rkfeld.sh`.
+
+### Raketenkrieg: 23 neue Käufe und neues Kaufmenü
+
+Im Raketenkrieg gibt es 23 neue Sachen zu kaufen: vier Raketen, sechs Verteidigungen, fünf Dinge für die Luftabwehr, vier für die Versorgung und vier Verbesserungen für das ganze Team. Jede hat drei Stufen, und man sieht am Bau, welche Stufe er hat. Bezahlt wird nur mit Schrott aus dem laufenden Match, nie mit Robux.
+
+Schon vorher da und unverändert: Nebelwerfer (die Nebelrakete), Inferno (die Brandrakete) und der Schildgenerator.
+
+**Wo was steht**
+
+| Datei | Aufgabe |
+|---|---|
+| `src/shared/RkWaren.luau` | Die Liste: Name, Nutzen, Preis, Leben, Werte je Stufe, Plätze. Hier stellt man Preise und Stärke ein. |
+| `src/server/RkKauf.luau` | Der Server: prüft Kauf und Ausbau, lässt die Bauten arbeiten, lässt Bots einkaufen. |
+| `src/client/Kaufbau.luau` | Das Aussehen der Bauten je Stufe und ihre Ereignisse. |
+| `src/client/Basismenue.luau` | Das Menü mit fünf Gruppen. |
+| `src/client/Raketenbild.luau` | Aussehen und Einschlag der vier neuen Raketen. |
+
+**Nummern beim Kaufen:** 100 + Platz in der Liste = kaufen, 200 + Platz = ausbauen. Neue Waren deshalb immer hinten anhängen, nie dazwischen.
+
+**Regeln beim Ändern**
+
+- Der Server entscheidet alles. Der Klient schickt nur die Nummer.
+- Eine Ware braucht einen Platz in `RkFeld.luau` (`F.PLAETZE`).
+- Nach jeder Änderung: `sh tests/rkkauf.sh`. Mit `GEGEN=1` baut die Prüfung selbst Fehler ein und zeigt, ob sie sie findet.
+- Nach Änderungen an Preis oder Stärke zusätzlich messen: `RkKauf.nur = { seite = 0, waren = { mg = true } }` lässt nur eine Seite kaufen, und nur diese Ware.
+- Neue Texte kommen in `tools/sprachen/zusatz.json` und `tools/sprache-roblox.json`, danach `tools/sprache.py --eigene` und `--pruefen`.
+
+### Begehbare Häuser (Karten 1 bis 20)
+
+Auf jeder Karte stehen zusätzlich drei oder vier Häuser, in die man hineinlaufen kann: 24 × 18 Studs groß, 11 hoch, mit zwei
+gegenüberliegenden Türen (9 breit, 9 hoch), fünf offenen Fenstern zum Durchschießen, Dach und Einrichtung. In jedem Raum bleiben
+16 × 16 Studs frei. Jede Einrichtung hat einen eigenen großen Blickfang und kommt nur auf einer Karte vor.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `src/shared/InnenDaten.luau` | Maße der Häuser, Platz je Karte (`PLAN`) und `WURF` (siehe unten) |
+| `src/server/Innen.luau` | Plätze freiräumen, feste Wände, Dach, Rahmen, Boden, Lampe; Farben und Stoffe je Karte (`STIL`) |
+| `src/server/Innenzeug.luau` | kleiner Baukasten für die Möbel (Kasten, Walze, Scheibe, Kugel, Keil, Stab, Zahnrad) |
+| `src/server/Innenbild1.luau` bis `Innenbild3.luau` | die 44 Einrichtungen |
+| `tests/innen.sh`, `tests/innen.test.luau` | Prüfungen dazu (`NUR=<Kartennummer>` prüft nur eine Karte) |
+
+**So wird ein Platz eingetragen** (Maße im Kartenplan, also ab der linken oberen Ecke):
+
+- `paar("teehaus", x, y, quer)` baut ein Haus links und sein Spiegelbild rechts. `quer = true` dreht die lange Seite in Richtung y.
+- `mitte("schirme", y)` baut ein Haus genau in die Mitte. Beide Teams haben denselben Weg.
+
+**Ablauf:** `Innen.einplanen` hängt die Wände am Ende des Kartenplans an und nimmt nur die gewürfelte Deckung weg, die im Weg stünde.
+Was im Kartenplan selbst steht, bleibt immer stehen. `Innen.bauen` läuft nach den Wandbildern und vor den Hüllen, dem Wegenetz und den
+Startpunkten. Der feste Zufallsstrom der Karten bleibt unberührt; die Häuser würfeln nicht.
+
+**`WURF`:** Weil Deckung wegfällt, verteilt sich die Zierde drumherum neu. Lag sie danach auf einer Karte ungünstig (zum Beispiel Efeu
+vor einem Fenster oder zwei Flächen genau aufeinander, die flimmern), stehen dort vier Zahlen: 1 = Zimmer hinter den Fenstern,
+2 = Zierde und Wandbilder, 3 = Bodenschmuck und Horizont, 4 = Wandschmuck, den jeder Spieler selbst baut. Eine andere Zahl würfelt
+nur diesen Teil neu. Wer ein Haus verschiebt, lässt danach `raum`, `details`, `mauerwerk`, `huellen`, `innen`, `werkbank` und
+`kartenbild` laufen und ändert eine Zahl, falls etwas rot ist.
+
+**Team-Deathmatch:** Sendezonen und Verstärker sucht `src/server/Tdmmehr.luau` selbst. Dabei zählt es jetzt den Mast einer Zone gleich als
+Hindernis mit, damit er in einer engen Gasse nicht nur einem Team den Weg sperrt. Geprüft in `teamsneu` und für alle Karten in `innen`.
+
+**Grenzen:** höchstens 64 sichtbare Teile je Haus samt Dach und Rahmen, dazu 20 feste Wandstücke; eine Lampe je Haus (Helligkeit 0,55,
+Reichweite 15, ohne Schatten); Möbel höchstens 3 Studs tief, damit Fenster und Laufweg frei bleiben; keine Schrift.
+
+### Außenformen der begehbaren Häuser (Probekarten 1, 10, 18)
+- `src/server/Innenform.luau` (neu): `FORM[Karte][Einrichtung] = { wand = Stoffe der festen Wandstücke, bau = Sockel, Ecken, Band, Dach, Erkennungsstück }`. Karten ohne Eintrag behalten das einfache Haus.
+- Unter 9 Studs Höhe steht nichts mehr als 0,6 vor und nichts vor Türen oder Fenstern. Die 20 festen Wandstücke bleiben unverändert.
+- `Zg.schmuck(true)`: Teil heißt „Innenschmuck“ und fällt auf „Niedrig“ weg (Leistung.luau, gleiche Regel in Huelle.luau). `Zg.fein(true)`: nur auf „Hoch“.
+- Dächer über 0,6 Studs bekommen wie bisher ihre genaue unsichtbare Hülle (Huelle.luau).
+- Neue Karte: Eintrag in Innenform.luau, Kartenname in `GEFORMT` in tests/innen.test.luau.
+
+### Kleine Spielereien (überall, zum Entdecken)
+
+An freien Wänden aller Karten, im Raketenfeld, im Sperrwerk und in der Lobby hängen kleine Dinge, die sich bewegen und klingen, wenn man **darauf schießt** oder **davor steht und NUTZEN drückt** (E, am Controller Y, am Handy der Knopf NUTZEN; in der Lobby reicht am Handy Antippen).
+
+- **16 Dinge**: Boxsack, Schiffsglocke, Gong, Hängelampe, Kuckucksuhr, Gartenzwerg-Roboter, Hampelmann, Schießbuden-Enten, Getränkeautomat, Jukebox, Ventilator, alter Fernseher, Hydrant, Wetterhahn, Feuerwerksrohr mit Konfetti, Spieluhr.
+- **4 seltene**, je Karte genau eines, dort wo man am wenigsten hinsieht: Blechmaus, Tresor mit tanzendem Goldroboter, Modellrakete mit Fallschirm, Roboter-Kapelle hinter einem Vorhang.
+- **Kein Vorteil**: keine Punkte, Coins, XP oder Heilung. Alles bleibt höchstens 0,6 Studs an der Wand, niemand stößt daran, keine Kugel bleibt hängen. Die Töne sind leise und nur bis 30 Studs zu hören.
+- **Kaufen geht vor**: Kaufstellen, Türen, Waffenständer, Heilen, Serienlohn und die Geräte der Lobby gewinnen immer.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/shared/Spielerei.luau` | Formen, Farben, Maße, welche Dinge in welche Welt passen |
+| `src/server/Spielereien.luau` | sucht nach dem Bauen freie Wandstellen (eigener fester Zufall), hängt die Bretter auf, prüft das Benutzen |
+| `src/client/Spielereibild.luau` | baut die Dinge, bewegt sie über Federn, spielt die Töne |
+
+**Neues Ding:** in `Spielerei.luau` unter `A.name` die Form (13 bis 25 Teile, `fein` = fehlt auf „Niedrig“), in `Spielereibild.luau` unter `W.name` die Bewegung, dann in `S.WELTEN` eintragen. Plätze muss man nie von Hand setzen: Kommt ein Raum dazu, wird dort mitgesucht.
+
+**Aufbau im laufenden Betrieb:** Die Suche rechnet je Bild höchstens rund 3 ms. Solange sie läuft, steht an „Zierde“ eine um 1 zu hohe „Zahl“: So warten Zierwerk und Mauerwerk (höchstens 4 s) und hängen nichts an dieselbe Stelle. Graffiti-Träger bleiben frei. In der Lobby baut jeder Rechner auch das Brett selbst; auf „Niedrig“ sind es dort nur vier Dinge.
+
+**Netz:** Schüsse kosten nichts extra (jeder Rechner liest das vorhandene Ereignis „spur“). Benutzen: eine Bitte an den Server, eine kleine Meldung an alle, je Ding höchstens alle 0,8 s.
+
+**Prüfen:** `LUAU=… sh tests/spielerei.sh` (rund zwei Minuten; `TEIL=einzeln|dm|zm|rk` für einen Teil).
+
+### Echte Oberflächen auf Wüstenfort, Atomsiedlung und Kristallhöhle
+- **Wüstenfort:** Festung am Nachmittag: Mauer und Türme aus großen Sandsteinquadern, Häuser aus Lehmputz mit Bruchsteinsockel, Schießscharten, Holzgitter, Balkenköpfe, freiliegende Lehmziegel, Webteppiche, Tonkrüge; festgetretener Sand, Wege aus Steinplatten.
+- **Atomsiedlung:** verlassene Vorstadt am Vormittag im Staub: gestrichene Bretterhäuser (jedes Haus eine Farbe), vernagelte und zerbrochene Fenster, Ziegeltürme, abblätternder Putz, rostige Tanks und Tonnen; rissige Asphaltstraßen zwischen staubigen Betonflächen, Kanaldeckel, verwehte Bretter, trockenes Gras. Keine Strahlenzeichen.
+- **Kristallhöhle:** dunkler Fels mit nassen Bahnen und Pfützen, Türstöcke aus Grubenholz, Hütten, Gleise, rostige Loren, warme Grubenlampen, leuchtende Kristalle.
+- **Zeichen entfernt:** Kristallbüschel in der Ferne und goldene Erzadern (sahen wie Pfeile aus), Mond in der Höhle, rote Augen im Stollen.
+- **Dateien:** `shared/BildWueste`, `client/Anbauwueste`, `client/Wandwueste`. Neues Feld `land` in `Bildart` (Farbe von Bergen und Dünen je Karte, gesetzt in `client/Ferne`); `Anbauteile.kisten` nimmt auf Wunsch eine Leistendicke.
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel / Niedrig):** Wüstenfort 7333 → 7318 / 4560 → 4375 / 3885 → 3847; Atomsiedlung 7955 → 7944 / 4824 → 4639 / 3965 → 3920; Kristallhöhle 8045 → 6664 / 4925 → 4396 / 4008 → 3966. Lampen auf Hoch: 12 → 11, 17 → 11, 28 → 26.
+- **Gegner an der Kante (Mittelwert, Hoch / Mittel / Niedrig):** Wüstenfort 80,6 → 95,8 / 84,1 → 96,4 / 88,4 → 106,6; Atomsiedlung 75,1 → 103,4 / 80,1 → 95,3 / 86,2 → 107,1; Kristallhöhle 66,2 → 72,6 / 66,7 → 77,6 / 67,1 → 76,7. Keine der 864 Stellen liegt unter 95 % des alten Werts.
+- **Offen:** nichts davon in echtem Studio oder auf einem Handy gesehen.
+
+### Echte Oberflächen auf Gletscher und Frostfestung
+- **Gletscher:** Forschungslager im blauen, zerklüfteten Eis: Eismauern mit Spalten, Schollen und Eisschichten, orange und cremefarbene Holzhütten, Blechtanks mit orangem Band, Messkästen, Fixseile, Bodenspalten, Bohlenwege.
+- **Frostfestung:** verschneite Burg am Wintermorgen: Ringmauer und Türme aus grauen Quadern, Häuser und Rundtürme aus Bruchstein, Balken mit Schneekante, Schießscharten, Holztore, Fackeln, Eiszapfen, Holzhäuser, aufgestellte Baumstämme, Wege aus Steinplatten.
+- **Zeichen entfernt:** leuchtende Streifen und Risse, Lichthöfe, schräge Eisplatten (sahen aus wie Krallen oder Pfeile), Pfützenflecken.
+- **Nachgebessert:** Atomsiedlung mit größeren, deutlicheren Staubflecken; Kristallhöhle ohne Sterne und Mond über dem Fels.
+- **Dateien:** `shared/BildEis`, `client/Wandeis`, `client/Anbaueis`. Neue Stoffe: BD_Eis, BD_Schnee, BD_Pulverschnee (30 insgesamt). `Kartenbild.WERTE` merkt sich zusätzlich `Sky.StarCount` und `Sky.MoonAngularSize`; Räumbrocken am Wegrand (`Anbau`) bleiben auch an dicken Wegen unter 0,55 Studs.
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel / Niedrig):** Gletscher 8089 → 7142 / 5022 → 4343 / 3966 → 3266; Frostfestung 12170 → 12023 / 8051 → 7323 / 6647 → 5510. Lampen auf Hoch: 12 → 11, 22 → 16.
+- **Gegner an der Kante (Mittelwert, Hoch / Mittel / Niedrig):** Gletscher 81,7 → 107,0 / 90,2 → 107,4 / 93,2 → 113,6; Frostfestung 84,1 → 111,9 / 93,4 → 113,6 / 95,7 → 120,0. Keine der 576 Stellen liegt unter 95 % des alten Werts.
+- **Offen:** nichts davon in echtem Studio oder auf einem Handy gesehen.
+
+### Echte Oberflächen auf Lavagrube und Vulkankrater
+- **Lavagrube:** Gießerei in der Grube: Ziegelmauern mit Stahlträgern und rostigem Blechsockel, Kessel und Tiegel, Ofenklappen, Kokillen, Rohre, Leitern, Schienen mit Schwellen, Riffelblech, Beton- und Stahlboden, Ölflecken.
+- **Vulkankrater:** wilder Kraterboden: Basaltsäulen, Ascheschichten, rote Schlackenbänke, Felstrümmer, Fixseile und Messkästen; dazu ein Forschungsposten aus Blechhütten mit orangen Kanten und eine Messkapsel an zwei Drahtseilen über der Mitte.
+- **Lava:** alle Flächen am alten Ort und weiter leuchtend orange, auf „Hoch“ von dunkler Kruste eingefasst (auf „Mittel“ nur teilweise).
+- **Tag statt Nacht:** Beide Karten haben jetzt auf jeder Stufe Tageslicht (`Lighting.ClockTime` 14 ohne Schatten); der Nachtschein am Horizont ist fort.
+- **Dateien:** `shared/BildLava`, `client/Wandlava`, `client/Anbaulava`. 32 Stoffe insgesamt. In `Wandeis` sind die ungenutzten Variablen `BETON` und `wahl` fort.
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel / Niedrig):** Lavagrube 7416 → 7294 / 4685 → 4233 / 3895 → 3240; Vulkankrater 10689 → 10451 / 6819 → 6028 / 6031 → 4649. Lampen auf Hoch: 27 → 26, 47 → 36.
+- **Gegner an der Kante (Mittelwert, Hoch / Mittel / Niedrig):** Lavagrube 64,4 → 84,4 / 65,8 → 90,0 / 65,9 → 93,7; Vulkankrater 65,6 → 84,3 / 67,0 → 84,0 / 66,7 → 90,8. Keine der 576 Stellen liegt unter 95 % des alten Werts.
+- **Offen:** nichts davon in echtem Studio oder auf einem Handy gesehen.
+
+### Kleine Korrektur
+- **Start bei Zombies:** Der Blick beim Einstieg wird in echter Augenhöhe gemessen. Vorher schaute man manchmal über eine halbhohe Kiste hinweg und stand nach dem Landen davor.
 
 ## Neu in R-4.6: Zombie-Karte fast dreimal so groß, Menü vor dem Match, Granaten zum Zielen, echte Oberflächen
 
@@ -1043,7 +1197,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.6.** `tools/pruefen.sh` lässt 64 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.7.** `tools/pruefen.sh` lässt 68 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

@@ -190,14 +190,19 @@ end)
 local mitte = V3.zero
 for i = 1, 6 do mitte += (p1[i] or V3.zero) / 6 end
 pruefe("Schwarm: Alle sechs folgen der ersten und schlagen verstreut um ihr Ziel ein", start > 15 and zahl == 6 and p1[1] ~= p1[2] and (mitte - es.pos).Magnitude < 9 and schaden() > 400 and schaden() <= 900, schaden())
-sauber()
-RKs.kaufen(k, HEULER)
-warten()
-local hAllein = schaden()
-sauber()
-RKs.kaufen(k, HEULER)
-fuehren(k, es.pos)
-pruefe("Heuler: gelenkt mehr als allein", start > 15 and schaden() > hAllein, hAllein .. " → " .. schaden())
+-- (seine acht Raketen streuen: Eine Salve allein macht 50 bis 125 Schaden, eine gelenkte 85 bis 200. Darum zählt der Mittelwert aus sechs, nicht ein Paar.)
+local hAllein, hGelenkt = 0, 0
+for _ = 1, 6 do
+	sauber()
+	RKs.kaufen(k, HEULER)
+	warten()
+	hAllein += schaden() / 6
+	sauber()
+	RKs.kaufen(k, HEULER)
+	fuehren(k, es.pos)
+	hGelenkt += schaden() / 6
+end
+pruefe("Heuler: gelenkt mehr als allein", start > 15 and hGelenkt > hAllein * 1.2, string.format("%.0f → %.0f", hAllein, hGelenkt))
 sauber()
 RKs.kaufen(ander, FLAK)
 RKs.kaufen(k, EMP)
@@ -352,7 +357,8 @@ do
 	local x = if es.pos.X > 0 then 1 else -1
 	for _ = 1, 60 do M.lauf(1 / 15, function() melden(k, x, 0) end) end
 	local sa = lenkt(k)
-	local anGrenze = sa ~= nil and math.abs(sa.lenk.ziel.X) > sa.lenk.halb.X - 0.1
+	-- (auf dem großen Feld liegt der Kern so weit vor der Mauer, dass zuerst der Kreis um ihn die Grenze ist)
+	local anGrenze = sa ~= nil and (math.abs(sa.lenk.ziel.X) > sa.lenk.halb.X - 0.1 or V3.new(sa.lenk.ziel.X - sa.lenk.mitte.X, 0, sa.lenk.ziel.Z - sa.lenk.mitte.Z).Magnitude > L.feld - 0.1)
 	pruefe("Rand: An der Kartengrenze meldet der Server das wahre Tempo, nicht das gewünschte", anGrenze and zuletzt ~= nil and math.abs(zuletzt.v.X) < 1, zuletzt and string.format("%.1f", zuletzt.v.X))
 	h:Disconnect()
 	for _, q in RKs.raketen do q.tot = true end
@@ -384,7 +390,7 @@ if MIT_CLIENT then
 	M.lauf(0.5)
 	pruefe("Menü: B klappt es auf, das große Menü bleibt zu, der Mauszeiger ist frei", BM.offen and teil("Basismenue").Visible and not Gui.menuOffen and teil("BasisDaneben").Visible and teil("BasisDaneben").Modal == true)
 	local z = {}
-	for a = 1, 3 do
+	for a = 1, 5 do
 		BM.zeigen(true, a)
 		M.lauf(0.6)
 		z[a] = 0
@@ -395,7 +401,7 @@ if MIT_CLIENT then
 			end
 		end
 	end
-	pruefe("Menü: 12 Raketen, 7 Verteidigungen, 10 Verbesserungen und Kommandos, jede mit Bild", z[1] == 12 and z[2] == 7 and z[3] == 10, table.concat(z, " / "))
+	pruefe("Menü: 16 Raketen, 7 Verteidigungen, 9 zur Luftabwehr, 6 Versorgungen, 10 Verbesserungen und Kommandos, jede mit Bild", z[1] == 16 and z[2] == 7 and z[3] == 9 and z[4] == 6 and z[5] == 10, table.concat(z, " / "))
 	-- Kaufen mit der Zifferntaste
 	BM.zeigen(true, 2)
 	local vorher = ichK.schrott
@@ -491,13 +497,16 @@ if MIT_CLIENT then
 	pruefe("Lenkbild: Startet gleich nach einem Einschlag die nächste Rakete, wird sie gelenkt", nochAn and LB.an and lenkt(ichK) ~= nil and lenkt(ichK).lenk.gelenkt == true)
 	-- Aussparung des Handys: Die Anzeige beginnt erst daneben, die Zielecken müssen trotzdem auf dem Zielpunkt sitzen
 	local VB = geladen["client/Vollbild"]
-	local x0 = pg.Lenken.Ziel.Position.X.Offset
+	-- (die Kamera zittert beim Lenken mit Absicht: Abgezogen wird, wie weit derselbe Ort im selben Bild durch die Kamera gewandert ist)
+	local fest = lenkt(ichK).lenk.ziel
+	local function lage(): number return pg.Lenken.Ziel.Position.X.Offset - workspace.CurrentCamera:WorldToViewportPoint(fest).X end
+	local x0 = lage()
 	local l0 = VB.links
 	VB.links = l0 + 59
 	M.lauf(0.05)
-	local x1 = pg.Lenken.Ziel.Position.X.Offset
+	local x1 = lage()
 	VB.links = l0
-	pruefe("Lenkbild: Neben der Aussparung eines Handys sitzen die Zielecken auf dem Zielpunkt", math.abs(x0 - x1 - 59) < 25, string.format("%.0f", x0 - x1))
+	pruefe("Lenkbild: Neben der Aussparung eines Handys sitzen die Zielecken auf dem Zielpunkt", math.abs(x0 - x1 - 59) < 6, string.format("%.1f", x0 - x1))
 	-- Was am Ende dasteht, sagt der Server: Hier schlägt sie woanders ein, als das eigene Bild sie sah
 	local rId = letzte().id
 	Netz.holen("Effekt"):FireClient(ich, "rkEinschlag", { id = rId, pos = es.pos + V3.new(0, 0, 25) + letzte().neben, r = 10, art = 2 })
@@ -534,7 +543,7 @@ if MIT_CLIENT then
 	UIS.GetLastInputType = function(): any return { Name = "Gamepad1" } end
 	M.lauf(1.5)
 	local kreuz, b = teil("Steuerkreuz"), teil("Basisleiste")
-	local padDa = kreuz ~= nil and kreuz.Visible and b.Visible and not teil("Knopf1").Taste.Visible
+	local padDa = kreuz ~= nil and kreuz.Visible and b.Visible and not teil("Kaufknopf").Taste.Visible
 	Gui.menu(true, "spielen")
 	M.lauf(0.3)
 	local nennt = false
@@ -621,6 +630,7 @@ if MIT_CLIENT then
 	-- Die eigene, gelenkte Rakete zerstört den Kern: Kern-Kamera, Ende und danach ist alles wieder frei
 	sauber()
 	es.hp = 200
+	es.emp = 60 -- Haben die Bots drüben inzwischen Abfangraketen gekauft, holten die den Spatz sonst vom Himmel
 	RKs.kaufen(ichK, SPATZ)
 	local lenkte = false
 	local kAb = M.jetzt()

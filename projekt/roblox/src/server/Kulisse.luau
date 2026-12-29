@@ -7,6 +7,7 @@ local Bau = require(RS.Shared.Bau)
 local WD = require(script.Parent.Weltding)
 local Ho = require(script.Parent.Horizont)
 local Ra = require(script.Parent.Raum)
+local IN = require(script.Parent.Innen)
 
 local Ku = {}
 
@@ -331,6 +332,7 @@ function Ku.vergroessern(m: any, f: number): any
 	for k, v in m do res[k] = v end
 	res.w, res.h, res.parts = W, H, neu
 	res.gross = f
+	IN.einplanen(res, n) -- begehbare Häuser (Innen.luau); n = Teile aus dem Kartenplan selbst
 	cache[m] = res
 	return res
 end
@@ -354,6 +356,7 @@ end
 -- Fester Körper einer Deckung oder eines Bauwerks (Maße aus dem Kartenplan); das Aussehen kommt aus Weltding
 function Ku.form(ord: Instance, p: { any }, W: number, H: number, zufall: () -> number)
 	local art = p[7]
+	if art == IN.ART then return end -- baut Innen.luau
 	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
 	local hoch = p[6] - p[5]
 	local grau = Color3.fromRGB(150, 152, 150)
@@ -435,7 +438,7 @@ end
 -- Alles Zierende einer Karte (nach dem Bau der Wände aufrufen)
 function Ku.zierde(deko: Instance, ord: Instance, m: any, th: any, welt: string, akz: Color3, boden: Color3)
 	local W, H = m.w, m.h
-	local zufall = folge(saatVon(m.n) + 17)
+	local zufall = folge(saatVon(m.n) + 17 + (if m.wurf then m.wurf[3] else 0))
 	local function platz(x: number, z: number, r: number): boolean
 		local px, pz = x + W / 2, z + H / 2
 		for _, p in m.parts do
@@ -444,7 +447,7 @@ function Ku.zierde(deko: Instance, ord: Instance, m: any, th: any, welt: string,
 		return true
 	end
 	gelaende(deko, welt, th)
-	WD.boden(W, H, boden, zufall, platz, m.parts, Ra.imWeg)
+	WD.boden(W, H, boden, zufall, platz, IN.ohne(m), Ra.imWeg)
 	wandzeug(W, H, zufall)
 	WD.wahrzeichen(W, H, m.n, not m.rk)
 	Ho.bauen(deko, welt, W, H, zufall, m.rk, Ra.hinter)

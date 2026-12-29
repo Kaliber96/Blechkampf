@@ -26,6 +26,7 @@ local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local Regelwerk = require(script.Parent.Rundenregeln) -- Zeit, Ziel, Bots … dieser Runde (normal: genau die Werte von hier)
+local Spielereien = require(script.Parent.Spielereien)
 local Zusatz = require(script.Parent.Zusatz) -- Ereignisse und Belohnungen der Spielarten
 local Privat: any = require(script.Parent.Privat) -- private Runden
 local Spielwahl = require(RS.Shared.Spielwahl) -- Runden, Länge, Spielerzahl, Bots aus dem Menü nach der Wahl
@@ -33,7 +34,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.6 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -1187,6 +1188,8 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 			senden(sp)
 			stimmeNeu = true
 		end
+	elseif was == "spielerei" then -- ein kleines Ding an der Wand (bringt niemandem etwas, alle sehen es)
+		Spielereien.benutzen(sp, a)
 	elseif was == "perk" then
 		local k = Kampf.von(sp)
 		if k and Z.phase == "spiel" and Z.modus == "kl" and type(a) == "number" and a == a and Z.kl.angebot[k] then

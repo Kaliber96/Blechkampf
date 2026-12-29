@@ -216,7 +216,8 @@ do
 		if x ~= Kampf.von(du) and x.lebt then
 			x.schutzBis = 0
 			x.ups = {}
-			Kampf.schaden(x, 1e6, Kampf.von(du), true, nil, { fx = true })
+			-- mehrmals: Ausweichen, Energieschild oder Phönix aus den zufälligen Startkarten fangen sonst den einen Treffer ab
+			for _ = 1, 30 do if x.lebt then Kampf.schaden(x, 1e6, Kampf.von(du), true, nil, { fx = true }) end end
 		end
 	end
 	bis(function() return stand[ich].klWahl ~= nil end, 15)

@@ -182,7 +182,8 @@ for nr = 1, 21 do
 	if teile ~= Zier.teile or teile > Zier.FENSTERTEILE[3] + Zier.NETZTEILE[3] + Zier.PAPIERTEILE[3] + 60 then f("zahl", name .. " " .. teile .. " Teile") end
 	meist.zier = math.max(meist.zier, teile)
 	-- Schatten: ein Teil über dem ganzen Boden, die Flecken liegen innerhalb und tragen einen weichen Schatten
-	if not schatten then f("lage", name .. " ohne Bodenlicht") else
+	local feld = Karten.aktuell.feld == true -- Raketenfeld: Gräben und Tunnel, darum weder Zierwerk noch Bodenlicht (eigene Zierde: client/RkZier.luau, tests/rkfeld.sh)
+	if not schatten then if not feld then f("lage", name .. " ohne Bodenlicht") end else
 		local g = schatten:FindFirstChildOfClass("SurfaceGui")
 		local n = 0
 		for _, e in g:GetChildren() do
@@ -268,7 +269,7 @@ for nr = 1, 21 do
 	if Zier.teile > teile or Zier.teile > Zier.FENSTERTEILE[2] + Zier.NETZTEILE[2] + Zier.PAPIERTEILE[2] + 60 then f("mittel", name .. " " .. Zier.teile .. " statt " .. teile) end
 	local z = 0
 	for _, k in workspace:GetChildren() do if k.Name == "Zierwerk" then z += 1 end end
-	if z ~= 1 then f("rest", name .. ": " .. z .. " Zierwerk-Ordner") end
+	if z ~= (if Karten.aktuell.feld == true then 0 else 1) then f("rest", name .. ": " .. z .. " Zierwerk-Ordner") end
 	Lei.stufe = 1
 	Zier.pruefen()
 	Ferne.pruefen()

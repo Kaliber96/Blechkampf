@@ -42,6 +42,7 @@ local ZmOrte, Wurf = require(script.Parent.ZmOrte), require(script.Parent.Wurf) 
 local Fernleben = require(script.Parent.Fernleben)
 local Ferne = require(script.Parent.Ferne)
 local Zierwerk = require(script.Parent.Zierwerk)
+local RkZier = require(script.Parent.RkZier)
 local Portalbild = require(script.Parent.Portalbild)
 local Portalgang = require(script.Parent.Portalgang)
 local Effekthalle = require(script.Parent.Effekthalle)
@@ -57,6 +58,8 @@ local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
 local Lenkbild = require(script.Parent.Lenkbild)
 local Basismenue = require(script.Parent.Basismenue)
+local Spielereibild = require(script.Parent.Spielereibild) -- kleine Dinge an den Wänden, die auf Schüsse und NUTZEN antworten
+local Tdmmehrbild: any = require(script.Parent.Tdmmehrbild)
 local Mehr = require(script.Parent.Mehr) -- Zusätze der Spielarten und private Runden
 
 local spieler = Players.LocalPlayer
@@ -151,6 +154,7 @@ Wurf.werfer = function(id: any): Model? -- jemand hat geworfen: Sein Roboter sch
 end
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
+RkZier.start() -- Bretter, Säcke und Kleinkram auf dem Raketenfeld
 Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
 Portalbild.start() -- Risse in den Portalen der Lobby
 Portalgang.start() -- was beim Hindurchlaufen geschieht
@@ -173,6 +177,7 @@ pcall(function()
 	end)
 	-- Der Hinweis „Öffnen“ kommt vom Server und ist deutsch: beim Erscheinen in die Sprache des Spielers setzen
 	local zuSehen: { [ProximityPrompt]: boolean } = {}
+	Spielereibild.geraetDa = function(): boolean return next(zuSehen) ~= nil end -- dann gilt die Taste E dem Gerät
 	local function uebersetzen(prompt: ProximityPrompt)
 		local aktion, ding = prompt:GetAttribute("AktionDe"), prompt:GetAttribute("DingDe")
 		if type(aktion) == "string" then prompt.ActionText = Sprache.t(aktion) end
@@ -293,12 +298,25 @@ Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 end)
 local letzterTreffer = 0 -- Zeitpunkt der letzten Treffermeldung (Schrot: viele im selben Augenblick)
 local letzterKopf = false -- war in diesem Augenblick schon ein Kopftreffer dabei?
+-- Spielereien: Darf NUTZEN gerade ihnen gelten? Kaufstellen, Türen, Waffenständer, Heilen und die Geräte der Lobby gehen immer vor
+local rkHinweis: (wurzel: BasePart?) -> string
+local function spielFrei(): boolean
+	if not Spielereibild.nah or Gui.menuOffen or Spielereibild.geraetDa() then return false end
+	local s = Gui.stand
+	if not s or s.phase ~= "spiel" then return true end
+	if s.modus == "rk" then return Spielereibild.wurzel() ~= nil and rkHinweis(Spielereibild.wurzel()) == "" end
+	if s.modus == "zm" then return not Zmbild.kannBereit() and ZmOrte.suchen() == nil end
+	return not (Tdmmehrbild.handy and Tdmmehrbild.handy.Visible)
+end
+local function spielen() if spielFrei() then Spielereibild.druck() end end
 local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der Nähe
 -- Nach dem eigenen Abschuss schaut die Kamera kurz vom Wrack aus auf den Gegner, der einen erwischt hat (statt gleich über der Karte zu kreisen)
 local totBlick: { ort: Vector3, taeter: Vector3, bis: number }? = nil
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	Mehr.effekt(art, e)
+	if art == "spielerei" then Spielereibild.gemeldet(e) end
 	if art == "spur" then
+		Spielereibild.spur(e)
 		-- Ein Geschützturm (Raketenkrieg): Er dreht sich hin und schießt aus einem seiner Rohre; der Server kennt nur seinen Klotz
 		local turm = e.bau ~= nil
 		if turm then e.von = Basenbild.schuss(e.bau, e.nach[1]) or e.von end
@@ -568,7 +586,8 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	if k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonY then
 		if imSpiel() and Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 		if imSpiel() and Gui.stand.modus == "zm" and ZmOrte.druck() then return end -- [B] steht man vor etwas, gilt die Taste dem Kauf
-		if Zmbild.kannBereit() and Zmbild.bereitDruck then Zmbild.bereitDruck() end -- Zombies: gleich weiter mit der nächsten Welle
+		if Zmbild.kannBereit() and Zmbild.bereitDruck then Zmbild.bereitDruck(); return end -- Zombies: gleich weiter mit der nächsten Welle
+		spielen() -- zuletzt: Nur wenn es sonst nichts zu benutzen gibt
 		return
 	end
 	-- Gehaltene Tasten gelten auch, wenn man sie vor dem Wiederkommen, beim Nachladen oder im Menü gedrückt hat (jedes Bild geprüft).
@@ -584,7 +603,10 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckTaste = true
 	end
-	if not imSpiel() then return end
+	if not imSpiel() then
+		if (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) and not Gui.menuOffen then Spielereibild.tippen(ein.Position) end -- Lobby: auf eine Spielerei tippen
+		return
+	end
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = true
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
@@ -701,7 +723,9 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		end,
 		nutzen = function()
 			if not imSpiel() then return end
-			if Gui.stand.modus == "zm" then ZmOrte.druck() else Netz.holen("Aktion"):FireServer("rkBenutzen") end -- [B]
+			if Gui.stand.modus == "zm" and ZmOrte.druck() then return end -- [B]
+			if Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
+			spielen()
 		end,
 		granate = function(an: boolean, abbruch: boolean?) -- [B]
 			if an then Wurf.halten() elseif abbruch then Wurf.abbrechen() else Wurf.lassen() end
@@ -721,6 +745,9 @@ local function blickFrei(cam: Camera, wurzel: BasePart)
 	if not karte then return end
 	freiParams.FilterDescendantsInstances = { karte }
 	local kopf = wurzel.Position + Vector3.new(0, 1.5, 0)
+	-- Die Figur kommt knapp über dem Boden an und sinkt noch: Gemessen wird dort, wo die Augen gleich sind. Sonst schaut man über eine halbhohe Kiste hinweg und steht dann davor
+	local boden = workspace:Raycast(kopf, Vector3.new(0, -8, 0), freiParams)
+	local auge = if boden then Vector3.new(kopf.X, math.min(kopf.Y, boden.Position.Y + 3.8), kopf.Z) else kopf
 	local mitte = Vector3.new(-kopf.X, 0, -kopf.Z)
 	mitte = if mitte.Magnitude > 1 then mitte.Unit else Vector3.new(0, 0, -1)
 	local zug = if Gui.stand and Gui.stand.modus == "zm" then 0 else 0.45 -- die Zombie-Karte besteht aus Räumen: Dort führt der Zug zur Mitte vor eine Wand
@@ -728,8 +755,8 @@ local function blickFrei(cam: Camera, wurzel: BasePart)
 	for i = 0, 15 do
 		local w = i / 16 * math.pi * 2
 		local r = Vector3.new(math.cos(w), 0, math.sin(w))
-		local t = workspace:Raycast(kopf, r * 80, freiParams)
-		local v = (if t then (t.Position - kopf).Magnitude else 80) * (1 + zug * r:Dot(mitte))
+		local t = workspace:Raycast(auge, r * 80, freiParams)
+		local v = (if t then (t.Position - auge).Magnitude else 80) * (1 + zug * r:Dot(mitte))
 		if v > wert then bester, wert = r, v end
 	end
 	cam.CFrame = CFrame.lookAt(kopf, kopf + bester)
@@ -756,7 +783,7 @@ local function totKamera(cam: Camera, dt: number, b: { ort: Vector3, taeter: Vec
 end
 local hinweisAb = 0
 -- Raketenkrieg: Was macht die Taste E hier? (Waffenständer in der Nähe, sonst Heilen am eigenen Kern)
-local function rkHinweis(wurzel: BasePart?): string
+function rkHinweis(wurzel: BasePart?): string
 	local s = Gui.stand
 	if not s or s.modus ~= "rk" or s.phase ~= "spiel" or not s.rk or not wurzel then return "" end
 	local m = D.RAKETENKARTE
@@ -799,6 +826,9 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	if os.clock() >= hinweisAb then
 		hinweisAb = os.clock() + 0.3
 		Gui.rkHinweis(if aktiv then rkHinweis(wurzel0) else "")
+		local spiel = aktiv and spielFrei()
+		if spiel ~= Gui.spielNah then Gui.spielNutzen(spiel) end -- Handy: der Knopf NUTZEN
+		if spiel and Gui.eingabe() ~= "touch" then Gui.rkHinweis(if Gui.eingabe() == "pad" then "Y: NUTZEN" else "E: NUTZEN") end
 		if not Gui.stand or Gui.stand.modus ~= "rk" or Gui.stand.phase == "pause" then Waffe.raketenWeg() end
 	end
 	if c and hum then
@@ -944,4 +974,6 @@ end)
 Lenkbild.start(Gui)
 Basismenue.start(Gui)
 Mehr.start(Gui)
+Waffe.nachSchuss = Spielereibild.schuss
+Spielereibild.start()
 Netz.holen("Aktion"):FireServer("stand")

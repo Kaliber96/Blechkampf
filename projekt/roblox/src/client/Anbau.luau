@@ -13,7 +13,7 @@ local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
 local Bildart = require(RS.Shared.Bildart)
 local EIGEN: Bildart.Eigenbau = {} -- Name der Karte → ihre eigenen Anbauten
-for _, gruppe in { require(script.Parent.Anbauneon), require(script.Parent.Anbaurost), require(script.Parent.Anbaustadt), require(script.Parent.Anbauhoehe), require(script.Parent.Anbautempel) } do
+for _, gruppe in { require(script.Parent.Anbauneon), require(script.Parent.Anbaurost), require(script.Parent.Anbaustadt), require(script.Parent.Anbauhoehe), require(script.Parent.Anbautempel), require(script.Parent.Anbauwueste), require(script.Parent.Anbaueis), require(script.Parent.Anbaulava) } do
 	for name, f in gruppe do EIGEN[name] = f end
 end
 local LEER: KB.Anbauten = { teile = { 0, 0, 0 }, schatten = 0, netze = 0 } -- Karten, die nur zusätzliche Schatten bestellen
@@ -314,7 +314,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 					for _ = 1, 3 + math.floor(z() * 3) do
 						local v2, q = v + (z() + z() - 1) * 2.6, s2 * (breit / 2 + (z() - 0.35) * 0.9)
 						local p = cf * (if laengs then Vector3.new(v2, 0, q) else Vector3.new(q, 0, v2))
-						local d = 0.2 + z() * z() * 0.34
+						local d = math.min(0.2 + z() * z() * 0.34, (A.HOCH - k.oben) / 1.05) -- schräg gelegt reicht ein Brocken bis zum 1,05-Fachen über den Weg
 						if A.netze >= plan.netze * 0.5 or not frei(p.X, p.Z, 0.6) then continue end
 						local b = teil(Vector3.new(d * (1 + z() * 0.6), d * 0.8, d), CFrame.new(p.X, k.oben + d * 0.2, p.Z) * CFrame.Angles(z() * 0.5, z() * 6, z() * 0.5), schnee, Enum.Material.SmoothPlastic)
 						netz(b, "fels")

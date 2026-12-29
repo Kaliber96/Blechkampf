@@ -67,7 +67,7 @@ end
 -- alle = ohne Grenze je Bild (für Prüfungen und Bilder)
 function S.pruefen(alle: boolean?)
 	local k = workspace:FindFirstChild("Karte")
-	if not k or not k:GetAttribute("Ebenen") then
+	if not k or not k:GetAttribute("Ebenen") or k:GetAttribute("Feld") then
 		if karte then
 			karte = nil
 			table.clear(gruppen)

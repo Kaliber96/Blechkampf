@@ -639,8 +639,12 @@ local function bauen(k: Instance, welt: string, W: number, H: number)
 				if lauf == meiner then leeren() end
 				return
 			end
+			-- Raketenfeld: Unter dem Boden liegen Gräben und ein Tunnel, dort darf kein Gelände stehen
+			if k:GetAttribute("Feld") then workspace.Terrain:FillBlock(CFrame.new(0, -9, 0), Vector3.new(W + 4, 18, H + 4), Enum.Material.Air) end
 			steht = kennung
 		end
+		local land = bild and bild.land
+		for m, farbe in L.farben do workspace.Terrain:SetMaterialColor(m, if land and land[m] then land[m] else farbe) end -- jedes Mal: Zwei Karten einer Welt teilen sich das Gelände, nicht die Farben
 		verstecken(zier, L)
 		local b = BEIWERK[welt]
 		if b then b(L, W, H, menge, weiter) end
@@ -739,7 +743,7 @@ function F.pruefen()
 	if k and not (type(welt) == "string" and W and H) then return end -- die Angaben kommen gleich
 	karte, stufe = k, s
 	abbauen()
-	if k and k:GetAttribute("Ebenen") then -- mit Keller: Das Gelände füllte ihn auf. Rundherum steht eigene Kulisse (server/ZmBau.luau)
+	if k and k:GetAttribute("Ebenen") and not k:GetAttribute("Feld") then -- mit Keller: Das Gelände füllte ihn auf. Rundherum steht eigene Kulisse (server/ZmBau.luau)
 		leeren()
 		return
 	end

@@ -12,6 +12,9 @@ local Wandpolar, Wandneon = require(script.Parent.Wandpolar), require(script.Par
 local Wandrost, Wandstadt = require(script.Parent.Wandrost), require(script.Parent.Wandstadt)
 local Wandhoehe = require(script.Parent.Wandhoehe)
 local Wandtempel = require(script.Parent.Wandtempel)
+local Wandwueste = require(script.Parent.Wandwueste)
+local Wandeis = require(script.Parent.Wandeis)
+local Wandlava = require(script.Parent.Wandlava)
 local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 
 local MW = {}
@@ -45,6 +48,7 @@ local karte: Instance? = nil
 local stufe = 0
 local lauf = 0 -- jede neue Karte zählt hoch; ein Bau, der noch unterwegs ist, hört dann auf
 local saat = 1
+local wurf = 0 -- Karten mit begehbaren Häusern dürfen anders würfeln (InnenDaten.WURF): sonst lagen auf manchen zwei Dinge ungünstig übereinander
 local function z(): number
 	saat = (saat * 16807) % 2147483647
 	return saat / 2147483647
@@ -102,6 +106,60 @@ end
 local F: Flaeche
 local STOFFE: { [string]: string } = {} -- Stoffe mit echten Bildern für diese Karte (Kartenbild.luau: mauerwerk.stoffe)
 local auf: string? = nil -- gesetzt = alles, was gerade entsteht, bekommt diesen Stoff
+-- Kanten: Zwei Platten, die übereinander liegen und deren Seiten zufällig in derselben Ebene enden, flimmern dort. Auf Karten, deren Stil es will (Aussehen.kanten), merkt sich
+-- der Stift jede gerade Platte; endet eine neue in der Ebene einer alten und decken sich die Flächen, wird die neue an dieser Seite 0,014 Studs kürzer.
+local kanten: { [number]: { { number } } }? = nil
+local FACH, RUECK = 0.007, 0.014 -- näher als 0,006 flimmert
+local function entzerren(p: Part)
+	local alle = kanten
+	if not alle then return end
+	local cf, s, o = p.CFrame, p.Size, p.Position
+	local rechts, hoch, vorn = cf.RightVector, cf.UpVector, -cf.LookVector
+	local eigen = { rechts, hoch, vorn }
+	local mitte, mass = { o.X, o.Y, o.Z }, { s.X, s.Y, s.Z }
+	local welche: { number }, richtung: { number }, halbe: { number } = {}, {}, {} -- je Weltachse: eigene Achse, ihr Vorzeichen, halbe Größe
+	for i, v in eigen do
+		for achse, e in { v.X, v.Y, v.Z } do
+			if math.abs(e) > 0.99999 then welche[achse], richtung[achse] = i, math.sign(e) end
+			halbe[achse] = (halbe[achse] or 0) + math.abs(e) * mass[i] / 2 -- mit dem Hauch Schräge, den eine Platte haben darf
+		end
+	end
+	if not (welche[1] and welche[2] and welche[3]) then return end -- schräg
+	local rueckseite = if welche[1] == 3 then 1 else 3
+	for achse = 1, 3 do
+		local a1, a2 = achse % 3 + 1, (achse + 1) % 3 + 1
+		for _, seite in { -1, 1 } do
+			if achse == rueckseite and seite ~= richtung[achse] then continue end -- liegt an der Wand
+			local function trifft(e: number): boolean
+				local nr = math.floor(e / FACH)
+				for f = nr - 1, nr + 1 do
+					for _, q in alle[(f * 3 + achse) * 2 + (seite + 1) / 2] or {} do
+						if math.abs(q[1] - e) < FACH and math.min(q[3], mitte[a1] + halbe[a1]) - math.max(q[2], mitte[a1] - halbe[a1]) > 0.03 and math.min(q[5], mitte[a2] + halbe[a2]) - math.max(q[4], mitte[a2] - halbe[a2]) > 0.03 then return true end
+					end
+				end
+				return false
+			end
+			for _ = 1, 8 do
+				if mass[welche[achse]] < 0.05 or not trifft(mitte[achse] + seite * halbe[achse]) then break end
+				halbe[achse] -= RUECK / 2
+				mass[welche[achse]] -= RUECK
+				mitte[achse] -= seite * RUECK / 2
+			end
+		end
+	end
+	for achse = 1, 3 do
+		local a1, a2 = achse % 3 + 1, (achse + 1) % 3 + 1
+		for _, seite in { -1, 1 } do
+			local e = mitte[achse] + seite * halbe[achse]
+			local fach = (math.floor(e / FACH) * 3 + achse) * 2 + (seite + 1) / 2
+			local l = alle[fach] or {}
+			alle[fach] = l
+			table.insert(l, { e, mitte[a1] - halbe[a1], mitte[a1] + halbe[a1], mitte[a2] - halbe[a2], mitte[a2] + halbe[a2] })
+		end
+	end
+	p.Size = Vector3.new(mass[1], mass[2], mass[3])
+	p.CFrame = cf + (Vector3.new(mitte[1], mitte[2], mitte[3]) - o)
+end
 -- Platte: Mitte x/y, Breite, Höhe, Dicke; vor = Abstand ihrer Rückseite von der Wand
 local function k(x: number, y: number, b: number, h: number, t: number, f: Color3, mat: Enum.Material?, rz: number?, vor: number?): Part
 	local p = Instance.new("Part")
@@ -111,6 +169,7 @@ local function k(x: number, y: number, b: number, h: number, t: number, f: Color
 	p.Color = f
 	p.Size = Vector3.new(b, h, t)
 	p.CFrame = F.cf * CFrame.new(x, y, (vor or 0) + t / 2) * CFrame.Angles(0, 0, rz or 0)
+	if kanten then entzerren(p) end
 	if auf then Kartenbild.auftragen(p, auf) end
 	p.Parent = ordner
 	MW.teile += 1
@@ -1142,7 +1201,7 @@ local WERKZEUG: Wandbau.Werkzeug = {
 }
 local BAU = Wandbau.neu(WERKZEUG)
 MW.BILD = {} :: { [string]: Wandbau.Aussehen }
-for _, gruppe in { Wandpolar, Wandneon, Wandrost, Wandstadt, Wandhoehe, Wandtempel } do
+for _, gruppe in { Wandpolar, Wandneon, Wandrost, Wandstadt, Wandhoehe, Wandtempel, Wandwueste, Wandeis, Wandlava } do
 	for name, a in gruppe(WERKZEUG, BAU) do MW.BILD[name] = a end
 end
 local aussehen: Wandbau.Aussehen? = nil -- gilt gerade
@@ -1340,7 +1399,7 @@ local function haengen(f: Flaeche, st: Welt): boolean
 end
 local function bemalen(f: Flaeche, welt: string, runde: number)
 	F = f
-	saat = f.saat * (runde + 1)
+	saat = f.saat * (runde + 1) + wurf
 	z()
 	local st = stil(welt, f.stoff)
 	if runde > 0 then
@@ -1364,6 +1423,7 @@ local function abbauen()
 	table.clear(benutzt)
 	table.clear(MW.kosten)
 	aussehen, MW.trassen, MW.leer = nil, 0, 0
+	kanten = nil
 	RINN, LUFT = 0.02, 0
 	BAU.leeren()
 	table.clear(strahler)
@@ -1404,10 +1464,12 @@ local function bauen(kt: Instance, welt: string)
 		if t:IsA("BasePart") then merken(t) end
 		if i % 150 == 0 and not weiter() then return end
 	end
+	wurf = (kt:GetAttribute("Wurf") or 0) :: number
 	local bild = Kartenbild.fuer(kt:GetAttribute("Bild") :: string?)
 	local eigen = bild and bild.mauerwerk
 	aussehen = if eigen then MW.BILD[eigen.stil] else nil
 	if aussehen then RINN, LUFT = 0.032, 0.04 end
+	kanten = if aussehen and aussehen.kanten then {} else nil
 	STOFFE, auf = eigen and eigen.stoffe or {}, nil
 	for _, s in bild and bild.strahler or {} do
 		if not s.halle then table.insert(strahler, s.ort) end
@@ -1432,7 +1494,7 @@ local function bauen(kt: Instance, welt: string)
 		for _, l in if leitung then { aussen, innen } else {} do
 			for _, f in l do
 				if MW.teile >= grenze * MW.LEITUNG[stufe] then break end
-				F, saat = f, f.saat
+				F, saat = f, f.saat + wurf
 				z();
 				(leitung :: () -> ())()
 				if not weiter() then return end

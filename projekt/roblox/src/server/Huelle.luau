@@ -33,7 +33,7 @@ local function bleibt(t: BasePart): boolean
 	if t.CanCollide ~= false or t.CanQuery ~= false then return true end
 	local name, eltern = t.Name, t.Parent
 	local ding = if eltern then eltern.Name else ""
-	if name == "Fassade" or ding == "Zuschauer" or ding == "Flieger" then return false end -- auf „Niedrig“ ganz weg
+	if name == "Fassade" or name == "Innenschmuck" or ding == "Zuschauer" or ding == "Flieger" then return false end -- auf „Niedrig“ ganz weg
 	local g = t.Size
 	local lang = math.max(g.X, g.Y, g.Z)
 	if name == "Detail" and lang < 0.75 then return false end

@@ -2,27 +2,27 @@
 -- Festgehalten ist der Stand vom 22.12. VOR dem Umbau: Teile, Lichter, Zahl und Prüfsumme aller festen Körper (Form, Ort, Maße).
 -- Ändert jemand die Körper mit Absicht (neue Deckung, andere Kartengröße), müssen Zahl und Prüfsumme hier neu eingetragen werden.
 local VORHER: { [string]: { number } } = {
-	["Werkhalle"] = { 1839, 9, 100, 672865057 },
-	["Neonkreuzung"] = { 2017, 10, 103, 54655544 },
-	["Tempelhof"] = { 1654, 10, 107, 235964305 },
-	["Mondbasis"] = { 1863, 10, 105, 425318446 },
-	["Gletscher"] = { 1607, 6, 103, 119481132 },
-	["Wüstenfort"] = { 1256, 6, 103, 258844568 },
-	["Lavagrube"] = { 1559, 10, 103, 279769493 },
-	["Dachgarten"] = { 1867, 6, 95, 729743167 },
-	["Containerhafen"] = { 1811, 5, 94, 396363847 },
+	["Werkhalle"] = { 1839, 9, 146, 689260185 },
+	["Neonkreuzung"] = { 2017, 10, 157, 341645495 },
+	["Tempelhof"] = { 1654, 10, 165, 849599898 },
+	["Mondbasis"] = { 1863, 10, 179, 15584888 },
+	["Gletscher"] = { 1607, 6, 157, 779721323 },
+	["Wüstenfort"] = { 1256, 6, 153, 274988546 },
+	["Lavagrube"] = { 1559, 10, 163, 900328526 },
+	["Dachgarten"] = { 1867, 6, 141, 67799947 },
+	["Containerhafen"] = { 1811, 5, 146, 233725768 },
 	["Kirschgarten"] = { 1598, 9, 98, 616467819 },
-	["Kristallhöhle"] = { 1597, 10, 104, 219159127 },
-	["Turmarena"] = { 2157, 12, 108, 370624007 },
-	["Polarstation"] = { 1559, 6, 99, 194650789 },
-	["Schrottplatz"] = { 1934, 11, 104, 840910556 },
-	["Großstadt"] = { 3428, 21, 286, 180802785 },
-	["Neon-Distrikt"] = { 3772, 19, 280, 188809282 },
-	["Tempelruinen"] = { 2926, 27, 270, 624998471 },
-	["Frostfestung"] = { 2987, 12, 290, 437915880 },
-	["Vulkankrater"] = { 3063, 25, 242, 203578777 },
-	["Atomsiedlung"] = { 1600, 11, 110, 950951119 },
-	["Raketenfeld"] = { 2099, 49, 246, 479142641 },
+	["Kristallhöhle"] = { 1597, 10, 176, 101701761 },
+	["Turmarena"] = { 2157, 12, 188, 938144684 },
+	["Polarstation"] = { 1559, 6, 153, 159842451 },
+	["Schrottplatz"] = { 1934, 11, 178, 59424964 },
+	["Großstadt"] = { 3428, 21, 348, 921831795 },
+	["Neon-Distrikt"] = { 3772, 19, 348, 686002123 },
+	["Tempelruinen"] = { 2926, 27, 342, 77406053 },
+	["Frostfestung"] = { 2987, 12, 356, 447509894 },
+	["Vulkankrater"] = { 3063, 25, 304, 823940919 },
+	["Atomsiedlung"] = { 1600, 11, 168, 630286815 },
+	["Raketenfeld"] = { 2099, 49, 2787, 333352555 }, -- (feste Körper neu seit R-4.7: große Karte mit Gräben, Tunnel, Räumen und Kaufplätzen)
 }
 -- (Wüstenfort: 1069 plus das Häuserpaar, das seit R-2.5 dort steht.)
 -- Bauteile am Morgen des 22.12., bevor Horizont und Bodenleben dazukamen (Paket 6). Daraus folgt der Haushalt: je Karte höchstens ein Viertel mehr, nie über 4.200.
@@ -161,6 +161,7 @@ do
 		local nacht = D.WELTEN[a.th].night == true
 		local teile, lichter, koerper, feste, alle = 0, 0, {}, {}, {}
 		local raumTeile, raumLichter = 0, 0
+		local innenTeile, innenLichter = 0, 0 -- die begehbaren Häuser (server/Innen.luau) haben ihren eigenen Haushalt: je Haus 84 Teile (20 davon feste Wände) und eine Lampe
 		local function koerperZeile(t: any, trefferDurch: boolean?): string
 			local p, x, y, z = box(t)
 			return table.concat({ tostring(t._p.Shape or "Block"), tostring(t.CanCollide ~= false), tostring(t.CanQuery ~= false and not trefferDurch), f2(p.X), f2(p.Y), f2(p.Z), f2(x * 2), f2(y * 2), f2(z * 2) }, ",")
@@ -172,10 +173,10 @@ do
 		end
 		for _, t in Karten.ordner:GetDescendants() do
 			if t.ClassName == "PointLight" then
-				if t.Name == "Raumlampe" or t.Name == "Flackerlicht" then raumLichter += 1 else lichter += 1 end
+				if t.Name == "Innenlampe" then innenLichter += 1 elseif t.Name == "Raumlampe" or t.Name == "Flackerlicht" then raumLichter += 1 else lichter += 1 end
 				if t.Shadows ~= false then table.insert(schatten, a.n) end
 			elseif t:IsA("BasePart") and t.Name ~= "Huelle" then -- Hüllen sind unsichtbar, sie haben eigene Prüfungen und ein eigenes Budget (huellen.test.luau)
-				if t.Name == "Raum" or t.Name == "RaumHuelle" then raumTeile += 1 elseif not istDetail[t] then teile += 1 end
+				if t.Name == "Innen" or t.Name == "Innenwand" or (t.Parent and t.Parent.Name == "Innenraum") then innenTeile += 1 elseif t.Name == "Raum" or t.Name == "RaumHuelle" then raumTeile += 1 elseif not istDetail[t] then teile += 1 end
 				table.insert(alle, t)
 				if t.CanCollide ~= false or t.CanQuery ~= false then
 					local p, x, y, z = box(t)
@@ -192,6 +193,8 @@ do
 		if teile > math.min(4200, math.max(HEUTE[a.n] * 1.25, if a.big then 3600 else 0)) then table.insert(zuViele, a.n .. " " .. HEUTE[a.n] .. " → " .. teile) end
 		if raumTeile > (if a.big then RAUMTEILE_GROSS else RAUMTEILE) then table.insert(zuViele, a.n .. " Räume " .. raumTeile) end
 		raumSumme += raumTeile
+		if innenTeile > 84 * #(a.innen or {}) then table.insert(zuViele, a.n .. " begehbare Häuser " .. innenTeile) end
+		if innenLichter ~= #(a.innen or {}) then table.insert(lichtZuViel, a.n .. " begehbare Häuser " .. innenLichter) end
 		summeVor += HEUTE[a.n]
 		summeNach += teile
 		-- 3. Lichter: am Tag keine neuen, nachts höchstens 12
@@ -415,7 +418,7 @@ do
 			end
 			local besetzt = 0
 			for _ in eck do besetzt += 1 end
-			if n < 45 or (besetzt < 3 and a.n ~= "Raketenfeld") then table.insert(kahl, a.n .. " " .. n .. " Teile, " .. besetzt .. " Ecken") end
+			if not a.feld and (n < 45 or besetzt < 3) then table.insert(kahl, a.n .. " " .. n .. " Teile, " .. besetzt .. " Ecken") end
 		end
 		-- 5f. Keine zwei Kisten gleichen sich genau: leicht andere Farbe je Stück
 		do

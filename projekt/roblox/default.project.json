@@ -206,6 +206,28 @@
           "RoughnessMap": "rbxassetid://10411235514"
         }
       },
+      "BD_Eis": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Ice",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://10438429745",
+          "NormalMap": "rbxassetid://10438429470",
+          "RoughnessMap": "rbxassetid://10438428060"
+        }
+      },
+      "BD_Fels": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Rock",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://11256990458",
+          "NormalMap": "rbxassetid://11256990970",
+          "RoughnessMap": "rbxassetid://11256991046"
+        }
+      },
       "BD_Kies": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -270,6 +292,17 @@
           "ColorMap": "rbxassetid://10434461116",
           "NormalMap": "rbxassetid://10434461167",
           "RoughnessMap": "rbxassetid://10434461315"
+        }
+      },
+      "BD_Pulverschnee": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Snow",
+          "StudsPerTile": 16,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://8369885915",
+          "NormalMap": "rbxassetid://8369880735",
+          "RoughnessMap": "rbxassetid://8369873907"
         }
       },
       "BD_PutzBlatt": {
@@ -338,6 +371,17 @@
           "RoughnessMap": "rbxassetid://8440511774"
         }
       },
+      "BD_Rostplatte": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10434599570",
+          "NormalMap": "rbxassetid://10434600025",
+          "RoughnessMap": "rbxassetid://10434599409"
+        }
+      },
       "BD_Schlacke": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -347,6 +391,17 @@
           "ColorMap": "rbxassetid://6223022164",
           "NormalMap": "rbxassetid://6223021930",
           "RoughnessMap": "rbxassetid://6223021581"
+        }
+      },
+      "BD_Schnee": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Glacier",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://10438479634",
+          "NormalMap": "rbxassetid://10438480214",
+          "RoughnessMap": "rbxassetid://10438479020"
         }
       },
       "BD_Schneekorn": {

@@ -104,7 +104,7 @@ end
 
 -- ---------- 0. Zahlen ----------
 abschnitt("Zahlen", function()
-	pruefe("Drei neue Raketen hinten angehängt, die alten behalten ihre Nummern", X.NEU ~= nil and X.NEU.bohrer == 11 and X.NEU.nebel == 12 and X.NEU.doppel == 13 and #RD.RAKETEN == 13 and RD.RAKETEN[10].id ~= "bohrer")
+	pruefe("Drei neue Raketen hinten angehängt, die alten behalten ihre Nummern", X.NEU ~= nil and X.NEU.bohrer == 11 and X.NEU.nebel == 12 and X.NEU.doppel == 13 and #RD.RAKETEN == 17 and RD.RAKETEN[10].id ~= "bohrer")
 	pruefe("Jeder Warnkreis lässt sich gehend verlassen", X.WETTER.strom.r <= X.fluchtWeit(X.WETTER.strom.warn) and X.WETTER.regen.r <= X.fluchtWeit(X.WETTER.regen.warn), string.format("EMP %.1f von höchstens %.1f, Schrott %.1f von höchstens %.1f", X.WETTER.strom.r, X.fluchtWeit(X.WETTER.strom.warn), X.WETTER.regen.r, X.fluchtWeit(X.WETTER.regen.warn)))
 	local z6, z2 = X.wetterZeiten(360), X.wetterZeiten(120)
 	pruefe("Sechs Minuten: drei Wetter, zwei Minuten: zwei – und keines überschneidet das nächste", #z6 == 3 and #z2 == 2 and z6[2] - z6[1] > 40 and z6[3] - z6[2] > 40 and z6[3] + 30 < 360, table.concat(z6, ", "))
@@ -430,7 +430,7 @@ abschnitt("Raketen", function()
 	-- Nebel: Türme sehen nichts, die Abwehr trifft halb so oft
 	kernFrei(B)
 	table.clear(post)
-	WZ.hinstellen(B, #B.alle - 1, 1, helfer(B.i))
+	WZ.hinstellen(B, #B.slots, 1, helfer(B.i))
 	local turm
 	for _, q in B.alle do if q.b and q.b.art == 1 then turm = q.b end end
 	pruefe("Ohne Rauch hat der Turm seine volle Reichweite", turm ~= nil and RM.rkSicht(B, turm) == nil and RM.rkTreff(B, turm) == 1)
@@ -465,7 +465,7 @@ abschnitt("Raketen", function()
 		end
 		for _, p in s.sp do if s.sonder and (V3.new(p.X, 0, p.Z) - V3.new(s.sonder.pos.X, 0, s.sonder.pos.Z)).Magnitude < 4 then frei = false end end
 	end
-	pruefe("… der Platz ist frei: kein Bauplatz, kein Startpunkt darunter", frei and B.sonder ~= nil and nah(A.sonder.pos.X, -B.sonder.pos.X) and nah(A.sonder.pos.Z, -B.sonder.pos.Z), tostring(B.sonder and B.sonder.pos))
+	pruefe("… der Platz ist frei: kein Bauplatz, kein Startpunkt darunter", frei and B.sonder ~= nil and nah(A.sonder.pos.X, -B.sonder.pos.X) and nah(A.sonder.pos.Z, B.sonder.pos.Z), tostring(B.sonder and B.sonder.pos))
 	local r = schuss(A, B, "bohrer")[1]
 	pruefe("… Raketen auf diese Basis brauchen 2 Sekunden länger, zurück nicht", nah(r.T, RD.RAKETEN[11].T + 2) and nah(schuss(B, A, "bohrer")[1].T, RD.RAKETEN[11].T), r.T)
 	RKs.bauSchaden(B.sonder.b, 1e6, k1, false)
@@ -564,11 +564,11 @@ abschnitt("Wetter", function()
 	-- EMP-Gewitter
 	wetter("strom")
 	local gk = helfer(B.i)
-	WZ.hinstellen(B, #B.alle - 1, 1, gk)
+	WZ.hinstellen(B, #B.slots, 1, gk)
 	lauf(10.4)
 	local ks = {}
 	for _, p in post do if p.a == "rk_kreis" then table.insert(ks, p.b) end end
-	pruefe("EMP-Gewitter: zwei Kreise zugleich, spiegelgleich für beide Teams", #ks == 2 and nah(ks[1].pos.X, -ks[2].pos.X) and nah(ks[1].pos.Z, -ks[2].pos.Z) and ks[1].sek == 2 and ks[1].r == 10, #ks)
+	pruefe("EMP-Gewitter: zwei Kreise zugleich, spiegelgleich für beide Teams", #ks == 2 and nah(ks[1].pos.X, -ks[2].pos.X) and nah(ks[1].pos.Z, ks[2].pos.Z) and ks[1].sek == 2 and ks[1].r == 10, #ks)
 	local w = workspace.RkZusatzbild:FindFirstChild("Warnkreis")
 	pruefe("… der Kreis am Boden ist genau so groß wie die Regel", w ~= nil and w:GetAttribute("Art") == "strom" and nah(w.Flaeche.Size.Y, 20) and w:FindFirstChild("Streifen") ~= nil and w:FindFirstChild("Rand") ~= nil and w:FindFirstChild("Fuellung") ~= nil)
 	-- ein eigener Kreis genau auf mich und auf den Turm
@@ -588,6 +588,7 @@ abschnitt("Wetter", function()
 	q.pos = V3.new(k1.wurzel.Position.X, 0, k1.wurzel.Position.Z)
 	local q2 = z().kreise[2]
 	q2.pos = V3.new(turm.pos.X, 0, turm.pos.Z)
+	z().jetzt.takt = 1e9 -- fast jeder zweite Schlag sucht sich ein Bauwerk: Hier soll kein weiterer den Turm noch einmal treffen
 	local hp, lm = k1.hp, k1.langsamBis or 0
 	bis(function() return kamen("rk_strom") >= 2 and #z().kreise == 0 end, 3)
 	pruefe("… der Schlag lähmt, tut aber nicht weh", k1.hp == hp and (k1.langsamBis or 0) > M.jetzt() + 1, k1.hp)
@@ -628,21 +629,23 @@ end)
 
 -- ---------- 6. Versorgungskiste ----------
 abschnitt("Kiste", function()
-	local n = Karten.netz
 	pruefe("Jeder Kistenplatz ist frei und zu Fuß erreichbar", (function()
 		for _, o in X.KISTE.orte do
 			if not Karten.frei(o[1], o[2], X.KISTE.b / 2 + 1.5) or not Karten.erreichbar(o[1] + X.KISTE.b / 2 + 2, o[2]) then return false end
 		end
 		return #X.KISTE.orte >= 2
 	end)(), #X.KISTE.orte)
-	local fa, fb = Karten.feld(A.sp[1]), Karten.feld(B.sp[1])
+	local RkWege = holen("server/RkWege") -- (das große Feld rechnet seine Wege mit Höhe)
 	local worst = 0
 	for _, o in X.KISTE.orte do
-		local ix, iz = math.floor((o[1] + n.w / 2) / n.w * n.nx), math.floor((o[2] + n.h / 2) / n.h * n.nz)
-		local c = iz * n.nx + ix + 1
-		worst = math.max(worst, math.abs(fa.d[c] - fb.d[c]) / math.max(1, fa.d[c]))
+		local p = V3.new(o[1], 0, o[2])
+		local fa, fb = RkWege.entfernung(A.sp[1], p), RkWege.entfernung(B.sp[1], p)
+		-- Paarweise gleich: Jeder Platz hat einen gespiegelten, der dem anderen Team genauso nah ist
+		local best = 1
+		for _, u in X.KISTE.orte do best = math.min(best, math.abs(RkWege.entfernung(B.sp[1], V3.new(u[1], 0, u[2])) - fa) / fa + math.abs(RkWege.entfernung(A.sp[1], V3.new(u[1], 0, u[2])) - fb) / fb) end
+		worst = math.max(worst, best)
 	end
-	pruefe("… und für beide Teams gleich weit weg (höchstens 8 % Unterschied)", worst <= 0.08, string.format("%.1f %%", worst * 100))
+	pruefe("… und für beide Teams gibt es gleich weite Plätze (höchstens 8 % Unterschied)", worst <= 0.08, string.format("%.1f %%", worst * 100))
 	table.clear(post)
 	z().kisteAb = RKs.t
 	lauf(0.3)

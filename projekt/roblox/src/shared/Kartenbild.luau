@@ -14,6 +14,9 @@ local BildPolar, BildNeon = require(script.Parent.BildPolar), require(script.Par
 local BildRost, BildStadt = require(script.Parent.BildRost), require(script.Parent.BildStadt)
 local BildSperr, BildHoehe = require(script.Parent.BildSperr), require(script.Parent.BildHoehe)
 local BildTempel = require(script.Parent.BildTempel)
+local BildWueste = require(script.Parent.BildWueste)
+local BildEis = require(script.Parent.BildEis)
+local BildLava = require(script.Parent.BildLava)
 
 local KB = {}
 
@@ -39,6 +42,7 @@ KB.WERTE = {
 	"ColorCorrectionEffect.TintColor", "ColorCorrectionEffect.Saturation", "ColorCorrectionEffect.Contrast", "ColorCorrectionEffect.Brightness",
 	"BloomEffect.Intensity", "BloomEffect.Size", "BloomEffect.Threshold", "SunRaysEffect.Intensity", "SunRaysEffect.Spread",
 	"Clouds.Cover", "Clouds.Density", "Clouds.Color", -- ohne sie blieb auf den Tagkarten aus der Nacht die Wolkendecke der Karte davor stehen
+	"Sky.StarCount", "Sky.MoonAngularSize", -- in der Höhle sind weder Sterne noch Mond zu sehen
 }
 local function wo(schluessel: string): (any, string)
 	local teile = string.split(schluessel, ".")
@@ -302,7 +306,7 @@ end
 -- ---------- Die Karten ----------
 -- Jede Gruppe hat ihre eigene Datei, damit mehrere Leute zugleich daran arbeiten können
 KB.BILD = {} :: { [string]: Bild }
-for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr, BildHoehe, BildTempel } do
+for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr, BildHoehe, BildTempel, BildWueste, BildEis, BildLava } do
 	for name, bild in gruppe do KB.BILD[name] = bild end
 end
 

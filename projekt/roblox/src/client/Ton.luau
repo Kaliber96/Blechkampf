@@ -319,6 +319,8 @@ function T.eigener(name: string): Sound?
 end
 
 -- ---------- Geräusche ----------
+-- Ohne eigene Aufnahme: der kurze Glockenton, den Roblox mitbringt (Spielereien: Melodien, Uhren, Glocken)
+local EINGEBAUT: { [string]: any } = { fx_ping = { id = {} :: { number }, ersatz = { "treffer", 1, 0.5 } } }
 local laufend = 0 -- Töne, die gerade klingen
 function T.zahl(): number return laufend end -- für die Prüfungen
 -- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
@@ -334,6 +336,7 @@ for name in NEU do
 	if string.sub(name, 1, 7) == "portal_" then KURZ[name] = true end -- laufen beim Matchstart viele zugleich hindurch, darf das keine Schüsse verdrängen
 	if string.sub(name, 1, 3) == "fx_" then NEBEN[name] = true end -- Effekte überall: verdrängen im Gefecht nie einen Schuss
 end
+NEBEN.fx_ping = true
 T.NEBEN = NEBEN -- für die Prüfungen
 -- So viele Stimmen statt der üblichen vier: Acht Heuler schlagen in zwei Sekunden ein, keiner soll den vorigen abschneiden
 local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8, fw_knall = 6 }
@@ -372,7 +375,7 @@ T.anker = tonAnker
 -- Gibt zurück, was gespielt wurde (für Tests).
 function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
 	local name = ALIAS[name0] or name0
-	local e = TOENE[name] or NEU[name]
+	local e = TOENE[name] or NEU[name] or EINGEBAUT[name]
 	if not e then return nil end
 	local schuss = string.sub(name, 1, 7) == "schuss_" or name == "rk_turm"
 	local neben = NEBEN[name] == true

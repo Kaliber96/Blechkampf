@@ -92,6 +92,7 @@ local function plaetze(): ({ Vector3 }, { Vector3 })
 	local karte = Karten.aktuell
 	local b, h = karte.w, karte.h
 	local felder: { { any } } = { {}, {} }
+	local orte: { { Vector3 } } = { {}, {} }
 	for seite = 0, 1 do
 		for _, fz in { 0.2, 0.5, 0.8 } do
 			-- eine freie Startstelle in der Mitte des Startgebiets
@@ -100,6 +101,7 @@ local function plaetze(): ({ Vector3 }, { Vector3 })
 			if p and Karten.erreichbar(p.X, p.Z) then
 				local f: any = Karten.feld(p)
 				table.insert(felder[seite + 1], f)
+				table.insert(orte[seite + 1], p)
 			end
 		end
 	end
@@ -119,13 +121,30 @@ local function plaetze(): ({ Vector3 }, { Vector3 })
 		end
 		return l[1], l[2]
 	end
+	-- Steht der Mast, ist die Gasse dort für eine Seite womöglich zu: um wie viel ist ihr Weg dann länger?
+	local function mitMast(p: Vector3): (number, any)
+		local r = T.ZONE.BREIT / 2
+		local sperre = Karten.sperren(p.X - r, p.X + r, p.Z - r, p.Z + r)
+		local f, l = Karten.feld(p + Vector3.new(0, 0, 1.6)), { 0, 0 }
+		for i = 1, 2 do
+			for _, ort in orte[i] do
+				local wohin, d = Karten.wegpunkt(f, ort)
+				if not wohin then return math.huge, sperre end
+				l[i] += d / #orte[i]
+			end
+		end
+		return math.abs(l[1] - l[2]), sperre
+	end
 	local vergeben: { Vector3 } = {}
+	local verboten: { Vector3 } = {}
 	local function suchen(fz: number, r: number, abstand: number, rand: number): Vector3?
 		local best, bw, bu = nil, math.huge, math.huge
 		-- erst nahe am Streifen; steht dort alles voll (Containerhafen), auch weiter weg – beide Teams sollen gleich weit laufen
-		for schritt = 0, 20 do
+		-- ist auch dann kein fairer Platz frei, dürfen zwei Dinge etwas näher beieinander stehen (Karten mit einem Haus genau in der Mitte)
+		for schritt = 0, 61 do
 			if schritt > 8 and bu <= 6 then break end
-			local iz = math.ceil(schritt / 2) * (if schritt % 2 == 0 then 1 else -1)
+			if schritt == 41 then abstand *= 0.65 end
+			local iz = math.ceil(schritt % 41 / 2) * (if schritt % 2 == 0 then 1 else -1)
 			local z = fz * h - h / 2 + iz * h * 0.018
 			for ix = -18, 18 do
 				local x = ix * b * 0.01
@@ -133,11 +152,12 @@ local function plaetze(): ({ Vector3 }, { Vector3 })
 				local p = Vector3.new(x, 0, z)
 				local eng = false
 				for _, v in vergeben do if flach(v, p) < abstand then eng = true end end
+				for _, v in verboten do if flach(v, p) < 3 then eng = true end end
 				if eng then continue end
 				local r1, r2 = weit(p)
 				if not r1 then continue end
 				local unterschied = math.abs(r1 - r2)
-				local grund = unterschied * 1.4 + math.abs(iz) * h * 0.009 + math.abs(x) * 0.12
+				local grund = unterschied * 1.4 + (if unterschied > 6 then 30 else 0) + math.abs(iz) * h * 0.009 + math.abs(x) * 0.12 -- über 6 nur, wenn sonst nichts frei ist
 				if grund - 10.8 >= bw then continue end -- auch mit freiem Rundumblick nicht besser
 				local offen = 0
 				for i = 0, 11 do
@@ -148,18 +168,41 @@ local function plaetze(): ({ Vector3 }, { Vector3 })
 				if wert < bw then best, bw, bu = p, wert, unterschied end
 			end
 		end
-		if best then table.insert(vergeben, best) end
 		return best
 	end
 	local zonen, verst = {}, {}
+	local sperren = {}
 	for _, fz in T.ZONE.STREIFEN do
-		local p = suchen(fz, T.ZONE.R - 1, 9, 3)
-		if p then table.insert(zonen, p) end
+		local gut, wie, wo = nil, math.huge, nil
+		table.clear(verboten)
+		for _ = 1, 6 do -- höchstens sechs Plätze probieren, sonst den besten davon nehmen
+			local p = suchen(fz, T.ZONE.R - 1, 9, 3)
+			if not p then break end
+			local d, sperre = mitMast(p)
+			if not gut or d < wie then
+				Karten.freigeben(wo)
+				gut, wie, wo = p, d, sperre
+			else
+				Karten.freigeben(sperre)
+			end
+			if wie <= 6 then break end
+			table.insert(verboten, p)
+		end
+		if gut then
+			table.insert(zonen, gut)
+			table.insert(vergeben, gut)
+			table.insert(sperren, wo)
+		end
 	end
+	table.clear(verboten)
 	for _, fz in T.VPLATZ.STREIFEN do
 		local p = suchen(fz, 4, 7, 2.6)
-		if p then table.insert(verst, p) end
+		if p then
+			table.insert(verst, p)
+			table.insert(vergeben, p)
+		end
 	end
+	for _, s in sperren do Karten.freigeben(s) end
 	return zonen, verst
 end
 M.plaetze = plaetze

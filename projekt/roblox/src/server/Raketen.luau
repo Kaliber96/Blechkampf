@@ -6,6 +6,9 @@ local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local RD: any = require(RS.Shared.RaketenDaten)
 local X = require(RS.Shared.RkZusatz)
+local Wa = require(RS.Shared.RkWaren)
+local F = require(RS.Shared.RkFeld)
+local RkWege = require(script.Parent.RkWege)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
@@ -44,6 +47,7 @@ local function ort(x: number, y: number, h: number?): Vector3
 	return Vector3.new(x * E - m.w / 2, h or 0, y * E - m.h / 2)
 end
 
+local TIEF = F.DECKE - 3 -- wessen Mitte tiefer liegt, ist im Tunnel: Dort kommt kein Feuer von oben hin (in einen Graben schon)
 local function flach(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
@@ -69,7 +73,7 @@ local function leute(s: any): { any }
 	return l
 end
 
-local function stufe(s: any, art: number): number
+local function stufe(s: any, art: any): number
 	return math.clamp(s.lv[art] or 1, 1, 3)
 end
 
@@ -181,8 +185,9 @@ local function bauWeg(b: any, von: any, rakete: boolean?, still: boolean?)
 	b.hp = 0
 	b.ziel.lebt = false
 	teile[b.modell] = nil
-	Karten.freigeben(b.sperre)
-	Effekt:FireAllClients("explosion", { pos = b.pos + Vector3.new(0, 3, 0), r = 7, bau = b.pos })
+	if b.sperre then Karten.freigeben(b.sperre) end
+	if not b.leise then Effekt:FireAllClients("explosion", { pos = b.pos + Vector3.new(0, 3, 0), r = 7, bau = b.pos }) end -- leise: abgelaufen oder verbraucht, nicht zerstört
+	Kampf.zusatz("rkBauWeg", s, b)
 	b.modell:Destroy()
 	if not still and von and gegner(von, s) then
 		RK.geben(von, RD.BAUWERK_SCHROTT[if rakete then 2 else 1], b.pos)
@@ -222,7 +227,10 @@ local function hinstellen(s: any, platz: number, art: number, k: any)
 	local mh = RD.STUFEN[art].hp[stufe(s, art)]
 	nr += 1
 	local w, h = B.w * E, B.h * E
-	local m = block(basen(), BAUNAME[art], Vector3.new(w, h, w), q.pos + Vector3.new(0, h / 2, 0), BAUFARBE[art]:Lerp(teamFarbe(s.i), 0.25), Enum.Material.Metal)
+	-- Waren aus RkWaren haben ihre eigenen Maße: lang und schmal (Sandsäcke), flach zum Darüberlaufen (Minen, Draht) oder in der Luft (Drohne)
+	local g: Vector3 = if not B.gr then Vector3.new(w, h, w) elseif q.quer then B.gr else Vector3.new(B.gr.Z, B.gr.Y, B.gr.X)
+	local m = block(basen(), BAUNAME[art] or B.id, g, q.pos + Vector3.new(0, h / 2, 0), (BAUFARBE[art] or BAUFARBE[1]):Lerp(teamFarbe(s.i), 0.25), Enum.Material.Metal)
+	if B.flach then m.CanCollide, m.CastShadow = false, false end
 	m:SetAttribute("Team", s.i)
 	m:SetAttribute("Stufe", stufe(s, art))
 	m:SetAttribute("Leben", 1)
@@ -231,23 +239,25 @@ local function hinstellen(s: any, platz: number, art: number, k: any)
 	task.delay(3, function()
 		if m.Parent then m:SetAttribute("Neu", nil) end
 	end)
-	local band = block(m, "Band", Vector3.new(w + 0.1, 0.4, w + 0.1), q.pos + Vector3.new(0, h - 0.6, 0), teamFarbe(s.i), Enum.Material.Neon)
-	band.CanCollide = false
-	band.CanQuery = false
+	if not B.flach then
+		local band = block(m, "Band", Vector3.new(g.X + 0.1, 0.4, g.Z + 0.1), q.pos + Vector3.new(0, h - 0.6, 0), teamFarbe(s.i), Enum.Material.Neon)
+		band.CanCollide = false
+		band.CanQuery = false
+	end
 	local b: any = { u = nr, art = art, seite = s.i, platz = platz, pos = q.pos, hp = mh, mhp = mh, warte = 0.6, eigner = k, modell = m, hoch = h, seit = os.clock() }
 	b.ziel = { lebt = true, wurzel = m, pseudo = true, bau = b }
-	b.sperre = Karten.sperren(q.pos.X - w / 2, q.pos.X + w / 2, q.pos.Z - w / 2, q.pos.Z + w / 2)
 	teile[m] = { bau = b }
 	q.b = b
+	if not B.flach and not B.luft then b.sperre = Karten.sperren(q.pos.X - g.X / 2, q.pos.X + g.X / 2, q.pos.Z - g.Z / 2, q.pos.Z + g.Z / 2) end
 	-- Wer gerade hier steht (auch ein Bot), kommt daneben ins Freie, sonst steckte er im Bauwerk fest
 	for _, z in Kampf.liste do
 		local p: Vector3? = if z.lebt and z.wurzel then z.wurzel.Position else nil
-		if p and p.Y < h + 2 and math.max(math.abs(p.X - q.pos.X), math.abs(p.Z - q.pos.Z)) < w / 2 + 1.3 then
+		if p and b.sperre and p.Y < h + 2 and math.abs(p.X - q.pos.X) < g.X / 2 + 1.3 and math.abs(p.Z - q.pos.Z) < g.Z / 2 + 1.3 then
 			local frei = freiNeben(p)
 			if frei then Kampf.versetzen(z, frei) end
 		end
 	end
-	Effekt:FireAllClients("rkBau", { pos = q.pos + Vector3.new(0, h / 2, 0), team = s.i, wer = if k and k.spieler then k.spieler.UserId else nil })
+	Effekt:FireAllClients("rkBau", { pos = q.pos + Vector3.new(0, h / 2, 0), team = s.i, wer = if k and k.spieler then k.spieler.UserId else nil, id = B.id })
 end
 
 local function freierPlatz(s: any, art: number): number?
@@ -327,6 +337,8 @@ end
 
 function RK.bauSchaden(b: any, betrag: number, von: any, rakete: boolean?)
 	if not b or b.hp <= 0 or betrag <= 0 or RK.vorbei or not RK.an then return end
+	betrag = Kampf.zusatz("rkBauSchaden", b, betrag, von) or betrag -- stärkere Mauern, Schutzkuppel
+	if betrag <= 0 then return end
 	b.hp -= betrag
 	lebenMerken(b.modell, b.hp, b.mhp)
 	if b.hp <= 0 then bauWeg(b, von, rakete) end
@@ -368,8 +380,11 @@ end
 local function getarnt(r: any, q: number): boolean
 	if not RD.RAKETEN[r.art].st then return false end
 	local ts = RK.seiten[r.nach + 1]
-	return q < (if ts and stufe(ts, 2) >= 3 and zahl(ts, 2) > 0 then RD.TARN_AB[2] else RD.TARN_AB[1])
+	return q < (if ts and ((stufe(ts, 2) >= 3 and zahl(ts, 2) > 0) or Kampf.zusatz("rkRadar", ts)) then RD.TARN_AB[2] else RD.TARN_AB[1])
 end
+
+RK.getarnt = getarnt
+function RK.treffMal(s: any, b: any): number return Kampf.zusatz("rkTreff", s, b) or 1 end
 
 -- Vom Kauf bis zum Abheben: Die Luke klappt auf, der Dampf geht ab, das Triebwerk zündet. Die Flugzeit bleibt, wie sie ist.
 RK.VORLAUF = 0.8
@@ -490,7 +505,7 @@ end
 local function startBrief(r: any): any
 	local Rk = RD.RAKETEN[r.art]
 	return { id = r.id, art = r.art, p0 = r.p0, p1 = r.p1, T = r.T, t = r.t, von = r.von, nach = r.nach, tarn = Rk.st ~= nil, flach = Rk.lo, i = r.i, vor = RK.VORLAUF,
-		salve = r.salve.nr, neben = r.neben, feld = if r.salve.lenk then { r.salve.lenk.mitte, r.salve.lenk.halb } else nil, lenk = if r.salve.lenk and r.salve.lenk.k then r.salve.lenk.k.spieler.UserId else nil }
+		lv = r.salve.lv, salve = r.salve.nr, neben = r.neben, feld = if r.salve.lenk then { r.salve.lenk.mitte, r.salve.lenk.halb } else nil, lenk = if r.salve.lenk and r.salve.lenk.k then r.salve.lenk.k.spieler.UserId else nil }
 end
 -- Wer mitten im Match dazukommt, hat diese Nachrichten verpasst: Er bekommt alles, was gerade fliegt und brennt, mit dem Stand von jetzt
 function RK.nachreichen(sp: Player)
@@ -507,9 +522,12 @@ local function starten(k: any, s: any, ziel: any, art: number)
 	local streu = (Rk.streu or RD.STREUUNG[if art == 3 then 3 elseif art == 1 then 1 else 2]) * E
 	local abstand = Rk.abst or RD.ABSTAND
 	local salve = { zahl = Rk.k or 1, offen = Rk.k or 1, schaden = 0, abgefangen = 0, nr = nr + 1, wirkung = 1 } :: any -- alle Raketen eines Kaufs
+	if Rk.ware then salve.lv = stufe(s, "r" .. art) end -- ausgebaute Rakete: Man sieht es ihr an
 	lenkBeginn(k, salve, ziel, art)
 	local laenger = Kampf.zusatz("rkFlug", ziel) or 0 -- Störsender am Ziel
 	local mitte: Vector3 = if salve.lenk then salve.lenk.ziel else ziel.pos
+	-- Wohin sonst? Streurakete und Bunkerbrecher suchen sich Bauten; ungelenkte Raketen fallen manchmal auf ein Täuschziel herein (server/RkKauf.luau)
+	local stellen: { Vector3 }? = if Rk.ware or not salve.lenk then Kampf.zusatz("rkZiele", ziel, art, salve.lenk ~= nil) else nil
 	for i = 0, salve.zahl - 1 do
 		local a, w = math.random() * math.pi * 2, math.random()
 		-- Eine Salve kleiner Raketen geht nie ganz daneben: Die erste und die fünfte fallen dicht am Kern, die anderen rundherum.
@@ -518,6 +536,7 @@ local function starten(k: any, s: any, ziel: any, art: number)
 		local d = math.sqrt(w) * streu
 		nr += 1
 		local neben = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		if stellen then neben += stellen[i % #stellen + 1] - ziel.pos end
 		local r = { id = nr, art = art, von = s.i, nach = ziel.i, eigner = k, p0 = s.silo, p1 = mitte + neben, neben = neben,
 			T = Rk.T + laenger + (if Rk.abst then 0 else i * abstand), t = -RK.VORLAUF - i * abstand, hp = Rk.hp, tot = false, salve = salve, i = i }
 		table.insert(RK.raketen, r)
@@ -576,8 +595,9 @@ local function einschlag(r: any)
 	local pos = r.p1
 	local radius = Rk.r * E
 	local wirkung: number = r.salve.wirkung
+	local plus: number = Kampf.zusatz("rkRakete", r) or 1 -- Ausbau der neuen Raketen
 	local kopf = verb(RK.seiten[r.von + 1], 3)
-	local dmg = Rk.dmg * (if kopf then kopf.mal else 1)
+	local dmg = Rk.dmg * (if kopf then kopf.mal else 1) * plus
 	-- Das Fangnetz über dem Kern hat sie: kein Einschlag, kein Schaden
 	local netz = Kampf.zusatz("rkNetz", r)
 	if netz then
@@ -591,6 +611,11 @@ local function einschlag(r: any)
 	Effekt:FireAllClients("rkEinschlag", { id = r.id, pos = pos, r = radius, art = r.art })
 	if Rk.nebel then
 		if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, "Nebelwerfer: Rauch über der Basis!", true) end
+		return melden(r, nil, true)
+	end
+	if Rk.stoert then
+		local n = Kampf.zusatz("rkStoerung", r, Rk.stoert * wirkung * plus, radius) or 0
+		if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, if n > 0 then "Störrakete trifft: Technik ausgeschaltet" else "Störrakete verfehlt", n > 0) end
 		return melden(r, nil, true)
 	end
 	if Rk.id == "emp" then
@@ -609,12 +634,12 @@ local function einschlag(r: any)
 	for _, s in RK.seiten do
 		if not s.raus and s.i ~= r.von then
 			local dc = math.max(0, flach(s.pos, pos) - RD.KERNBREITE * E / 2)
-			if dc < radius then RK.kernSchaden(s, dmg * wirkung * (1 - 0.5 * dc / radius), quelle, Rk.bohrt ~= nil) end
+			if dc < radius then RK.kernSchaden(s, dmg * wirkung * (if Rk.bunker then 0.5 else 1) * (1 - 0.5 * dc / radius), quelle, Rk.bohrt ~= nil) end
 			for _, q in s.alle do
 				local b = q.b
 				if b then
 					local d = math.max(0, flach(b.pos, pos) - RD.BAUWERKE[b.art].w * E / 2)
-					if d < radius then RK.bauSchaden(b, dmg * (if d <= 0 and gelenkt then L.genau else RD.BAUTEN_ANTEIL) * (1 - 0.5 * d / radius), quelle, true) end
+					if d < radius then RK.bauSchaden(b, dmg * (if Rk.bunker or Rk.bauten then 1 elseif d <= 0 and gelenkt then L.genau else RD.BAUTEN_ANTEIL) * (1 - 0.5 * d / radius), quelle, true) end
 				end
 			end
 		end
@@ -704,7 +729,7 @@ end
 
 -- ---------- Kaufen ----------
 -- nr wie im Browser-Spiel: 0–3 Bauwerke (Turm, Abwehr, Schild, Presse), 4 Reparatur, 5–13 Raketen (nur in Roblox: 14 Heuler, 15 Bohrer, 16 Nebelwerfer,
--- 17 Zwilling), 20–23 Ausbau, 24–26 Verbesserungen der Raketen, 30 Störsender, 31 Fangnetz.
+-- 17 Zwilling), 20–23 Ausbau, 24–26 Verbesserungen der Raketen, 30 Störsender, 31 Fangnetz, ab 101 die Waren aus shared/RkWaren.luau (201 …: ihr Ausbau).
 -- Antwort: "" = geht, sonst der Grund (aus, geld, voll, platz, warte, keins, ueber).
 function RK.erlaubt(id: string): boolean -- private Runden dürfen einzelne Raketen sperren
 	if X.NEU[id] and not Regelwerk.extras() then return false end -- ohne Extras nur die Raketen von früher
@@ -745,7 +770,7 @@ function RK.warum(k: any, was: number): string
 		return if (k.schrott or 0) < B.p then "geld" else ""
 	end
 	local Rk = RD.RAKETEN[was - 4]
-	if not Rk or Rk.rb or not RK.erlaubt(Rk.id) then return "aus" end -- die Robo-Kapsel gibt es in der Roblox-Fassung noch nicht
+	if not Rk or Rk.rb or Rk.ware or not RK.erlaubt(Rk.id) then return "aus" end -- die Robo-Kapsel gibt es in der Roblox-Fassung noch nicht; Raketen aus RkWaren haben ihre eigene Kauf-Nummer
 	return if (k.schrott or 0) < RK.preis(k, was - 4) then "geld" else ""
 end
 
@@ -973,7 +998,7 @@ local function botKauf(k: any)
 	-- Nach einem EMP kommt kurz darauf der Hammer – er trifft, solange die Abwehr lahmliegt
 	if b.danach and jetzt >= b.danach then
 		b.danach = nil
-		if kauf(4 + (b.danachNr or 2)) then return end
+		if kauf(Wa.nummer(b.danachNr or 2)) then return end
 	elseif b.danach then
 		return -- der Schrott ist für die zweite Rakete verplant
 	end
@@ -984,7 +1009,8 @@ local function botKauf(k: any)
 		return
 	end
 	local ende = RK.endspurt()
-	if frei then
+	local spart = b.wunsch ~= nil and RD.RAKETEN[b.wunsch].id == "koloss" -- auf die größte Rakete muss er wirklich sparen
+	if frei and not spart then
 		local gefahr = false
 		for _, z in Kampf.liste do
 			if z.lebt and z.wurzel and not z.zombie and z.team ~= s.i and flach(z.wurzel.Position, s.pos) < 950 * E then gefahr = true end
@@ -999,14 +1025,14 @@ local function botKauf(k: any)
 		end
 	end
 	-- Ausbau: ab und zu die nächste Stufe, wenn genug Schrott übrig ist – zuerst die Presse, dann Abwehr und Türme, zuletzt der Schild
-	if not ende and T > 90 and math.random() < (BOT_AUSBAU[k.stufe] or 0.16) then
+	if not ende and not spart and T > 90 and math.random() < (BOT_AUSBAU[k.stufe] or 0.16) then
 		local function aus(art: number): boolean
 			return zahl(s, art) > 0 and stufe(s, art) < 3 and c >= RD.STUFEN[art].p[stufe(s, art)] + 250 and kauf(19 + art)
 		end
 		if aus(4) or ((anflug or T > 150) and aus(2)) or aus(1) or (T > 200 and aus(3)) then return end
 	end
 	-- Verbesserungen der Raketen: der Sprengkopf, sonst die Hülle, wenn drüben eine Abwehr steht; die Lenkung nur, wenn ein Mensch im Team lenkt
-	if not ende and T > 100 and math.random() < (BOT_AUSBAU[k.stufe] or 0.16) then
+	if not ende and not spart and T > 100 and math.random() < (BOT_AUSBAU[k.stufe] or 0.16) then
 		local gs, mensch = RK.seiten[2 - s.i], false
 		for _, q in leute(s) do
 			if q.spieler then mensch = true end
@@ -1033,6 +1059,8 @@ local function botKauf(k: any)
 				if ef >= 1 then 1.4 else 0.8, -- Heuler: überlastet die Abwehr, macht aber wenig Schaden
 				if es.sh + es.extra > 0 then 4 elseif esh then 2.4 elseif ef >= 1 and T > 90 then 1.2 else 0.5, 0, if c >= 1000 then 2.4 elseif T > 120 then 1.5 else 0 } -- Bohrer: am Schild vorbei · Nebel nur als Begleitung (unten) · Zwilling
 		end
+		for i = #w + 1, #RD.RAKETEN do w[i] = 0 end
+		Kampf.zusatz("rkBotWahl", k, es, w) -- Gewichte der Raketen aus RkWaren
 		for id, i in X.NEU do
 			if not RK.erlaubt(id) then w[i] = 0 end
 		end
@@ -1052,7 +1080,7 @@ local function botKauf(k: any)
 	if b.mitNebel and (zahl(es, 2) == 0 or jetzt - b.wunschSeit > 60) then b.mitNebel = false end -- die Abwehr ist weg, oder es dauert zu lange
 	if c < RK.preis(k, g) + (if g == 4 then RD.RAKETEN[2].p elseif b.mitNebel then RK.preis(k, nebel) else 0) then
 		-- Dauert das Sparen zu lange (Titan 150 s, Bohrer und Zwilling 80 s, sonst 45 s, im Endspurt 20 s), startet der Bot die teuerste Rakete, die er gerade bezahlen kann
-		if jetzt - b.wunschSeit > (if ende then 20 elseif g == 5 then 150 elseif g == X.NEU.bohrer or g == X.NEU.doppel or b.mitNebel then 80 else 45) then
+		if jetzt - b.wunschSeit > (if ende then 20 elseif spart then 200 elseif g == 5 or c > 1200 then 150 elseif g == X.NEU.bohrer or g == X.NEU.doppel or b.mitNebel then 80 else 45) then
 			for _, i in { 2, 9, 1 } do
 				if c >= RK.preis(k, i) then
 					if kauf(4 + i) then b.wunsch = nil end
@@ -1071,12 +1099,13 @@ local function botKauf(k: any)
 		if g == 5 then kauf(4 + g) else b.danach, b.danachNr = jetzt + 3, g end
 		return
 	end
-	kauf(4 + g)
+	kauf(Wa.nummer(g))
 end
 RK.botKauf = botKauf
 
 -- Liegt ein Ort in einem Brandfeld des Gegners (rand: so weit über den Rand hinaus zählt es mit; 2,5 = Grenze, ab der ein Bot flieht)?
 local function imFeuer(p: Vector3, my: any, rand: number): boolean
+	if p.Y < TIEF then return false end
 	for _, z in RK.feuer do
 		if z.von ~= my.i and flach(p, z.pos) < z.r + rand then return true end
 	end
@@ -1095,6 +1124,34 @@ local function feuerImWeg(a: Vector3, b: Vector3, my: any): boolean
 		end
 	end
 	return false
+end
+
+-- Angreifer gehen nicht alle denselben Weg: Jeder nimmt einen der fünf aus RkFeld (Feld, Graben, Tunnel, Dorf, Wald) und läuft ihn Etappe für Etappe ab.
+-- Wer schon weiter ist (Kampf, Schrott, Funkturm), überspringt, was hinter ihm liegt. Nach dem letzten Punkt geht es geradewegs zum Ziel.
+RK.wege = {} :: { [string]: number } -- so oft wurde jeder Weg gewählt (für Prüfungen)
+local function etappe(b: any, my: any, hier: Vector3): Vector3?
+	local daheim = flach(hier, my.pos) < 48
+	if not b.weg or (daheim and (b.etappe or 1) > 2) then
+		-- den Weg nehmen, auf dem gerade die wenigsten aus dem Team unterwegs sind
+		local voll: { number } = {}
+		for i = 1, #F.ROUTEN do voll[i] = math.random() end
+		for _, q in leute(my) do
+			if q.rk and q.rk ~= b and q.rk.rolle == "atk" and q.rk.weg then voll[q.rk.weg] += 1.5 end
+		end
+		local best = 1
+		for i, v in voll do if v < voll[best] then best = i end end
+		b.weg, b.etappe = best, 1
+		RK.wege[F.ROUTEN[best].id] = (RK.wege[F.ROUTEN[best].id] or 0) + 1
+	end
+	local l = F.route(b.weg, my.i)
+	local s = if my.i == 0 then 1 else -1
+	while b.etappe <= #l do
+		local p = l[b.etappe]
+		if (hier.X - p.X) * s < 4 and flach(hier, p) > 7 then return p end
+		-- (erst weiter, wenn er auch auf der richtigen Höhe ist oder klar vorbei)
+		b.etappe += 1
+	end
+	return nil
 end
 
 -- Wohin läuft ein Bot, wenn er gerade keinen Gegner sieht? Antwort: { ziel = Bauwerk/Kern zum Beschießen, abstand } oder { wp = Wegpunkt }
@@ -1118,7 +1175,7 @@ local function botPlan(k: any): any
 			b.rolle = "cap"
 			b.rolleBis = jetzt + 25 + math.random() * 15
 		end
-		b.wp, b.wacheBis = nil, nil
+		b.wp, b.wacheBis, b.fern = nil, nil, nil
 	end
 	-- Brandfeld: raus aus dem Feuer – und zwar bis fast zum Fluchtpunkt (6 Studs vor dem Rand), nicht nur knapp über die Grenze.
 	-- Früher endete die Flucht schon 2,5 Studs vor dem Rand: Der nächste Plan zeigte wieder ins Feuer (Wachpunkt), der übernächste
@@ -1127,7 +1184,7 @@ local function botPlan(k: any): any
 	-- und eine Mauer kann ihn aufhalten – ohne Frist stand er dann, bis das Feuer aus war.
 	for _, z in RK.feuer do
 		local d = flach(hier, z.pos)
-		if z.von ~= my.i and (d < z.r + 2.5 or (b.flucht == z and d < z.r + 6 and jetzt < (b.fluchtBis or 0))) then
+		if hier.Y > TIEF and z.von ~= my.i and (d < z.r + 2.5 or (b.flucht == z and d < z.r + 6 and jetzt < (b.fluchtBis or 0))) then
 			if d < z.r + 2.5 then b.fluchtBis = jetzt + 1.5 end
 			b.flucht = z
 			local weg = Vector3.new(hier.X - z.pos.X, 0, hier.Z - z.pos.Z)
@@ -1160,7 +1217,7 @@ local function botPlan(k: any): any
 		sc = b.haufen
 	else
 		for _, q in RK.haufen do
-			local d = flach(q.pos, hier)
+			local d = flach(q.pos, hier) + (if math.abs(q.pos.Y + 3.2 - hier.Y) > 5 then 26 else 0) -- im Tunnel darunter oder oben drüber: weiter, als es aussieht
 			if d < sd and not imFeuer(q.pos, my, 2.5) then sc, sd = q, d end
 		end
 		b.haufen = sc
@@ -1200,7 +1257,8 @@ local function botPlan(k: any): any
 			local o = q.b
 			if o and o.hp > 0 then
 				local d = flach(o.pos, hier)
-				if d < bd and d < (if o.art == 1 then 1100 else 500) * E then st, bd = o, d end
+				local B = RD.BAUWERKE[o.art]
+				if d < bd and not B.egal and d < (if B.nah then B.nah elseif o.art == 1 then 1100 * E else 500 * E) then st, bd = o, d end
 			end
 		end
 		local ziel = if st then st.ziel else es.ziel
@@ -1212,7 +1270,7 @@ local function botPlan(k: any): any
 			local hit = workspace:Raycast(von, mitte - von, p)
 			if not hit or hit.Instance == ziel.wurzel then return { ziel = ziel, abstand = d } end
 		end
-		return { wp = mitte }
+		return { wp = etappe(b, my, hier) or mitte }
 	end
 	-- Verteidiger: in der Nähe der eigenen Basis bleiben
 	-- Brennt die eigene Basis, wartet er in ihrer Nähe dort, wo er steht (aus dem Feuer ist er schon – siehe Flucht oben), bis es aus ist.
@@ -1236,8 +1294,30 @@ local function botPlan(k: any): any
 	end
 	-- Ein Wachpunkt im Brandfeld gilt ebenso nicht mehr (der Bot würde sonst ins Feuer zurücklaufen, sobald er draußen ist).
 	-- Gewürfelt wird mit 4 Studs Abstand zum Rand, verworfen erst ab 2,5 – das Einrasten aufs freie Feld verschiebt den Punkt noch ein Stück.
-	if not b.wp or verbaut or imFeuer(b.wp, my, 2.5) or flach(b.wp, my.pos) > 520 * E or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
+	if not b.wp or verbaut or imFeuer(b.wp, my, 2.5) or (not b.fern and flach(b.wp, my.pos) > 520 * E) or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
+		-- Vier von zehn Malen geht er auf einen festen Posten: in einen der Räume, an ein Tor, in einen Bunker oder den Graben davor
+		b.fern = nil
+		if math.random() < 0.4 then
+			-- den Posten, auf dem sein Team in diesem Match am seltensten war: So kommt jeder Raum an die Reihe
+			local war = my.posten or {}
+			my.posten = war
+			local nr, wenig = 1, math.huge
+			for i = 1, #F.WACHEN do
+				local n = (war[i] or 0) + math.random() * 0.9
+				if n < wenig then nr, wenig = i, n end
+			end
+			local q = F.WACHEN[nr]
+			local p = Vector3.new(if my.i == 0 then q[1] else -q[1], q[3] or 0, q[2])
+			if not imFeuer(p, my, 4) and not feuerImWeg(hier, p, my) then -- (auch nicht quer durch ein Feuer zum Posten dahinter)
+				b.fern = p
+				war[nr] = (war[nr] or 0) + 1
+			end
+		end
 		for _ = 1, 12 do
+			if b.fern then
+				b.wp = b.fern
+				break
+			end
 			local a, r = my.f + (math.random() - 0.5) * 2.8, (200 + math.random() * 260) * E
 			b.wp = Vector3.new(my.pos.X + math.cos(a) * r, 0, my.pos.Z + math.sin(a) * r)
 			if Karten.frei(b.wp.X, b.wp.Z, 2) and not imFeuer(b.wp, my, 4) then break end
@@ -1249,7 +1329,7 @@ local function botPlan(k: any): any
 		-- er oben schon geflohen), und würfelt nach der Wache neu. Früher blieb der letzte Versuch stehen, auch mitten im Feuer.
 		-- Geprüft erst nach dem Einrasten aufs freie Feld – das kann den Punkt noch ins Feuer schieben.
 		if imFeuer(b.wp, my, 2.5) then b.wp = Vector3.new(hier.X, 0, hier.Z) end
-		b.wacheBis, b.wpEnde = nil, jetzt + 12
+		b.wacheBis, b.wpEnde = nil, jetzt + (if b.fern then 6 + flach(b.wp, hier) / 9 else 12)
 	end
 	return { wp = b.wp }
 end
@@ -1274,6 +1354,7 @@ function RK.dazu(k: any)
 	k.schrott, k.schrottRest = startSchrott(k), 0
 	k.rkGestartet, k.rkAbgefangen, k.rkSchaden, k.rkPunkte, k.rkBauten, k.rkTurm = 0, 0, 0, 0, 0, 0
 	k.rkWaffe, k.rkHeilAb = nil, 0
+	k.rkKaufAb, k.rkMuniAb, k.rkWund = 0, 0, 0
 	k.rk = { rolle = "def", rolleBis = 0, kaufAb = os.clock() + 2 + math.random() * 2, wp = nil, wunsch = nil, wunschSeit = 0, danach = nil }
 end
 
@@ -1302,12 +1383,11 @@ local function nebenbauten(s: any)
 	rohr.CastShadow = false
 	local weg = Vector3.new(s.silo.X - s.pos.X, 0, s.silo.Z - s.pos.Z).Unit * RK.STARTTURM.weg
 	fest("Startturm", "mast", Vector3.new(RK.STARTTURM.b, RK.STARTTURM.h, RK.STARTTURM.b), s.silo.X + weg.X, s.silo.Z + weg.Z, team:Lerp(Color3.fromRGB(90, 96, 108), 0.6), Enum.Material.Metal)
-	-- Das Lager steht mit dem Rücken an der Außenmauer, in der Ecke hinter dem Schacht
+	-- Das Lager steht mit dem Rücken an der Außenmauer, in der Halle hinter dem Schacht; es schaut zum Schacht
 	local k = Karten.aktuell
 	if k then
 		local L = RK.LAGER
-		local x, z = math.sign(s.pos.X) * (k.w / 2 - L.b / 2 - 0.15), math.sign(s.pos.Z) * (k.h / 2 - L.t / 2 - 0.15)
-		fest("Raketenlager", "lager", Vector3.new(L.b, L.h, L.t), x, z, Color3.fromRGB(120, 122, 124), Enum.Material.Concrete)
+		fest("Raketenlager", "lager", Vector3.new(L.t, L.h, L.b), math.sign(s.pos.X) * (k.w / 2 - 1.5 - L.t / 2 - 0.15), s.pos.Z, Color3.fromRGB(120, 122, 124), Enum.Material.Concrete)
 	end
 end
 
@@ -1327,7 +1407,7 @@ function RK.abbauen()
 		for _, q in s.alle do
 			if q.b then
 				q.b.ziel.lebt = false
-				Karten.freigeben(q.b.sperre)
+				if q.b.sperre then Karten.freigeben(q.b.sperre) end
 				q.b.modell:Destroy()
 				q.b = nil
 			end
@@ -1368,7 +1448,7 @@ function RK.aufbauen(teamGroesse: number, bis: number, zeit: number)
 		for j, q in B.slots do s.slots[j] = { pos = ort(q[1], q[2]), b = nil } end
 		-- Der Störsender steht nie auf einem der sechs Bauplätze: Er ist der siebte in „alle“, hier wird Schaden verteilt und aufgeräumt
 		s.alle = table.clone(s.slots)
-		s.sonder = { pos = if i == 0 then ort(X.STOER_ORT.x, X.STOER_ORT.y) else -ort(X.STOER_ORT.x, X.STOER_ORT.y), b = nil }
+		s.sonder = { pos = if i == 0 then X.STOER_ORT else F.spiegel(X.STOER_ORT), b = nil }
 		table.insert(s.alle, s.sonder)
 		for j, q in B.sp do s.sp[j] = ort(q[1], q[2]) end
 		s.silo = ort(B.silo[1], B.silo[2], 1)
@@ -1474,24 +1554,25 @@ end
 
 -- Zum Einsammeln, nicht zum Anstoßen: Er ist weg, bevor man ihn berührt
 function RK.haufenLegen(pos: Vector3, v: number)
-	local m = block(basen(), "Schrott", Vector3.new(1.6, 1, 1.6), Vector3.new(pos.X, 0.5, pos.Z), Color3.fromRGB(255, 210, 58), Enum.Material.Metal)
+	local y = if RkWege.an then RkWege.bodenBei(pos) else 0 -- auch in Gräben, Trichtern und im Tunnel
+	local m = block(basen(), "Schrott", Vector3.new(1.6, 1, 1.6), Vector3.new(pos.X, y + 0.5, pos.Z), Color3.fromRGB(255, 210, 58), Enum.Material.Metal)
 	m.CanCollide, m.CanQuery, m.CanTouch = false, false, false
 	m:SetAttribute("Wert", v)
 	m:SetAttribute("Basis", "haufen")
-	table.insert(RK.haufen, { pos = Vector3.new(pos.X, 0, pos.Z), v = v, modell = m })
+	table.insert(RK.haufen, { pos = Vector3.new(pos.X, y, pos.Z), v = v, modell = m })
 end
 
 local function haufenNeu()
 	local k = RD.KARTENMASS
 	if #RK.haufen >= math.floor(RD.HAUFEN_ZAHL * math.min(1.7, k) + 0.5) then return end
 	local stellen: { any } = {}
-	for _, q in RD.SCHROTT do table.insert(stellen, { q[1], q[2], false }) end
+	for _, q in RD.SCHROTT do table.insert(stellen, { q[1], q[2], false, q[3] or 0 }) end
 	-- Die beiden unbenutzten Basen der Karte: dort liegt mehr
-	for i = 3, #RD.BASEN do table.insert(stellen, { RD.BASEN[i].x, RD.BASEN[i].y, true }) end
+	for i = 3, #RD.BASEN do table.insert(stellen, { RD.BASEN[i].x, RD.BASEN[i].y, true, 0 }) end
 	for _ = 1, 12 do
 		local c = stellen[math.random(1, #stellen)]
-		local pos = ort(c[1] + (math.random() - 0.5) * 140, c[2] + (math.random() - 0.5) * 140)
-		local ok = Karten.frei(pos.X, pos.Z, 40 * E)
+		local pos = ort(c[1] + (math.random() - 0.5) * 140, c[2] + (math.random() - 0.5) * 140, c[4])
+		local ok = Karten.frei(pos.X, pos.Z, 40 * E, c[4])
 		for _, q in RK.haufen do
 			if flach(q.pos, pos) < 220 * E then ok = false end
 		end
@@ -1543,7 +1624,7 @@ function RK.schritt(dt: number)
 				if b then
 					if b.warte > 0 then b.warte -= dt end
 					if b.still and os.clock() >= b.still then b.still = nil end -- vom EMP-Gewitter getroffen: so lange tut es nichts
-					merken(b.modell, "Still", b.still ~= nil)
+					if not RD.BAUWERKE[b.art].ware then merken(b.modell, "Still", b.still ~= nil) end -- (Waren: server/RkKauf.luau)
 					if s.emp <= 0 and not b.still then
 						if b.art == 1 then geschuetz(s, b) elseif b.art == 2 then abwehr(s, b) end
 					end
@@ -1574,7 +1655,7 @@ function RK.schritt(dt: number)
 					local l, huelle = r.salve.lenk, verb(RK.seiten[r.von + 1], 2)
 					local treff = f.p * (if l and l.k and flach(r.p1, f.ziel) * select(2, raketeOrt(r)) > L.haken[1] then L.haken[2] else 1)
 					if math.random() < treff * (1 - (if huelle then huelle.ab else 0)) then
-						r.hp -= 1
+						r.hp -= f.nimmt or 1 -- (die Abfangrakete nimmt mehrere Leben auf einmal)
 						if r.hp <= 0 then abgefangen(r, if f.eigner and table.find(Kampf.liste, f.eigner) then f.eigner else nil) end
 					end
 					break
@@ -1608,7 +1689,7 @@ function RK.schritt(dt: number)
 			end
 			if quelle then
 				for _, p in table.clone(Kampf.liste) do
-					if p.lebt and p.wurzel and not p.zombie and p.team ~= z.von and p.wurzel.Position.Y < 3.2 + 120 * E and flach(p.wurzel.Position, z.pos) < z.r + 22 * E then
+					if p.lebt and p.wurzel and not p.zombie and p.team ~= z.von and p.wurzel.Position.Y < 3.2 + 120 * E and p.wurzel.Position.Y > TIEF and flach(p.wurzel.Position, z.pos) < z.r + 22 * E then
 						Kampf.schaden(p, RD.FEUER.p * k, quelle, false, nil, { neben = true, quelle = z.pos })
 					end
 				end
@@ -1628,8 +1709,8 @@ function RK.schritt(dt: number)
 	for i = #RK.haufen, 1, -1 do
 		local q = RK.haufen[i]
 		for _, k in Kampf.liste do
-			if k.lebt and k.wurzel and not k.zombie and k.schrott and flach(k.wurzel.Position, q.pos) < 70 * E and k.wurzel.Position.Y < 3.2 + 80 * E then
-				RK.geben(k, q.v, q.pos)
+			if k.lebt and k.wurzel and not k.zombie and k.schrott and flach(k.wurzel.Position, q.pos) < 70 * E and k.wurzel.Position.Y - q.pos.Y < 3.2 + 80 * E and k.wurzel.Position.Y > q.pos.Y - 1 then
+				RK.geben(k, math.floor(q.v * (Kampf.zusatz("rkHaufen", k) or 1) + 0.5), q.pos)
 				q.modell:Destroy()
 				table.remove(RK.haufen, i)
 				break
@@ -1677,7 +1758,10 @@ function RK.stand(k: any): any
 	local f = RK.funk
 	local gruende = {}
 	if k then
-		for was = 0, 4 + #RD.RAKETEN do gruende[tostring(was)] = RK.warum(k, was) end
+		for was = 0, 4 + #RD.RAKETEN do
+			local Rk = RD.RAKETEN[was - 4]
+			if not (Rk and Rk.ware) then gruende[tostring(was)] = RK.warum(k, was) end
+		end
 		for was = 20, 23 + #R.RK_VERB do gruende[tostring(was)] = RK.warum(k, was) end
 		for was = 30, 59 do -- Angebote des Zusatzes; nur, was es wirklich gibt
 			local g = Kampf.zusatz("rkWarum", k, was)
@@ -1691,6 +1775,7 @@ end
 
 -- für Rkmehr.luau: dieselben Handgriffe wie hier, damit neue Raketen und Bauten nicht eigene Rechnungen brauchen
 RK.werkzeug = { E = E, ort = ort, flach = flach, seiteVon = seiteVon, leute = leute, zahlen = zahlen, starten = starten, block = block, basen = basen, teamFarbe = teamFarbe, imFunkkreis = imFunkkreis, imFeuer = imFeuer,
+	bauWeg = bauWeg, fest = function(p: BasePart) table.insert(feste, { ort = p.Position, halb = p.Size / 2, rund = false }) end,
 	zahl = zahl, stufe = stufe, merken = merken, lebenMerken = lebenMerken, hinstellen = hinstellen, freiNeben = freiNeben, jemandVon = jemandVon, raketeOrt = raketeOrt }
 
 function RK.start()

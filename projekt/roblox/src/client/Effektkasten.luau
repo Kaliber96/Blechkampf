@@ -38,7 +38,7 @@ function K.streu(weit: number): number return 1 - weit + math.random() * 2 * wei
 
 -- ---------- Töne ----------
 local DAUER: { [string]: number } = { fx_grollen = 3.3, fx_tief = 4.7, fx_servo = 3.4, fx_metallFern = 3.4, fx_sog = 2.4, fx_rausch = 2, fx_knistern = 2, fx_stoss = 2.4, fx_kehrt = 1.7, fx_kraft = 2,
-	fx_dampf = 1.5, fx_kleid = 1.3, fx_zerfall = 1.6, fx_prasseln = 2.2, fx_graben = 2.4, fx_schwer = 2.4, fx_blech = 1.7, kisteWackeln = 1.2, aufgabe = 2 }
+	fx_dampf = 1.5, fx_ping = 0.35, fx_kleid = 1.3, fx_zerfall = 1.6, fx_prasseln = 2.2, fx_graben = 2.4, fx_schwer = 2.4, fx_blech = 1.7, kisteWackeln = 1.2, aufgabe = 2 }
 -- Wie Ton.ton, aber mit Obergrenze. ort nil = überall gleich laut (nur für Eigenes)
 function K.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
 	if K.klingt >= K.TOENE then return nil end

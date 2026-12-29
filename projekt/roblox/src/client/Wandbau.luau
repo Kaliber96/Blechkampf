@@ -25,7 +25,7 @@ export type Ding = { n: string, f: Malt, b: number, h: number, B: number, H: num
 export type Welt = { linien: (() -> ())?, dinge: { Ding } }
 -- So sehen die Wände einer Karte aus. welt = Mauern und Häuser, haus = Wände aus Holz, nach = eigene Wahl für andere Baustoffe (gilt zuerst).
 -- leitung läuft an allen Wänden entlang, nachdem jede ihre Tafeln hat; zuletzt kommt, wenn noch Vorrat da ist
-export type Aussehen = { leitung: (() -> ())?, zuletzt: (() -> ())?, welt: Welt, haus: Welt, nach: { [Enum.Material]: Welt }? }
+export type Aussehen = { leitung: (() -> ())?, zuletzt: (() -> ())?, welt: Welt, haus: Welt, nach: { [Enum.Material]: Welt }?, kanten: boolean? } -- kanten: Mauerwerk rückt Kanten auseinander, die zufällig in einer Ebene liegen
 
 export type Pinsel = (x: number, y: number, b: number, h: number, t: number, f: Color3, mat: Enum.Material?, rz: number?, vor: number?) -> Part
 export type Werkzeug = {
@@ -135,7 +135,10 @@ function WB.neu(w: Werkzeug)
 					k(x, (ROHR + PRITSCHE) / 2 - 0.2, 0.22, PRITSCHE - ROHR + 0.7, 0.09, dunkler(STAHL, 0.45), METALL)
 					if viel then
 						k(x, ROHR, 0.18, 0.5, 0.5, dunkler(STAHL, 0.2), METALL, nil, 0.05)
-						if z() < 0.35 then k(x + 0.02, ROHR - 1.25, 0.16 + z() * 0.14, 1.1 + z() * 0.5, w.rinn(), rost) end
+						if z() < 0.35 then
+							local rb, rh = 0.16 + z() * 0.14, 1.1 + z() * 0.5
+							if frei(x + 0.02 - rb / 2, ROHR - 1.25 - rh / 2, x + 0.02 + rb / 2, ROHR - 1.25 + rh / 2) then k(x + 0.02, ROHR - 1.25, rb, rh, w.rinn(), rost) end -- (nicht über Fenster, Bilder und Spielereien)
+						end
 					end
 				end
 				-- an einem Ende geht das Rohr zum Boden hinunter
