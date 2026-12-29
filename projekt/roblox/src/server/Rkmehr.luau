@@ -704,6 +704,11 @@ function M.botPlan(k: any): any
 	if not s or not Raketen.an or Raketen.vorbei or not my or my.raus or not k.wurzel or not k.rk then return nil end
 	local hier: Vector3 = k.wurzel.Position
 	-- Raus aus jedem Warnkreis (die dümmsten merken es nicht immer)
+	local warten = false
+	local function imKreis(p: Vector3): boolean
+		for _, v in s.kreise do if flach(p, v.pos) < v.r + 1.5 then return true end end
+		return false
+	end
 	for _, q in s.kreise do
 		local d = flach(hier, q.pos)
 		if d < q.r + 1.5 and (k.stufe ~= "leicht" or (k.id + math.floor(q.bis)) % 2 == 0) then
@@ -711,12 +716,26 @@ function M.botPlan(k: any): any
 			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
 			local p = q.pos + weg.Unit * (q.r + 4)
 			k.rk.kreis = q
+			-- Führt der kürzeste Weg hinaus in einen anderen Kreis, sucht er den nächsten Platz außerhalb von allen (sonst liefe er zwischen zweien hin und her)
+			if #s.kreise > 1 and imKreis(p) then
+				local nah = math.huge
+				for _, v in s.kreise do
+					for i = 0, 11 do
+						local w = i * math.pi / 6
+						local ort = v.pos + Vector3.new(math.cos(w), 0, math.sin(w)) * (v.r + 4)
+						local e = flach(hier, ort)
+						if e < nah and e < 40 and not imKreis(ort) and Karten.erreichbar(ort.X, ort.Z) then p, nah = ort, e end
+					end
+				end
+			end
 			return { wp = Karten.endpunkt(p) or p, eilig = true }
 		end
 		-- Eben erst hinausgelaufen: davor warten, bis es eingeschlagen hat (höchstens die paar Sekunden Warnzeit). Sonst schickte ihn sein altes Ziel
 		-- im nächsten Denkschritt wieder hinein, und er lief am Rand auf der Stelle hin und her (Startwerte 1457, 1475, 1482, 1496).
-		if k.rk.kreis == q and d < q.r + 5 then return { wp = Vector3.new(hier.X, 0, hier.Z), eilig = true } end
+		-- Aber erst alle Kreise ansehen: Wer auf der Flucht in einen zweiten geraten ist, muss auch dort hinaus (bis R-4.9 blieb er darin stehen).
+		if k.rk.kreis and d < q.r + 5 then warten = true end
 	end
+	if warten then return { wp = Vector3.new(hier.X, 0, hier.Z), eilig = true } end
 	k.rk.kreis = nil
 	if Raketen.ueber or WZ.imFeuer(hier, my, 6) then return nil end
 	local ware = RkKauf.botPlan(k, my, hier) -- Drohne abschießen, zur Heilstation, zur Munitionskiste, hinter die Sandsäcke

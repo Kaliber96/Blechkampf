@@ -91049,7 +91049,9 @@ IN.ART = "innen" -- Eintrag 7 in m.parts; Eintrag 8 = Teil des Hauses, 9 = Numme
 IN.WEG = "weg" -- hier stand gewürfelte Deckung (Eintrag bleibt leer stehen, damit die Nummern der übrigen Teile und damit ihr Aussehen gleich bleiben)
 
 local PI = math.pi
-local BODEN = 0.21 -- so hoch liegt der Fußboden: über allem Flachen, das die Karte auf den Boden malt (höchstens 0,17), sonst flackert es
+-- So hoch liegt der Fußboden: über allem Flachen, das draußen auf dem Boden liegt – Karte 0,2, Pfützen 0,225 (Weichfleck), Bild der Kartenmitte 0,212 (Mittelbild.TIEF) –
+-- und unter den Schatten 0,26 (Bodenlicht); der Teppich liegt darüber. Bis R-4.9 waren es 0,21: Das Bild der Kartenmitte sah im Haus heraus, der Teppich lag auf Höhe der Schatten.
+local BODEN = 0.25
 local M = Enum.Material
 local c = Color3.fromRGB
 
@@ -91182,7 +91184,7 @@ local function rohbau(b: CFrame, s: Stil, form: any?)
 	local zf: Color3, zm: Enum.Material = s.ziegel[1], s.ziegel[2]
 	local K, V, S, Q = Zg.K, Zg.V, Zg.S, Zg.Q
 	Zg.grund(b)
-	K(L - 2, BODEN, B - 0.1, 0, 0, 0, s.boden[1], s.boden[2])
+	K(L - 2, BODEN, B - 0.1, 0, 0, 0, s.boden[1], s.boden[2]):SetAttribute("Hausboden", true) -- Anbau.luau räumt darauf frei
 	if s.teppich then K(10, 0.05, 9, 0.2, BODEN, 0, s.teppich[1], s.teppich[2]) end
 	-- Rahmen um die Türen und Bänke unter den Fenstern
 	for _, v in { -1, 1 } do
@@ -102164,7 +102166,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.9 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.10 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -111177,6 +111179,11 @@ function M.botPlan(k: any): any
 	if not s or not Raketen.an or Raketen.vorbei or not my or my.raus or not k.wurzel or not k.rk then return nil end
 	local hier: Vector3 = k.wurzel.Position
 	-- Raus aus jedem Warnkreis (die dümmsten merken es nicht immer)
+	local warten = false
+	local function imKreis(p: Vector3): boolean
+		for _, v in s.kreise do if flach(p, v.pos) < v.r + 1.5 then return true end end
+		return false
+	end
 	for _, q in s.kreise do
 		local d = flach(hier, q.pos)
 		if d < q.r + 1.5 and (k.stufe ~= "leicht" or (k.id + math.floor(q.bis)) % 2 == 0) then
@@ -111184,12 +111191,26 @@ function M.botPlan(k: any): any
 			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
 			local p = q.pos + weg.Unit * (q.r + 4)
 			k.rk.kreis = q
+			-- Führt der kürzeste Weg hinaus in einen anderen Kreis, sucht er den nächsten Platz außerhalb von allen (sonst liefe er zwischen zweien hin und her)
+			if #s.kreise > 1 and imKreis(p) then
+				local nah = math.huge
+				for _, v in s.kreise do
+					for i = 0, 11 do
+						local w = i * math.pi / 6
+						local ort = v.pos + Vector3.new(math.cos(w), 0, math.sin(w)) * (v.r + 4)
+						local e = flach(hier, ort)
+						if e < nah and e < 40 and not imKreis(ort) and Karten.erreichbar(ort.X, ort.Z) then p, nah = ort, e end
+					end
+				end
+			end
 			return { wp = Karten.endpunkt(p) or p, eilig = true }
 		end
 		-- Eben erst hinausgelaufen: davor warten, bis es eingeschlagen hat (höchstens die paar Sekunden Warnzeit). Sonst schickte ihn sein altes Ziel
 		-- im nächsten Denkschritt wieder hinein, und er lief am Rand auf der Stelle hin und her (Startwerte 1457, 1475, 1482, 1496).
-		if k.rk.kreis == q and d < q.r + 5 then return { wp = Vector3.new(hier.X, 0, hier.Z), eilig = true } end
+		-- Aber erst alle Kreise ansehen: Wer auf der Flucht in einen zweiten geraten ist, muss auch dort hinaus (bis R-4.9 blieb er darin stehen).
+		if k.rk.kreis and d < q.r + 5 then warten = true end
 	end
+	if warten then return { wp = Vector3.new(hier.X, 0, hier.Z), eilig = true } end
 	k.rk.kreis = nil
 	if Raketen.ueber or WZ.imFeuer(hier, my, 6) then return nil end
 	local ware = RkKauf.botPlan(k, my, hier) -- Drohne abschießen, zur Heilstation, zur Munitionskiste, hinter die Sandsäcke
@@ -122945,12 +122966,14 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 	local fest: { Kasten } = {}
 	local bloecke: { BasePart } = {}
 	local tueren: { BasePart }, haeuser: { BasePart } = {}, {}
+	local hausboeden: { BasePart } = {}
 	type Platte = { t: Part, x: number, z: number, r: number, oben: number }
 	local flach: { Platte } = {} -- was als Platte auf dem Boden liegt: Wege, Flecken, Pfützen; r = so weit reicht sie höchstens
 	local gross = bild.schatten or {}
 	for i, t in kt:GetDescendants() do
 		if t:IsA("Part") then
 			local p, g = t.Position, t.Size
+			if g.X * g.Z > 200 and g.Y < 0.4 and t:GetAttribute("Hausboden") then table.insert(hausboeden, t) end
 			if t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste" or t.Name == "Mauer") and p.Y - g.Y / 2 < 0.3 and p.Y < 40 then
 				local walze = t.Shape == Enum.PartType.Cylinder
 				local r, l = t.CFrame.RightVector, t.CFrame.LookVector
@@ -122973,6 +122996,34 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 		if math.abs(x) > bx - r or math.abs(zz) > bz - r then return false end
 		for _, k in fest do
 			if math.abs(x - k.x) < k.hx + r and math.abs(zz - k.z) < k.hz + r then return false end
+		end
+		return true
+	end
+
+	local function hausFrei(): boolean
+		-- Zebrastreifen, Bordsteine, Abläufe und Eisbrocken gehören nach draußen: Was auf dem Fußboden eines begehbaren Hauses gelandet ist, kommt wieder weg.
+		-- (Erst hinterher: Ein anderes „frei“ würde den festen Zufall verschieben, und die ganze Karte sähe anders aus.)
+		if #hausboeden == 0 then return true end
+		for i, t in (ordner :: Instance):GetChildren() do
+			if t:IsA("BasePart") and t.Position.Y < 2 then
+				local p, cf, g = t.Position, t.CFrame, t.Size
+				local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+				local hy = (math.abs(r.Y) * g.X + math.abs(u.Y) * g.Y + math.abs(l.Y) * g.Z) / 2
+				for _, h in hausboeden do
+					local quer = math.abs(h.CFrame.RightVector.X) < 0.5
+					local hx, hz = (if quer then h.Size.Z else h.Size.X) / 2, (if quer then h.Size.X else h.Size.Z) / 2
+					if math.abs(p.X - h.Position.X) < hx + (math.abs(r.X) * g.X + math.abs(u.X) * g.Y + math.abs(l.X) * g.Z) / 2 - 1.2
+						and math.abs(p.Z - h.Position.Z) < hz + (math.abs(r.Z) * g.X + math.abs(u.Z) * g.Y + math.abs(l.Z) * g.Z) / 2 - 1.2
+						and p.Y + hy > h.Position.Y + h.Size.Y / 2 then
+						t:Destroy()
+						local n = table.find(werfer, t)
+						if n then table.remove(werfer, n) end
+						A.teile -= 1
+						break
+					end
+				end
+			end
+			if i % 200 == 0 and not weiter() then return false end
 		end
 		return true
 	end
@@ -123104,6 +123155,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 	-- ab hier Schnee: nur für Karten mit einer Schneefarbe
 	local schnee = plan.schneefarbe
 	if not schnee then
+		if not hausFrei() then return end
 		if stufe >= 3 then schatten(Leistung.sparen < 1) end
 		A.spuren = 0
 		A.sekunden = zeit.sekunden()
@@ -123237,6 +123289,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 		end
 		if not weiter() then return end
 	end
+	if not hausFrei() then return end
 	if stufe >= 3 then schatten(Leistung.sparen < 1) end
 	A.sekunden = zeit.sekunden()
 	A.fertig = true
@@ -151126,30 +151179,34 @@ local function umstellen()
 	if laeuft then return end
 	laeuft = true
 	task.spawn(function()
-		local zeit = Leistung.bauzeit(function(): boolean return true end)
-		while neues do
-			neues = false
-			local kt = karte
-			local orte = { kt }
-			for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
-			for _, f in KS.orte do for _, o in f() do table.insert(orte, o) end end
-			for _, o in orte do
-				for i, t in o:GetDescendants() do
-					local n = if t:IsA("BasePart") then t:GetAttribute(KB.STOFF) :: string? else nil
-					if n then
-						local da = t:GetAttribute(KB.ROH) ~= nil
-						if KB.erlaubt(n) ~= da then
-							if da then KB.verbergen(t :: BasePart) else KB.zeigen(t :: BasePart) end
-							zeit.weiter()
+		-- Bräche der Durchgang mit einem Fehler ab, bliebe „laeuft“ stehen und keine Karte wechselte je wieder ihr Material
+		local ok, fehler = pcall(function()
+			local zeit = Leistung.bauzeit(function(): boolean return true end)
+			while neues do
+				neues = false
+				local kt = karte
+				local orte = { kt }
+				for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
+				for _, f in KS.orte do for _, o in f() do table.insert(orte, o) end end
+				for _, o in orte do
+					for i, t in o:GetDescendants() do
+						local n = if t:IsA("BasePart") then t:GetAttribute(KB.STOFF) :: string? else nil
+						if n then
+							local da = t:GetAttribute(KB.ROH) ~= nil
+							if KB.erlaubt(n) ~= da then
+								if da then KB.verbergen(t :: BasePart) else KB.zeigen(t :: BasePart) end
+								zeit.weiter()
+							end
 						end
+						if i % 150 == 0 then zeit.weiter() end
+						if karte ~= kt then break end
 					end
-					if i % 150 == 0 then zeit.weiter() end
 					if karte ~= kt then break end
 				end
-				if karte ~= kt then break end
+				if karte ~= kt then neues = karte ~= nil end
 			end
-			if karte ~= kt then neues = karte ~= nil end
-		end
+		end)
+		if not ok then warn("Kartenstoff: " .. tostring(fehler)) end
 		laeuft = false
 	end)
 end
@@ -160444,6 +160501,7 @@ MB.BREIT = 26 -- Durchmesser in Studs (wie „Mittelring“)
 MB.FLAECHE = 30 -- so groß ist die durchsichtige Fläche: Die Krallenspuren reichen über den Ring hinaus
 MB.PUNKTE = 30 -- Bildpunkte je Stud
 MB.HOEHE = 0.232 -- über der Fläche der Karte (0,14), unter den Schatten (Bodenlicht: 0,26)
+MB.TIEF = 0.212 -- wo ein begehbares Haus darüber steht: Sein Fußboden (server/Innen: 0,25) muss das Bild sicher verdecken, auch wenn Bilder etwas über ihrer Fläche gezeichnet werden
 MB.zahl = 0 -- Flächen beim letzten Malen
 
 local PI = math.pi
@@ -160620,14 +160678,14 @@ function MB.malen(g: Instance, welt: string, stufe: number?): boolean
 end
 
 -- Legt das Bild in die Mitte der Karte. Auf der Fläche zeigt rechts nach Osten (+X) und unten nach Süden (+Z), siehe Bodenlicht.luau
-function MB.legen(welt: string, wohin: Instance, weiter: (() -> boolean)?, stufe: number?): Part?
+function MB.legen(welt: string, wohin: Instance, weiter: (() -> boolean)?, stufe: number?, hoehe: number?): Part?
 	local s = STIL[welt] or STIL.hall
 	local p = Instance.new("Part")
 	p.Name = "Mittelbild"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Transparency = 1
 	p.Size = Vector3.new(MB.FLAECHE, 0.05, MB.FLAECHE)
-	p.CFrame = CFrame.new(0, MB.HOEHE - 0.025, 0) * CFrame.Angles(0, -PI / 2, 0)
+	p.CFrame = CFrame.new(0, (hoehe or MB.HOEHE) - 0.025, 0) * CFrame.Angles(0, -PI / 2, 0)
 	local g = Instance.new("SurfaceGui")
 	g.AutoLocalize = false
 	g.Name = "Flaeche"
@@ -188322,11 +188380,13 @@ local function bauen(k: Instance, welt: string)
 	local grund: Bodenlicht.Teile = { koerper = {}, leuchten = {}, striche = {}, krater = {} }
 	local scheiben: { Part }, bretter: { BasePart }, striche: { BasePart }, netze: { BasePart } = {}, {}, {}, {}
 	local papier: { BasePart }, mitte = {}, false
+	local bildhoehe = Mittelbild.HOEHE
 	local traeger: { BasePart } = {}
 	local banner: { BasePart }, riesen: { BasePart } = {}, {}
 	for i, t in k:GetDescendants() do
 		if t:IsA("BasePart") then
 			local n = t.Name
+			if t:GetAttribute("Hausboden") and math.abs(t.Position.X) < 28 and math.abs(t.Position.Z) < 28 then bildhoehe = Mittelbild.TIEF end
 			if n == "Boden" then
 				boden = t
 			elseif t.CanCollide then
@@ -188364,7 +188424,7 @@ local function bauen(k: Instance, welt: string)
 		if lauf ~= meiner then return end
 	end
 	if mitte then
-		Mittelbild.legen(welt, f, weiter, stufe)
+		Mittelbild.legen(welt, f, weiter, stufe, bildhoehe)
 		if not weiter() then return end
 		-- Drache und Hai vor den Mauern der Teams. Im Raketenkrieg liegen sie vor den Basen (Basenbild.luau)
 		local breite, tiefe = tonumber(k:GetAttribute("Breite")), tonumber(k:GetAttribute("Tiefe"))

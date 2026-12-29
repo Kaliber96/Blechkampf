@@ -423,11 +423,13 @@ local function bauen(k: Instance, welt: string)
 	local grund: Bodenlicht.Teile = { koerper = {}, leuchten = {}, striche = {}, krater = {} }
 	local scheiben: { Part }, bretter: { BasePart }, striche: { BasePart }, netze: { BasePart } = {}, {}, {}, {}
 	local papier: { BasePart }, mitte = {}, false
+	local bildhoehe = Mittelbild.HOEHE
 	local traeger: { BasePart } = {}
 	local banner: { BasePart }, riesen: { BasePart } = {}, {}
 	for i, t in k:GetDescendants() do
 		if t:IsA("BasePart") then
 			local n = t.Name
+			if t:GetAttribute("Hausboden") and math.abs(t.Position.X) < 28 and math.abs(t.Position.Z) < 28 then bildhoehe = Mittelbild.TIEF end
 			if n == "Boden" then
 				boden = t
 			elseif t.CanCollide then
@@ -465,7 +467,7 @@ local function bauen(k: Instance, welt: string)
 		if lauf ~= meiner then return end
 	end
 	if mitte then
-		Mittelbild.legen(welt, f, weiter, stufe)
+		Mittelbild.legen(welt, f, weiter, stufe, bildhoehe)
 		if not weiter() then return end
 		-- Drache und Hai vor den Mauern der Teams. Im Raketenkrieg liegen sie vor den Basen (Basenbild.luau)
 		local breite, tiefe = tonumber(k:GetAttribute("Breite")), tonumber(k:GetAttribute("Tiefe"))

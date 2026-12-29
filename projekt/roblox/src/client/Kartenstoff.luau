@@ -36,30 +36,34 @@ local function umstellen()
 	if laeuft then return end
 	laeuft = true
 	task.spawn(function()
-		local zeit = Leistung.bauzeit(function(): boolean return true end)
-		while neues do
-			neues = false
-			local kt = karte
-			local orte = { kt }
-			for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
-			for _, f in KS.orte do for _, o in f() do table.insert(orte, o) end end
-			for _, o in orte do
-				for i, t in o:GetDescendants() do
-					local n = if t:IsA("BasePart") then t:GetAttribute(KB.STOFF) :: string? else nil
-					if n then
-						local da = t:GetAttribute(KB.ROH) ~= nil
-						if KB.erlaubt(n) ~= da then
-							if da then KB.verbergen(t :: BasePart) else KB.zeigen(t :: BasePart) end
-							zeit.weiter()
+		-- Bräche der Durchgang mit einem Fehler ab, bliebe „laeuft“ stehen und keine Karte wechselte je wieder ihr Material
+		local ok, fehler = pcall(function()
+			local zeit = Leistung.bauzeit(function(): boolean return true end)
+			while neues do
+				neues = false
+				local kt = karte
+				local orte = { kt }
+				for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
+				for _, f in KS.orte do for _, o in f() do table.insert(orte, o) end end
+				for _, o in orte do
+					for i, t in o:GetDescendants() do
+						local n = if t:IsA("BasePart") then t:GetAttribute(KB.STOFF) :: string? else nil
+						if n then
+							local da = t:GetAttribute(KB.ROH) ~= nil
+							if KB.erlaubt(n) ~= da then
+								if da then KB.verbergen(t :: BasePart) else KB.zeigen(t :: BasePart) end
+								zeit.weiter()
+							end
 						end
+						if i % 150 == 0 then zeit.weiter() end
+						if karte ~= kt then break end
 					end
-					if i % 150 == 0 then zeit.weiter() end
 					if karte ~= kt then break end
 				end
-				if karte ~= kt then break end
+				if karte ~= kt then neues = karte ~= nil end
 			end
-			if karte ~= kt then neues = karte ~= nil end
-		end
+		end)
+		if not ok then warn("Kartenstoff: " .. tostring(fehler)) end
 		laeuft = false
 	end)
 end

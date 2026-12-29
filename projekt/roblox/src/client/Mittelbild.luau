@@ -10,6 +10,7 @@ MB.BREIT = 26 -- Durchmesser in Studs (wie „Mittelring“)
 MB.FLAECHE = 30 -- so groß ist die durchsichtige Fläche: Die Krallenspuren reichen über den Ring hinaus
 MB.PUNKTE = 30 -- Bildpunkte je Stud
 MB.HOEHE = 0.232 -- über der Fläche der Karte (0,14), unter den Schatten (Bodenlicht: 0,26)
+MB.TIEF = 0.212 -- wo ein begehbares Haus darüber steht: Sein Fußboden (server/Innen: 0,25) muss das Bild sicher verdecken, auch wenn Bilder etwas über ihrer Fläche gezeichnet werden
 MB.zahl = 0 -- Flächen beim letzten Malen
 
 local PI = math.pi
@@ -186,14 +187,14 @@ function MB.malen(g: Instance, welt: string, stufe: number?): boolean
 end
 
 -- Legt das Bild in die Mitte der Karte. Auf der Fläche zeigt rechts nach Osten (+X) und unten nach Süden (+Z), siehe Bodenlicht.luau
-function MB.legen(welt: string, wohin: Instance, weiter: (() -> boolean)?, stufe: number?): Part?
+function MB.legen(welt: string, wohin: Instance, weiter: (() -> boolean)?, stufe: number?, hoehe: number?): Part?
 	local s = STIL[welt] or STIL.hall
 	local p = Instance.new("Part")
 	p.Name = "Mittelbild"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Transparency = 1
 	p.Size = Vector3.new(MB.FLAECHE, 0.05, MB.FLAECHE)
-	p.CFrame = CFrame.new(0, MB.HOEHE - 0.025, 0) * CFrame.Angles(0, -PI / 2, 0)
+	p.CFrame = CFrame.new(0, (hoehe or MB.HOEHE) - 0.025, 0) * CFrame.Angles(0, -PI / 2, 0)
 	local g = Instance.new("SurfaceGui")
 	g.AutoLocalize = false
 	g.Name = "Flaeche"

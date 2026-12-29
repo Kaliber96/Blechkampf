@@ -19,7 +19,9 @@ IN.ART = "innen" -- Eintrag 7 in m.parts; Eintrag 8 = Teil des Hauses, 9 = Numme
 IN.WEG = "weg" -- hier stand gewürfelte Deckung (Eintrag bleibt leer stehen, damit die Nummern der übrigen Teile und damit ihr Aussehen gleich bleiben)
 
 local PI = math.pi
-local BODEN = 0.21 -- so hoch liegt der Fußboden: über allem Flachen, das die Karte auf den Boden malt (höchstens 0,17), sonst flackert es
+-- So hoch liegt der Fußboden: über allem Flachen, das draußen auf dem Boden liegt – Karte 0,2, Pfützen 0,225 (Weichfleck), Bild der Kartenmitte 0,212 (Mittelbild.TIEF) –
+-- und unter den Schatten 0,26 (Bodenlicht); der Teppich liegt darüber. Bis R-4.9 waren es 0,21: Das Bild der Kartenmitte sah im Haus heraus, der Teppich lag auf Höhe der Schatten.
+local BODEN = 0.25
 local M = Enum.Material
 local c = Color3.fromRGB
 
@@ -152,7 +154,7 @@ local function rohbau(b: CFrame, s: Stil, form: any?)
 	local zf: Color3, zm: Enum.Material = s.ziegel[1], s.ziegel[2]
 	local K, V, S, Q = Zg.K, Zg.V, Zg.S, Zg.Q
 	Zg.grund(b)
-	K(L - 2, BODEN, B - 0.1, 0, 0, 0, s.boden[1], s.boden[2])
+	K(L - 2, BODEN, B - 0.1, 0, 0, 0, s.boden[1], s.boden[2]):SetAttribute("Hausboden", true) -- Anbau.luau räumt darauf frei
 	if s.teppich then K(10, 0.05, 9, 0.2, BODEN, 0, s.teppich[1], s.teppich[2]) end
 	-- Rahmen um die Türen und Bänke unter den Fenstern
 	for _, v in { -1, 1 } do

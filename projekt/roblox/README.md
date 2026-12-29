@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.9)
+# Blechduell für Roblox (Fassung R-4.10)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.9, 29.12.): alle 70 Reihen grün, die von den letzten Änderungen betroffenen Reihen danach noch einmal am Endstand. Dazu elf lange Testspiele (Startwerte 1511 bis 1521): zehn grün, 1511 rot in der Prüfung „400 × Blechkiste“ (Zufall: 0,31 Teile je Kiste bei erwarteten 0,24); sie öffnet jetzt 2000 Kisten. Bots hingen nur dort, wo eine Prüfung sie selbst in die Luft gehoben hatte. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7, R-4.8 und R-4.9 ist dort noch nichts angesehen und kein Ton angehört. Nur in der Nachbildung geprüft: Raketenfeld samt Aussehen, Käufe und Effekte, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen dreizehn Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.10, 29.12.): alle 71 Reihen grün. Dazu acht lange Testspiele (Startwerte 1522 bis 1529): alle grün. Ein Bot galt als hängend, weil ihn eine Prüfung vorher selbst in die Luft gehoben hatte (1528, Höhe 75). In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7 bis R-4.10 ist dort noch nichts angesehen und kein Ton angehört. Nur in der Nachbildung geprüft: Raketenfeld samt Aussehen, Käufe und Effekte, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen dreizehn Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,16 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.10: Saubere Böden in den Häusern, Bots fliehen auch aus zwei Warnkreisen (29.12.)
+
+Eine unabhängige Durchsicht von R-4.7 bis R-4.9 hat drei Fehler gefunden. Alle drei sind behoben; bei Käufen, Schaden und Meldungen an den Server fand sie keine Lücke.
+
+- **Häuser über der Kartenmitte** (Neonkreuzung, Tempelhof, Gletscher, Wüstenfort, Lavagrube, Dachgarten, Polarstation): Das große Bild der Kartenmitte und Pfützen lagen höher als der Fußboden und waren im Haus zu sehen. Der Fußboden liegt jetzt darüber (`BODEN` in `server/Innen`: 0,25 statt 0,21) und das Bild auf diesen Karten etwas tiefer (`Mittelbild.TIEF`), der Teppich nicht mehr auf der Höhe der Schatten.
+- **Zebrastreifen, Bordsteine, Abläufe und Eisbrocken** lagen in sechs Häusern auf dem Fußboden (34 Teile auf „Hoch“, 5 auf „Mittel“). `client/Anbau` nimmt sie dort wieder weg. Der Fußboden trägt dafür das Merkmal „Hausboden“.
+- **Raketenkrieg:** Ein Bot, der auf der Flucht in einen zweiten Warnkreis geriet, blieb darin stehen. Er sucht jetzt einen Platz außerhalb von allen Kreisen.
+- Vorsorglich: Bricht das Umstellen der Oberflächen (`client/Kartenstoff`) mit einem Fehler ab, bleibt es nicht mehr für immer stehen.
+- Neue Reihe `tests/hausboden.sh`, neue Prüfung in `tests/rkkauf.sh`; beide am alten Stand rot.
 
 ## Neu in R-4.9: Raketenfeld mit echten Oberflächen, Karten verschönert, Bots laufen sauberer (29.12.)
 
@@ -1348,10 +1358,11 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.9.** `tools/pruefen.sh` lässt 70 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.10.** `tools/pruefen.sh` lässt 71 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
+| `hausboden` | In den begehbaren Häusern liegt nichts auf dem Fußboden, was nach draußen gehört (Bild der Kartenmitte, Pfützen, Zebrastreifen, Eisbrocken), und nichts flackert |
 | `lauf` | Zahlen und Regeln aus Blechduell: XP, Preise, Belohnung, Fähigkeiten, Raketen |
 | `spiel` | ganze Matches in allen Spielarten, Menüs, Handy, Controller, hängende Bots (3 bis 7 Minuten) |
 | `spielstand` | Speichern, Nachladen, Doppelklick, kaputte Stände, Kaufen mit zu wenig Coins |

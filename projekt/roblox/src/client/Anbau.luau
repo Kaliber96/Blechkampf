@@ -95,12 +95,14 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 	local fest: { Kasten } = {}
 	local bloecke: { BasePart } = {}
 	local tueren: { BasePart }, haeuser: { BasePart } = {}, {}
+	local hausboeden: { BasePart } = {}
 	type Platte = { t: Part, x: number, z: number, r: number, oben: number }
 	local flach: { Platte } = {} -- was als Platte auf dem Boden liegt: Wege, Flecken, Pfützen; r = so weit reicht sie höchstens
 	local gross = bild.schatten or {}
 	for i, t in kt:GetDescendants() do
 		if t:IsA("Part") then
 			local p, g = t.Position, t.Size
+			if g.X * g.Z > 200 and g.Y < 0.4 and t:GetAttribute("Hausboden") then table.insert(hausboeden, t) end
 			if t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste" or t.Name == "Mauer") and p.Y - g.Y / 2 < 0.3 and p.Y < 40 then
 				local walze = t.Shape == Enum.PartType.Cylinder
 				local r, l = t.CFrame.RightVector, t.CFrame.LookVector
@@ -123,6 +125,34 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 		if math.abs(x) > bx - r or math.abs(zz) > bz - r then return false end
 		for _, k in fest do
 			if math.abs(x - k.x) < k.hx + r and math.abs(zz - k.z) < k.hz + r then return false end
+		end
+		return true
+	end
+
+	local function hausFrei(): boolean
+		-- Zebrastreifen, Bordsteine, Abläufe und Eisbrocken gehören nach draußen: Was auf dem Fußboden eines begehbaren Hauses gelandet ist, kommt wieder weg.
+		-- (Erst hinterher: Ein anderes „frei“ würde den festen Zufall verschieben, und die ganze Karte sähe anders aus.)
+		if #hausboeden == 0 then return true end
+		for i, t in (ordner :: Instance):GetChildren() do
+			if t:IsA("BasePart") and t.Position.Y < 2 then
+				local p, cf, g = t.Position, t.CFrame, t.Size
+				local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+				local hy = (math.abs(r.Y) * g.X + math.abs(u.Y) * g.Y + math.abs(l.Y) * g.Z) / 2
+				for _, h in hausboeden do
+					local quer = math.abs(h.CFrame.RightVector.X) < 0.5
+					local hx, hz = (if quer then h.Size.Z else h.Size.X) / 2, (if quer then h.Size.X else h.Size.Z) / 2
+					if math.abs(p.X - h.Position.X) < hx + (math.abs(r.X) * g.X + math.abs(u.X) * g.Y + math.abs(l.X) * g.Z) / 2 - 1.2
+						and math.abs(p.Z - h.Position.Z) < hz + (math.abs(r.Z) * g.X + math.abs(u.Z) * g.Y + math.abs(l.Z) * g.Z) / 2 - 1.2
+						and p.Y + hy > h.Position.Y + h.Size.Y / 2 then
+						t:Destroy()
+						local n = table.find(werfer, t)
+						if n then table.remove(werfer, n) end
+						A.teile -= 1
+						break
+					end
+				end
+			end
+			if i % 200 == 0 and not weiter() then return false end
 		end
 		return true
 	end
@@ -254,6 +284,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 	-- ab hier Schnee: nur für Karten mit einer Schneefarbe
 	local schnee = plan.schneefarbe
 	if not schnee then
+		if not hausFrei() then return end
 		if stufe >= 3 then schatten(Leistung.sparen < 1) end
 		A.spuren = 0
 		A.sekunden = zeit.sekunden()
@@ -387,6 +418,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 		end
 		if not weiter() then return end
 	end
+	if not hausFrei() then return end
 	if stufe >= 3 then schatten(Leistung.sparen < 1) end
 	A.sekunden = zeit.sekunden()
 	A.fertig = true

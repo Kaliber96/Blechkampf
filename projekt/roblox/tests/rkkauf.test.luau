@@ -638,6 +638,30 @@ abschnitt("Warnkreis", function()
 	end)
 	local da = (k.wurzel.Position - V3.new(mitte.X, k.wurzel.Position.Y, mitte.Z)).Magnitude
 	pruefe("… und gehen weiter, sobald er vorbei ist", weit2 > 3, string.format("%.1f Studs weit gegangen, %.1f → %.1f von der Mitte", weit2, raus, da))
+	-- Zwei Kreise dicht beieinander: Wer aus dem ersten flieht und dabei in den zweiten gerät, bleibt dort nicht stehen
+	local schlimm, faelle = 0, 0
+	for i = 0, 7 do
+		local w = i * math.pi / 4
+		table.clear(z.kreise)
+		local ort = V3.new(mitte.X, 3.2, mitte.Z)
+		Kampf.versetzen(k, ort)
+		k.rk.wp, k.rk.wacheBis, k.rk.wpEnde, k.rk.kreis = V3.new(mitte.X, 0, mitte.Z), nil, M.jetzt() + 99, nil
+		local erster = { pos = V3.new(mitte.X - math.cos(w) * 3, 0, mitte.Z - math.sin(w) * 3), r = 5, bis = RKs.t + 9, tun = function() end, art = "strom" }
+		local zweiter = { pos = V3.new(mitte.X + math.cos(w) * 7, 0, mitte.Z + math.sin(w) * 7), r = 5, bis = RKs.t + 9, tun = function() end, art = "strom" }
+		table.insert(z.kreise, erster)
+		table.insert(z.kreise, zweiter)
+		M.lauf(4, function()
+			k.stunBis, k.rk.kaufAb = 0, 1e9
+			for _, q in Kampf.liste do if q ~= k and q.bot then q.stunBis = 1e9 end end
+		end)
+		faelle += 1
+		for _, q in { erster, zweiter } do
+			local p = k.wurzel.Position
+			if (V3.new(p.X, 0, p.Z) - V3.new(q.pos.X, 0, q.pos.Z)).Magnitude < q.r then schlimm += 1 end
+		end
+	end
+	pruefe("Bots laufen auch aus einem zweiten Warnkreis hinaus, in den sie auf der Flucht geraten sind", schlimm == 0, schlimm .. " von " .. faelle .. "-mal nach 4 s noch in einem Kreis")
+	table.clear(z.kreise)
 	k.stufe = stufe
 	alleWeg()
 end)

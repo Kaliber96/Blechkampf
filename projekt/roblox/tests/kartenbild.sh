@@ -26,7 +26,7 @@ cp tests/mock.luau "$T/mock.luau"
   echo 'local PROJEKT = [=====['; cat default.project.json; echo ']=====]' # die echten Stoffe stehen nur dort
   echo 'local HAUPTSKRIPT = [=====['; cat src/client/Main.client.luau; echo ']=====]'
   echo 'local function holen(pfad) for i, p in knoten do if p == pfad then return req(i) end end error("fehlt " .. pfad) end'
-  cat tests/kartenbild.test.luau
+  cat "tests/${TEIL:-kartenbild}.test.luau" # TEIL: andere Prüfung im selben Aufbau (tests/hausboden.sh)
 } > "$T/t.luau"
 cd "$T" && "$L" -O2 t.luau; rc=$?
 rm -rf "$T"
