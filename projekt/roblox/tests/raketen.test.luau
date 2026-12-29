@@ -154,16 +154,28 @@ do
 		if not verschieden[s] then verschieden[s] = true arten += 1 end
 	end
 	pruefe("Pfeifen: Die Raketen einer Salve pfeifen verschieden hoch, und zusammen werden sie nicht lauter als 4", arten >= 6 and gleichzeitig >= 7 and lautSumme < 4, string.format("%d Tonhöhen, %d zugleich, zusammen %.2f", arten, gleichzeitig, lautSumme))
-	-- Keine andere Rakete pfeift
-	local andere = {}
+	-- Die schweren pfeifen kurz vor dem Einschlag (RB.PFEIFT), höchstens drei zugleich; die leisen Arten bleiben still
+	local andere, dumpf = {}, {}
 	for nr, Rk in RD.RAKETEN do
 		if Rk.rb or nr == NR.heuler then continue end
 		local e, r = los(nr, { t = Rk.T - 1.5 })
 		M.lauf(1.2, bild(0))
-		if r.pfiff then table.insert(andere, Rk.id) end
+		if (r.pfiff ~= nil) ~= (RB.PFEIFT[Rk.id] ~= nil) then table.insert(andere, Rk.id) end
+		if r.pfiff then table.insert(dumpf, Rk.id) end
 		RB.weg(e.id)
 	end
-	pruefe("Pfeifen: Nur die Heuler pfeifen", #andere == 0, liste(andere))
+	pruefe("Pfeifen: Außer den Heulern pfeifen nur die schweren Raketen, alle tiefer als ein Heuler", #andere == 0 and #dumpf >= 5, liste(andere) .. " | " .. liste(dumpf))
+	local viele, pfiffe = {}, 0
+	for i = 1, 6 do
+		local e, r = los(NR.hammer, { t = RD.RAKETEN[NR.hammer].T - 1.5 })
+		viele[i] = { e = e, r = r }
+	end
+	M.lauf(1.2, bild(0))
+	for _, q in viele do
+		if q.r.pfiff then pfiffe += 1 end
+		RB.weg(q.e.id)
+	end
+	pruefe("Pfeifen: Von sechs schweren Raketen zugleich pfeifen höchstens drei", pfiffe >= 1 and pfiffe <= 3, pfiffe)
 end
 
 -- ---------- 3. Tarnkappe ----------

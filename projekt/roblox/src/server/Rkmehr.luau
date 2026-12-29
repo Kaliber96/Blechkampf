@@ -106,7 +106,7 @@ local function stromschlag(q: any)
 			local b = p.b
 			if b and math.max(0, flach(b.pos, q.pos) - RD.BAUWERKE[b.art].w * E / 2) < q.r then
 				b.still = jetzt + W.still
-				WZ.merken(b.modell, "Still", true)
+				if not (b.ware and (b.ware.flach or b.ware.id == "sandsack")) then WZ.merken(b.modell, "Still", true) end -- Minen, Draht und Säcke brauchen keinen Strom
 				zaehle("still")
 			end
 		end
@@ -133,7 +133,7 @@ local function stromOrt(): Vector3?
 			if not k.lebt or not k.wurzel then continue end
 			p = Vector3.new(k.wurzel.Position.X, 0, k.wurzel.Position.Z)
 		else
-			p = Vector3.new(math.random() * 150 - 75, 0, math.random() * 120 - 60)
+			p = Vector3.new(math.random() * 400 - 200, 0, math.random() * 300 - 150)
 		end
 		local gut = Karten.erreichbar(p.X, p.Z) and math.abs(p.X) > r + 2 -- sonst lägen Schlag und Spiegelbild übereinander
 		for _, s in Raketen.seiten do

@@ -200,7 +200,7 @@ M.NumberSequence = folge("NumberSequence")
 M.Path2DControlPoint = { new = function(ort, vor, nach) return { _t = "Path2DControlPoint", Position = ort, LeftTangent = vor, RightTangent = nach } end }
 M.NumberSequenceKeypoint = { new = wert("NumberSequenceKeypoint") }
 M.ColorSequenceKeypoint = { new = wert("ColorSequenceKeypoint") }
-M.NumberRange = { new = wert("NumberRange") }
+M.NumberRange = { new = function(a, b) return { _t = "NumberRange", a = if b == nil then { a } else { a, b }, Min = a, Max = b or a } end }
 M.PhysicalProperties = { new = wert("PhysicalProperties") }
 M.Region3 = { new = function(a, b) return { _t = "Region3", a = a, b = b } end }
 M.RaycastParams = { new = function() return { _t = "RaycastParams", FilterDescendantsInstances = {} } end }

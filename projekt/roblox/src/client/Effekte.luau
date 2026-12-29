@@ -129,6 +129,56 @@ function E.lichtFarbe(nr: number?): Color3?
 end
 
 -- ---------- Blitzlicht ----------
+-- Obergrenzen im Raketenkrieg (dort kommen Salven, Türme und Feuer zusammen; client/Rkstimmung.luau schaltet sie an und aus):
+--   E.GRENZE  so viele ausgestoßene Teilchen fliegen höchstens zugleich (Niedrig, Mittel, Hoch). Zierde nimmt nur den unteren Teil, das Feuer eines
+--             Einschlags bekommt auch den letzten Rest: So fällt im dichtesten Hagel zuerst weg, was am wenigsten sagt.
+--   E.BLITZE  so viele Lichtblitze gibt es höchstens je Sekunde im ganzen Bild, kleine (Mündungsfeuer, Zucken) davon nur einen.
+E.GRENZE = { 110, 420, 760 }
+E.BLITZE = 3
+E.grenzeAn = false
+E.fliegt, E.meistTeilchen, E.blitzZahl = 0, 0, 0 -- gerade unterwegs, Höchststand, gezeigte Blitze (für die Prüfungen)
+local FACH, FAECHER = 0.25, 32 -- gezählt wird in Fächern von einer Viertelsekunde: billiger als ein Wecker je Ausstoß
+local faecher: { number } = table.create(FAECHER, 0)
+local fachNr = 0
+local function zaehlerWeiter(jetzt: number)
+	local nr = jetzt // FACH
+	if nr == fachNr then return end
+	for i = math.max(fachNr + 1, nr - FAECHER + 1), nr do
+		local f = i % FAECHER + 1
+		E.fliegt -= faecher[f]
+		faecher[f] = 0
+	end
+	fachNr = nr
+end
+-- rang: 1 = Zierde, 2 = üblich, 3 = wichtig
+local RANG = { 0.55, 0.85, 1 }
+local function strahlen(e: ParticleEmitter, n0: number, rang: number?)
+	local n = n0
+	if E.grenzeAn then
+		zaehlerWeiter(os.clock())
+		n = math.min(n, math.floor(E.GRENZE[math.clamp(Leistung.stufe, 1, 3)] * RANG[rang or 2]) - E.fliegt)
+		if n <= 0 then return end
+		local f = (fachNr + math.clamp(math.ceil(e.Lifetime.Max / FACH) + 1, 1, FAECHER - 1)) % FAECHER + 1
+		faecher[f] += n
+		E.fliegt += n
+		E.meistTeilchen = math.max(E.meistTeilchen, E.fliegt)
+	end
+	e:Emit(n)
+end
+E.strahlen = strahlen
+local blitze: { number } = table.create(E.BLITZE, -9) -- wann die letzten waren, der älteste zuerst
+local kleinAb = -9
+-- Darf jetzt etwas aufblitzen? Wer „ja“ hört, hat seinen Blitz damit schon verbraucht
+function E.blitzFrei(klein: boolean?): boolean
+	if not E.grenzeAn then return true end
+	local jetzt = os.clock()
+	if jetzt - blitze[1] < 1.02 or (klein and jetzt < kleinAb) then return false end
+	if klein then kleinAb = jetzt + 1.02 end
+	table.remove(blitze, 1)
+	table.insert(blitze, jetzt)
+	E.blitzZahl += 1
+	return true
+end
 -- Vier Lampen reihum statt bei jedem Schuss eine neue: neue Lichter sind für die Grafik das Teuerste am Schuss
 local lampe = reihum(4, function(): Part
 	local p = teil("Blitzlicht")
@@ -142,7 +192,7 @@ local lampe = reihum(4, function(): Part
 	return p
 end, da)
 function E.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
-	if Leistung.stufe <= 1 then return end
+	if Leistung.stufe <= 1 or not E.blitzFrei((weit or 12) <= 16) then return end
 	local p = lampe()
 	p.Position = pos
 	local l = p:FindFirstChild("Licht") :: PointLight
@@ -220,7 +270,7 @@ function E.muendung(stark: number, leise: boolean?, gezielt: boolean?, nr: numbe
 	local m = eigene
 	if not m then return end
 	m.hitze = math.min(1, m.hitze + 0.16 * stark)
-	if Leistung.stufe >= 2 and (not gezielt or stark > 1.4) then m.rauch:Emit(menge(if stark > 1.4 and not gezielt then 4 else 1)) end
+	if Leistung.stufe >= 2 and (not gezielt or stark > 1.4) then strahlen(m.rauch, menge(if stark > 1.4 and not gezielt then 4 else 1), 3) end
 	if leise then return end
 	feuerToenen(m, tonVon(nr))
 	local g = (0.75 + 0.45 * math.min(stark, 2.4)) * (if gezielt then 0.6 else 1)
@@ -244,10 +294,10 @@ function E.muendung(stark: number, leise: boolean?, gezielt: boolean?, nr: numbe
 		z.teil.Transparency = z.durch
 	end
 	m.bis = os.clock() + FEUER_DAUER
-	m.funken:Emit(menge(if stark > 1.4 then 9 else 4))
+	strahlen(m.funken, menge(if stark > 1.4 then 9 else 4), 3)
 	if gezielt then return end
-	m.glut:Emit(menge(2))
-	m.schein:Emit(if stark > 1.4 then 2 else 1)
+	strahlen(m.glut, menge(2), 3)
+	strahlen(m.schein, if stark > 1.4 then 2 else 1, 3)
 end
 
 -- Mündungsfeuer eines anderen Roboters (nur in der Nähe aufrufen)
@@ -268,9 +318,9 @@ function E.muendungFern(pos: Vector3, nach: Vector3, nr: number?)
 		fernTon[p] = ton;
 		(p:FindFirstChild("Glut") :: ParticleEmitter).Color = ColorSequence.new(mischen(rgb(255, 196, 100), ton))
 	end
-	p.CFrame = anFlaeche(pos, (nach - pos).Unit) * HOCH;
-	(p:FindFirstChild("Glut") :: ParticleEmitter):Emit(menge(3))
-	if Leistung.stufe >= 3 then (p:FindFirstChild("Rauch") :: ParticleEmitter):Emit(1) end
+	p.CFrame = anFlaeche(pos, (nach - pos).Unit) * HOCH
+	strahlen(p:FindFirstChild("Glut") :: ParticleEmitter, menge(3), 3)
+	if Leistung.stufe >= 3 then strahlen(p:FindFirstChild("Rauch") :: ParticleEmitter, 1) end
 end
 
 -- ---------- Leuchtspur ----------
@@ -552,14 +602,14 @@ local function streuen(s: Spur)
 	p.CFrame = s.bahn * CFrame.new(0, 0, -math.max(0, vorn - 0.3)) * NACH_HINTEN
 	local e = p:FindFirstChild("Goldfunken") :: ParticleEmitter
 	if s.weg >= s.l then
-		e:Emit(menge(8))
+		strahlen(e, menge(8), 1)
 		s.streu = nil
 		sprueherZurueck(p)
 	else
 		local n = math.floor((vorn - s.gestreut) / FUNKEN_ABSTAND)
 		if n > 0 then
 			s.gestreut += n * FUNKEN_ABSTAND
-			e:Emit(menge(math.min(n, 4)))
+			strahlen(e, menge(math.min(n, 4)), 1)
 		end
 	end
 end
@@ -736,7 +786,7 @@ function E.funken(pos: Vector3, farbe: Color3?, gross: number?)
 	local e = p:FindFirstChild("Schein") :: ParticleEmitter
 	e.Size = zahl(g * 1.8, g * 3.4)
 	e.Color = ColorSequence.new(farbe or rgb(255, 200, 90))
-	e:Emit(1)
+	strahlen(e, 1, 3)
 end
 
 -- ---------- Einschläge ----------
@@ -776,7 +826,7 @@ local function ausstossen(p: Part, name: string, n: number, farbe: Color3?)
 	if n <= 0 then return end
 	local e = p:FindFirstChild(name) :: ParticleEmitter
 	if farbe then e.Color = ColorSequence.new(farbe) end
-	e:Emit(menge(n))
+	strahlen(e, menge(n))
 end
 -- Funken und Lichtpunkt des Einschlags in der Schussfarbe; die Orte sind für alle da, darum merkt sich jeder seine Farbe
 local ortTon: { [Part]: Color3? } = {}
@@ -942,8 +992,9 @@ function E.huelse(ort: CFrame, stoss: Vector3, art: string)
 		h = { teil = p, pos = ort.Position, v = stoss, dreh = CFrame.new(), w = Vector3.zero, boden = 0, bis = 0, liegt = true, hart = false }
 		huelsen[huelseNr] = h
 	end
+	local schwer = art == "turm" -- aus einem Geschützturm: so groß, dass man sie von Weitem fallen sieht
 	local schrot, gross = art == "shotgun", art == "sniper" or art == "jagd" or art == "lmg" or art == "deagle"
-	h.teil.Size = if schrot then Vector3.new(0.26, 0.12, 0.12) elseif gross then Vector3.new(0.24, 0.075, 0.075) else Vector3.new(0.15, 0.055, 0.055)
+	h.teil.Size = if schwer then Vector3.new(0.5, 0.18, 0.18) elseif schrot then Vector3.new(0.26, 0.12, 0.12) elseif gross then Vector3.new(0.24, 0.075, 0.075) else Vector3.new(0.15, 0.055, 0.055)
 	h.teil.Color = if schrot then rgb(196, 48, 40) else rgb(222, 176, 82)
 	h.teil.Reflectance = if schrot then 0 else 0.15
 	h.teil.Transparency = 0
@@ -1064,21 +1115,29 @@ local function knall(pos: Vector3, f: number, n: number): Part
 	local feuer, flammen, rauch = k:FindFirstChild("Feuer") :: ParticleEmitter, k:FindFirstChild("Flammen") :: ParticleEmitter, k:FindFirstChild("Rauch") :: ParticleEmitter
 	feuer.Size = zahl(1.8 * f, 4.4 * f, 5 * f)
 	flammen.Size = zahl(1.4 * f, 3.4 * f, 0.6 * f)
-	feuer:Emit(math.max(2, menge(7 * n)))
-	flammen:Emit(menge(9 * n))
+	strahlen(feuer, math.max(2, menge(7 * n)), 3)
+	strahlen(flammen, menge(9 * n))
 	if Leistung.stufe >= 2 then
 		rauch.Size = zahl(2 * f, 4.8 * f, 6.4 * f)
-		rauch:Emit(menge(10 * n))
+		strahlen(rauch, menge(10 * n))
 	end
 	ausstossen(k, "Funken", math.ceil(22 * n))
 	ausstossen(k, "Glut", math.ceil(16 * n))
 	return k
 end
 -- Dieselben Bausteine für Raketenbild.luau (Raketenkrieg)
-E.bausteine = { ordner = ordner, menge = menge, zahl = zahl, teil = teil, strahler = strahler, striche = striche, reihum = reihum, da = da, ausstossen = ausstossen,
+E.bausteine = { ordner = ordner, menge = menge, zahl = zahl, teil = teil, strahler = strahler, striche = striche, reihum = reihum, da = da, ausstossen = ausstossen, strahlen = strahlen,
 	RAUCH = RAUCH, FEUER = FEUER, SCHEIN = SCHEIN, FEUERBALL = FEUERBALL, SPAN = SPAN, WELLE = WELLE }
 local brandStrahl = RaycastParams.new()
 brandStrahl.FilterType = Enum.RaycastFilterType.Include
+-- Der Boden unter einem Punkt (nur gegen die Karte), nil = da ist keiner
+function E.bodenUnter(pos: Vector3, tief: number): Vector3?
+	local karte = workspace:FindFirstChild("Karte")
+	if not karte then return nil end
+	brandStrahl.FilterDescendantsInstances = { karte }
+	local hit = workspace:Raycast(pos, Vector3.new(0, -tief, 0), brandStrahl)
+	return if hit then hit.Position else nil
+end
 local schwadenAb = 0
 function E.explosion(pos: Vector3, radius: number)
 	local f = math.clamp(radius / 9, 0.6, 2.4)

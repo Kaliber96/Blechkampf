@@ -15,6 +15,7 @@ local Form = require(RS.Shared.Form)
 local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)
 local Ton = require(script.Parent.Ton)
+local Rkknall = require(script.Parent.Rkknall)
 local W = Effekte.bausteine
 
 local RB = {}
@@ -22,11 +23,21 @@ RB.raketen = {} :: { [any]: any } -- Nummer der Rakete → was dieser Rechner ü
 RB.entschieden = false -- ein Kern ist gefallen: siehe RB.kernFaellt
 RB.stoss = nil :: ((Vector3, number) -> ())? -- Ruck für die eigene Kamera (trägt Waffe.luau ein)
 -- Beides trägt Basenbild.luau ein: was am Startschacht passieren soll („vor“ Luke auf, „zuendung“, „los“) und aus welchem Rohr die Abwehr schießt
+RB.beiEinschlag = nil :: ((Vector3) -> ())? -- Kaufbau.luau: Schutzkuppel
 RB.amSchacht = nil :: ((string, any) -> boolean)?
 RB.ausRohr = nil :: ((any, any) -> Vector3?)?
 RB.ZUENDUNG = 0.42 -- so viele Sekunden vor dem Abheben zündet das Triebwerk
+RB.HEBT = 5 -- Studs: So weit drückt der Feuerstrahl sie bis zum Abheben schon hoch (nur im Bild; gut neun Zehntel davon sind nach einem Neuntel des Flugs wieder weg)
+function RB.hebt(a: any): number return if a.lang > 11 then 0 else RB.HEBT end -- die ganz langen nicht: Ihre Spitze soll dort sein, wo der Server sie treffen lässt
+RB.STEIGFLAMME = 2.5 -- im Steigflug ist die Flamme so viel länger als danach
+RB.TRENN = 0.2 -- Streurakete: Bei diesem Anteil des Bogens lösen sich die fünf Sprengköpfe voneinander
+RB.FAECHER = 4 -- Studs: So weit schwenken sie danach aus, bevor jeder sein Ziel nimmt
 RB.PFEIFEN = 2.4 -- so viele Sekunden vor dem Einschlag beginnt ein Heuler zu pfeifen
 RB.PFEIF_TEMPO = { 0.8, 0.3 } -- Tonhöhe am Anfang und beim Einschlag: gemessen fällt der Pfiff so von 2.800 auf 950 Hertz
+-- Andere schwere Raketen pfeifen kurz, tief und leise: Kennung → Tonhöhe. Der Titan hat seine Sirene, die Tarnkappe verrät sich nicht
+RB.PFEIFT = { hammer = 0.72, inferno = 0.8, bohrer = 0.95, doppel = 0.78, bunker = 0.64, koloss = 0.5 }
+RB.PFEIFEN_KURZ = 1.5
+RB.LICHTER = 3 -- höchstens so viele Raketen tragen ein Licht (nur auf „Hoch“)
 RB.ZIELE = 16 -- höchstens so viele Zielkreise auf einmal
 RB.VIELE = 24 -- ab so vielen Raketen am Himmel bekommt jede weitere nur noch das einfache Modell
 
@@ -107,7 +118,7 @@ end
 -- flug = Dröhnen { Lautstärke, Hörweite, Tonhöhe } · warnung = so viele Sekunden vorher erscheint der Zielkreis · kreisen = Schlängeln in Studs
 export type Art = {
 	mass: number, lang: number, dick: number, heck: number, rollen: number, farbe: Color3, bauen: (any) -> (),
-	spur: { any }?, rauch: Color3?, glut: { Color3 }, flug: { number }?, warnung: number, ziel: Color3, kreisen: number?, klein: boolean?,
+	spur: { any }?, faden: { number }?, rauch: Color3?, glut: { Color3 }, flug: { number }?, warnung: number, ziel: Color3, kreisen: number?, klein: boolean?,
 }
 local FEUER_GLUT = { rgb(255, 132, 40), rgb(255, 238, 180) }
 local WARNROT = rgb(255, 58, 40)
@@ -349,7 +360,7 @@ local ART: { [string]: Art } = {
 		end },
 	-- ---------- Die vier aus shared/RkWaren.luau. t.lv = Ausbau (1 bis 3): Jede Stufe sieht man der Rakete an ----------
 	-- Streurakete: schlanker Sprengkopf mit vier Klingen, fliegt zu fünft als Bündel, das sich auffächert. Je Stufe ein Kranz Kugeln mehr
-	streu = { mass = 1.15, lang = 5.6, dick = 1.9, heck = 2, rollen = 6, farbe = rgb(232, 140, 40), glut = { rgb(255, 176, 60), rgb(255, 244, 200) }, spur = { 0.7, 1.8, rgb(220, 208, 190), 0.35 },
+	streu = { mass = 1.15, lang = 5.6, dick = 1.9, heck = 2, rollen = 6, farbe = rgb(232, 140, 40), glut = { rgb(255, 176, 60), rgb(255, 244, 200) }, spur = { 1.1, 2.4, rgb(220, 208, 190), 0.35 }, faden = { 0.36, 2.4 },
 		flug = { 0.45, 200, 1.25 }, warnung = 3, ziel = WARNROT, bauen = function(t: any)
 			local farbe = rgb(232, 140, 40)
 			t.rohr("Rumpf", 0.8, 2.3, 0.3, rgb(74, 80, 94))
@@ -481,7 +492,8 @@ local function vorlage(nr: number, guete: number, lv: number?): Part
 			tr.FaceCamera = true
 			tr.Lifetime = sek * mal
 			tr.MinLength = 1.2
-			tr.Color = ColorSequence.new(a.glut[1]:Lerp(sp[3], 0.35), sp[3])
+			-- nur gleich hinter der Düse glüht er, danach ist er Rauch
+			tr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, a.glut[1]:Lerp(sp[3], 0.3)), ColorSequenceKeypoint.new(0.09, sp[3]:Lerp(a.glut[1], 0.12)), ColorSequenceKeypoint.new(1, sp[3]) })
 			tr.Transparency = W.zahl(sp[4], sp[4] + 0.12, 0.8, 1)
 			tr.WidthScale = W.zahl(0.55, 1, 1.7, 2.4)
 			tr.LightEmission = 0.15
@@ -490,16 +502,24 @@ local function vorlage(nr: number, guete: number, lv: number?): Part
 			return tr
 		end
 		if sp[1] >= 1 and guete >= 2 then
-			local f = band("Fahne", sp[1] * 2.6, sp[2] * 1.3)
+			local f = band("Fahne", sp[1] * 2.6, math.min(6.5, sp[2] * 2.5)) -- steht lange am Himmel und verweht langsam
 			f.Texture = W.RAUCH
 			f.TextureMode = Enum.TextureMode.Stretch
-			f.Transparency = W.zahl(0.1, 0.15, 0.5, 1)
-			f.WidthScale = W.zahl(0.7, 1, 1.4, 1.8)
+			f.Transparency = W.zahl(0.05, 0.1, 0.3, 0.62, 1)
+			f.WidthScale = W.zahl(0.7, 1, 1.5, 2.1, 2.8)
 			f.LightEmission = 0
 			local s = band("Spur", sp[1] * 0.5, math.min(sp[2], 1.2))
 			s.LightEmission = 0.5
 		else
 			band("Spur", sp[1], sp[2])
+		end
+		-- Streurakete: nach der Trennung zieht jeder Sprengkopf seinen eigenen dünnen Faden
+		if a.faden then
+			local d = band("Faden", a.faden[1], a.faden[2])
+			d.WidthScale = W.zahl(1, 1, 1.5, 2)
+			d.Transparency = W.zahl(0.1, 0.2, 0.55, 1)
+			d.LightEmission = 0.4
+			d.Enabled = false
 		end
 	end
 	if guete >= 2 then
@@ -634,8 +654,14 @@ local function bahn(r: any, t: number): (Vector3, number)
 	local u = math.clamp(t / r.T, 0, 1)
 	-- Am Start steht die Rakete auf ihrem Heck, am Ziel berührt die Spitze den Boden (gerechnet wird mit ihrer Mitte)
 	local y = r.halb * math.max(0, 1 - (u * 9) ^ 2, (u - 0.93) / 0.07 * 0.75)
+	y += RB.hebt(r.art) * math.max(0, 1 - (u * 9) ^ 2) -- der Strahl hat sie schon angehoben (Basenbild.luau: b.schub)
 	if q > 0.8 then y += r.hub * ((q - 0.8) / 0.2) ^ 2 end
 	if u < 0.16 then pos += r.platz * (1 - u / 0.16) end -- Salve: steht nebeneinander im Schacht, oben fliegen alle dieselbe Bahn
+	if r.faden and q > RB.TRENN and q < 0.9 then
+		-- fünf Köpfe, fünf Richtungen: Sie schwenken aus und finden bis kurz vor dem Ziel auf ihre Bahn zurück
+		local a, w = RB.FAECHER * math.sin(math.pi * (q - RB.TRENN) / (0.9 - RB.TRENN)), r.i * 2 * math.pi / 5
+		return pos + Vector3.new(math.cos(w) * a, y + math.sin(w) * a * 0.7, math.sin(w + 0.6) * a), q
+	end
 	if r.kreisen > 0 and q > 0 then
 		local a, w = r.kreisen * math.sin(math.pi * q), t * 6.5 + r.i * 1.05
 		return pos + Vector3.new(math.cos(w) * a, y + math.sin(w) * a, math.sin(w + 1) * a * 0.6), q
@@ -793,12 +819,15 @@ local startOrt = W.reihum(3, function(): Part
 	local p = W.teil("Raketenstart")
 	p.Transparency = 1
 	p.Size = Vector3.new(9.6, 0.6, 9.6) -- so breit wie der Startschacht: Der Qualm quillt ringsum aus seinem Sockel
-	local q = W.strahler(p, "Startqualm", W.RAUCH, 2.8, 26, 6, W.zahl(3, 8, 11), W.zahl(0.25, 0.5, 0.75, 1), rgb(172, 166, 160), 0)
+	-- Schießt aus den Öffnungen und rollt über den Boden davon. Bleibt flach (kein Ballen reicht über drei Studs, ein Roboter ist fünf hoch): Niemand kann sich
+	-- darin verstecken, also darf er auf Niedrig dünner sein
+	local q = W.strahler(p, "Startqualm", W.RAUCH, 2.3, 74, 2, W.zahl(1.5, 3.4, 4.3, 4.6), W.zahl(0.1, 0.3, 0.6, 1), rgb(206, 200, 192), 0)
 	ringsum(q)
-	q.Drag = 2.4
-	q.Acceleration = Vector3.new(0, 2.5, 0)
-	q.RotSpeed = NumberRange.new(-40, 40)
-	local f = W.strahler(p, "Startfeuer", W.FEUER, 0.6, 22, 8, W.zahl(2, 4, 1), W.zahl(0, 0.4, 1), rgb(255, 170, 80), 0.85)
+	q.Speed = NumberRange.new(34, 74)
+	q.Drag = 2.5
+	q.RotSpeed = NumberRange.new(-120, 120)
+	q.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 206, 150)), ColorSequenceKeypoint.new(0.1, rgb(222, 214, 204)), ColorSequenceKeypoint.new(1, rgb(168, 162, 156)) })
+	local f = W.strahler(p, "Startfeuer", W.FEUER, 0.45, 46, 4, W.zahl(1.6, 3, 0.8), W.zahl(0, 0.4, 1), rgb(255, 170, 80), 0.85)
 	ringsum(f)
 	f.Drag = 3
 	local s = W.strahler(p, "Startfunken", W.SCHEIN, 0.9, 46, 62, W.zahl(0.4, 0.1), W.zahl(0, 0.1, 1), rgb(255, 255, 255), 1)
@@ -807,6 +836,33 @@ local startOrt = W.reihum(3, function(): Part
 	p.Parent = W.ordner()
 	return p
 end, W.da)
+-- Dichter Rauchschweif: Die ersten Augenblicke hinterlässt jede große Rakete eine Säule aus dicken Ballen, die langsam verweht. Sie beginnt über der Luke
+-- (gut zehn Studs hoch), am Boden nimmt sie niemandem die Sicht
+local SAEULE_SEK, SAEULE_TAKT = 3.4, 0.1
+local saeulenOrt = W.reihum(2, function(): Part
+	local p = W.teil("Startsaeule")
+	p.Transparency = 1
+	local s = W.strahler(p, "Saeulenrauch", W.RAUCH, 5.2, 2.2, 180, W.zahl(2.6, 5, 7.4), W.zahl(0.06, 0.2, 0.5, 1), rgb(176, 170, 164), 0)
+	s.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 196, 130)), ColorSequenceKeypoint.new(0.12, rgb(196, 186, 176)), ColorSequenceKeypoint.new(1, rgb(150, 146, 142)) })
+	s.Acceleration = Vector3.new(1.1, 0.5, 0.3)
+	s.RotSpeed = NumberRange.new(-26, 26)
+	-- solange das Triebwerk voll brennt, stößt es Feuer nach unten aus
+	local f = W.strahler(p, "Strahlfeuer", W.FEUER, 0.34, 34, 7, W.zahl(2, 3, 0.8), W.zahl(0, 0.25, 1), rgb(255, 196, 110), 0.9)
+	f.EmissionDirection = Enum.NormalId.Bottom
+	p.Parent = W.ordner()
+	return p
+end, W.da)
+local function saeule(r: any, pos: Vector3, steigt: boolean)
+	local f = math.clamp(r.art.dick / 2.6, 0.7, 1.9)
+	local da = pos - (r.richtung or Vector3.yAxis) * (r.art.heck + 1) -- genau hinter der Düse, mitten im Schweif
+	if da.Y - r.p0.Y < math.max(Rkknall.UEBER, 5 + 4.3 * f) then return end -- auch der dickste Ballen reicht nicht bis zu einem Roboter herunter
+	local p = saeulenOrt()
+	p.CFrame = CFrame.new(da)
+	local s = p:FindFirstChild("Saeulenrauch") :: ParticleEmitter
+	s.Size = W.zahl(3.4 * f, 6 * f, 8.6 * f)
+	W.ausstossen(p, "Saeulenrauch", if steigt then 4 else 3)
+	if steigt then W.ausstossen(p, "Strahlfeuer", 3) end
+end
 -- Vor dem Abheben, einmal je Salve: Servos klappen die Luke auf, Dampf zischt aus dem Sockel, dann zündet das Triebwerk
 local function vorlauf(r: any, was: string)
 	local a: Art = r.art
@@ -818,19 +874,26 @@ local function vorlauf(r: any, was: string)
 	else
 		Ton.ton("rk_zuendung", if a.klein then 1.35 else math.clamp(1.25 - a.dick * 0.12, 0.65, 1.05), if a.klein then 0.4 else 0.75, r.p0, 200)
 		Effekte.blitzlicht(r.p0 + Vector3.new(0, 2, 0), a.glut[1], 16, 0.35)
+		-- Feuer und Rauch schießen unten zur Seite heraus, in drei Schüben bis zum Abheben
+		local p = startOrt()
+		p.CFrame = CFrame.new(r.p0.X, 1, r.p0.Z)
+		local mal = if a.klein then 0.6 else 1
+		for i = 0, 2 do
+			task.delay(i * 0.14, function()
+				W.ausstossen(p, "Startqualm", 14 * mal)
+				W.ausstossen(p, "Startfeuer", 7 * mal)
+			end)
+		end
 	end
 end
 local function abheben(r: any)
 	local a: Art = r.art
 	local p = startOrt()
-	p.CFrame = CFrame.new(r.p0.X, 0.7, r.p0.Z)
+	p.CFrame = CFrame.new(r.p0.X, 1, r.p0.Z)
 	local f = math.clamp(a.dick / 2.4, 0.6, 2)
-	local q, g = p:FindFirstChild("Startqualm") :: ParticleEmitter, p:FindFirstChild("Startfeuer") :: ParticleEmitter
-	q.Size = W.zahl(2.4 * f, 6 * f, 8.5 * f)
-	g.Size = W.zahl(1.6 * f, 3.2 * f, 0.6 * f)
-	W.ausstossen(p, "Startqualm", if a.klein then 6 else math.ceil(20 * f))
-	W.ausstossen(p, "Startfeuer", if a.klein then 4 else math.ceil(12 * f))
-	W.ausstossen(p, "Startfunken", if a.klein then 5 else math.ceil(16 * f))
+	W.ausstossen(p, "Startqualm", if a.klein or a.faden then 5 else math.ceil(16 * f))
+	W.ausstossen(p, "Startfeuer", if a.klein or a.faden then 3 else math.ceil(8 * f))
+	W.ausstossen(p, "Startfunken", if a.klein or a.faden then 5 else math.ceil(16 * f))
 	Effekte.blitzlicht(r.p0 + Vector3.new(0, 2, 0), a.glut[1], 20 * f, 0.5)
 	if RB.amSchacht then RB.amSchacht("los", r) end
 	if not a.klein or r.i == 0 then Effekte.ring(Vector3.new(r.p0.X, 0.8, r.p0.Z), rgb(255, 226, 190), 16 * f + 6, 0.5) end
@@ -867,7 +930,7 @@ function RB.start(e: any)
 	local a = artVon(e.art)
 	local T = math.max(0.5, tonumber(e.T) or 6)
 	local r: any = {
-		id = e.id, nr = e.art, lv = tonumber(e.lv), art = a, p0 = e.p0, p1 = e.p1, T = T, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, von = e.von, salve = e.salve, feld = if type(e.feld) == "table" and typeof(e.feld[1]) == "Vector3" and typeof(e.feld[2]) == "Vector3" then e.feld else nil, neben = if typeof(e.neben) == "Vector3" then e.neben else Vector3.zero,
+		id = e.id, nr = e.art, kenn = Rk.id, lv = tonumber(e.lv), art = a, p0 = e.p0, p1 = e.p1, T = T, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, von = e.von, salve = e.salve, feld = if type(e.feld) == "table" and typeof(e.feld[1]) == "Vector3" and typeof(e.feld[2]) == "Vector3" then e.feld else nil, neben = if typeof(e.neben) == "Vector3" then e.neben else Vector3.zero,
 		i = tonumber(e.i) or 0, halb = a.lang / 2 - 0.6, kreisen = a.kreisen or 0, roll = math.random() * 6.28, bildAb = 0,
 		vor = math.clamp(tonumber(e.vor) or 0, 0, 3), platz = RB.platz(e.art, tonumber(e.i) or 0),
 		-- so weit reicht der Schaden an Robotern (der Server rechnet höchstens mit 300 Einheiten); beim Inferno das Feuer danach
@@ -875,13 +938,20 @@ function RB.start(e: any)
 	}
 	local oben = oberkante(e.p1)
 	r.hub = math.clamp(oben.Y - e.p0.Y, 0, 20)
+	r.faden = a.faden ~= nil
 	local k = T * RD.FLUG.steig
 	r.knick = { t = k, a = R.rkOrt(e.p0, e.p1, T, k - WEICH, r.flach), b = R.rkOrt(e.p0, e.p1, T, k, r.flach), c = R.rkOrt(e.p0, e.p1, T, k + WEICH, r.flach) }
 	RB.weg(e.id) -- kommt dieselbe noch einmal (beim Beitritt nachgereicht), gilt die neue Nachricht
 	RB.raketen[e.id] = r
 end
 
-local dabei = 0 -- so viele Raketen sind gerade zu sehen
+local function flammeStellen(r: any, k: number)
+	for _, f in r.flammen do
+		f.netz.Scale = Vector3.new(f.mass.X, f.mass.Y * k, f.mass.Z)
+		f.netz.Offset = Vector3.new(0, (k - 1) * f.lang / 2, 0) -- das breite Ende bleibt an der Düse
+	end
+end
+local dabei, lichter = 0, 0 -- so viele Raketen sind gerade zu sehen, so viele davon tragen ein Licht
 local function erscheinen(r: any, lage: CFrame)
 	local w = vorlage(r.nr, if dabei >= RB.VIELE then 1 else math.clamp(Leistung.stufe, 1, 3), r.lv):Clone()
 	w:SetAttribute("Rakete", r.id)
@@ -896,6 +966,21 @@ local function erscheinen(r: any, lage: CFrame)
 			r.zucken = k:FindFirstChildOfClass("Weld")
 		end
 	end
+	-- Streurakete: Bis zur Trennung ziehen alle fünf einen gemeinsamen Schweif
+	if r.faden and r.i ~= 0 then
+		for _, n in { "Fahne", "Spur" } do
+			local b = w:FindFirstChild(n) :: Trail?
+			if b then b.Enabled = false end
+		end
+	end
+	if Leistung.stufe <= 1 then flammeStellen(r, RB.STEIGFLAMME) end
+	local licht = w:FindFirstChild("Licht", true)
+	if licht then
+		if lichter >= RB.LICHTER then licht:Destroy() else
+			lichter += 1
+			r.leuchtet = true
+		end
+	end
 	w.Parent = ordner()
 	dabei += 1
 	local f = r.art.flug
@@ -908,6 +993,7 @@ local function verschwinden(r: any)
 	if not w then return end
 	r.teil = nil
 	dabei = math.max(0, dabei - 1)
+	if r.leuchtet then lichter = math.max(0, lichter - 1) end
 	for _, k in w:GetDescendants() do
 		if k:IsA("ParticleEmitter") then k.Enabled = false end
 	end
@@ -917,7 +1003,8 @@ local function verschwinden(r: any)
 	w.CanQuery = false
 	w.Name = "Raketenspur"
 	w:SetAttribute("Rakete", nil)
-	Debris:AddItem(w, if r.art == ART.titan then 5.8 else 4.2)
+	local sp = r.art.spur
+	Debris:AddItem(w, if sp and sp[1] >= 1 then 6.6 else 4.2) -- so lange braucht der Schweif zum Verwehen
 end
 function RB.weg(id: any)
 	local r = RB.raketen[id]
@@ -937,18 +1024,64 @@ local function flackern(r: any, jetzt: number, stark: number)
 	if z then z.C0 = CFrame.new(0, 0, z.C0.Position.Z) * CFrame.Angles(0, (math.random() - 0.5) * 0.9, (math.random() - 0.5) * 0.9) end
 end
 
+-- Streurakete: Die Hülle springt auf, der Sprengkopf löst sich mit einem kleinen Puff. Ab hier hat jeder seinen eigenen dünnen Schweif
+RB.trennungen = 0 -- so viele waren es bisher (für die Prüfungen)
+local trennOrt = W.reihum(5, function(): Part
+	local p = W.teil("Trennung")
+	p.Transparency = 1
+	local r = W.strahler(p, "Trennwolke", W.RAUCH, 1.1, 13, 180, W.zahl(1, 2.6, 3.4), W.zahl(0.1, 0.45, 1), rgb(232, 224, 212), 0.1)
+	r.Drag = 4
+	local s = W.strahler(p, "Trennfunken", W.SCHEIN, 0.6, 30, 180, W.zahl(0.4, 0.1), W.zahl(0, 0.1, 1), rgb(255, 214, 130), 1)
+	W.striche(s, 2)
+	s.Drag = 2
+	p.Parent = W.ordner()
+	return p
+end, W.da)
+local huelle = W.reihum(2, function(): Part
+	local p = W.teil("Huelle", nil, METALL)
+	p.Size = Vector3.new(0.9, 0.12, 2.6)
+	p.Color = rgb(232, 140, 40)
+	p.Transparency = 1
+	p.Parent = W.ordner()
+	return p
+end, W.da)
+local function trennen(r: any, lage: CFrame, frisch: boolean)
+	r.getrennt = true
+	for _, n in { "Fahne", "Spur", "Faden" } do
+		local b = r.teil:FindFirstChild(n) :: Trail?
+		if b then b.Enabled = n == "Faden" end
+	end
+	if not frisch then return end -- wer erst später dazukommt, sieht nur noch die fünf Fäden
+	RB.trennungen += 1
+	local p = trennOrt()
+	p.CFrame = CFrame.new(lage.Position)
+	W.ausstossen(p, "Trennwolke", 6)
+	W.ausstossen(p, "Trennfunken", 6)
+	Ton.ton("rk_klack", 1.5 + r.i * 0.08, 0.35, lage.Position, 280)
+	if r.i ~= 0 then return end
+	for _, s in { -1, 1 } do
+		local h = huelle()
+		h.CFrame = lage * CFrame.new(0, s * 0.8, 0)
+		h.Transparency = 0
+		TweenService:Create(h, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(lage * Vector3.new(s * 2, s * 9, 6)) * CFrame.new(0, -16, 0) * CFrame.Angles(s * 2.6, 1.4, s), Transparency = 1 }):Play()
+	end
+end
+
 -- Pfeifen: beginnt hoch und leise und fällt, bis die Rakete da ist. Mit dem Einschlag verschwindet der Ton samt Rakete – er endet also genau dort
 local pfiffe, pfeifen = 0, 0 -- so viele pfeifen in diesem Bild (wird gerade gezählt) und pfiffen im vorigen
-local function pfeif(r: any, rest: number)
-	if rest > RB.PFEIFEN or rest < 0 then return end
+local function pfeif(r: any, rest: number, heuler: boolean, hoehe: number)
+	local sek = if heuler then RB.PFEIFEN else RB.PFEIFEN_KURZ
+	if rest > sek or rest < 0 then return end
 	if r.pfiff == nil then
-		local s, tempo, laut = Ton.anTeil("rk_pfeifen", r.teil, 0.2, 320, false, 0.93 + (r.i % 8) * 0.025)
+		if not heuler and pfeifen >= 3 then return end -- es pfeift schon genug
+		local s, tempo, laut = Ton.anTeil("rk_pfeifen", r.teil, if heuler then 0.2 else 0.13, if heuler then 320 else 200, false, hoehe + (r.i % 8) * 0.025)
 		r.pfiff = if s then { s = s, tempo = tempo, laut = laut } else false
+		pfeifen += 1 -- beginnen mehrere im selben Bild, zählt jede gleich mit
 	end
 	local p = r.pfiff
 	if p then
 		pfiffe += 1
-		local x = 1 - rest / RB.PFEIFEN
+		local x = 1 - rest / sek
 		p.s.PlaybackSpeed = p.tempo * RB.PFEIF_TEMPO[1] * (RB.PFEIF_TEMPO[2] / RB.PFEIF_TEMPO[1]) ^ x
 		-- Ganze Salven: jede leiser, damit alle zusammen nicht lauter sind als ein Einschlag
 		p.s.Volume = math.min(2.4, p.laut * (1 + 3.6 * x) / math.sqrt(math.max(1, pfeifen / 2)))
@@ -1025,6 +1158,7 @@ function RB.bild(meinTeam: number?, radar: boolean?)
 	local jetzt = os.clock()
 	if #flaks > 0 then flakBild(jetzt) end
 	pfeifen, pfiffe = pfiffe, 0
+	Rkknall.bild(jetzt)
 	for id, r in RB.raketen do
 		local t = jetzt - r.start
 		if RB.entschieden and t >= r.T then
@@ -1056,8 +1190,18 @@ function RB.bild(meinTeam: number?, radar: boolean?)
 			local richtung: Vector3 = r.richtung or Vector3.yAxis
 			local lage = CFrame.lookAt(pos, pos + richtung, if math.abs(richtung.Y) > 0.97 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, 0, r.roll + t * a.rollen)
 			if r.teil then r.teil.CFrame = lage else erscheinen(r, lage) end
-			if Leistung.stufe >= 2 then flackern(r, jetzt, if q <= 0 then 1.35 else 1) end
-			if a == ART.heuler then pfeif(r, r.T - t) end
+			if Leistung.stufe >= 2 then
+				flackern(r, jetzt, if q <= 0 then RB.STEIGFLAMME else math.max(1, RB.STEIGFLAMME - q * 12))
+			elseif q > 0 and not r.kurz then
+				r.kurz = true
+				flammeStellen(r, 1)
+			end
+			if r.faden and not r.getrennt and q >= RB.TRENN then trennen(r, lage, q < RB.TRENN + 0.1) end
+			if a == ART.heuler then pfeif(r, r.T - t, true, 0.93) elseif RB.PFEIFT[r.kenn] then pfeif(r, r.T - t, false, RB.PFEIFT[r.kenn]) end
+			if t < SAEULE_SEK and not a.klein and jetzt >= (r.saeuleAb or 0) and not (r.faden and (r.i > 0 or r.getrennt)) then
+				r.saeuleAb = jetzt + SAEULE_TAKT
+				saeule(r, pos, q <= 0)
+			end
 			zielBild(r, t)
 		elseif r.i == 0 and not r.gezuendet and not (r.tarn and r.nach == meinTeam) then
 			-- Noch im Schacht. Die eigene Tarnkappe hört und sieht man, die des Gegners verrät sich nicht
@@ -1098,7 +1242,6 @@ local erdOrt = W.reihum(6, function(): Part
 	return p
 end, W.da)
 local function fontaene(pos: Vector3, f: number, boden: Color3?)
-	if Leistung.stufe <= 1 then return end
 	local p = erdOrt()
 	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0))
 	local e, b = p:FindFirstChild("Erde") :: ParticleEmitter, p:FindFirstChild("Erdbrocken") :: ParticleEmitter
@@ -1150,7 +1293,7 @@ local function atompilz(pos: Vector3)
 	for i = 0, 2 do
 		task.delay(0.5 + i * 0.16, function()
 			local h = p:FindFirstChild("Pilzhut", true)
-			if h and h:IsA("ParticleEmitter") then h:Emit(W.menge(14)) end
+			if h and h:IsA("ParticleEmitter") then W.strahlen(h, W.menge(14), 3) end
 		end)
 	end
 end
@@ -1203,13 +1346,18 @@ end, W.da)
 local function kleinerEinschlag(pos: Vector3, radius: number, boden: Color3?)
 	Effekte.explosion(pos, radius)
 	fontaene(pos, 0.8, boden)
-	Ton.ton("rk_klein", 0.88 + math.random() * 0.26, 0.8, pos, 300)
+	if boden then Rkknall.krater(pos, radius * 0.5, 2.2) end
+	Rkknall.ton("rk_klein", 0.88 + math.random() * 0.26, 0.8, pos, 300)
 	donner(pos, 0.3, 480, 1.25)
 end
 local function grosserEinschlag(pos: Vector3, radius: number, boden: Color3?, f: number)
 	Effekte.explosion(pos, radius)
 	fontaene(pos, f, boden)
-	Ton.ton("rk_einschlag", wuerfeln() * (1.12 - 0.12 * f), 0.95, pos, 320)
+	Rkknall.truemmer(pos, 0.7 + f * 0.35, math.ceil(5 * f), { (boden or rgb(120, 100, 80)):Lerp(SCHWARZ, 0.4), rgb(84, 78, 74), rgb(58, 56, 60) }, if boden then Enum.Material.Slate else METALL)
+	if f >= 1 then Rkknall.druckwelle(pos, radius * 2.6, 0.3) end
+	if boden then Rkknall.krater(pos, radius * 0.7, 3 + f * 1.5) end
+	if f >= 0.8 then Rkknall.nachbrand(pos, 0.7 + f * 0.35, 3 + f * 1.6) end
+	Rkknall.ton("rk_einschlag", wuerfeln() * (1.12 - 0.12 * f), 0.95, pos, 320)
 	donner(pos, 0.55, 640, 1)
 	task.delay(0.35, function() Ton.ton("rk_truemmer", wuerfeln(), 0.45, pos, 130) end) -- was hochflog, prasselt herunter
 end
@@ -1240,7 +1388,7 @@ local qualmOrt = W.reihum(2, function(): Part
 	p.Parent = W.ordner()
 	return p
 end, W.da)
-type Knall = (pos: Vector3, radius: number, boden: Color3?) -> ()
+type Knall = (pos: Vector3, radius: number, boden: Color3?, i: number?) -> () -- i = die wievielte der Salve (0 = erste)
 local EINSCHLAG: { [string]: Knall } = {
 	heuler = kleinerEinschlag,
 	schwarm = kleinerEinschlag,
@@ -1307,29 +1455,9 @@ local EINSCHLAG: { [string]: Knall } = {
 		end
 		Ton.ton("rk_druck", 1.1, 0.7, pos, 320)
 	end,
-	-- Aus shared/RkWaren.luau, schlicht: Hier setzen die nächsten Schritte an (haken.md)
-	streu = function(pos, radius, boden)
-		kleinerEinschlag(pos, radius * 1.3, boden)
-		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(255, 176, 60), radius * 2, 0.4)
-	end,
-	bunker = function(pos, radius, boden)
-		grosserEinschlag(pos, radius * 1.2, boden, 1)
-		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(206, 212, 224), radius * 2.6, 0.5)
-		Ton.ton("rk_presse", 1.2, 0.8, pos, 280)
-	end,
-	stoerung = function(pos, radius, boden)
-		grosserEinschlag(pos, 7, boden, 0.5)
-		for i = 0, 2 do task.delay(i * 0.14, function() Effekte.ring(pos + Vector3.new(0, 0.5 + i, 0), rgb(190, 120, 255), radius * (1 + i * 0.5), 0.6) end) end
-		Ton.ton("rk_blitz", 0.6, 0.8, pos, 300)
-	end,
-	koloss = function(pos, radius, boden)
-		grosserEinschlag(pos, radius, boden, 2.6)
-		atompilz(pos)
-		Effekte.blitzlicht(pos + Vector3.new(0, 8, 0), rgb(255, 214, 150), 70, 1.3)
-		Ton.ton("rk_titan", 0.85, 1.2, pos, 620)
-		Effekte.beben = math.min(1, Effekte.beben + 0.5)
-	end,
 }
+-- Koloss, Streurakete, Bunkerbrecher und Störrakete (shared/RkWaren.luau)
+for id, f in Rkknall.bauen({ gross = grosserEinschlag, klein = kleinerEinschlag, pilz = atompilz, ringsum = ringsum }) do EINSCHLAG[id] = f end
 
 -- e: Nachricht „rkEinschlag“ { id, pos, r, art }
 function RB.einschlag(e: any)
@@ -1340,8 +1468,13 @@ function RB.einschlag(e: any)
 	local Rk = RD.RAKETEN[tonumber(e.art) or (if r then r.nr else 0)]
 	local pos, boden = oberkante(e.pos)
 	local wie = if Rk then EINSCHLAG[Rk.id] else nil
-	if wie then wie(pos, radius, boden) else grosserEinschlag(pos, radius, boden, 1) end
-	if RB.stoss then RB.stoss(pos, radius) end
+	local i = if r then r.i else 0
+	if wie then wie(pos, radius, boden, i) else grosserEinschlag(pos, radius, boden, 1) end
+	if RB.beiEinschlag then RB.beiEinschlag(pos) end
+	local stoss = RB.stoss
+	if stoss then
+		if Rk and Rk.id == "streu" and i > 0 then task.delay(i * Rkknall.STREUPAUSE, function() stoss(pos, radius) end) else stoss(pos, radius) end
+	end
 end
 
 -- Abgefangen: Die Rakete zerplatzt in der Luft, brennende Stücke regnen herunter
@@ -1539,6 +1672,7 @@ end
 function RB.alleWeg()
 	RB.entschieden = false
 	for id in RB.raketen do RB.weg(id) end
+	Rkknall.alleWeg()
 	for p in braende do p:Destroy() end
 	table.clear(braende)
 	for _, f in flaks do

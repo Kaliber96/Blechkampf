@@ -56,6 +56,7 @@ local Kartenstoff = require(script.Parent.Kartenstoff)
 local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
+local Rkstimmung = require(script.Parent.Rkstimmung)
 local Lenkbild = require(script.Parent.Lenkbild)
 local Basismenue = require(script.Parent.Basismenue)
 local Spielereibild = require(script.Parent.Spielereibild) -- kleine Dinge an den Wänden, die auf Schüsse und NUTZEN antworten
@@ -166,6 +167,7 @@ Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
 Anbau.start() -- Karten mit neuem Aussehen: Rohre, Kabel, Handläufe, Schneewehen
 Kleinkram.start() -- „Auto“ entlastet: winzige Zierde in der Ferne ausblenden
 Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
+Rkstimmung.start() -- Raketenkrieg: Rauch, Glut, ferne Lichter, Kleinkram zum Entdecken; schaltet die Obergrenzen der Effekte an
 Feldbild.start() -- Raketenkrieg: Waffenständer, Funkturm, Schrott
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle

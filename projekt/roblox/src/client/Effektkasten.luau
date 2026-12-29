@@ -99,7 +99,7 @@ local function sprueh(name: string, cf: CFrame, n0: number, farbe: ColorSequence
 	p.CFrame = cf
 	local e = p:FindFirstChild(name) :: ParticleEmitter
 	e.Color = farbe
-	e:Emit(n)
+	B.strahlen(e, n) -- zählt im Raketenkrieg auch zur gemeinsamen Grenze
 	K.fliegt += n
 	K.meistTeilchen = math.max(K.meistTeilchen, K.fliegt)
 	task.delay((LEBEN :: any)[name], function() K.fliegt -= n end)

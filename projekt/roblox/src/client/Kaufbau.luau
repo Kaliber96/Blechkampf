@@ -2,7 +2,8 @@
 -- Raketenkrieg: wie die Waren aus shared/RkWaren.luau aussehen, jede in drei Stufen. Wie bei Turm und Schildgenerator stellt der Server einfache Klötze
 -- hin (Attribute „Basis“, „Stufe“, „Leben“, „Neu“, „Still“, „Feuer“), Basenbild.luau ruft die Baupläne hier auf. Dieselben Modelle zeigt das Menü.
 -- Maße: vorn ist −Z, unten ist y = 0, alles bleibt im Klotz des Servers (nur Rohre über Kopfhöhe ragen heraus).
--- Schlicht mit Absicht: Große Bewegungen, Teilchen und Töne folgen; die Stellen dafür stehen in haken.md (b.haken, Ereignis „rk_ware“, Kaufbau.beiWare).
+-- Bewegung, Teilchen und Töne je Ware stehen gleich beim Bauplan (takt, mehr, beiSchuss) und unten bei den Ereignissen; Risse, Aufbau und Hülsen: Rkregung.luau.
+local TweenService = game:GetService("TweenService")
 local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.RkWaren)
 local Bau = require(RS.Shared.Bau)
@@ -10,7 +11,9 @@ local D: any = require(RS.Shared.Daten)
 local Effekte = require(script.Parent.Effekte)
 local Basenbild = require(script.Parent.Basenbild)
 local Raketenbild = require(script.Parent.Raketenbild)
+local Rkknall = require(script.Parent.Rkknall)
 local Ton = require(script.Parent.Ton)
+local K = require(script.Parent.Effektkasten)
 local WZ = Basenbild.werkzeug
 local FX = Effekte.bausteine
 
@@ -57,6 +60,13 @@ local function kopf(b: any, achse: Vector3, rohr: Vector3, tempo: number, ruhe: 
 		return cf.Position, cf
 	end
 	b.takt = function(dt: number, jetzt: number)
+		-- Schwenkt er nur vor sich hin, reicht in der Ferne jedes vierte Bild
+		if (b.weit or 0) > 60 and b.stoss <= 0 and not b.mehr and not (b.ziel and jetzt < b.zielBis) then
+			b.rest = (b.rest or 0) + dt
+			if b.rest < 0.06 then return end
+			dt = b.rest
+		end
+		b.rest = 0
 		local gier, nick, s = math.sin(jetzt * 0.4 + b.saat * 6.28) * 0.9, ruhe, 0.7 * dt
 		if b.ziel and jetzt < b.zielBis then
 			local v = b.ort:PointToObjectSpace(b.ziel) - achse - rohr
@@ -64,8 +74,9 @@ local function kopf(b: any, achse: Vector3, rohr: Vector3, tempo: number, ruhe: 
 		elseif not b.strom then
 			s = 0
 		end
-		b.gier += math.clamp((gier - b.gier + PI) % (2 * PI) - PI, -s, s)
-		b.nick += math.clamp(nick - b.nick, -s, s)
+		local weich = math.min(1, dt * Basenbild.WEICH) -- bremst kurz vor dem Ziel ab
+		b.gier += math.clamp(((gier - b.gier + PI) % (2 * PI) - PI) * weich, -s, s)
+		b.nick += math.clamp((nick - b.nick) * weich, -s, s)
 		b.stoss = math.max(0, b.stoss - dt * 8)
 		local c = CFrame.new(achse) * CFrame.Angles(0, b.gier, 0)
 		g.setzen(c)
@@ -77,6 +88,16 @@ local function kopf(b: any, achse: Vector3, rohr: Vector3, tempo: number, ruhe: 
 end
 
 local BAU: { [string]: (any) -> () } = {}
+
+-- Teile, die nach dem Schuss fehlen und langsam wieder nachgeschoben werden (Abfangrakete). l = { { teil, halt, c0 } }, auf = so weit hinten fangen sie an
+local function nachschieben(l: { any }, x: number, auf: number)
+	local da = math.clamp((x - 0.35) / 0.6, 0, 1)
+	local e = 1 - (1 - da) ^ 2
+	for _, q in l do
+		q.teil.LocalTransparencyModifier = if x < 0.35 then 1 else 0
+		q.halt.C0 = CFrame.new(0, 0, auf * (1 - e)) * q.c0
+	end
+end
 
 -- ---------- Luftabwehr ----------
 -- Eine, zwei, drei schlanke Abfangraketen schräg im Starttisch
@@ -90,17 +111,45 @@ BAU.abfang = function(b: any)
 	for _, s in BEIDE do g.k(0.4, 2, 1.6, s * 1.9, 0.9, 0.5, STAHL, METALL) end
 	r.k(3.4, 0.4, 3.4, 0, -0.45, 0, SCHWARZ, RIFFEL)
 	local plaetze = if b.stufe == 1 then { 0 } elseif b.stufe == 2 then { -0.8, 0.8 } else { -1.15, 0, 1.15 }
+	b.ladung = {}
 	for _, x in plaetze do
+		local l = {}
+		local function merken(t: any)
+			local halt = t and t:FindFirstChild("Halt")
+			if halt then table.insert(l, { teil = t, halt = halt, c0 = halt.C0 }) end
+		end
+		table.insert(b.ladung, { teile = l, ab = nil :: number? })
 		r.k(0.3, 0.3, 4.4, x, -0.12, -0.2, HELL, METALL, { ab = 2 })
-		r.l(0.72, 3.4, x, 0.36, -0.1, WEISS, METALL)
-		r.l(0.76, 0.4, x, 0.36, -1.1, b.team)
-		r.kegel(0.72, 1.1, x, 0.36, -2.3, ROT, METALL, { r = dreh(-90, 0, 0) })
+		merken(r.l(0.72, 3.4, x, 0.36, -0.1, WEISS, METALL))
+		merken(r.l(0.76, 0.4, x, 0.36, -1.1, b.team))
+		merken(r.kegel(0.72, 1.1, x, 0.36, -2.3, ROT, METALL, { r = dreh(-90, 0, 0) }))
 		for i = 0, 3 do
 			r.vor = CFrame.new(x, 0.36, 1.2) * CFrame.Angles(0, 0, i * PI / 2 + PI / 4)
-			r.k(0.08, 0.5, 0.8, 0, 0.5, 0, b.team, METALL, { ab = 2 })
+			merken(r.k(0.08, 0.5, 0.8, 0, 0.5, 0, b.team, METALL, { ab = 2 }))
 		end
 		r.vor = NULL
 		table.insert(b.enden, Vector3.new(x, 0.36, -2.8))
+	end
+	-- Abgefeuert: Der Platz ist leer, heißer Rauch schlägt nach hinten hinaus; so lange, wie der Server lädt, fährt eine neue von hinten hinein
+	local lade = W.VON.abfang.takt[b.stufe] * 0.9
+	b.beiSchuss = function(nr: number)
+		local q = b.ladung[nr]
+		if q then q.ab = os.clock() end
+		K.dampf(r.wurzel.CFrame:PointToWorldSpace(Vector3.new(0, 0, 2.4)), r.wurzel.CFrame.LookVector * -1, 9, rgb(214, 208, 200))
+		K.ton("rk_zisch", 0.8, 0.45, r.wurzel.Position, 170)
+	end
+	b.mehr = function(_dt: number, jetzt: number)
+		for _, q in b.ladung do
+			if not q.ab then continue end
+			local x = (jetzt - q.ab) / lade
+			local steht = x < 0.35
+			if not steht or not q.leer then nachschieben(q.teile, x, 3.2) end -- solange der Platz leer ist, bewegt sich nichts
+			q.leer = steht
+			if x >= 1 then
+				q.ab = nil
+				K.ton("rk_klack", 1.3, 0.3, r.wurzel.Position, 60)
+			end
+		end
 	end
 end
 -- Schnelle Vierlings-Kanone mit Trommeln; Stufe 2: sechs Rohre, Stufe 3: acht und ein eigener Suchspiegel
@@ -119,10 +168,30 @@ BAU.schnellflak = function(b: any)
 	end
 	r.k(1.9, 1, 1.3, 0, 0, 0, STAHL, METALL)
 	local reihen = b.stufe + 1
+	b.rohre = {}
+	-- Die Trommeln rücken bei jedem Schuss ein Stück weiter
+	local trommel: { any } = {}
+	b.beiSchuss = function() b.rueckt = 1 end
+	b.mehr = function(dt: number)
+		if (b.rueckt or 0) <= 0 then return end
+		b.rueckt = math.max(0, b.rueckt - dt * 6)
+		b.trommelW = (b.trommelW or 0) + dt * 5
+		for _, q in trommel do q.halt.C0 = q.achse * CFrame.Angles(q.w + b.trommelW, 0, 0) * CFrame.new(0, 0.66, 0) end
+	end
+	for _, s in BEIDE do
+		for i = 0, 4 do
+			local achse = CFrame.new(s * 1.7, 1.3, 0.3)
+			g.vor = achse * CFrame.Angles(i * 2 * PI / 5, 0, 0)
+			local t = g.k(0.5, 0.2, 0.2, 0, 0.66, 0, KUPFER, METALL, { ab = 2 })
+			local halt = t and t:FindFirstChild("Halt")
+			if halt then table.insert(trommel, { halt = halt, achse = achse, w = i * 2 * PI / 5 }) end
+		end
+	end
+	g.vor = NULL
 	for i = 1, reihen do
 		for _, s in BEIDE do
 			local y = (i - (reihen + 1) / 2) * 0.42
-			r.l(0.26, 2.8, s * 0.5, y, -1.9, SCHWARZ, METALL)
+			table.insert(b.rohre, { teil = r.l(0.26, 2.8, s * 0.5, y, -1.9, SCHWARZ, METALL), farbe = SCHWARZ })
 			r.l(0.38, 0.3, s * 0.5, y, -3.2, KUPFER, METALL, { ab = 2 })
 			table.insert(b.enden, Vector3.new(s * 0.5, y, -3.4))
 		end
@@ -155,7 +224,15 @@ BAU.kuppel = function(b: any)
 		WZ.ring(k, 10, 1.15 + i * 0.14, 0.12, 0.12, 0, BLAU, NEON, { ab = 2 })
 	end
 	k.vor = NULL
-	b.takt = function(_dt: number, jetzt: number) if b.strom then k.setzen(CFrame.new(0, 3.5 + math.sin(jetzt * 1.4) * 0.12, 0) * CFrame.Angles(0, jetzt * 0.9, 0)) end end
+	b.schubs = 0 -- nach einem Treffer wirbelt die Kugel kurz schneller
+	b.winkel = 0
+	b.takt = function(dt: number, jetzt: number)
+		if not b.strom then return end
+		b.schubs = math.max(0, b.schubs - dt * 0.8)
+		local haelt = b.klotz == nil or b.klotz:GetAttribute("Schirm") ~= false
+		b.winkel += dt * ((if haelt then 0.9 else 0.15) + b.schubs * 7)
+		k.setzen(CFrame.new(0, (if haelt then 3.5 else 2.9) + math.sin(jetzt * 1.4) * 0.12, 0) * CFrame.Angles(0, b.winkel, 0))
+	end
 end
 -- Mast mit drehender Schüssel; je Stufe größer, Stufe 3 mit zweiter Antenne
 BAU.radar = function(b: any)
@@ -238,9 +315,10 @@ BAU.mg = function(b: any)
 	end
 	if n >= 3 then g.k(0.8, 0.8, 0.9, -1.05, 0.4, 0.5, OLIV, METALL) end
 	r.k(0.5 + n * 0.24, 0.5, 1.5, 0, 0, 0, SCHWARZ, METALL)
+	b.rohre = {}
 	for i = 1, n do
 		local x = (i - (n + 1) / 2) * 0.4
-		r.l(0.22, 2.2, x, 0.05, -1.7, DUNKEL, METALL)
+		table.insert(b.rohre, { teil = r.l(0.22, 2.2, x, 0.05, -1.7, DUNKEL, METALL), farbe = DUNKEL })
 		r.l(0.32, 0.9, x, 0.05, -1.3, STAHL, METALL, { ab = 2 })
 		table.insert(b.enden, Vector3.new(x, 0.05, -2.9))
 	end
@@ -269,10 +347,37 @@ BAU.moerser = function(b: any)
 		z.k(1.4, 0.7, 0.8, 1.1, 0.9, 1, OLIV, METALL)
 		for i = -1, 1 do z.ball(0.42, 1.1 + i * 0.42, 1.35, 1, ROT, METALL) end
 	end
+	-- Granate zum Nachladen: hebt sich über die Mündung und rutscht hinein, kurz bevor er wieder schießen kann
+	local gr = WZ.gruppe(b, CFrame.new(0, 1.2, 0.3) * dreh(-28, 0, 0))
+	local granate: { any } = {}
+	for _, x in l do
+		local koerper, spitze = gr.w(0.6, 0.9, x, 0, 0, OLIV, METALL, { t = 1 }), gr.kegel(0.6, 0.6, x, 0.72, 0, ROT, METALL, { t = 1 })
+		granate[#granate + 1] = koerper
+		granate[#granate + 1] = spitze
+	end
 	b.stoss = 0
-	b.takt = function(dt: number)
+	b.muendungen = l
+	b.rohrOrt = r.wurzel
+	local lade = W.VON.moerser.takt[n]
+	b.takt = function(dt: number, jetzt: number)
 		b.stoss = math.max(0, b.stoss - dt * 3)
-		r.setzen(CFrame.new(0, 1.2 - b.stoss * 0.5, 0.3) * dreh(-28, 0, 0))
+		local sitzt = CFrame.new(0, 1.2 - b.stoss * 0.5, 0.3) * dreh(-28, 0, 0)
+		r.setzen(sitzt)
+		if not b.schussAb then return end
+		local x = (jetzt - b.schussAb) / lade
+		local da = x > 0.45 and x < 0.86
+		if da ~= b.granateDa then
+			b.granateDa = da
+			for _, t in granate do t.Transparency = if da then 0 else 1 end
+			if not da and x >= 0.86 then
+				b.schussAb = nil
+				K.ton("rk_klack", 1.5, 0.35, r.wurzel.Position, 60)
+			end
+		end
+		if da then
+			local q = (x - 0.45) / 0.41
+			gr.setzen(sitzt * CFrame.new(0, if q < 0.6 then 4.4 - 0.5 * math.cos(q * 5) else 4.6 - 3.1 * ((q - 0.6) / 0.4) ^ 2, 0))
+		end
 	end
 end
 -- Tank mit Düse; je Stufe ein Tank mehr und eine breitere Düse
@@ -300,14 +405,35 @@ BAU.flammen = function(b: any)
 	f.EmissionDirection = Enum.NormalId.Front
 	f.Rate = 0
 	b.haken = { strahl = f, ort = p }
+	-- Zündflamme an der Düse (brennt immer), Glutfetzen am Ende des Strahls, Fauchen, solange er sprüht; danach tropft es noch
+	local zuend = FX.strahler(p, "Zuendflamme", FX.FEUER, 0.3, 2.5, 6, FX.zahl(0.3, 0.42, 0.1), FX.zahl(0.1, 0.4, 1), rgb(120, 190, 255), 1)
+	zuend.EmissionDirection = Enum.NormalId.Front
+	local fetzen = FX.strahler(p, "Glutfetzen", FX.SCHEIN, 0.8, 36, 13, FX.zahl(0.3, 0.2, 0.05), FX.zahl(0, 0.2, 1), rgb(255, 170, 70), 1)
+	fetzen.EmissionDirection = Enum.NormalId.Front
+	fetzen.Acceleration = Vector3.new(0, -16, 0)
+	local faucht: Sound? = nil
 	b.mehr = function()
 		local zu = b.klotz and b.klotz:GetAttribute("Feuer")
 		local an = typeof(zu) == "Vector3" and b.strom
+		p.CFrame = r.wurzel.CFrame * CFrame.new(0, 0, -2.2)
+		if b.strom ~= b.zuendWar then
+			b.zuendWar = b.strom
+			zuend.Rate, zuend.Enabled = if b.guete >= 2 then 9 else 4, b.strom
+		end
+		if an ~= (faucht ~= nil) then
+			if an then
+				faucht = K.schleife("rk_brand", p, 0.7, 95, 1.35)
+			else
+				(faucht :: Sound):Destroy()
+				faucht = nil
+				K.glut(p.Position - Vector3.new(0, 0.6, 0), 5, GLUT, 1)
+			end
+		end
 		if an then
 			b.ziel, b.zielBis = zu, os.clock() + 0.4
-			p.CFrame = r.wurzel.CFrame * CFrame.new(0, 0, -2.2)
 			f.Speed = NumberRange.new(26 + n * 4, 32 + n * 4)
 		end
+		if fetzen.Enabled ~= an then fetzen.Enabled, fetzen.Rate = an, if an then (if b.guete >= 2 then 12 else 4) else 0 end
 		if f.Enabled ~= an then f.Enabled, f.Rate = an, if an then (if b.guete >= 3 then 46 elseif b.guete == 2 then 28 else 14) else 0 end
 	end
 end
@@ -406,6 +532,12 @@ BAU.repstation = function(b: any)
 	end
 	b.takt = function(_dt: number, jetzt: number)
 		local arbeitet = b.strom and b.klotz and typeof(b.klotz:GetAttribute("Feuer")) == "Vector3"
+		if arbeitet and jetzt >= (b.schweissAb or 0) then
+			b.schweissAb = jetzt + 0.35 + math.random() * 0.5
+			local a = b.arme[math.random(#b.arme)]
+			K.funken(a.g.wurzel.CFrame:PointToWorldSpace(Vector3.new(0, 1, -1.4)), nil, 5, rgb(170, 210, 255))
+			K.ton("fx_funke", K.streu(0.15), 0.25, b.ort.Position, 40)
+		end
 		for i, a in b.arme do a.g.setzen(CFrame.new(a.x, 2.8, 0.4) * CFrame.Angles(0, if arbeitet then math.sin(jetzt * (5 + i)) * 0.7 else (i - 2) * 0.2, 0)) end
 	end
 end
@@ -469,7 +601,50 @@ BAU.drohne = function(b: any)
 		end
 	end
 	if z then z.k(0.1, 0.1, 0.1, 0, 0.9, 0, SCHWARZ) end
-	b.takt = function(_dt: number, jetzt: number) g.setzen(CFrame.new(0, 0.9 + math.sin(jetzt * 1.7 + b.saat * 6) * 0.25, 0) * CFrame.Angles(math.sin(jetzt) * 0.06, jetzt * 0.5, math.cos(jetzt * 0.8) * 0.06)) end
+	-- Suchstrahl: ein dünner Lichtfächer vom Auge zum Boden, der hin und her streicht
+	local strahl: Beam? = nil
+	local unten: Attachment? = nil
+	if b.guete >= 2 and b.klotz then
+		local o = WZ.ort(b, 0, 0.5, 0)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = o, o
+		local s = Instance.new("Beam")
+		s.Name = "Suchstrahl"
+		s.Attachment0, s.Attachment1 = a0, a1
+		s.FaceCamera = true
+		s.Width0, s.Width1 = 0.2, 3.4
+		s.Segments = 1
+		s.LightEmission, s.LightInfluence = 1, 0
+		s.Color = ColorSequence.new(b.team :: Color3)
+		s.Transparency = FX.zahl(0.55, 0.85, 1)
+		s.Parent = o
+		strahl, unten = s, a1
+	end
+	-- Rotorblätter: Balken, die über den hellen Scheiben kreisen (nur auf „Hoch“)
+	local blaetter: { any } = {}
+	if b.guete >= 3 then
+		for i = 0, anz - 1 do
+			local w = (i + 0.5) / anz * 2 * PI
+			local t = g.k(1, 0.05, 0.12, math.cos(w) * 1.4, 0.73, math.sin(w) * 1.4, SCHWARZ, METALL)
+			local halt = t and t:FindFirstChild("Halt")
+			if halt then table.insert(blaetter, { halt = halt, c0 = halt.C0, s = if i % 2 == 0 then 1 else -1 }) end
+		end
+	end
+	local surrt: Sound? = nil
+	b.weg = function() if surrt then surrt:Destroy() end end
+	b.mehr = function(jetzt: number)
+		for _, q in blaetter do q.halt.C0 = q.c0 * CFrame.Angles(0, jetzt * 23 * q.s, 0) end
+		if unten then unten.Position = Vector3.new(math.sin(jetzt * 0.9) * 5, -b.ort.Position.Y - 0.4, -4 + math.cos(jetzt * 0.6) * 4) end
+		if strahl and strahl.Enabled ~= b.strom then strahl.Enabled = b.strom end
+		if not surrt and b.klotz and jetzt >= (b.surrAb or 0) then
+			b.surrAb = jetzt + 3
+			surrt = K.schleife("fx_surren", g.wurzel, 0.16, 48, 0.8)
+		end
+	end
+	b.takt = function(_dt: number, jetzt: number)
+		b.mehr(jetzt)
+		g.setzen(CFrame.new(0, 0.9 + math.sin(jetzt * 1.7 + b.saat * 6) * 0.25, 0) * CFrame.Angles(math.sin(jetzt) * 0.06, jetzt * 0.5, math.cos(jetzt * 0.8) * 0.06))
+	end
 end
 
 -- ---------- Kästen am Kern (Verbesserungen für das ganze Team) ----------
@@ -549,23 +724,80 @@ function KB.bild(id: string, stufe: number, team: number): Model
 end
 
 -- ---------- Ereignisse vom Server („rk_ware“) ----------
--- was: moerser, mine, munition, taeusch, stoerung, kuppelweg – dazu pos, bau, team. Hier nur das Nötigste, damit man sieht, was geschieht
+-- was: moerser, mine, munition, taeusch, stoerung, kuppelweg – dazu pos, bau, team.
+local granateFliegt: (Vector3, Vector3, number) -> ()
+local moerserOrt = FX.reihum(3, function(): Part
+	local p = FX.teil("Moerserschlag")
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 0.2, 1)
+	FX.strahler(p, "Moerserfeuer", FX.FEUER, 0.2, 14, 10, FX.zahl(0.9, 1.7, 0.4), FX.zahl(0, 0.4, 1), rgb(255, 190, 100), 0.9)
+	local r = FX.strahler(p, "Moerserring", FX.RAUCH, 1.1, 7, 4, FX.zahl(0.5, 1.3, 1.9), FX.zahl(0.4, 0.65, 1), rgb(206, 202, 196), 0)
+	r.Shape = Enum.ParticleEmitterShape.Cylinder
+	r.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	r.EmissionDirection = Enum.NormalId.Top
+	r.Acceleration = Vector3.new(0, 5, 0)
+	r.Drag = 2
+	p.Parent = FX.ordner()
+	return p
+end, FX.da)
+local granaten: { any } = {}
+local granatTeil = FX.reihum(4, function(): Part
+	local p = FX.teil("Moersergranate", Enum.PartType.Ball, METALL)
+	p.Size = Vector3.new(0.8, 0.8, 0.8)
+	p.Color = OLIV
+	p.Transparency = 1
+	p.Parent = FX.ordner()
+	return p
+end, FX.da)
+function granateFliegt(von: Vector3, nach: Vector3, sek: number)
+	table.insert(granaten, { teil = granatTeil(), von = von, nach = nach, ab = os.clock(), sek = sek })
+end
 local EREIGNIS: { [string]: (any) -> () } = {
 	moerser = function(e)
 		local b = if e.bau then Basenbild.bauten[e.bau] else nil
-		if b then b.stoss = 1 end
-		Effekte.funken(e.pos + Vector3.new(0, 4.4, 0), GLUT, 3)
-		Ton.ton("rk_klein", 1.3, 0.6, e.pos, 160)
+		local aus = CFrame.new(e.pos + Vector3.new(0, 4.4, 0))
+		if b and b.rohrOrt then
+			b.stoss, b.schussAb, b.granateDa = 1, os.clock(), nil
+			b.lauf = (b.lauf or 0) % #b.muendungen + 1
+			aus = b.rohrOrt.CFrame * CFrame.new(b.muendungen[b.lauf], 2.9, 0)
+		end
+		-- Dumpfer Schlag, Stichflamme und ein Ring aus Rauch, der aus dem Rohr steigt; die Säcke stauben
+		local p = moerserOrt()
+		p.CFrame = aus
+		FX.ausstossen(p, "Moerserfeuer", 5)
+		FX.ausstossen(p, "Moerserring", 12)
+		K.dampf(e.pos + Vector3.new(0, 0.5, 0), nil, 5, rgb(196, 176, 146))
+		Effekte.blitzlicht(aus.Position, GLUT, 14, 0.15)
+		Ton.ton("rk_klein", 0.75, 0.6, e.pos, 170)
+		K.ton("fx_schwer", 0.7, 0.5, e.pos, 90)
+		-- Man sieht die Granate steigen und kurz vor dem Einschlag wieder fallen
+		if typeof(e.nach) == "Vector3" then granateFliegt(aus.Position, e.nach, tonumber(e.sek) or 1.9) end
 	end,
 	munition = function(e)
 		Effekte.ring(e.pos + Vector3.new(0, 0.4, 0), GELB, 10, 0.4)
 		Ton.ton("rk_klack", 1.2, 0.6, e.pos, 60)
+		K.funken(e.pos + Vector3.new(0, 2, 0), nil, 6, KUPFER)
+	end,
+	mine = function(e)
+		-- Eigen: ein Dreckkegel nach oben, Schrauben und Splitter ringsum (der Knall selbst kommt mit der Explosion des Servers)
+		Rkknall.truemmer(e.pos, 0.6, 5, { DUNKEL, HELL, ROT })
+		Rkknall.krater(e.pos, 2.6, 2.5)
+		K.ton("fx_schwer", 1.3, 0.5, e.pos, 90)
+	end,
+	taeusch = function(e)
+		-- Das Blech scheppert und fliegt in Fetzen
+		Rkknall.truemmer(e.pos + Vector3.new(0, 4, 0), 1, 9, { HELL, BRAUN, DUNKEL })
+		K.ton("fx_blech", 0.7, 0.7, e.pos, 160)
 	end,
 	stoerung = function(e)
 		Effekte.ring(e.pos + Vector3.new(0, 0.6, 0), rgb(190, 120, 255), 70, 0.8)
 		Ton.ton("rk_blitz", 0.6, 0.8, e.pos, 240)
 	end,
-	kuppelweg = function(e) Effekte.ring(e.pos + Vector3.new(0, 1, 0), BLAU, 60, 0.6) end,
+	kuppelweg = function(e)
+		KB.kuppelTreffer(e.pos, nil, true)
+		Effekte.ring(e.pos + Vector3.new(0, 1, 0), BLAU, 60, 0.6)
+		K.ton("fx_glas", 0.6, 0.6, e.pos, 160)
+	end,
 }
 function KB.ereignis(e: any)
 	if type(e.was) ~= "string" or typeof(e.pos) ~= "Vector3" then return end
@@ -574,5 +806,52 @@ function KB.ereignis(e: any)
 	for _, h in KB.beiWare[e.was] or {} do h(e) end
 end
 KB.RAKETEN = Raketenbild.ART
+
+-- ---------- Schutzkuppel: sichtbar nur im Augenblick des Treffers ----------
+-- Sie hält Schaden von den Bauten ab. Schlägt nahe einer Basis mit geladener Kuppel etwas ein, schimmert ihre Haut dort kurz auf; bricht sie, zerfällt der Schimmer
+KB.KUPPELWEIT = 34
+local haut = FX.reihum(3, function(): Part
+	local p = FX.teil("Kuppelhaut", Enum.PartType.Ball, Enum.Material.ForceField)
+	p.Color = BLAU
+	p.Transparency = 1
+	p.Parent = FX.ordner()
+	return p
+end, FX.da)
+function KB.kuppelTreffer(mitte: Vector3, wo: Vector3?, bricht: boolean?)
+	local p = haut()
+	local g = if wo then 20 else KB.KUPPELWEIT * 2
+	p.CFrame = CFrame.new(wo or mitte)
+	p.Size = Vector3.new(g, g, g)
+	p.Transparency = if bricht then 0.2 else 0.35
+	TweenService:Create(p, TweenInfo.new(if bricht then 0.9 else 0.5, Enum.EasingStyle.Sine), { Transparency = 1, Size = Vector3.new(g, g, g) * (if bricht then 1.12 else 1.3) }):Play()
+end
+-- Ruft Raketenbild.luau bei jedem Einschlag
+local function einschlag(pos: Vector3)
+	for k, b in Basenbild.bauten do
+		if b.art == "kuppel" and b.strom and k:GetAttribute("Schirm") == true and (b.ort.Position - pos).Magnitude < 75 then
+			b.schubs = 1
+			KB.kuppelTreffer(pos, pos + Vector3.new(0, 1, 0))
+			if K.darf("kuppel", 0.4) then K.ton("fx_glas", 1.1, 0.4, pos, 110) end
+			return
+		end
+	end
+end
+-- Fliegende Mörsergranaten: steil hinauf, kurz vor dem Warnkreis wieder herab
+function KB.takt()
+	local jetzt = os.clock()
+	for i = #granaten, 1, -1 do
+		local q = granaten[i]
+		local x = (jetzt - q.ab) / q.sek
+		if x >= 1 then
+			q.teil.Transparency = 1
+			table.remove(granaten, i)
+		else
+			q.teil.Transparency = 0
+			q.teil.CFrame = CFrame.new(q.von:Lerp(q.nach, x) + Vector3.new(0, 46 * 4 * x * (1 - x), 0))
+		end
+	end
+end
+Raketenbild.beiEinschlag = einschlag
+Basenbild.jeBild = KB.takt
 
 return KB

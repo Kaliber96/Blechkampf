@@ -340,6 +340,17 @@ NEBEN.fx_ping = true
 T.NEBEN = NEBEN -- für die Prüfungen
 -- So viele Stimmen statt der üblichen vier: Acht Heuler schlagen in zwei Sekunden ein, keiner soll den vorigen abschneiden
 local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8, fw_knall = 6 }
+-- Raketenkrieg (client/Rkstimmung.luau setzt T.deckel je Grafik-Stufe): Klingen schon so viele, fallen die leisen Töne der Schlacht weg, ab dem 1,3-Fachen
+-- alle, ab dem 1,6-Fachen auch die ganz großen Einschläge. Immer zu hören sind nur Alarm und Sirene. Schüsse, Treffer und Menüs gehören nicht dazu
+T.deckel = nil :: number?
+local ZEICHEN_TON: { [string]: boolean } = { rk_alarm = true, rk_sirene = true }
+local WICHTIG_TON: { [string]: boolean } = { rk_bau = true, rk_turm = true, rk_schrott = true } -- fallen nicht schon weg, weil sie leise sind
+local function deckelVoll(name: string, hoerbar: number): boolean
+	local d = T.deckel
+	if not d or laufend < d or string.sub(name, 1, 3) ~= "rk_" or ZEICHEN_TON[name] then return false end
+	if name == "rk_titan" then return laufend >= d * 1.6 end -- die ganz großen Einschläge hört man auch noch, wenn alles andere schon schweigt
+	return laufend >= d * 1.3 or (hoerbar < 0.35 and not WICHTIG_TON[name])
+end
 local IN_DER_ARENA: { [string]: boolean } = {
 	knall = true, zerstoert = true, einschlag = true, rk_einschlag = true, schild = true, laden = true, geladen = true, leer = true, sprung = true, landung = true,
 	schritt = true, rutschen = true, magRein = true, durchladen = true, patrone = true, pumpe = true, zombie_tot = true, zombie_laut = true, vorbei = true,
@@ -391,6 +402,7 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
 	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
 	if laufend >= 16 and (neben or (schuss and hoerbar < 0.15)) then return nil end
+	if deckelVoll(name, hoerbar) then return nil end
 	if name == "rutschen" then schrittPause = os.clock() + 0.6 end
 
 	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)

@@ -253,7 +253,7 @@ abschnitt("Türme", function()
 		lauf(1)
 		local d1 = schadenBei(x, z, 12)
 		local soll = if id == "mg" then 15 * 12 elseif id == "flammen" then q.sek[1] * 12 else 36
-		pruefe(q.n .. ": trifft den Gegner, etwa so stark, wie es dasteht", d1 >= soll * 0.55 and d1 <= soll * 2.05, string.format("%.0f in 12 s, angeschrieben %.0f", d1, soll))
+		pruefe(q.n .. ": trifft den Gegner, etwa so stark, wie es dasteht", d1 >= soll * (if id == "moerser" then 0.55 else 0.88) and d1 <= soll * (if id == "moerser" then 2.05 else 1.12), string.format("%.0f in 12 s, angeschrieben %.0f", d1, soll))
 		-- eigener Mitspieler am selben Ort
 		alleWeg()
 		ki.maxHp, ki.hp = 1e5, 1e5
@@ -537,6 +537,33 @@ abschnitt("Raketen", function()
 end)
 
 -- ---------- Bots ----------
+abschnitt("EMP-Gewitter", function()
+	leer()
+	local z = RM.zustand()
+	z.plan, z.angesagt = { { ab = RKs.t + 0.2, art = "strom" } }, false
+	local schlag: any = nil
+	bis(function()
+		schlag = z.kreise[1] and z.kreise[1].tun
+		return schlag ~= nil
+	end, 20)
+	local dunkel, sofort, aus, stehen = {}, {}, 0, 0
+	for _, id in { "minen", "draht", "sandsack", "drohne", "kuppel", "mg" } do
+		kauf(id)
+		local b = bau(id)
+		if not b or not schlag then continue end
+		stehen += 1
+		schlag({ pos = b.pos, r = 10 })
+		local stromlos = b.ware.flach or id == "sandsack"
+		if b.modell:GetAttribute("Still") then if stromlos then table.insert(sofort, id) else aus += 1 end end
+	end
+	lauf(7)
+	for _, p in A.alle do if p.b and p.b.modell:GetAttribute("Still") then table.insert(dunkel, p.b.ware.id) end end
+	pruefe("Nach dem Schlag leuchtet alles wieder; Minen, Draht und Säcke gehen gar nicht erst aus", stehen == 6 and aus == 3 and #dunkel == 0 and #sofort == 0, stehen .. " gebaut, " .. aus .. " aus, bleibt dunkel: " .. table.concat(dunkel, " ") .. ", sofort: " .. table.concat(sofort, " "))
+	z.plan, z.jetzt = {}, nil
+	table.clear(z.kreise)
+	leer()
+end)
+
 abschnitt("Bots", function()
 	leer()
 	local k: any = nil

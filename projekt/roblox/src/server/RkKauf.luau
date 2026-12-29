@@ -311,7 +311,7 @@ local function ziel(s: any, b: any, weit: number, hoch: number): any
 	return best
 end
 local WIRKT: { [string]: (any, any, any, number, number) -> () } = {
-	mg = function(s, b, q, n)
+	mg = function(s, b, q, n, dt)
 		if b.warte > 0 then return end
 		local weit = q.weit[n] * (H.sicht(s, b) or 1)
 		local k = if weit > 0 then ziel(s, b, weit, b.hoch) else nil
@@ -319,8 +319,8 @@ local WIRKT: { [string]: (any, any, any, number, number) -> () } = {
 			b.warte = 0.3 -- niemand da: nicht zehnmal je Sekunde suchen
 			return
 		end
-		-- Der Takt des Servers ist 0,1 s: Was dazwischen liegt, wird mitgezählt, damit die Rate stimmt
-		b.rest = (b.rest or 0) + 0.1 / q.takt[n]
+		-- Der Server rechnet in Schritten von gut 0,1 s: Was dazwischen liegt, wird mitgezählt, damit die Rate stimmt
+		b.rest = (b.rest or 0) + dt / q.takt[n]
 		local schuss = math.floor(b.rest)
 		if schuss < 1 then return end
 		b.rest -= schuss
@@ -330,7 +330,7 @@ local WIRKT: { [string]: (any, any, any, number, number) -> () } = {
 	end,
 	flammen = function(s, b, q, n)
 		if b.warte > 0 then return end
-		b.warte = 0.25
+		b.warte += 0.25 -- dazuzählen: Der Rest aus dem Servertakt (0,1 s) ginge sonst verloren und er wäre schwächer als angeschrieben
 		local weit = q.weit[n] * (H.sicht(s, b) or 1)
 		local k = if weit > 0 then ziel(s, b, weit, b.hoch) else nil
 		WZ.merken(b.modell, "Feuer", if k then k.wurzel.Position else nil)
@@ -485,7 +485,7 @@ local WIRKT: { [string]: (any, any, any, number, number) -> () } = {
 			end
 		end
 		if not best then return end
-		b.warte = q.takt[n]
+		b.warte += q.takt[n] -- (wie beim Flammenwerfer)
 		Effekt:FireAllClients("rkFlak", { von = b.pos + Vector3.new(0, b.hoch, 0), nach = bp, id = best.id, sek = 0.25, bau = b.modell })
 		table.insert(Raketen.schuesse, { rid = best.id, t = 0, T = 0.25, p = q.treff[n] * Raketen.treffMal(s, b), eigner = b.eigner, ziel = best.p1 })
 	end,
@@ -509,11 +509,14 @@ function K.schritt(dt: number)
 		for _, p in s.alle do
 			local b = p.b
 			local q = b and b.ware
+			-- Leuchten aus, solange der Strom fehlt (auch bei Waren ohne eigene Wirkung im Takt). Minen, Draht und Säcke haben keinen
+			if q and b.hp > 0 and not q.flach and q.id ~= "sandsack" then
+				WZ.merken(b.modell, "Still", if q.id == "drohne" then b.still ~= nil elseif q.gruppe == 2 then not an(s, b) else not technik(s, b))
+			end
 			local f = q and WIRKT[q.id]
 			if f and b.hp > 0 then
 				-- Draht und Minen brauchen keinen Strom
 				if q.flach or an(s, b) then f(s, b, q, stufe(s, q), dt) elseif b.modell:GetAttribute("Feuer") then WZ.merken(b.modell, "Feuer", nil) end
-				if q.id ~= "drohne" and not q.flach then WZ.merken(b.modell, "Still", if q.gruppe == 2 then not an(s, b) else not technik(s, b)) end
 			end
 		end
 		-- Schutzkuppel: lädt sich nach einer Pause wieder auf

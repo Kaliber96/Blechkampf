@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.7)
+# Blechduell für Roblox (Fassung R-4.8)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.7, 29.12.): alle 68 Reihen grün (drei davon erst nach einer Korrektur und einem neuen Lauf), dazu acht lange Testspiele (Startwerte 1461 bis 1468), alle grün, 0 hängende Bots. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7 ist dort noch nichts angesehen. Nur in der Nachbildung geprüft: Raketenfeld und Käufe, begehbare Häuser, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die dreizehn zuletzt neu gestalteten Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.8, 29.12.): alle 69 Reihen grün, die von den letzten Korrekturen betroffenen Reihen danach noch einmal am Endstand. Dazu acht lange Testspiele (Startwerte 1475 bis 1482), alle grün; zweimal lief ein Bot im Raketenkrieg an der eigenen Basis mindestens 4 s auf der Stelle (Ursache noch offen). In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7 und R-4.8 ist dort noch nichts angesehen und kein Ton angehört. Nur in der Nachbildung geprüft: Raketenfeld, Käufe und Effekte, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die dreizehn zuletzt neu gestalteten Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,75 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.8: Raketen-Effekte, eigene Hausformen auf allen 20 Karten (29.12.)
+
+- Raketenkrieg: Raketenstart mit Feuerstrahl, Bodenrauch und stehendem Schweif, eigene Explosionen je Rakete, Schaden an Bauten in vier Stufen, Türme mit Rückstoß, Hülsen und Nachladen, Rauch, Glut und fernes Leuchten auf dem Feld, dazu angepasste Töne.
+- Die 69 begehbaren Häuser haben auf allen 20 Karten eigene Außenformen (44 verschiedene).
+- Auf den Rückwänden der Häuser hängen keine flachen Bilder mehr, sondern räumliche Dinge (Mehlsäcke, Wäscheleine, Rankgitter, Rohre).
+- Aus einer unabhängigen Durchsicht behoben: MG-Turm, Flammenwerfer-Turm und Schnellfeuer-Flak schossen seltener als angeschrieben (Rest aus dem Servertakt verfiel); nach dem EMP-Gewitter blieben Minen, Draht, Sandsäcke, Kuppel und Drohne dunkel; flackernde Lampen wurden auf dem Raketenfeld mit der Zeit immer dunkler; das Gewitter trifft jetzt das ganze große Feld.
+- In echtem Studio ist davon noch nichts angesehen und kein Ton angehört.
+
+### Raketenkrieg: Bewegung, Teilchen und Töne im Raketenkrieg (Schritt 4 und 5)
+
+Alles hier läuft nur auf dem Gerät des Spielers. Der Server ist unverändert, also auch Treffer, Schaden, Feuerrate und Bots.
+
+**Wo was steht**
+
+| Datei | Aufgabe |
+|---|---|
+| `src/client/Rkknall.luau` | Druckwelle, Trümmer, glühender Krater, Rauch und Glut danach. Eigene Explosionen von Koloss, Streurakete, Bunkerbrecher und Störrakete. |
+| `src/client/Rkregung.luau` | Bruchstellen in Stufen, Aufbau und Ausbau in Bewegung, Hülsen und heiße Rohre, kreisende Warnlichter am Startschacht. |
+| `src/client/Rkstimmung.luau` | Rauch über Wracks, Glut und Staub in der Luft, Leuchten am Horizont, ferne Geräusche, Kleinkram zum Entdecken, müde Lampen. |
+| `src/client/Raketenbild.luau` | Start, Flug, Pfeifen und die übrigen Einschläge. |
+| `src/client/Basenbild.luau`, `src/client/Kaufbau.luau` | Türme: weiches Drehen, Nachladen, Rückstoß, eigene Wirkung je Ware. |
+| `src/client/Effekte.luau`, `src/client/Ton.luau` | Die festen Obergrenzen. |
+
+**Obergrenzen (gelten nur auf dem Raketenfeld)**
+
+| Was | Niedrig | Mittel | Hoch | Einstellen |
+|---|---|---|---|---|
+| ausgestoßene Teilchen zugleich | 110 | 420 | 760 | `Effekte.GRENZE` |
+| Bauten mit vollem Brand, die nächsten zuerst | 2 | 4 | 5 | `Basenbild.BRAENDE` |
+| rauchende Wracks | 1 | 3 | 5 | `Rkstimmung.SAEULEN` |
+| fliegende Trümmer | 5 | 14 | 28 | `Rkknall.STUECKE` |
+| ab so vielen Tönen fallen leise weg (ab dem 1,3-Fachen alle Schlachttöne, ab dem 1,6-Fachen auch die größten Einschläge; Alarm und Sirene nie) | 12 | 20 | 26 | `Rkstimmung.TOENE` |
+| Lichtblitze je Sekunde im ganzen Bild | 3 | 3 | 3 | `Effekte.BLITZE` |
+
+**Schaden an Bauten:** vier Stufen, jede Stelle wächst (`Rkregung.BRUCH`, Zahl der Wände: `Rkregung.FLAECHEN`).
+
+| Leben unter | Was man sieht |
+|---|---|
+| 85 % | Putz ab, darunter Ziegel (bei Türmen Blech, bei Säcken Sand, bei Holz Splitter), ein paar Krümel davor |
+| 67 % | dazu ein dunkles Loch, Ruß darüber, Rauch |
+| 50 % | größer, Stahlstäbe ragen heraus, Brocken davor, Funken |
+| 34 % | sehr groß, innen glimmt es, ein Haufen Schutt, Feuer |
+
+Repariert man, ist alles wieder zu. Kleine Bauten ohne glatte Wand zeigen Schutt, Rauch, Funken und Feuer, aber kein Loch. Draht und Minen zeigen keinen Bruch.
+
+**Raketenstart:** Beim Zünden (0,42 s vor dem Abheben) steht ein Feuerstrahl unter der Rakete und drückt sie bis zu 5 Studs hoch (`Raketenbild.HEBT`, nur im Bild, nicht bei Titan und Koloss). Die Klappen beben (`Basenbild.BEBT`), Rauch rollt flach über den Boden. Kein Ballen reicht über 3,5 Studs. Der Schweif steht auf Hoch bis zu 6,5 s am Himmel.
+
+**Streurakete:** Die fünf Köpfe fliegen erst mit einem gemeinsamen Schweif, trennen sich nach einem Fünftel des Bogens (`Raketenbild.TRENN`) und ziehen dann je einen dünnen Faden. Am Ziel bleiben sie kurz glühend stecken und zünden nacheinander, rund 0,34 s auseinander (`Rkknall.STREUPAUSE`). Der Server zählt den Schaden schon beim Aufschlag.
+
+**Regeln beim Ändern**
+
+- Rauch, der stehen bleibt, fängt frühestens 9 Studs über dem Boden an (`Rkknall.UEBER`). Raucht ein niedriger Bau, dann auf jeder Grafik-Stufe gleich dicht. Planen hängen auf jeder Stufe gleich.
+- Teilchen immer über `Effekte.strahlen` oder `bausteine.ausstossen`, nie direkt über `:Emit`, Blitze immer über `Effekte.blitzlicht` oder `Effekte.blitzFrei`. Sonst zählt niemand mit.
+- Nach jeder Änderung: `sh tests/rkeffekte.sh`. Mit `GEGEN=1` baut die Prüfung selbst Fehler ein. Mit `NUR="Türme Start"` läuft nur ein Teil. Mit `MESSEN=1` misst sie die Rechenzeit.
+
+### Außenformen der begehbaren Häuser (alle 20 Karten)
+- `src/server/Innenform.luau`: `FORM[Karte][Einrichtung] = { wand = Stoffe der festen Wandstücke, bau = Sockel, Ecken, Band, Dach, Erkennungsstück }`. 44 eigene Formen, Spiegelpaare gleich.
+- Helfer: `sockel`, `band`, `platte`, `rund` (Stufen aus Walzen), `eckig`, `sattel`, `tunnel` (Tonne aus Tafeln), `beide` (links und rechts), `anBlickwand`.
+- Unter 9 Studs Höhe steht nichts mehr als 0,6 vor und nichts vor Türen oder Fenstern. Die festen Wandstücke bleiben unverändert.
+- Ganze Walzen und Kugeln auf dem Dach müssen über 11,6 Studs bleiben, sonst sieht man sie im Raum.
+- `Zg.schmuck(true)`: fällt auf „Niedrig“ weg (dazu gehört jetzt der ganze Sockel). `Zg.fein(true)`: nur auf „Hoch“; Neon bleibt immer.
+- Leuchtflächen über 3 × 3 Studs nur, wenn ihre Mitte in einem nicht leuchtenden Teil steckt.
+- `ID.WURF` in `src/shared/InnenDaten.luau`: neu für Lavagrube { 0, 4, 1, 0 } und Großstadt { 0, 3, 1, 0 }.
+- `tests/innen.test.luau` gilt für alle Karten: Häuser einer Karte mindestens 1 Stud verschieden, über alle Karten mindestens 0,4, kein Dach ragt in den Raum.
+- Rückwände (Block nach `anBlickwand`): keine flachen Bilder, sondern räumliche Dinge. Helfer `kiste`, `rohr`, `quer`, `stab`, `vordach`; alles steht auf dem Sockel (`fuss`) und bleibt vorn unter 0,6. Walzen stecken halb in der Wand; dicker als 1,5 Studs sähe man sie im Raum.
+- Eigener Stoff nur für die Rückwand: `wand = { blickwand = { Farbe, Grundstoff, "BD_…" }, … }`. Der Grundstoff muss zu `StoffDaten` passen, sonst zeigt Roblox den Bildstoff nicht.
+- Rohre und Stangen nie so kreuzen, dass alle vier Enden überstehen (sieht wie ein Kreuz aus).
+- `tests/innen.test.luau` prüft die Rückwände: mindestens drei Dinge mit Tiefe, keine großen Scheiben, keine langen Leuchtstreifen, Grundstoff passend.
 
 ## Neu in R-4.7: Großes Raketenfeld mit 23 neuen Käufen, 69 begehbare Häuser, Spielereien, sieben Karten mit echten Oberflächen
 
@@ -1197,7 +1266,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.7.** `tools/pruefen.sh` lässt 68 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.8.** `tools/pruefen.sh` lässt 69 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

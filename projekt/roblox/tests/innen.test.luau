@@ -21,9 +21,8 @@ local wenige, eng, tuer, ecken, fremd, start, weit, schuss, schief, viele, lampe
 local raeume, starts, strahlen, wegeBots, maxTeile, maxNiedrig, maxMittel, groessteAbw, felder = 0, 0, 0, 0, 0, 0, 0, 0, 0
 local blicke: { [string]: string } = {}
 local doppelt: { string } = {}
--- Karten, auf denen jedes Haus eine eigene Außenform hat (server/Innenform.luau). Neue Karten hier eintragen
-local GEFORMT = { ["Werkhalle"] = true, ["Kirschgarten"] = true, ["Frostfestung"] = true }
-local gleich: { string }, vor: { string }, formen, naechste = {}, {}, 0, 1e9
+-- Jedes Haus aller Karten hat eine eigene Außenform (server/Innenform.luau)
+local gleich: { string }, vor: { string }, ragt: { string }, alleBilder: { { any } }, formen, naechste, fern, fernWer = {}, {}, {}, {}, 0, 1e9, 1e9, ""
 local ART = M.Enum.PartType
 -- Dachlandschaft eines Hauses: höchster Punkt über jedem Rasterfeld (2 × 2 Studs, ab 9 Studs Höhe), in den Achsen des Hauses
 local function dachbild(inv: any, teile: { any }): { number }
@@ -218,7 +217,7 @@ for nr = 1, 20 do
 		if gegen == i and math.abs(h.x + h.b / 2 - W / 2) > 0.01 then table.insert(schief, name .. " " .. h.bild .. " steht allein und nicht in der Mitte") end
 	end
 	-- 8) Jedes Haus der Karte hat seine eigene Außenform (Spiegelpaare zählen einmal), und unten steht außen nichts weiter vor als 0,6 Studs
-	if GEFORMT[name] then
+	do
 		local bilder: { { any } } = {}
 		for _, h in haeuser do
 			local inv = haus(h):Inverse()
@@ -234,6 +233,7 @@ for nr = 1, 20 do
 					local wo = string.format("%s %s: %s bei %.1f/%.1f/%.1f", name, h.bild, t.Name, p.X, p.Y, p.Z)
 					if unten < 9 and (ax + g.X > 12.605 or az + g.Z > 9.605) then table.insert(vor, wo .. " steht zu weit vor") end
 					if t.Name ~= "Innenwand" and (t.CanCollide or t.CanQuery) then table.insert(vor, wo .. " ist fest") end
+					if oben > 12.7 and unten < 10.9 and ax - g.X < 10.9 and az - g.Z < 7.9 then table.insert(ragt, wo .. " ragt vom Dach in den Raum") end
 					-- außen vor einer Tür oder einem Fenster (0,2 Rand für Rahmen und Bank)
 					local vorTuer = ax - g.X < 4.2 and oben > 0.6 and unten < 8.8
 					local vorFenster = ax - g.X < 9.9 and ax + g.X > 6.3 and oben > 3.6 and unten < 8.8
@@ -243,7 +243,14 @@ for nr = 1, 20 do
 			end
 			if not h.spiegel then
 				formen += 1
-				table.insert(bilder, { h.bild, dachbild(inv, nah) })
+				local e = { h.bild, dachbild(inv, nah) }
+				for _, q in alleBilder do
+					local summe = 0
+					for k, y in e[2] do summe += math.abs(y - q[2][k]) end
+					if summe / #e[2] < fern then fern, fernWer = summe / #e[2], h.bild .. " und " .. q[1] end
+				end
+				table.insert(bilder, e)
+				table.insert(alleBilder, e)
 			end
 		end
 		for i = 1, #bilder do
@@ -344,6 +351,38 @@ for nr = 1, 20 do
 	end
 end
 
+-- Rückwände: echte Dinge mit Tiefe statt flacher Bilder, und kein Bildstoff auf dem falschen Grundstoff (Roblox zeigt ihn dann nicht)
+local flach, waende = {}, 0
+do
+	local Fo, Zg, Sd = holen("server/Innenform"), holen("server/Innenzeug"), holen("shared/StoffDaten")
+	local RUND = { getriebe = true, teehaus = true, mondauto = true } -- Zahnrad, Mondfenster, Ersatzrad sind wirklich rund
+	local KAHL = { eisbaer = true, kaminsaal = true } -- die Eiswand mit den Tatzen darüber und der Kamin selbst
+	for karte, haeuser in Fo do
+		if type(haeuser) ~= "table" then continue end
+		for bild, form in haeuser do
+			if type(form) ~= "table" or not form.bau then continue end
+			local mo = M.Instance.new("Model")
+			Zg.beginn(mo, false, false) Zg.grund(M.CFrame.new()) form.bau(M.CFrame.new()) Zg.schmuck(false) Zg.fein(false)
+			waende += 1
+			local dinge = 0
+			for _, t in mo:GetDescendants() do
+				if not t:IsA("BasePart") then continue end
+				local c, s, q = t.CFrame, t.Size / 2, t.Position
+				if q.X > -11.2 or q.Y < 1.5 or q.Y > 9 or math.abs(q.Z) > 7.6 then continue end
+				local vor = -q.X + math.abs(c.RightVector.X) * s.X + math.abs(c.UpVector.X) * s.Y + math.abs(c.LookVector.X) * s.Z - 12
+				if vor >= 0.36 then dinge += 1 end
+				if t.Shape == M.Enum.PartType.Cylinder and math.abs(c.RightVector.X) > 0.9 and t.Size.Y > 3 and not RUND[bild] then table.insert(flach, karte .. " " .. bild .. ": große Scheibe") end
+				if t.Material == M.Enum.Material.Neon and t.Size.Y > 4 then table.insert(flach, karte .. " " .. bild .. ": Leuchtstreifen") end
+			end
+			if dinge < 3 and not KAHL[bild] then table.insert(flach, string.format("%s %s: nur %d Dinge", karte, bild, dinge)) end
+			for ort, st in form.wand or {} do
+				local d = st[3] and Sd[st[3]]
+				if d and d[1] ~= st[2] then table.insert(flach, karte .. " " .. bild .. ": " .. st[3] .. " passt nicht zum Grundstoff (" .. ort .. ")") end
+			end
+		end
+	end
+end
+
 pruefe("Jede Karte hat mindestens drei begehbare Räume", #wenige == 0 and raeume > 0, raeume .. " Räume" .. liste(wenige))
 pruefe("Jeder Raum hat eine eigene Einrichtung, die es auf keiner anderen Karte gibt", raeume > 0 and #doppelt == 0, liste(doppelt))
 pruefe("In jedem Raum bleiben 16 × 16 Studs frei", raeume > 0 and #eng == 0, liste(eng))
@@ -356,8 +395,11 @@ pruefe("Beide Teams haben gleich weite Wege in ihre Räume (höchstens 5 % Unter
 pruefe("Links und rechts sind Spiegelbilder, einzelne Häuser stehen genau in der Mitte", raeume > 0 and #schief == 0, liste(schief))
 pruefe("Schüsse gehen durch Türen und Fenster, nicht durch Wände, Brüstungen und Dach", strahlen > 0 and #schuss == 0, strahlen .. " Strahlen" .. liste(schuss))
 pruefe("Höchstens 64 sichtbare Teile je Raum samt Dach und Rahmen, dazu 20 feste Wandstücke", raeume > 0 and #viele == 0, string.format("Hoch höchstens %d, Mittel %d, Niedrig %d", maxTeile, maxMittel, maxNiedrig) .. liste(viele))
-pruefe("Auf den Karten mit eigenen Außenformen sieht jedes Haus anders aus (Dachlandschaft im Mittel mindestens 1 Stud verschieden)", (NUR ~= nil or formen > 0) and #gleich == 0, string.format("%d Formen, ähnlichstes Paar %.2f Studs", formen, naechste) .. liste(gleich))
+pruefe("Jedes Haus einer Karte sieht anders aus als die übrigen (Dachlandschaft im Mittel mindestens 1 Stud verschieden)", (if NUR then formen > 0 else formen >= 44) and #gleich == 0, string.format("%d Formen, ähnlichstes Paar %.2f Studs", formen, naechste) .. liste(gleich))
+pruefe("Auch auf verschiedenen Karten gleicht kein Dach dem anderen (im Mittel mindestens 0,4 Studs verschieden)", NUR ~= nil or fern >= 0.4, string.format("ähnlichstes Paar %s: %.2f Studs", fernWer, fern))
+pruefe("Kein Dach ragt durch die Decke in den Raum", formen > 0 and #ragt == 0, liste(ragt))
 pruefe("Außen steht unter 9 Studs nichts mehr als 0,6 vor, nichts vor Türen und Fenstern, keine Zierde ist fest", (NUR ~= nil or formen > 0) and #vor == 0, liste(vor))
+pruefe("An den Rückwänden hängen und lehnen räumliche Dinge, keine flachen Bilder; jeder Bildstoff passt zum Grundstoff", waende >= 44 and #flach == 0, waende .. " Wände" .. liste(flach))
 pruefe("Genau eine schwache Lampe je Raum (höchstens 0,6 hell, 16 weit, ohne Schatten)", raeume > 0 and #lampen == 0, liste(lampen))
 pruefe("Bots laufen hinein und wieder hinaus (höchstens 16 s)", wegeBots > 0 and #haengt == 0, wegeBots .. " Wege" .. liste(haengt))
 pruefe("Team-Deathmatch: Beide Teams laufen zu jeder Zone und jedem Verstärker gleich weit (höchstens 8 Studs Unterschied)", tdmZahl > 0 and #tdm == 0, string.format("%d Orte, größter Unterschied %.1f", tdmZahl, tdmGroesste) .. liste(tdm))

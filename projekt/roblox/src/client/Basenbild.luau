@@ -15,6 +15,7 @@ local Form = require(RS.Shared.Form)
 local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)
 local Raketenbild = require(script.Parent.Raketenbild)
+local Rkregung = require(script.Parent.Rkregung)
 local Ton = require(script.Parent.Ton)
 local Wappen = require(script.Parent.Wappen)
 local W = Effekte.bausteine
@@ -23,7 +24,10 @@ local BB = {}
 BB.bauten = {} :: { [Instance]: any } -- Klotz des Servers → sein Modell
 BB.teile, BB.feldteile = 0, 0 -- so viele Teile stehen gerade: in den Basen, dazwischen (für die Prüfungen)
 BB.WEIT = 260 -- weiter weg bewegt sich nichts
+BB.BEBT = 0.9 -- so viele Sekunden zittern die Klappen des Schachts, wenn das Triebwerk zündet
 BB.STEHT = 2 -- diese Rakete steht am Anfang im Schacht (Hammer)
+BB.WEICH = 14 -- so weich bremsen Türme vor dem Ziel (je größer, desto härter)
+BB.BRAENDE = { 2, 4, 5 } -- so viele beschädigte Bauten brennen in voller Stärke, die nächsten zuerst (Niedrig, Mittel, Hoch); die übrigen rauchen dünn
 BB.NACHLADEN = 1.6 -- so lange nach dem Start kommt die nächste Rakete hoch
 
 local rgb = Color3.fromRGB
@@ -137,7 +141,7 @@ local function gruppe(b: any, lage: CFrame): any
 	g.wurzel, g.lage = w, lage
 	function g.setzen(cf: CFrame)
 		g.lage = cf
-		w.CFrame = b.ort * CFrame.new(0, b.hub, 0) * cf
+		w.CFrame = if b.klapp then b.ort * CFrame.new(0, b.hub, 0) * cf * b.klapp else b.ort * CFrame.new(0, b.hub, 0) * cf
 	end
 	table.insert(b.gruppen, g)
 	return g
@@ -188,8 +192,9 @@ local function zielen(b: any, dreh0: Vector3, ziel: Vector3): (number, number)
 end
 local function nachziehen(b: any, gier: number, nick: number, tempo: number, dt: number)
 	local s = tempo * dt
-	b.gier += math.clamp(winkelWeg(b.gier, gier), -s, s)
-	b.nick += math.clamp(nick - b.nick, -s, s)
+	local weich = math.min(1, dt * BB.WEICH) -- kurz vor dem Ziel bremst er ab, statt hart stehen zu bleiben
+	b.gier += math.clamp(winkelWeg(b.gier, gier) * weich, -s, s)
+	b.nick += math.clamp((nick - b.nick) * weich, -s, s)
 end
 
 -- ---------- Rauch und Feuer an Beschädigtem, Mündungsfeuer ----------
@@ -229,12 +234,20 @@ local function brennen(p: Part, qualm: number, flammen: number, funken: number)
 	end
 end
 -- Schaden sieht man von Weitem: ab zwei Dritteln Leben raucht das Dach, ab einem Drittel brennt es oben und außen an zwei Wänden
--- (drinnen im Klotz sähe man die Flammen nicht). Auf „Niedrig“ raucht nur das Dach
+-- (drinnen im Klotz sähe man die Flammen nicht). Auf „Niedrig“ nur das Dach
+-- Fair: An den Wänden steht nie Rauch, und wo er tief anfängt (niedrige Bauten), ist er auf jeder Grafik-Stufe gleich dicht
 local BRANDRATE = { 0.35, 0.6, 1 }
+-- Dazwischen liegen die feineren Stufen aus Rkregung.luau: Bruchstellen ab 85 %, Funken ab der Hälfte
 local function schaden(b: any, leben: number)
 	local stand = if leben < 0.34 then 2 elseif leben < 0.67 then 1 else 0
-	if stand == b.schaden then return end
-	b.schaden = stand
+	local fein = Rkregung.stufe(leben)
+	if fein ~= b.riss and not b.zuege then
+		b.riss = fein
+		Rkregung.risse(b, fein)
+	end
+	local anteil = b.brandAnteil or 1
+	if stand == b.schaden and anteil == b.brandWar and b.tiefAnteil == b.tiefWar and (fein == 3) == (b.funkt == true) then return end
+	b.schaden, b.brandWar, b.funkt, b.tiefWar = stand, anteil, fein == 3, b.tiefAnteil
 	if stand == 0 then
 		for _, p in b.brand or {} do brennen(p, 0, 0, 0) end
 		if b.brandlicht then b.brandlicht.Enabled = false end
@@ -249,15 +262,15 @@ local function schaden(b: any, leben: number)
 		end
 		if b.art == "kern" and b.guete >= 3 then b.brandlicht = lampe(b.brand[2], GLUT, 20, 2) end
 	end
-	local viel = BRANDRATE[b.guete]
+	local viel = BRANDRATE[b.guete] * anteil
 	for i, p in b.brand do
 		if i == 1 then
-			brennen(p, (if stand == 2 then 13 else 7) * viel, if stand == 2 and b.guete >= 2 then 14 * viel else 0, if stand == 2 and b.guete >= 2 then 7 * viel else 0)
+			brennen(p, (if stand == 2 then 11 else 6) * (if dach < 9 then 0.4 * (b.tiefAnteil or 1) else viel), if stand == 2 then 14 * viel else 0, if stand == 2 then 7 * viel elseif fein == 3 then 4 * viel else 0)
 		else
-			brennen(p, if stand == 2 then 5 * viel else 0, if stand == 2 then 15 * viel else 0, 0)
+			brennen(p, 0, if stand == 2 and anteil == 1 then 13 * viel else 0, 0)
 		end
 	end
-	if b.brandlicht then b.brandlicht.Enabled = stand == 2 end
+	if b.brandlicht then b.brandlicht.Enabled = stand == 2 and anteil == 1 end
 end
 
 -- ---------- Leuchten an und aus (EMP, schwer beschädigt) ----------
@@ -690,8 +703,9 @@ local function turm(b: any)
 	local r = gruppe(b, CFrame.new(TURM_KOPF + TURM_ROHR))
 	r.k(2.3, 1.3, 0.8, 0, 0, -0.1, SCHWARZ, METALL)
 	local l = ROHRE[math.clamp(b.stufe, 1, 3)]
+	b.rohre = {}
 	for _, p in l do
-		r.l(0.42, 3.4, p[1], p[2], -2, DUNKEL, METALL)
+		table.insert(b.rohre, { teil = r.l(0.42, 3.4, p[1], p[2], -2, DUNKEL, METALL), farbe = DUNKEL })
 		r.l(0.64, 1.5, p[1], p[2], -1.05, STAHL, METALL, { ab = 2 })
 		r.l(0.68, 0.55, p[1], p[2], -3.55, SCHWARZ, METALL)
 		r.l(0.72, 0.12, p[1], p[2], -3.2, T, NEON, { ab = 3 })
@@ -1059,7 +1073,7 @@ local function presse(b: any)
 			elseif abschnitt == 2 and b.guete >= 2 then
 				W.ausstossen(o, "Pressfunken", 12)
 				W.ausstossen(o, "Pressdampf", 12)
-				b.schlot:Emit(W.menge(4))
+				W.strahlen(b.schlot, W.menge(4), 1)
 			elseif abschnitt == 3 then
 				b.runde += 1
 			end
@@ -1120,6 +1134,7 @@ local function schacht(b: any)
 		z.l(0.6, 2.4, s * 4.55, 10.8, 0, SCHWARZ, METALL, { ab = 2 })
 		table.insert(b.luken, { g = g, lage = lage, s = s })
 	end
+	Rkregung.warnlichter(b)
 	-- Dampf aus dem Sockel, Rauch aus der offenen Luke, Nebel im Rohr
 	local fuss, kopf, bauch = ort(b, 0, 0.8, 0, Vector3.new(9.4, 0.8, 9.4)), ort(b, 0, 10.6, 0, Vector3.new(6, 0.4, 6)), ort(b, 0, 4.6, 0, Vector3.new(5.6, 7, 5.6))
 	if b.guete >= 2 then
@@ -1140,6 +1155,36 @@ local function schacht(b: any)
 	end
 	local licht = if b.guete >= 3 then lampe(ort(b, 0, 9, 0), WARM, 13, 1.3) else nil
 	b.leuchte = licht
+	-- Feuerstrahl unter der Rakete: zwei weiche Lichtbänder (außen orange, innen fast weiß) und dichtes Feuer. Nur vom Zünden bis kurz nach dem Abheben
+	local duese = ort(b, 0, 4, 0, Vector3.new(0.6, 0.2, 0.6))
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = duese, duese
+	b.strahl = {}
+	for i, x in { { rgb(255, 132, 40), 8, 0 }, { rgb(255, 244, 206), 4, 0 } } do
+		local s = Instance.new("Beam")
+		s.Name = "Feuerstrahl"
+		s.Attachment0, s.Attachment1 = a0, a1
+		s.Texture = W.SCHEIN
+		s.TextureMode = Enum.TextureMode.Stretch
+		s.TextureLength = 1
+		s.Width0, s.Width1 = (x[2] :: number) * 0.7, x[2] :: number
+		s.Color = ColorSequence.new(x[1] :: Color3)
+		s.Transparency = NumberSequence.new(x[3] :: number)
+		s.LightEmission, s.LightInfluence = 0.8, 0
+		s.FaceCamera = true
+		s.Segments = 1
+		s.ZOffset = i * 0.1
+		s.Enabled = false
+		s.Parent = duese
+		table.insert(b.strahl, s)
+	end
+	local feuer = W.strahler(duese, "Duesenfeuer", W.FEUER, 0.3, 24, 9, W.zahl(1.8, 3.4, 2.4), W.zahl(0, 0.15, 1), rgb(255, 190, 96), 0.9)
+	feuer.EmissionDirection = Enum.NormalId.Bottom
+	local function strahl(an: boolean)
+		if b.strahlAn == an then return end
+		b.strahlAn, b.feuerAb = an, 0
+		for _, s in b.strahl do s.Enabled = an end
+	end
 
 	-- ---- Was im Rohr steht ----
 	b.schau = {}
@@ -1150,7 +1195,7 @@ local function schacht(b: any)
 	end
 	local function stellen(hoch: number) -- 0 = noch unter dem Boden, 1 = steht auf dem Starttisch
 		for _, x in b.schau do
-			local p = boden + Vector3.new(0, 1 + x.halb - (1 - hoch) * x.tief + b.hub, 0) + x.platz
+			local p = boden + Vector3.new(0, 1 + x.halb - (1 - hoch) * x.tief + b.hub + b.schub, 0) + x.platz
 			x.teil.CFrame = CFrame.lookAt(p, p + Vector3.yAxis, Vector3.xAxis)
 		end
 		-- Der Tisch schiebt sie hoch: Kleine Raketen stehen weiter oben, sonst verschwänden sie hinter dem Sockel
@@ -1164,7 +1209,7 @@ local function schacht(b: any)
 	end
 	local function fuellen(nr: number)
 		leeren()
-		b.nr = nr
+		b.nr, b.schub, b.zuendAb = nr, 0, nil
 		local Rk = RD.RAKETEN[nr]
 		local a = Raketenbild.ART[Rk.id]
 		for i = 0, (Rk.k or 1) - 1 do
@@ -1184,7 +1229,7 @@ local function schacht(b: any)
 		if was == "vor" then
 			b.nachAb = nil
 			b.aufZiel = 1
-			b.alarmBis = jetzt + 2.4
+			b.alarmBis = jetzt + 3.4
 			fuellen(r.nr)
 			if r.art.lang > 11 then b.hoch0, b.hebtAb, b.hebSek = 0, jetzt + 0.12, 0.6 else b.hoch0, b.hebtAb = 1, nil end
 			stellen(b.hoch0)
@@ -1195,9 +1240,14 @@ local function schacht(b: any)
 			end
 		elseif was == "zuendung" then
 			b.glutBis = jetzt + 1.2
-			if b.guete >= 2 then W.ausstossen(fuss, "Dampf", 12) end
+			b.zuendAb = jetzt
+			b.strahlBis = nil -- von der letzten Salve
+			b.bebtBis = jetzt + BB.BEBT
+			strahl(true)
+			if b.guete >= 2 then W.ausstossen(kopf, "Lukenqualm", 6) end
 		elseif was == "los" then
 			b.glutBis = math.max(b.glutBis, jetzt + 0.7)
+			b.strahlBis = jetzt + 0.22
 			for i, x in b.schau do
 				if x.i == r.i then
 					x.teil:Destroy()
@@ -1211,7 +1261,47 @@ local function schacht(b: any)
 			if #b.schau == 0 then b.nachAb = jetzt + BB.NACHLADEN end
 		end
 	end
+	local function luken(zittern: number)
+		-- auf: mit Schwung und kurz darüber hinaus; zu: fällt immer schneller
+		local x = b.auf
+		local w = if b.aufZiel == 1 then 1 - (1 - x) ^ 2 * (1 - 1.4 * x) else x ^ 0.6
+		for i, l in b.luken do
+			local lage = l.lage * CFrame.Angles(0, 0, -l.s * w * 2.05)
+			if zittern > 0 then
+				local t = os.clock() * 74 + i * 2
+				lage = CFrame.new(0, math.sin(t) * 0.13 * zittern, math.sin(t * 1.3) * 0.08 * zittern) * lage * CFrame.Angles(0, 0, math.sin(t * 0.8) * 0.05 * zittern)
+			end
+			l.g.setzen(lage)
+		end
+	end
 	b.takt = function(dt: number, jetzt: number)
+		Rkregung.warnBild(b, jetzt)
+		-- Zündung: Der Strahl drückt die Rakete langsam hoch, die Klappen beben
+		if b.zuendAb then
+			b.schub = Raketenbild.hebt(Raketenbild.ART[RD.RAKETEN[b.nr].id]) * math.min(1, (jetzt - b.zuendAb) / Raketenbild.ZUENDUNG) ^ 1.3
+			stellen(b.hoch0)
+			if jetzt > b.zuendAb + 1.6 then b.zuendAb = nil end
+		end
+		if b.strahlAn then
+			-- Der Strahl reicht von der Düse bis zum Boden (die Bilder sind an den Enden durchsichtig, darum steht er oben und unten über)
+			local erste = b.schau[1]
+			local y = if erste then erste.teil.Position.Y - boden.Y - erste.halb + 0.4 else 5
+			duese.CFrame = b.ort * CFrame.new(0, y, 0)
+			a0.Position, a1.Position = Vector3.new(0, 1.4, 0), Vector3.new(0, -y - 0.6, 0)
+			if jetzt >= b.feuerAb then
+				b.feuerAb = jetzt + 0.06
+				W.ausstossen(duese, "Duesenfeuer", 5)
+			end
+		end
+		if b.strahlAn and jetzt >= (b.strahlBis or b.glutBis) then
+			b.strahlBis = nil
+			strahl(false)
+		end
+		if b.bebtBis then
+			local rest = b.bebtBis - jetzt
+			if rest <= 0 then b.bebtBis = nil end
+			luken(math.clamp(rest / BB.BEBT * 1.6, 0, 1))
+		end
 		-- Nachladen: Eine neue Rakete fährt von unten hoch, dann fällt die Luke zu
 		if b.nachAb and jetzt >= b.nachAb then
 			b.nachAb = nil
@@ -1233,10 +1323,7 @@ local function schacht(b: any)
 		if b.auf ~= b.aufZiel then
 			local vorher = b.auf
 			b.auf = if b.aufZiel > b.auf then math.min(1, b.auf + dt / LUKE_AUF) else math.max(0, b.auf - dt / LUKE_ZU)
-			-- auf: mit Schwung und kurz darüber hinaus; zu: fällt immer schneller
-			local x = b.auf
-			local w = if b.aufZiel == 1 then 1 - (1 - x) ^ 2 * (1 - 1.4 * x) else x ^ 0.6
-			for _, l in b.luken do l.g.setzen(l.lage * CFrame.Angles(0, 0, -l.s * w * 2.05)) end
+			if not b.bebtBis then luken(0) end
 			if b.auf <= 0 and vorher > 0 then
 				Ton.ton("rk_klack", 1, 0.55, boden + Vector3.new(0, 10, 0), 110)
 				if b.guete >= 2 then W.ausstossen(fuss, "Dampf", 6) end
@@ -1385,6 +1472,7 @@ local PLAN: { [string]: Plan } = {
 	lager = { bauen = lager },
 }
 BB.PLAN = PLAN
+BB.jeBild = nil :: (() -> ())? -- läuft in jedem Bild mit (Kaufbau.luau: Mörsergranaten)
 BB.beiAufstellen = nil :: ((any) -> ())? -- (b) ein Bauwerk steht da; b.neuAb ist bei einem frisch gekauften gesetzt
 BB.beiAusbau = nil :: ((any, number) -> ())? -- (b, neue Stufe) gleich wird es in der neuen Stufe gebaut
 BB.werkzeug = { gruppe = gruppe, ort = ort, lampe = lampe, ring = ring } -- für Feldbild.luau
@@ -1417,7 +1505,6 @@ local function verhuellen(k: BasePart, weg: boolean)
 	end
 end
 
-local FAHREN = 0.9 -- so lange fährt ein neues Bauwerk aus dem Boden
 -- Wohin zeigt vorn? Klötze stehen gerade auf der Karte, also immer entlang einer Achse
 local function vorn(k: BasePart, art: string, o: Instance): Vector3
 	local p = k.Position
@@ -1454,6 +1541,7 @@ end
 local function stufeVon(k: Instance): number
 	return ((k:GetAttribute("Stufe") or k:GetAttribute("Ausbau")) :: any) or 1
 end
+local altTeile: { [Instance]: { [string]: boolean } } = {} -- gerade ausgebaut: die Teile der alten Stufe
 local function aufstellen(k: BasePart, art: string, o: Instance)
 	local g = k.Size
 	local liegt = art == "silo" -- die Walze steht hochkant: ihre Höhe ist die Länge
@@ -1476,14 +1564,22 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 		local f = heim:GetAttribute("Richtung")
 		platz(b, team, if type(f) == "number" then f else 0, heim.Position)
 	end
-	if k:GetAttribute("Neu") and b.guete >= 2 then b.hub, b.neuAb = -hoch, os.clock() end
+	local alt = altTeile[k]
+	altTeile[k] = nil
+	if alt then
+		if art ~= "kern" then Rkregung.bauStart(b, alt) end
+	elseif k:GetAttribute("Neu") then
+		b.neuAb = os.clock()
+		Rkregung.bauStart(b)
+	end
 	m.Parent = ordner()
 	verhuellen(k, true)
 	BB.bauten[k] = b
 	if PLAN[art].feld then BB.feldteile += b.zahl else BB.teile += b.zahl end
-	if b.neuAb then
-		for i, p in b.fest do p.CFrame = b.lagen[i] + Vector3.new(0, b.hub, 0) end
+	if b.zuege then
 		for _, x in b.gruppen do x.setzen(x.lage) end
+	end
+	if b.neuAb then
 		Effekte.ring(fuss + Vector3.new(0, 0.4, 0), T, breit * 2.4, 0.6)
 	end
 end
@@ -1696,6 +1792,7 @@ function BB.pruefen(): boolean
 		if b.guete ~= soll or b.stufe ~= stufeVon(k) then
 			local besser = b.guete == soll
 			if BB.beiAusbau and besser then BB.beiAusbau(b, stufeVon(k)) end
+			if besser and b.art ~= "kern" then altTeile[k] = Rkregung.merken(b) end
 			abraeumen(k, false)
 			if besser then -- ausgebaut: Lichtring und Funken, dann steht er mit neuen Rohren da
 				Effekte.ring(b.ort.Position + Vector3.new(0, 0.5, 0), b.team, b.breit * 3, 0.7)
@@ -1735,8 +1832,12 @@ function BB.schuss(klotz: any, ziel: any): Vector3?
 	b.ziel, b.zielBis = ziel, os.clock() + 1.4
 	local pos: Vector3, cf: CFrame = (muendung :: any)(ziel)
 	b.stoss = 1
+	local mehr: any = b.beiSchuss
+	if mehr ~= nil then (mehr :: (number) -> ())(b.lauf) end
 	local cam = workspace.CurrentCamera
-	if cam and (cam.CFrame.Position - pos).Magnitude < 130 then
+	local weit = if cam then (cam.CFrame.Position - pos).Magnitude else 999
+	Rkregung.schuss(b, cf, weit)
+	if weit < 130 then
 		local p = feuerOrt()
 		p.CFrame = cf
 		W.ausstossen(p, "Stich", if b.art == "flak" then 5 else 3)
@@ -1756,36 +1857,74 @@ function BB.amSchacht(was: string, r: any): boolean
 end
 
 -- ---------- Jedes Bild ----------
-local pruefAb = 0
+local pruefAb, brandAb, leseAb = 0, 0, 0
+local zuckAb, zuckBis, zuckt = 0, 0, false
+-- Brennt alles auf einmal, bekommen nur die nächsten Bauten volle Flammen (BB.BRAENDE)
+local brandListe: { any } = {}
+local function brandVerteilen(auge: Vector3)
+	table.clear(brandListe)
+	for _, b in BB.bauten do
+		if b.schaden > 0 then
+			b.brandWeg = (auge - b.ort.Position).Magnitude - (if b.art == "kern" then 40 else 0)
+			table.insert(brandListe, b)
+		end
+	end
+	table.sort(brandListe, function(x: any, y: any) return x.brandWeg < y.brandWeg end)
+	local voll = BB.BRAENDE[math.clamp(Leistung.stufe, 1, 3)]
+	for i, b in brandListe do
+		b.brandAnteil = if i <= voll then 1 elseif i <= voll * 3 then 0.35 else 0
+		b.tiefAnteil = if i <= 4 then 1 elseif i <= 12 then 0.35 else 0 -- tiefer Rauch: ohne Rücksicht auf die Grafik-Stufe
+	end
+end
 function BB.bild(dt: number)
 	local jetzt = os.clock()
 	if jetzt >= pruefAb then pruefAb = if BB.pruefen() then jetzt + 0.2 else 0 end
 	if #brocken > 0 then brockenBild(dt) end
+	if BB.jeBild then BB.jeBild() end
 	if next(BB.bauten) == nil then return end
 	local cam = workspace.CurrentCamera
 	local auge = if cam then cam.CFrame.Position else Vector3.zero
 	local tot: { [number]: boolean } = {} -- Seiten ohne Strom (EMP)
-	for k, b in BB.bauten do
-		if b.art == "kern" and k:GetAttribute("Emp") == true then tot[b.seite] = true end
-	end
-	for k, b in BB.bauten do
-		if b.neuAb then
-			local x = math.clamp((jetzt - b.neuAb) / FAHREN, 0, 1)
-			b.hub = -b.hoch * (1 - x) ^ 2
-			for i, p in b.fest do p.CFrame = b.lagen[i] + Vector3.new(0, b.hub, 0) end
-			for _, g in b.gruppen do g.setzen(g.lage) end
-			if x >= 1 then b.neuAb = nil end
+	-- Leben und Strom liest er zehnmal je Sekunde vom Klotz des Servers ab, nicht in jedem Bild: Das spart bei vielen Bauten
+	local lesen = jetzt >= leseAb
+	if lesen then
+		leseAb = jetzt + 0.1
+		for k, b in BB.bauten do
+			b.leben, b.still, b.emp, b.gelesen = k:GetAttribute("Leben"), k:GetAttribute("Still") == true, k:GetAttribute("Emp") == true, true
 		end
-		local leben = k:GetAttribute("Leben")
-		if type(leben) == "number" then schaden(b, leben) end
+	end
+	for _, b in BB.bauten do
+		if b.art == "kern" and b.emp then tot[b.seite] = true end
+	end
+	-- Ein gemeinsames Zucken für alles, was keinen oder schlechten Strom hat: So flackert nie das halbe Bild durcheinander. Jedes zählt als Lichtblitz (Effekte.blitzFrei)
+	if zuckt and jetzt >= zuckAb and Effekte.blitzFrei(true) then
+		zuckBis = jetzt + 0.1
+		zuckAb = jetzt + 1.1 + math.random() * 1.2
+	end
+	zuckt = false
+	local zuck = jetzt < zuckBis
+	if jetzt >= brandAb then
+		brandAb = jetzt + 0.5
+		brandVerteilen(auge)
+	end
+	for _, b in BB.bauten do
+		if b.zuege then
+			if Rkregung.bauBild(b, jetzt) then b.neuAb = nil end
+			for _, g in b.gruppen do g.setzen(g.lage) end
+			if not b.zuege then b.klapp = nil end
+		end
+		if lesen and type(b.leben) == "number" then schaden(b, b.leben) end
 		-- Strom: beim EMP aus, nur ab und zu zuckt etwas auf; schwer beschädigt flackert es
 		local an = true
-		if tot[b.seite] or k:GetAttribute("Still") == true then an = math.sin(jetzt * 31 + b.saat * 9) > 0.93 elseif b.schaden == 2 then an = math.sin(jetzt * 9 + b.saat * 9) + math.sin(jetzt * 23) > -1.2 end
+		if tot[b.seite] or b.still then an, zuckt = zuck, true elseif b.schaden == 2 then an, zuckt = not zuck, true end
 		strom(b, an)
-		if (auge - b.ort.Position).Magnitude < BB.WEIT then
+		if b.bruchPlan then Rkregung.bruchBild(b) end
+		b.weit = (auge - b.ort.Position).Magnitude
+		if b.weit < BB.WEIT then
 			if b.takt then b.takt(dt, jetzt) end
+			if b.hitze then Rkregung.hitze(b, dt) end
 			if an and #b.blinker > 0 then
-				local hell = (jetzt * (if b.alarmBis and jetzt < b.alarmBis then 5 else 0.8) + b.saat) % 1 < 0.5
+				local hell = (jetzt * (if b.alarmBis and jetzt < b.alarmBis then 1.4 else 0.8) + b.saat) % 1 < 0.5
 				if hell ~= b.blinkt then
 					b.blinkt = hell
 					for _, l in b.blinker do l.Color = if hell then ROT else ROT:Lerp(SCHWARZ, 0.75) end
