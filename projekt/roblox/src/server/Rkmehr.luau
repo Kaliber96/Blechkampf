@@ -710,9 +710,14 @@ function M.botPlan(k: any): any
 			local weg = Vector3.new(hier.X - q.pos.X, 0, hier.Z - q.pos.Z)
 			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
 			local p = q.pos + weg.Unit * (q.r + 4)
+			k.rk.kreis = q
 			return { wp = Karten.endpunkt(p) or p, eilig = true }
 		end
+		-- Eben erst hinausgelaufen: davor warten, bis es eingeschlagen hat (höchstens die paar Sekunden Warnzeit). Sonst schickte ihn sein altes Ziel
+		-- im nächsten Denkschritt wieder hinein, und er lief am Rand auf der Stelle hin und her (Startwerte 1457, 1475, 1482, 1496).
+		if k.rk.kreis == q and d < q.r + 5 then return { wp = Vector3.new(hier.X, 0, hier.Z), eilig = true } end
 	end
+	k.rk.kreis = nil
 	if Raketen.ueber or WZ.imFeuer(hier, my, 6) then return nil end
 	local ware = RkKauf.botPlan(k, my, hier) -- Drohne abschießen, zur Heilstation, zur Munitionskiste, hinter die Sandsäcke
 	if ware then return ware end

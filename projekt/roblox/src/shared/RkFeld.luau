@@ -397,7 +397,7 @@ F.WACHEN = {
 	{ -294, -55 }, { -254, -66 }, { -292, 64 }, { -252, 66 }, { -334, 12 }, { -240, 0 }, { -238, -53 }, { -238, 53 }, { -271, -84 }, { -268, 84 }, { -222, -6 }, { -224, 70.5 }, { -204, -74, -6 }, { -154, -42 }, { -154, 42 },
 } :: { { number } }
 
--- ---------- Plätze für das, was noch kommt (plaetze.md) ----------
+-- ---------- Plätze für das, was noch kommt ----------
 export type Platz = { id: string, x: number, z: number, y: number, b: number, t: number, blick: number, seite: number }
 local PLAETZE: { Platz } = {}
 F.PLAETZE = PLAETZE

@@ -256,6 +256,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 	return {
 		tempelHof = { zuletzt = function() end, welt = { linien = hofLinien, dinge = HOF }, haus = { linien = function() end, dinge = { LEUCHTE } } },
 		tempelRuine = { zuletzt = function() end, welt = { linien = function() if w.flaeche().y0 < 4 then ruineSockel() end end, dinge = RUINE }, haus = { linien = function() end, dinge = { LEUCHTE } } },
-		tempelGarten = { zuletzt = function() end, welt = { linien = zimmerwerk, dinge = GARTEN }, haus = { linien = zimmerwerk, dinge = GARTEN } },
+		tempelGarten = { kanten = true, zuletzt = function() end, welt = { linien = zimmerwerk, dinge = GARTEN }, haus = { linien = zimmerwerk, dinge = GARTEN } },
 	}
 end

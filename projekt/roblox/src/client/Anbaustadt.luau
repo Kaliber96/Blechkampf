@@ -2,6 +2,7 @@
 -- Anbaustadt: eigene Anbauten der Karten Großstadt und Werkhalle (Kantenschutz und Pfosten an Kisten, Planen, Sperrholz, Schutt, Laub, Pfützen). Anbau.luau ruft die
 -- Funktion mit dem Namen der Karte auf, wenn ihr Bild einen Eintrag „anbau“ hat (Vorrat an Teilen je Stufe). Das Werkzeug erklärt shared/Bildart.luau (Anbauzeug).
 local Bildart = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Bildart"))
+local Weichfleck = require(script.Parent.Weichfleck)
 
 local A = {} :: Bildart.Eigenbau
 
@@ -156,12 +157,16 @@ local function belag(h: Bildart.Anbauzeug, b: Belag, bis: number)
 		return h.teil(V(l, 0.05, t), CFrame.new(x, oben - 0.025, z) * CFrame.Angles(0, w, 0), f, mat, nil, stoff)
 	end
 	h.saat(40000)
-	for i = 1, b.pfuetzen do -- drei bis vier Scheiben in einer Farbe laufen zu einem Fleck zusammen
+	for i = 1, b.pfuetzen do -- weiche, unregelmäßige Lachen (Weichfleck.luau)
 		if h.platz() < bis or not h.weiter() then return end
 		local x, z, r = (h.z() - 0.5) * h.breite, (h.z() - 0.5) * h.tiefe, 1.8 + h.z() * 2.2
 		local w = h.z() * 6
 		local oben = platz(x, z, r * 1.5)
 		if not oben then continue end
+		if Weichfleck.geht() then
+			Weichfleck.fleck(h, x, z, r * 1.15, b.nass, "nass")
+			continue
+		end
 		for j = 1, 4 do
 			local d, s = r * (1.7 - j * 0.24), (if j % 2 == 0 then 1 else -1) * r * (0.18 + j * 0.17)
 			local p = h.teil(V(0.05, d, d), CFrame.new(x + math.cos(w) * s, oben - 0.025 + j * 0.006, z + math.sin(w) * s + (h.z() - 0.5) * r * 0.5) * CFrame.Angles(0, 0, PI / 2), b.nass, M.SmoothPlastic, Enum.PartType.Cylinder)
@@ -217,7 +222,9 @@ local function belag(h: Bildart.Anbauzeug, b: Belag, bis: number)
 		if h.platz() < bis or not h.weiter() then return end
 		local x, z, d = (h.z() - 0.5) * h.breite, (h.z() - 0.5) * h.tiefe, 1.4 + h.z() * 2.6
 		local oben = platz(x, z, d * 0.6)
-		if oben then
+		if oben and Weichfleck.geht() then
+			Weichfleck.fleck(h, x, z, d * (0.66 + h.z() * 0.08), b.fleck, "matt", 1.2)
+		elseif oben then
 			local p = h.teil(V(0.05, d, d * 0.86), CFrame.new(x, oben - 0.025, z) * CFrame.Angles(0, h.z() * 6, PI / 2), b.fleck, b.mat, Enum.PartType.Cylinder)
 			p.Transparency = 0.45
 		end

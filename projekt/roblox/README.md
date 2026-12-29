@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.8)
+# Blechduell für Roblox (Fassung R-4.9)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.8, 29.12.): alle 69 Reihen grün, die von den letzten Korrekturen betroffenen Reihen danach noch einmal am Endstand. Dazu acht lange Testspiele (Startwerte 1475 bis 1482), alle grün; zweimal lief ein Bot im Raketenkrieg an der eigenen Basis mindestens 4 s auf der Stelle (Ursache noch offen). In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7 und R-4.8 ist dort noch nichts angesehen und kein Ton angehört. Nur in der Nachbildung geprüft: Raketenfeld, Käufe und Effekte, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die dreizehn zuletzt neu gestalteten Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.9, 29.12.): alle 70 Reihen grün, die von den letzten Änderungen betroffenen Reihen danach noch einmal am Endstand. Dazu elf lange Testspiele (Startwerte 1511 bis 1521): zehn grün, 1511 rot in der Prüfung „400 × Blechkiste“ (Zufall: 0,31 Teile je Kiste bei erwarteten 0,24); sie öffnet jetzt 2000 Kisten. Bots hingen nur dort, wo eine Prüfung sie selbst in die Luft gehoben hatte. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7, R-4.8 und R-4.9 ist dort noch nichts angesehen und kein Ton angehört. Nur in der Nachbildung geprüft: Raketenfeld samt Aussehen, Käufe und Effekte, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen dreizehn Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,88 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.9: Raketenfeld mit echten Oberflächen, Karten verschönert, Bots laufen sauberer (29.12.)
+
+- Raketenfeld: rauer Sand, feuchte Krater mit Erdschollen, abgeplatzter Putz, Ziegel, verwittertes Holz, neue Bäume, einzelne Sandsäcke, hellere Räume. Alle festen Teile stehen wie vorher.
+- Atomsiedlung, Schrottplatz, Turmarena, Kirschgarten, Neonkreuzung, Neon-Distrikt und Kristallhöhle sind überarbeitet; Pfützen, Öl und Moos haben auf allen Karten weiche, unregelmäßige Ränder.
+- Behoben: Bots liefen im Raketenkrieg am Rand eines Warnkreises hin und her (sie flohen und liefen sofort wieder hinein).
+- Behoben: Bots rannten an einem Ziel dicht neben einem Hindernis vorbei, drehten um und rannten wieder vorbei. Jetzt bremsen sie ab.
+- Fünf Prüfungen hingen vom Zufall oder von der verzögerten Punkte-Anzeige ab und sind berichtigt.
+- In echtem Studio ist davon noch nichts angesehen. Bilder je Sekunde auf Hoch sind nur in der Nachbildung geschätzt.
+
+### Die schwächsten Stellen: Böden, Fassaden und Ferne auf sechs Karten
+- **Neonkreuzung:** Fahrbahnen aus verschieden altem Asphalt, Bordsteine, Zebrastreifen, Haltelinien, Abläufe, Reifenspuren und Pfützen. An den Wänden Säulen aus Klimageräten, Steigleitungen, Rollläden, Fallrohre und ein Gesims. In der Nudelbar stehen Schüsseln, Dosen und Gewürzgläser statt Flaschen (`server/Raum`, nur Maße und Farben).
+- **Neon-Distrikt:** zwei Straßenbahngleise im Kopfsteinpflaster, Fahrbahnen, Bordsteine, Zebrastreifen, Abläufe.
+- **Atomsiedlung:** Boden aus feinem Kies (`BD_Lehmputz`) statt Betonplatten, Sandflecken, Fahrspuren, Gehwegplatten.
+- **Schrottplatz:** Die Kranbrücke hat Gurte, Rippen, Laufsteg, Geländer und Leiter (`Ferne.kran`, nur „Hoch“).
+- **Turmarena:** Hochhäuser mit Fensterbändern, Pfeilern, Gesimsen und Dachgeräten in drei Farben (`Ferne.fassaden`).
+- **Kirschgarten:** Kieswege mit Steinkante, Trittsteine, geharkte Kiesbeete mit Felsen, Halme; Hecken in mehreren Grüntönen mit Blüten.
+- **Berge aller Welten:** Gesteinsschichten in drei Tönen (`Gelaende.BAENDER`), kostet kein Teil. Riesenpilze der Kristallhöhle mit rauer Haut.
+- **Flimmern:** Der Schalter `kanten` gilt jetzt auch für diese sechs Karten.
+- **Stoffe:** 33 insgesamt (neu eingetragen: `BD_Lehmputz`), je Karte höchstens 8, auf „Mittel“ höchstens 6.
+- **Neue Prüfungen** in `tests/kartenbild` („Die letzten leeren Stellen“): acht, alle am alten Stand rot.
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel):** Neonkreuzung 7853 → 8232 / 4921 → 4912; Neon-Distrikt 10851 → 11342 / 7130 → 7130; Atomsiedlung 8005 → 8033 / 4800 → 4800; Schrottplatz 8227 → 8364 / 5020 → 5020; Turmarena 7811 → 8071 / 4589 → 4565; Kirschgarten 8853 → 8948 / 5676 → 5676. Lampen gleich.
+- **Gegner:** keine gemessene Stelle unter 95 % des alten Werts (alle drei Stufen).
+- **Offen:** Rostloren der Kristallhöhle unverändert (graueres Blech macht dunkle Roboter schlechter sichtbar); Palmen, Kirschbaumkronen und Formen der Berge weiter kantig; nichts davon in echtem Studio gesehen.
+
+### Boden, Laub und Gestein: weiche Flecken statt Scheiben
+- **Weiche Flecken (`client/Weichfleck`, neu):** Pfützen, Öl, Moos, Rasentöne und Staub haben unregelmäßige, weich auslaufende Ränder. Alle Flecken einer Karte liegen auf einem durchsichtigen Teil im Ordner `workspace.Weichfleck`. Die runden Scheiben des Servers werden dafür auf „Hoch“ und „Mittel“ nur auf dem Rechner des Spielers ausgeblendet; „Niedrig“ behält sie. Kennt Roblox `UIShadow` nicht, bleiben überall die Scheiben. Grenzen: 460 Formen auf „Hoch“, 170 auf „Mittel“, dazu höchstens 380 Spiegelungen auf „Hoch“.
+- **Neonkreuzung, Neon-Distrikt:** Leuchten spiegeln sich farbig und weich im nassen Asphalt (`Weichfleck.spiegelung`, zweites durchsichtiges Teil). Begehbare Häuser mit Fassadenplatten und Fugen, Neonkreuzung zusätzlich mit Lisenen und Gesimsen.
+- **Rasen:** Kirschgarten gedeckt statt hellgrün, sechs ineinanderlaufende Töne, Teiche mit unregelmäßigem Ufer; Rasenbeete im Tempelhof und Vorgärten der Atomsiedlung genauso. Material ist das Gras von Roblox: Im benutzten Paket gibt es keinen Foto-Rasen. Der Rasen ist matter, aber gleich hell: dunklerer Rasen hat dunkle Roboter an 103 Messstellen schlechter sichtbar gemacht.
+- **Laub (`client/Laubwerk`, neu, nur „Hoch“):** Blattbüschel in mehreren Tönen an jeder Baumkrone (Kirschgarten, Tempelhof, Tempelruinen), trockene und junge Wedel an den Palmen (Atomsiedlung, Wüstenfort). Bestellt wird es mit `anbau.laub` in den Kartenbildern.
+- **Kristallhöhle:** drei Gesteinsschichten in der Höhlenwand, vortretende Lagen an den Felswänden der Arena; Wandbilder bleiben frei (`Anbauteile.vorBild`).
+- **Neue Prüfungen** in `tests/kartenbild` („Rasen, Nässe, Laub und Gestein“): sieben.
+
+### Nachrunde Teiche, Rasen, Spiegelungen
+- **Teiche im Kirschgarten** (`Anbautempel.luau`: `teich`, nur „Hoch“): Wasser aus sechs gegeneinander gedrehten Platten mit klarer Kante, rundum Ufersteine (höchstens 24 je Teich, Brocken und Kiesel, höchstens 0,33 Studs hoch, damit niemandem die Füße verdeckt werden), Tiefe und schmaler Widerschein aus weichen Formen, vier Seerosenblätter. Weich ist sonst nur der feuchte Saum im Rasen. Die Art „teich“ in `Weichfleck` gibt es nicht mehr.
+- Dafür blendet das Kartenbild 65 Ringe am Wandbambus aus (0,03 Studs dicker als der Stab): Die Karte darf nicht mehr sichtbare Teile haben als ohne ihr Bild.
+- **Rasen im Kirschgarten:** der grellste Grünton ist matter und schwächer.
+- **Spiegelungen** (`Weichfleck.spiegelung`; Neonkreuzung, Neon-Distrikt): ein zusammenhängender weicher Schein je Leuchte statt einzelner Streifen.
+
+### Aussehen des Raketenfelds (29.12.)
+
+Das Raketenfeld benutzt jetzt dieselben Stoffe mit echten Bildern wie die anderen Karten. Wege, Treffer, Hüllen, Käufe und Effekte sind gleich geblieben: Alle festen Teile stehen an derselben Stelle und sind gleich groß.
+
+**Wo was steht**
+
+| Datei | Aufgabe |
+|---|---|
+| `src/shared/BildFeldstoff.luau` | Regel: welches Material in welcher Farbe welchen Stoff bekommt. Server und Spieler fragen dieselbe Regel. |
+| `src/shared/BildFeld.luau` | Mauer ringsum, Licht, Liste der Stoffe je Grafikstufe. |
+| `src/client/Feldland.luau` | Felsen in der Ferne: Tafelberge mit Schichten, Schutthänge, Höhenzug. |
+| `src/server/Horizont.luau` | nur auf dem Raketenfeld: Felsblöcke statt Pyramiden. |
+| `src/shared/RkBau.luau` | Boden (Rillen, Fußspuren, feuchte Trichterränder, Brandflecken, Sandwehen) und alle Bauten. |
+
+**Stoffe:** Hoch neun, Mittel sechs, Niedrig keiner. Auf Mittel fehlen Erde, Balken und Blech (`nurHoch` in `BildFeld.luau`). Teile unter 1,4 Studs bekommen kein Bild.
+
+**Regeln beim Ändern**
+
+- Einen anderen Stoff nur über `BildFeldstoff.luau` wählen, danach `tools/stoffe.py` laufen lassen.
+- `zu()` in `RkBau.luau` ist der feste Zufall der Karte: keinen Aufruf einfügen oder wegnehmen. Neue Zierde nimmt `wuerfel(n)`.
+- Flaches am Boden braucht eine eigene Höhe, sonst flimmert es. Belegt sind 0,019 bis 0,097 Studs, siehe die Kommentare bei den Bodenflecken.
+- Zierde, die nur auf Hoch zu sehen sein soll, heißt „Feinheit“.
+- Lackiertes Metall (Panzer, Laster, Blechwände) ist `METALL`, nicht `ROST`: Das eingebaute Rostmaterial färbt jede Farbe braun.
+- Nach jeder Änderung: `sh tests/rkbild.sh` und `sh tests/rkfeld.sh`.
+
+### Raketenfeld: Räume, Bäume, Flecken, Säcke (29.12.)
+
+Nur das Aussehen. Alle 4081 festen Teile und Kästen stehen wie vorher.
+
+| Datei | Was |
+|---|---|
+| `src/shared/RkBau.luau` | hellere Rahmen, Böden, Holzwände und eine Bretterdecke in den Giebelhäusern; `brand()` (Ölflecken); `sack()` und `saecke()` (Sandsäcke) |
+| `src/shared/RkRaum.luau` | hellere Farben der Möbel |
+| `src/server/Natur.luau` | neue Funktion `N.dornbaum` |
+| `src/server/Horizont.luau` | auf dem Raketenfeld Dornbäume statt Palmen |
+
+**Regeln beim Ändern**
+
+- `N.dornbaum` zieht genau so viele Zufallszahlen wie `N.palme` mit sechs Wedeln und hat genau so viele Teile (sechs). Beides muss so bleiben: Sonst verschiebt sich die Landschaft, und auf Mittel und Niedrig ist kein Teil mehr frei.
+- `brand()`: Der Rand der Flecken muss heller sein als Rot 0,6. Dunklerer Sand bekommt den Stoff Schlacke, dann sieht man den Kreis hart.
+- Säcke: Zierde darf höchstens 0,6 Studs vorstehen. Längere oder schräger liegende Säcke macht `rkfeld` rot.
+- Teile namens „Rolle“ gibt es nur auf Mittel, „Sack“ und „Feinheit“ nur auf Hoch.
+- Säcke und Planen sind jetzt `Fabric` statt `Leather`, ohne eigenes Bild.
 
 ## Neu in R-4.8: Raketen-Effekte, eigene Hausformen auf allen 20 Karten (29.12.)
 
@@ -1266,7 +1348,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.8.** `tools/pruefen.sh` lässt 69 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.9.** `tools/pruefen.sh` lässt 70 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

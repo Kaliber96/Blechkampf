@@ -195,9 +195,9 @@ B.Tempelhof = {
 		{ ort = V(-78.6, 7.85, -6.3), ziel = V(-78.6, 0, -6.2), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 		{ ort = V(78.6, 7.85, -6.3), ziel = V(78.6, 0, -6.2), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 	},
-	anbau = { teile = { 0, 170, 800 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 170, 800 }, schatten = 0, netze = 260, laub = { krone = 4, palme = 0 } },
 	fenster = { rahmen = c(204, 190, 160), bank = c(196, 180, 148), stoff = { c(172, 112, 82), c(196, 172, 130), c(126, 134, 96) } },
-	mauerwerk = { stil = "tempelHof", teile = { 0, 700, 2600 }, stoffe = { sockel = "BD_BetonFleck", stein = "BD_Quader", bruch = "BD_Bruchstein", holz = "BD_Kistenholz", putz = "BD_Beton" } },
+	mauerwerk = { stil = "tempelHof", teile = { 0, 700, 2475 }, stoffe = { sockel = "BD_BetonFleck", stein = "BD_Quader", bruch = "BD_Bruchstein", holz = "BD_Kistenholz", putz = "BD_Beton" } },
 }
 
 B.Tempelruinen = {
@@ -258,9 +258,9 @@ B.Tempelruinen = {
 		{ ort = V(-84.7, 7.9, 58), ziel = V(-84.7, 0, 58.1), weit = 30, hell = 5, winkel = 150, farbe = WARM, halle = true },
 		{ ort = V(84.7, 7.9, -58), ziel = V(84.7, 0, -57.9), weit = 30, hell = 5, winkel = 150, farbe = WARM, halle = true },
 	},
-	anbau = { teile = { 0, 190, 1150 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 190, 1150 }, schatten = 0, netze = 380, laub = { krone = 3, palme = 0 } },
 	fenster = { rahmen = c(166, 162, 138), bank = c(152, 150, 126), stoff = { c(120, 116, 92), c(134, 124, 98), c(104, 112, 80) } },
-	mauerwerk = { stil = "tempelRuine", teile = { 0, 780, 2560 }, stoffe = { sockel = "BD_BetonFleck", stein = "BD_Quader", bruch = "BD_Bruchputz", holz = "BD_Kistenholz", putz = "BD_Bruchputz" } },
+	mauerwerk = { stil = "tempelRuine", teile = { 0, 780, 2475 }, stoffe = { sockel = "BD_BetonFleck", stein = "BD_Quader", bruch = "BD_Bruchputz", holz = "BD_Kistenholz", putz = "BD_Bruchputz" } },
 }
 
 -- ---------- Kirschgarten: Frühlingsnachmittag zwischen Holz, Papier und Wasser ----------
@@ -269,7 +269,8 @@ B.Kirschgarten = {
 	anstrich = alle({
 		{
 			{ namen = { "Lichthof", "Turmlicht", "Papierstreifen" }, fort = true }, -- rosa Schein; Papierstreifen am Tor sind Zeichen eines Glaubens
-			{ namen = { "Boden" }, farbe = c(142, 153, 108) }, -- junges Gras
+			{ namen = { "Detail" }, stoff = M.SmoothPlastic, von = c(92, 132, 58), walze = true, bis = 0.3, fort = true }, -- 65 Ringe am Wandbambus, 0,03 Studs dicker als der Stab: Dafür haben die Teiche Ufersteine
+			{ namen = { "Boden" }, farbe = c(146, 152, 117) }, -- Rasen, von vielen Füßen abgelaufen: matter als frisches Gras, aber genauso hell (davor müssen dunkle Roboter auffallen); die Farbflecken darin malt client/Anbautempel.luau
 			{ namen = { "Weg", "Mittelfeld" }, zu = M.Pebble, farbe = c(196, 186, 166), variante = "BD_Kies" },
 			{ namen = { "Wegrand", "Mauersockel", "Haussockel", "Turmsockel", "Schwelle" }, zu = M.Concrete, farbe = c(142, 137, 128), rest = 0.2, variante = "BD_BetonFleck" },
 			{ namen = { "Mittelring" }, zu = M.Slate, farbe = c(164, 158, 144) },
@@ -398,7 +399,7 @@ B.Kirschgarten = {
 		{ ort = V(-34, 9.4, 4.5), ziel = V(-34, 0, 4.6), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 		{ ort = V(34, 9.4, 4.5), ziel = V(34, 0, 4.6), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 	},
-	anbau = { teile = { 0, 190, 850 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 190, 690 }, schatten = 0, netze = 444, laub = { krone = 4, palme = 0 } },
 	fenster = { rahmen = HOLZ, bank = c(140, 110, 82), stoff = { c(206, 170, 170), c(196, 184, 156), c(148, 160, 128) } },
 	mauerwerk = { stil = "tempelGarten", teile = { 0, 800, 2900 }, stoffe = { holz = "BD_Balken", latten = "BD_Kistenholz", putz = "BD_Beton" } },
 }

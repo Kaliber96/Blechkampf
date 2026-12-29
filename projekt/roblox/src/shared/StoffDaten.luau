@@ -21,6 +21,7 @@ return {
 		BD_Fels = { M.Rock :: Enum.Material, c(133, 129, 127), 11256990458, 11256990970, 11256991046 },
 		BD_Kies = { M.Pebble :: Enum.Material, c(154, 151, 149), 11257291634, 11257291913, 11257292104 },
 		BD_Kistenholz = { M.WoodPlanks :: Enum.Material, c(137, 131, 134), 11256616157, 11256618279, 11256618836 },
+		BD_Lehmputz = { M.Concrete :: Enum.Material, c(194, 192, 190), 11286296032, 11286297162, 11286296785 },
 		BD_Maschine = { M.Metal :: Enum.Material, c(173, 169, 166), 10438682598, 10438682708, 10438682013 },
 		BD_Mond = { M.Rock :: Enum.Material, c(139, 139, 139), 11256954280, 11256954794, 11256955150 },
 		BD_Pflaster = { M.Cobblestone :: Enum.Material, c(146, 127, 98), 8016997147, 8016988706, 8017007432 },

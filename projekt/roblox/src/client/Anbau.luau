@@ -12,6 +12,8 @@ local Form = require(RS.Shared.Form)
 local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
 local Bildart = require(RS.Shared.Bildart)
+local Weichfleck = require(script.Parent.Weichfleck)
+local Laubwerk = require(script.Parent.Laubwerk)
 local EIGEN: Bildart.Eigenbau = {} -- Name der Karte → ihre eigenen Anbauten
 for _, gruppe in { require(script.Parent.Anbauneon), require(script.Parent.Anbaurost), require(script.Parent.Anbaustadt), require(script.Parent.Anbauhoehe), require(script.Parent.Anbautempel), require(script.Parent.Anbauwueste), require(script.Parent.Anbaueis), require(script.Parent.Anbaulava) } do
 	for name, f in gruppe do EIGEN[name] = f end
@@ -30,7 +32,7 @@ A.WEG = 110 -- so viele Schneebrocken ungefähr an allen Wegrändern zusammen
 
 type Kasten = { x: number, z: number, hx: number, hz: number, oben: number, rand: boolean } -- fester Block von oben gesehen
 
-local ordner: Folder? = nil
+local ordner: Folder?, laub: Folder? = nil, nil
 local karte: Instance? = nil
 local werfer: { BasePart } = {} -- alles, was hier einen Schatten dazubekommt
 local stufe, lauf = 0, 0
@@ -65,8 +67,10 @@ local function abbauen()
 	lauf += 1
 	schatten(false)
 	table.clear(werfer)
+	Weichfleck.aus()
 	if ordner then ordner:Destroy() end
-	ordner = nil
+	if laub then laub:Destroy() end
+	ordner, laub = nil, nil
 	A.teile, A.schatten, A.netze, A.fertig = 0, 0, 0, false
 end
 
@@ -83,8 +87,10 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 	o.Parent = workspace
 	ordner = o
 	local grenze = plan.teile[math.clamp(stufe, 1, 3)]
+	local vorrat = plan.netze - (if stufe >= 3 and plan.laub then Laubwerk.bedarf(kt, plan.laub.krone, plan.laub.palme) else 0) -- so viele fertige Formen bleiben neben den Laubschöpfen
 	local bx, bz = ((kt:GetAttribute("Breite") or 0) :: number) / 2, ((kt:GetAttribute("Tiefe") or 0) :: number) / 2
 
+	local weiche = if grenze > 0 then Weichfleck.ersetzen(kt) else {} -- zuerst: Auf den alten Scheiben soll nichts mehr liegen
 	-- Was steht am Boden? Alles steht rechtwinklig, manche Hütte aber um eine Vierteldrehung gedreht: Breite und Tiefe entlang der Karte ausrechnen
 	local fest: { Kasten } = {}
 	local bloecke: { BasePart } = {}
@@ -202,8 +208,8 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 	end
 
 	local eigen = EIGEN[(kt:GetAttribute("Bild") or "") :: string]
-	if eigen then
-		eigen({ karte = kt, bild = bild, stufe = stufe, breite = bx * 2, tiefe = bz * 2, bloecke = bloecke, weiter = weiter, frei = frei, z = z,
+	if eigen or #weiche > 0 then
+		local zeug: Bildart.Anbauzeug = { karte = kt, bild = bild, stufe = stufe, breite = bx * 2, tiefe = bz * 2, bloecke = bloecke, weiter = weiter, frei = frei, z = z,
 			seiten = function(b: BasePart): { Bildart.Seite }
 				local l, g = {}, b.Size
 				for i, w in { 0, math.pi / 2, math.pi, -math.pi / 2 } do
@@ -217,7 +223,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 				if variante then KB.auftragen(p, variante) end
 				return p
 			end,
-			netz = function(p: Part, art: string) if stufe >= 3 and A.netze < plan.netze then netz(p, art :: any) end end,
+			netz = function(p: Part, art: string) if stufe >= 3 and A.netze < vorrat then netz(p, art :: any) end end,
 			boden = function(x: number, zz: number): (number, BasePart?)
 				hier = flach
 				return boden(x, zz)
@@ -226,7 +232,22 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 				saat = math.floor(math.abs(nr)) % 99991 + 11
 				z()
 			end,
-			platz = function(): number return grenze - A.teile end })
+			platz = function(): number return grenze - A.teile end }
+		for i, e in weiche do
+			Weichfleck.fleck(zeug, e.x, e.z, e.r, e.f, e.art)
+			if i % 12 == 0 and not weiter() then return end
+		end
+		if eigen then eigen(zeug) end
+		if not weiter() then return end
+	end
+
+	local baum = plan.laub
+	if baum and stufe >= 3 then
+		local f = Instance.new("Folder")
+		f.Name = "Laubwerk"
+		f.Parent = workspace
+		laub = f
+		Laubwerk.bauen(kt, baum.krone, baum.palme, f, weiter)
 		if not weiter() then return end
 	end
 
@@ -315,7 +336,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 						local v2, q = v + (z() + z() - 1) * 2.6, s2 * (breit / 2 + (z() - 0.35) * 0.9)
 						local p = cf * (if laengs then Vector3.new(v2, 0, q) else Vector3.new(q, 0, v2))
 						local d = math.min(0.2 + z() * z() * 0.34, (A.HOCH - k.oben) / 1.05) -- schräg gelegt reicht ein Brocken bis zum 1,05-Fachen über den Weg
-						if A.netze >= plan.netze * 0.5 or not frei(p.X, p.Z, 0.6) then continue end
+						if A.netze >= vorrat * 0.5 or not frei(p.X, p.Z, 0.6) then continue end
 						local b = teil(Vector3.new(d * (1 + z() * 0.6), d * 0.8, d), CFrame.new(p.X, k.oben + d * 0.2, p.Z) * CFrame.Angles(z() * 0.5, z() * 6, z() * 0.5), schnee, Enum.Material.SmoothPlastic)
 						netz(b, "fels")
 					end
@@ -327,7 +348,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 
 	-- Wehen und Brocken
 	for _, e in if stufe >= 3 then seiten else {} do -- fertige Formen nur auf „Hoch“
-		if A.teile > grenze - 9 or A.netze > plan.netze - 9 then break end
+		if A.teile > grenze - 9 or A.netze > vorrat - 9 then break end
 		saat = e.saat * 7 + 3
 		z()
 		local qx, qz = math.abs(e.nz), math.abs(e.nx) -- die Wand entlang

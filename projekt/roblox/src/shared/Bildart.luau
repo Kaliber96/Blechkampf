@@ -22,6 +22,7 @@ export type Anbauten = {
 	schatten: number, -- davon werfen auf „Hoch“ höchstens so viele einen Schatten
 	platten: { { x0: number, x1: number, z0: number, z1: number, lang: number, breit: number, farbe: Color3, stoff: string } }?, -- Felder mit alten Betonplatten (nur „Hoch“)
 	netze: number, -- höchstens so viele fertige Formen (Form.luau): Sie kosten mehr als ein einfacher Kasten. „Mittel“ bekommt keine
+	laub: { krone: number, palme: number }?, -- „Hoch“: so viele Blattschöpfe je Wolke einer Baumkrone und je Palmschopf (client/Laubwerk.luau); zählen bei netze mit
 }
 export type Bild = {
 	anstrich: { Anstrich },
@@ -42,6 +43,8 @@ export type Bild = {
 	glut: { Color3 }?, -- Lichtschein am Nachthorizont: unten, oben (sonst die Farben der Welt in Karten.luau)
 	land: { [Enum.Material]: Color3 }?, -- Farben der Berge und Dünen ringsum (Gelände in client/Ferne.luau); was fehlt, bleibt wie in der Welt
 	ferne: boolean?, -- true: Der Anstrich gilt auch für alles, was client/Ferne.luau hinter der Karte aufstellt (Stadt, Himmelskörper)
+	kran: boolean?, -- „Hoch“: Gurte, Rippen, Laufsteg und Leitern an den glatten Kästen des Krans (client/Ferne.luau)
+	turm: { glas: { Color3 }, sims: Color3, pfeiler: Color3 }?, -- Hochhäuser am Tag: durchgehende Fensterbänder, Pfeiler, Gesimse auf jedem Rücksprung und Aufbauten auf dem Dach
 	mauerwerk: { stil: string, teile: { number }, stoffe: { [string]: string }? }?, -- andere Dinge an den Wänden (client/Mauerwerk.luau: MW.BILD) und ihre Teile je Stufe; stoffe: wofür → Stoff (sockel, schiene, tuer, rohr, holz)
 }
 

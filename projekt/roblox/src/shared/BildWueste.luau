@@ -166,7 +166,7 @@ B["Wüstenfort"] = {
 		{ ort = V(-41.5, 8.45, -44.6), ziel = V(-41.5, 0, -44.5), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 		{ ort = V(41.5, 8.45, -44.6), ziel = V(41.5, 0, -44.5), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 	},
-	anbau = { teile = { 0, 190, 1000 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 190, 1000 }, schatten = 0, netze = 100, laub = { krone = 0, palme = 3 } },
 	fenster = { rahmen = c(142, 106, 72), bank = c(196, 170, 130), stoff = { c(176, 112, 84), c(204, 176, 128), c(104, 138, 132) } },
 	mauerwerk = { stil = "wuesteFort", teile = { 0, 750, 2480 }, stoffe = { sockel = "BD_Bruchstein", stein = "BD_Bruchstein", holz = "BD_Balken", bretter = "BD_Kistenholz" } },
 }
@@ -194,7 +194,7 @@ B.Atomsiedlung = {
 			{ namen = { "Fassade" }, stoff = M.Metal, bis = 1.6, matt = 0.7 },
 			{ namen = { "Pyramide", "Felsbogen" }, farbe = c(178, 162, 138), rest = 0.4 }, -- Abraumhalden am Horizont
 			-- Straße und Gehwege
-			{ namen = { "Boden" }, zu = M.Concrete, farbe = c(222, 202, 166), variante = "BD_Beton" }, -- helle Betonplatten unter Staub: Asphalt überall wäre zu dunkel, Gegner heben sich darauf schlechter ab
+			{ namen = { "Boden" }, zu = M.Concrete, farbe = c(222, 202, 166), variante = "BD_Lehmputz" }, -- heller, festgefahrener Kies unter Staub (gröberer Schotter war zu dunkel): Asphalt überall wäre zu dunkel, Gegner heben sich darauf schlechter ab
 			{ namen = { "Weg", "Mittelfeld", "Schwelle" }, zu = M.Asphalt, farbe = c(180, 168, 148), variante = "BD_Asphalt" }, -- die Straßen
 			{ namen = { "Hallenboden" }, zu = M.Concrete, farbe = c(190, 172, 142), variante = "BD_BetonFleck" },
 			{ namen = { "Teamstreifen" }, zu = M.Concrete, matt = 0.45, variante = "BD_BetonFleck" },
@@ -325,9 +325,9 @@ B.Atomsiedlung = {
 		{ ort = V(-89.5, 9.25, 21.5), ziel = V(-89.5, 0, 21.6), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 		{ ort = V(89.5, 9.25, 21.5), ziel = V(89.5, 0, 21.6), weit = 26, hell = 5, winkel = 150, farbe = WARM, halle = true },
 	},
-	anbau = { teile = { 0, 190, 1100 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 190, 1086 }, schatten = 0, netze = 48, laub = { krone = 0, palme = 3 } },
 	fenster = { rahmen = WEISS, bank = c(196, 188, 170), stoff = { c(176, 160, 140), c(150, 162, 152), c(186, 176, 152) } },
-	mauerwerk = { stil = "wuesteSiedlung", teile = { 0, 750, 2410 }, stoffe = { sockel = "BD_BetonFleck", latten = "BD_Bretter", bretter = "BD_Kistenholz", rohr = "BD_BlechAlt" } },
+	mauerwerk = { stil = "wuesteSiedlung", teile = { 0, 750, 2348 }, stoffe = { sockel = "BD_BetonFleck", latten = "BD_Bretter", bretter = "BD_Kistenholz", rohr = "BD_BlechAlt" } },
 }
 
 -- ---------- Kristallhöhle: nasser Fels, Stollen aus Grubenholz, Lampen und leuchtende Kristalle ----------
@@ -382,6 +382,8 @@ B["Kristallhöhle"] = {
 			{ namen = { "Lorenrand", "Lorenrad", "Rad" }, zu = M.Metal, farbe = c(112, 104, 98), rest = 0.2 },
 			{ namen = { "Lorenspalt" }, farbe = c(62, 58, 58) },
 			{ namen = { "Erz" }, zu = M.Slate, farbe = c(122, 114, 118), rest = 0.3 },
+			{ namen = { "Pilzkappe" }, stoff = M.SmoothPlastic, zu = M.Sandstone, matt = 0.4, streuung = 0.16 }, -- die Riesenpilze in der Ferne: raue Haut, jede Stufe des Huts ein wenig anders
+			{ namen = { "Pilzstamm" }, zu = M.Limestone, farbe = c(206, 194, 190), rest = 0.3, streuung = 0.1 },
 			{ namen = { "Pilzhut", "Pilzkrempe", "Pilzleuchten", "Pilzkappe", "Riesenhut", "Riesenkrempe" }, matt = 0.35 },
 			-- Kristalle: Sie leuchten weiter, nur weniger grell
 			{ namen = { "Riesenkristall" }, matt = 0.15 },
@@ -405,7 +407,7 @@ B["Kristallhöhle"] = {
 	}),
 	nurHoch = { "BD_Balken", "BD_BlechAlt" },
 	ferne = true,
-	land = { [M.Rock] = c(98, 94, 102) },
+	land = { [M.Rock] = c(94, 88, 100), [M.Basalt] = c(66, 60, 74), [M.Limestone] = c(119, 107, 112) }, -- Lagen in der Höhlenwand: dunkel, mittel, hell
 	glut = { c(66, 62, 74), c(26, 25, 34) },
 	lampenAus = { Turmlicht = true, Tuerlampe = true, Pfeilerlicht = true },
 	treiben = { Rate = 6, LightInfluence = 0.6, LightEmission = 0.2, Color = ColorSequence.new(c(168, 190, 200)) }, -- feiner Wasserdunst
@@ -452,7 +454,7 @@ B["Kristallhöhle"] = {
 		{ ort = V(-92, 7.65, 6), ziel = V(-92, 0, 6.1), weit = 26, hell = 3.6, winkel = 150, farbe = WARM, halle = true },
 		{ ort = V(92, 7.65, 6), ziel = V(92, 0, 6.1), weit = 26, hell = 3.6, winkel = 150, farbe = WARM, halle = true },
 	},
-	anbau = { teile = { 0, 170, 1000 }, schatten = 0, netze = 90 },
+	anbau = { teile = { 0, 170, 1330 }, schatten = 0, netze = 90 },
 	fenster = { rahmen = GRUBE, bank = GRUBEHELL, stoff = { c(150, 104, 82), c(112, 126, 130), c(166, 146, 116) } },
 	mauerwerk = { stil = "wuesteHoehle", teile = { 0, 760, 2900 }, stoffe = { holz = "BD_Balken", bretter = "BD_Kistenholz", fels = "BD_Mond" } },
 }

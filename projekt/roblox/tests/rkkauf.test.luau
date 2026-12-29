@@ -546,6 +546,9 @@ abschnitt("EMP-Gewitter", function()
 		schlag = z.kreise[1] and z.kreise[1].tun
 		return schlag ~= nil
 	end, 20)
+	-- ab hier schlägt nur noch die Prüfung selbst ein: Das echte Gewitter lief sonst weiter und traf den MG-Turm manchmal noch einmal (Startwert 2)
+	z.plan, z.jetzt = {}, nil
+	table.clear(z.kreise)
 	local dunkel, sofort, aus, stehen = {}, {}, 0, 0
 	for _, id in { "minen", "draht", "sandsack", "drohne", "kuppel", "mg" } do
 		kauf(id)
@@ -569,26 +572,74 @@ abschnitt("Bots", function()
 	local k: any = nil
 	for _, q in Kampf.liste do if q.bot and q.team == A.i then k = q end end
 	k = k or gast
-	RKs.werkzeug.hinstellen(A, 1, 1, k)
-	RKs.werkzeug.hinstellen(A, 3, 2, k)
-	local gekauft = 0
-	for _ = 1, 400 do
-		k.schrott, k.rk.danach = 1500, nil
-		local vor = k.schrott
-		RK.botKauf(k)
-		if k.schrott < vor then gekauft += 1 end
+	-- Mehrmals mit leerer Basis: Eine Basis hat nicht Platz für alles, was dort zuerst steht, entscheidet der Zufall
+	local gekauft, arten = 0, {}
+	for _ = 1, 30 do
+		leer()
+		RKs.werkzeug.hinstellen(A, 1, 1, k)
+		RKs.werkzeug.hinstellen(A, 3, 2, k)
+		for _ = 1, 60 do
+			k.schrott, k.rk.danach = 1500, nil
+			local vor = k.schrott
+			RK.botKauf(k)
+			if k.schrott < vor then gekauft += 1 end
+		end
+		for _, p in A.alle do if p.b and p.b.ware then arten[p.b.ware.id] = true end end
+		for id in RK.zustand()[A.i + 1].hof do arten[id] = true end
 	end
-	local arten = {}
-	for _, p in A.alle do if p.b and p.b.ware then arten[p.b.ware.id] = true end end
-	for id in RK.zustand()[A.i + 1].hof do arten[id] = true end
 	local fehlt = {}
 	for _, q in Wa.LISTE do if q.art ~= "rakete" and not arten[q.id] then table.insert(fehlt, q.id) end end
 	pruefe("Bots kaufen von selbst alle Arten von Bauten und bauen sie aus", #fehlt <= 1 and gekauft > 30, gekauft .. " Käufe, nie: " .. table.concat(fehlt, ", "))
+	leer()
+	for _, id in { "mg", "flammen", "schnellflak", "munition", "heilung", "repstation", "kuppel", "radar" } do kauf(id) end -- eine volle Basis
 	local w = {}
 	for i = 1, #RD.RAKETEN do w[i] = 1 end
 	k.schrott = 3000
 	RK.botWahl(k, A, w)
 	pruefe("Bots wählen gegen eine volle Basis Streurakete, Bunkerbrecher und Störrakete", w[Wa.VON.streu.rk] > 1 and w[Wa.VON.bunker.rk] >= 0.5 and w[Wa.VON.stoerung.rk] >= 0, table.concat(w, " "))
+end)
+
+-- Ein Verteidiger, dessen Wachpunkt in einem Warnkreis liegt: einmal hinaus und davor warten, bis es eingeschlagen hat – nicht am Rand hin und her
+abschnitt("Warnkreis", function()
+	leer()
+	alleWeg()
+	local k: any = nil
+	for _, q in Kampf.liste do if q.bot and q.team == A.i then k = q end end
+	local vorn = if A.pos.X < 0 then 1 else -1
+	local mitte = Karten.endpunkt(A.pos + V3.new(vorn * 26, 0, 0))
+	local z = RM.zustand()
+	table.clear(z.kreise)
+	Kampf.versetzen(k, V3.new(mitte.X + vorn * 5, 3.2, mitte.Z))
+	k.rk.rolle, k.rk.rolleBis, k.rk.wp, k.rk.wacheBis, k.rk.wpEnde, k.rk.fern = "def", M.jetzt() + 99, V3.new(mitte.X, 0, mitte.Z), nil, M.jetzt() + 99, nil
+	local stufe = k.stufe
+	k.stufe = "mittel"
+	table.insert(z.kreise, { pos = mitte, r = 8, bis = RKs.t + 6, tun = function() end, art = "strom" })
+	local wenden, alt, drin, weg = 0, nil :: any, 0, k.wurzel.Position
+	local strecke = 0
+	M.lauf(5, function()
+		k.stunBis, k.rk.kaufAb = 0, 1e9
+		for _, q in Kampf.liste do if q ~= k and q.bot then q.stunBis = 1e9 end end
+		local l = k.hum._p._lauf
+		if l and l.Magnitude > 0.1 then
+			if alt and alt:Dot(l) < -0.5 then wenden += 1 end
+			alt = l
+		end
+		strecke += (k.wurzel.Position - weg).Magnitude
+		weg = k.wurzel.Position
+		if M.jetzt() and (k.wurzel.Position - V3.new(mitte.X, k.wurzel.Position.Y, mitte.Z)).Magnitude < 8 then drin += 1 end
+	end)
+	local raus = (k.wurzel.Position - V3.new(mitte.X, k.wurzel.Position.Y, mitte.Z)).Magnitude
+	pruefe("Bots warten vor einem Warnkreis, statt an seinem Rand hin und her zu laufen", raus > 8 and wenden <= 2 and strecke < 30, string.format("%d Kehrtwenden in 5 s, %.0f Studs gelaufen, %.1f Studs von der Mitte", wenden, strecke, raus))
+	table.clear(z.kreise)
+	local ab, weit2 = k.wurzel.Position, 0
+	M.lauf(4, function()
+		k.stunBis, k.rk.kaufAb = 0, 1e9
+		weit2 = math.max(weit2, (k.wurzel.Position - ab).Magnitude)
+	end)
+	local da = (k.wurzel.Position - V3.new(mitte.X, k.wurzel.Position.Y, mitte.Z)).Magnitude
+	pruefe("… und gehen weiter, sobald er vorbei ist", weit2 > 3, string.format("%.1f Studs weit gegangen, %.1f → %.1f von der Mitte", weit2, raus, da))
+	k.stufe = stufe
+	alleWeg()
 end)
 
 pruefe("Kein Zubehör ist abgestürzt", Zusatz.fehler == 0, Zusatz.fehler)

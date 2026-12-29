@@ -214,7 +214,7 @@ end
 do
 	local Lei, RZ = holen("client/Leistung"), holen("client/RkZier")
 	local cam = workspace.CurrentCamera
-	local GRENZE = { 10800, 7000, 3500 } -- Hoch, Mittel, Niedrig: Karte und Zierde zusammen, an der schlimmsten Stelle
+	local GRENZE = { 11050, 7000, 3500 } -- (Hoch seit dem neuen Aussehen, 29.12.: höchstens 5 Prozent über den 10521 davor) Hoch, Mittel, Niedrig: Karte und Zierde zusammen, an der schlimmsten Stelle
 	local zuViel, text, hell, stoffe, anzahlS = {}, {}, {}, {}, 0
 	for i, name in { "Hoch", "Mittel", "Niedrig" } do
 		Lei.setze(i)

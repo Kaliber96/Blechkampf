@@ -113,6 +113,55 @@ local function kampfAn()
 	Kampf.modus, Kampf.laeuft = "dm", true
 end
 
+-- Bots mit einem festen Ziel dicht neben einem Hindernis: ankommen und stehen bleiben, nicht mit vollem Tempo darüber hinaus und zurück
+abschnitt("Ankommen dicht an einem Hindernis", function()
+	kampfAn()
+	local modus, plan0, feind0 = Kampf.modus, Kampf.botPlan, Kampf.feind
+	Kampf.modus, Kampf.feind = "tdm", function() return false end
+	local ziele: { [any]: any } = {}
+	Kampf.botPlan = function(k: any): any return if ziele[k] then { wp = ziele[k] } else nil end
+	local zappler, fern, zahl = 0, 0, 0
+	math.randomseed(GRUND)
+	for _ = 1, 6 do
+		Kampf.alleWeg()
+		table.clear(ziele)
+		local merk: { [any]: any } = {}
+		for i = 1, 14 do
+			local a, g = nil :: any, nil :: any
+			for _ = 1, 6000 do
+				local s = Karten.startpunkt()
+				local w, r = math.random() * math.pi * 2, 6 + math.random() * 12
+				local q = V3.new(s.X + math.cos(w) * r, 0, s.Z + math.sin(w) * r)
+				local e = Karten.endpunkt(q)
+				-- im selben freien Feld, aber näher am Hindernis, als ein Läufer mit Luft herankommt
+				if e and (V3.new(e.X, 0, e.Z) - q).Magnitude < 1.1 and Karten.erreichbar(q.X, q.Z) and not Karten.geradeFrei(V3.new(e.X, 0, e.Z), q) then a, g = s, q break end
+			end
+			if not g then continue end
+			local k = bot("normal", "mp5", a, V3.new(g.X, a.Y, g.Z + 0.01))
+			ziele[k], merk[k] = g, { wenden = 0, alt = nil }
+			zahl += 1
+		end
+		M.lauf(4)
+		M.lauf(3, function()
+			for k, m in merk do
+				local l = k.hum._p._lauf
+				if l and l.Magnitude > 0.1 then
+					if m.alt and m.alt:Dot(l) < -0.5 then m.wenden += 1 end
+					m.alt = l
+				end
+			end
+		end)
+		for k, m in merk do
+			if m.wenden > 5 then zappler += 1 end
+			if (V3.new(k.wurzel.Position.X, 0, k.wurzel.Position.Z) - ziele[k]).Magnitude > 3 then fern += 1 end
+		end
+	end
+	pruefe("Bots bleiben an einem Ziel dicht neben einem Hindernis stehen, statt darüber hin und her zu laufen", zahl >= 60 and zappler == 0, zappler .. " von " .. zahl .. " laufen hin und her")
+	pruefe("… und sie kommen dort auch an", fern <= zahl * 0.05, fern .. " von " .. zahl .. " stehen weiter als 3 Studs weg")
+	Kampf.alleWeg()
+	Kampf.modus, Kampf.botPlan, Kampf.feind = modus, plan0, feind0
+end)
+
 abschnitt("Bot gegen zwei Gegner", function()
 	kampfAn()
 	-- Schüsse in SEK Sekunden gegen einen oder zwei Gegner. Die beiden stehen nebeneinander und gehen im Gegentakt je 2 Studs vor und zurück: Mal ist der eine näher, mal der andere

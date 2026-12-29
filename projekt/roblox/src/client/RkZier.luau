@@ -9,6 +9,7 @@ local RS = game:GetService("ReplicatedStorage")
 local RkBau = require(RS:WaitForChild("Shared"):WaitForChild("RkBau"))
 local RkRaum = require(RS:WaitForChild("Shared"):WaitForChild("RkRaum"))
 local Leistung = require(script.Parent.Leistung)
+local Kartenstoff = require(script.Parent.Kartenstoff)
 
 local Z = {}
 Z.fertig = true
@@ -93,6 +94,13 @@ local function bauen(s: number, k: Instance)
 		end
 	end
 	Z.fertig = true
+end
+-- Lädt ein Stoff erst nach dem Bauen, muss er auch auf die Zierde – samt der Zellen, die gerade abgehängt sind
+function Kartenstoff.orte.Feldzierde(): { Instance }
+	local l: { Instance } = {}
+	if ordner then table.insert(l, ordner) end
+	for _, e in zellen do if e.o and not e.da then table.insert(l, e.o) end end
+	return l
 end
 -- Nahe Zellen zeigen, ferne abhängen. alles = ohne Grenze je Takt (Prüfungen, Bilder)
 function Z.nah(alles: boolean?)

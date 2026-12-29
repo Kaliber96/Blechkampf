@@ -540,6 +540,7 @@ local function wetter(art: string)
 	table.clear(post)
 end
 abschnitt("Wetter", function()
+	vorher = licht() -- erst hier: Seit dem 29.12. hat das Raketenfeld ein eigenes Kartenlicht, das kurz nach dem Start aufs Licht des Servers folgt
 	hin(k1, A.pos + (V3.new(0, 0, 0) - A.pos).Unit * 20)
 	-- Sandsturm
 	wetter("sturm")

@@ -333,6 +333,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 				{ n = "fallrohr", f = w.malt.fallrohr, b = 1.1, h = 5, B = 1.1, H = 99, oft = 0.8 } } },
 		},
 		rostPlatz = {
+			kanten = true,
 			welt = { linien = function() dahinter(0.2, flickwand) end, dinge = { luefter, w.dinge.schaltkasten, LEUCHTE,
 				tuer({ c(124, 86, 66), c(112, 110, 94), c(136, 116, 86) }),
 				{ n = "reifen", f = reifen, b = 2.1, h = 2.2, B = 2.4, H = 6, oft = 1 },

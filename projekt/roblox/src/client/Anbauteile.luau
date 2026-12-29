@@ -3,6 +3,8 @@
 -- Das Werkzeug h erklärt shared/Bildart.luau (Anbauzeug).
 local Bildart = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Bildart"))
 
+local Weichfleck = require(script.Parent.Weichfleck)
+
 local V = Vector3.new
 local M = Enum.Material
 local PI = math.pi
@@ -59,10 +61,14 @@ local function lage(h: Bildart.Anbauzeug): Lage
 		end,
 	}
 end
--- Fleck aus drei Scheiben einer Farbe, die ineinanderlaufen: Pfütze, Moos, Staub
+-- Weicher, unregelmäßiger Fleck: Pfütze (spiegel), Moos, Staub. Kennt Roblox die weichen Formen nicht, drei Scheiben einer Farbe
 local function fleck(h: Bildart.Anbauzeug, l: Lage, x: number, z: number, r: number, f: Color3, mat: Enum.Material, spiegel: number?)
 	local oben = l.platz(x, z, r * 1.5)
 	if not oben then return end
+	if Weichfleck.geht() then
+		Weichfleck.fleck(h, x, z, r * 1.15, f, if spiegel and spiegel > 0.1 then "nass" else "matt")
+		return
+	end
 	local w = h.z() * 6
 	for j = 1, 3 do
 		local s = (if j % 2 == 0 then 1 else -1) * r * (0.16 + j * 0.2)
@@ -165,4 +171,32 @@ local function bueschel(h: Bildart.Anbauzeug, x: number, y: number, z: number, f
 end
 local function aus(h: Bildart.Anbauzeug, l: { Color3 }): Color3 return l[1 + math.floor(h.z() * #l) % #l] end
 
-return { lage = lage, fleck = fleck, flicken = flicken, riss = riss, kisten = kisten, fuss = fuss, brocken = brocken, blatt = blatt, bueschel = bueschel, aus = aus }
+-- Karten mit eigenen Straßen und Wegen auf dem Boden: Alles Flache liegt 0,02 Studs höher. So hat die unterste Schicht (0,034) genug Abstand zum Boden und alle anderen behalten ihren zueinander
+local function gehoben(h: Bildart.Anbauzeug): Bildart.Anbauzeug
+	if h.stufe < 3 then return h end
+	local n, teil = table.clone(h), h.teil
+	n.teil = function(groesse: Vector3, cf: CFrame, farbe: Color3, stoff: Enum.Material, form: Enum.PartType?, variante: string?): Part
+		return teil(groesse, if cf.Position.Y < 0.11 then cf + V(0, 0.02, 0) else cf, farbe, stoff, form, variante)
+	end
+	return n
+end
+
+-- Wandbilder bleiben frei: gibt eine Frage zurück, ob ein Brett dieser Größe an dieser Stelle vor einem Bild läge
+local function vorBild(h: Bildart.Anbauzeug): (cf: CFrame, g: Vector3) -> boolean
+	local bilder: { BasePart } = {}
+	for _, t in h.karte:GetDescendants() do
+		if t:IsA("BasePart") and t:GetAttribute("Graffiti") ~= nil then table.insert(bilder, t) end
+	end
+	return function(cf: CFrame, g: Vector3): boolean
+		for _, b in bilder do
+			local o = b.CFrame:PointToObjectSpace(cf.Position)
+			local r, u = b.CFrame:VectorToObjectSpace(cf.RightVector), b.CFrame:VectorToObjectSpace(cf.UpVector)
+			local dick = b.Size / 2
+			local function weit(a: number, rr: number, uu: number, halb: number): boolean return math.abs(a) < halb + math.abs(rr) * g.X / 2 + math.abs(uu) * g.Y / 2 + 0.1 end
+			if weit(o.X, r.X, u.X, math.max(dick.X, 0.5)) and weit(o.Y, r.Y, u.Y, math.max(dick.Y, 0.5)) and weit(o.Z, r.Z, u.Z, math.max(dick.Z, 0.5)) then return true end
+		end
+		return false
+	end
+end
+
+return { vorBild = vorBild, gehoben = gehoben, lage = lage, fleck = fleck, flicken = flicken, riss = riss, kisten = kisten, fuss = fuss, brocken = brocken, blatt = blatt, bueschel = bueschel, aus = aus }

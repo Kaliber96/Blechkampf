@@ -17,6 +17,9 @@ KS.geladen = {} :: { [string]: boolean }
 KS.WARTE = 20 -- kam ein Bild nur nicht rechtzeitig, wird es nach so vielen Sekunden noch einmal versucht …
 KS.VERSUCHE = 3 -- … aber höchstens so oft je Karte
 
+-- Was sonst noch Stoffe zeigt und nicht zur Karte gehört: Name → Funktion, die die Ordner nennt (RkZier.luau: auch die gerade abgehängten Zellen)
+KS.orte = {} :: { [string]: () -> { Instance } }
+
 local karte: Instance? = nil
 local bild: KB.Bild? = nil
 local stufe = 0
@@ -39,6 +42,7 @@ local function umstellen()
 			local kt = karte
 			local orte = { kt }
 			for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
+			for _, f in KS.orte do for _, o in f() do table.insert(orte, o) end end
 			for _, o in orte do
 				for i, t in o:GetDescendants() do
 					local n = if t:IsA("BasePart") then t:GetAttribute(KB.STOFF) :: string? else nil
@@ -115,7 +119,11 @@ function KS.pruefen()
 			local v = verbindung
 			if v then v:Disconnect() end
 			-- die Karte kommt in Stücken an
-			verbindung = if kt then kt.DescendantAdded:Connect(function() neues = true end) else nil
+			-- (Raketenfeld: Bauwerke in „Basen“ tragen keine Zettel. Für jedes neue alle Teile durchzugehen, kostete nur Zeit)
+			verbindung = if kt then kt.DescendantAdded:Connect(function(t: Instance)
+				local b = kt:FindFirstChild("Basen")
+				if not b or not (t == b or t:IsDescendantOf(b)) then neues = true end
+			end) else nil
 		end
 		karte, stufe = kt, s
 		bild = if kt and kt.Name == "Lobby" then BildLobby.Lobby else KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
@@ -128,7 +136,8 @@ function KS.pruefen()
 		neues = true
 	end
 	if not bild then
-		neues = false
+		-- Karte ohne Bild: Trägt sie trotzdem Zettel (Raketenfeld), könnte sie beim Bauen noch die Stoffe der Karte davor bekommen haben
+		if neues and kt then umstellen() else neues = false end
 		return
 	end
 	for n in gilt do laden(n) end

@@ -2002,7 +2002,10 @@ local function botDenken(k: any)
 		end
 		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
 		-- Weiter Weg, niemand zu sehen: rennen – aber nur, solange der nächste Wegpunkt weit genug weg ist (sonst schießt er in engen Gängen über ihn hinaus)
-		gang(k, if zumZiel > (if weise then 10 else 20) and flach.Magnitude > 8 and k.ladenBis <= jetzt and (not weise or weise.rennt or K.modus == "rk" or hatPlan or nach) then 1.3 else 1)
+		-- Die letzten Schritte zu einem Vorhaben bremst er ab: Liegt das Ziel dicht an einem Hindernis, ist der letzte Wegpunkt die Mitte des freien Felds
+		-- davor. Mit vollem Tempo (2 Studs je Denkschritt) lief er darüber hinaus, drehte um, wieder darüber – und kam nie auf 1,2 Studs ans Ziel heran.
+		local bremsen = if hatPlan and zumZiel < 4 then flach.Magnitude else nil
+		gang(k, if zumZiel > (if weise then 10 else 20) and flach.Magnitude > 8 and k.ladenBis <= jetzt and (not weise or weise.rennt or K.modus == "rk" or hatPlan or nach) then 1.3 else 1, bremsen)
 		steuern(k, flach, flach.Magnitude)
 	end
 end

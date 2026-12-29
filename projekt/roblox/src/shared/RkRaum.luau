@@ -11,7 +11,7 @@ local c = Color3.fromRGB
 local BEIDE = { -1, 1 }
 -- In den Räumen ist es heller als draußen: hellere Töne und glatter Lack statt Metall (Metall spiegelt nur die dunkle Umgebung). So reicht die eine schwache Lampe
 local f = table.clone(B.F)
-f.DUNKEL, f.STAHL, f.PLANE2, f.BRETT, f.BRETT2, f.ROSTIG, f.METALL = c(104, 108, 116), c(158, 164, 172), c(132, 134, 104), c(172, 134, 92), c(142, 108, 74), c(166, 104, 74), f.GLATT
+f.DUNKEL, f.STAHL, f.PLANE2, f.BRETT, f.BRETT2, f.ROSTIG, f.METALL = c(124, 128, 136), c(158, 164, 172), c(132, 134, 104), c(172, 134, 92), c(158, 124, 88), c(166, 104, 74), f.GLATT
 local k, w, l, q, kugel, zu, ton = B.k, B.w, B.l, B.q, B.kugel, B.zu, B.ton
 local FEST: B.Mehr = { f = true }
 local WEG: B.Mehr = { f = true, weg = true } -- steht auch der Wegsuche im Weg
@@ -71,7 +71,7 @@ local function lager()
 		regal(-347.6, e * 14.4, 9, -PI / 2, 7)
 		for i = 0, 2 do w(1.5, 4.4, -321.6, 2.2, e * (15.6 + i * 1.7), if i == 1 then B.team() else f.PLANE2, f.METALL, WEG); w(1.1, 0.5, -321.6, 4.6, e * (15.6 + i * 1.7), f.GELB, f.METALL) end
 	end
-	for i = 0, 7 do k(1.1, 0.04, 3, -319.5, 0.13, -9 + i * 2.6, if i % 2 == 0 then f.GELB else f.SCHWARZ, f.GLATT) end
+	for i = 0, 7 do k(1.1, 0.04, 2.6, -319.5, 0.13, -9 + i * 2.6, if i % 2 == 0 then f.GELB else f.SCHWARZ, f.GLATT) end
 	k(6, 0.05, 0.4, -330, 0.13, -8, f.GELB, f.GLATT)
 	k(6, 0.05, 0.4, -330, 0.13, -16, f.GELB, f.GLATT)
 	k(3, 2.2, 3, -339, 1.1, 14, f.BRETT, f.HOLZ, WEG)
@@ -281,7 +281,7 @@ local function dorf()
 	k(2, 1.4, 1.2, -178.6, 4.3, 141.5, ROT:Lerp(f.SCHWARZ, 0.35), f.METALL, FEST)
 	regal(-185, 137.4, 8, PI, 6.4)
 	-- b: großer Saal mit umgestürztem Tisch und Klavierwalze
-	k(6, 4.6, 2.2, -127, 2.3, 197.4, c(72, 48, 36), f.HOLZ, WEG)
+	k(6, 4.6, 2.2, -127, 2.3, 197.4, c(124, 86, 62), f.HOLZ, WEG)
 	k(5.4, 0.4, 1, -127, 2.8, 195.9, f.HELL, f.GLATT, FEST)
 	for i = 0, 5 do k(0.3, 0.14, 0.6, -129 + i * 0.8, 3.06, 196, f.SCHWARZ, f.GLATT, FEIN) end
 	k(6, 3, 0.4, -141, 1.6, 191, f.BRETT, f.HOLZ, { f = true, weg = true, r = W3(0.3, 0, 0) })

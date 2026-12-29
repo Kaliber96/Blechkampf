@@ -13,6 +13,8 @@ local function pruefe(was: string, ok: boolean, mehr: string?)
 	print((if ok then "  ✓ " else "  ✗ ") .. was .. (if mehr and mehr ~= "" then "  (" .. mehr .. ")" else ""))
 end
 local function kurz(l: { string }): string return #l .. (if #l > 0 then ": " .. table.concat(l, "; ", 1, math.min(6, #l)) else "") end
+-- Das Raketenfeld hat seit dem 29.12. auch ein eigenes Bild (shared/BildFeld.luau), geprüft in tests/rkbild.sh. Hier steht es ohne sein Bild für „eine Karte ohne eigenes Aussehen“
+KB.BILD[D.RAKETENKARTE.n] = nil
 local ALLE_BILDER = table.clone(KB.BILD)
 if NUR_KARTEN ~= "" then for n in ALLE_BILDER do if not string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) then KB.BILD[n] = nil end end end
 local BILD = table.clone(KB.BILD)
@@ -822,7 +824,7 @@ local function alle(ordner: { string }): { any }
 	end
 	return l
 end
-local WELT = { "Karte", "Zierwerk", "Mauerwerk", "Ferne", "Anbau", "Kartenlicht" }
+local WELT = { "Karte", "Zierwerk", "Mauerwerk", "Ferne", "Anbau", "Laubwerk", "Weichfleck", "Kartenlicht" }
 local function zaehlen(): { [string]: number }
 	local z = { netze = 0, sichtbar = 0, schatten = 0, lampen = 0, lampenSchatten = 0, teilchen = 0, zugleich = 0, baender = 0 }
 	for _, n in WELT do
@@ -1006,7 +1008,7 @@ for _, n in namen do
 			local bx, bz = workspace.Karte:GetAttribute("Breite") / 2, workspace.Karte:GetAttribute("Tiefe") / 2
 			local fest, hoch, aussen, tief, wirft = 0, {}, 0, {}, 0
 			local bloecke = {}
-			for _, t in workspace.Karte:GetDescendants() do if t:IsA("BasePart") and t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste" or t.Name == "Mauer") then table.insert(bloecke, t) end end
+			for _, t in workspace.Karte:GetDescendants() do if t:IsA("BasePart") and t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste" or t.Name == "Mauer" or t.Name == "Innenwand") then table.insert(bloecke, t) end end -- Innenwand: die festen Wände der begehbaren Häuser
 			local mein = alle({ "Anbau" })
 			for _, t in mein do
 				local hx, hy, hz = halb(t.CFrame, t.Size)
@@ -1680,12 +1682,226 @@ do
 	end
 	M.meta.METH.PreloadAsync = echtLaden
 	-- Karten ohne neues Aussehen tragen keinen Stoff
+	-- (serverBaut oben gibt nach dem Bauen Stoffe der alten Karte wieder frei. Im Spiel gibt nur Kartenstoff.luau frei, darum hier aufräumen: Das Raketenfeld trägt Zettel)
+	for v in SD.VARIANTEN do KB.erlauben(v, false) end
 	Lei.setze(1)
 	bauen(OHNE)
 	M.lauf(1)
 	fertig()
 	local _, z = benutzt()
 	pruefe("Eine Karte ohne eigenes Bild benutzt keinen Stoff", z == 0, z .. " Stoffe")
+end
+
+-- ---------- Die letzten leeren Stellen (Teil 9): Boden, Wände und Ferne ----------
+do
+	local function dran(n: string): boolean return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) ~= nil end
+	local function auf(n: string): (any, any)
+		Lei.setze(1)
+		bauen(nummer[n])
+		M.lauf(1)
+		fertig()
+		local an, ferne = {}, {}
+		for _, w in { workspace.Anbau, workspace:FindFirstChild("Ferne") } do
+			if w then for _, t in w:GetDescendants() do if t:IsA("BasePart") then table.insert(if w.Name == "Anbau" then an else ferne, t) end end end
+		end
+		return an, ferne
+	end
+	local function zaehle(l: { any }, f: (any) -> boolean): number
+		local n = 0
+		for _, t in l do if f(t) then n += 1 end end
+		return n
+	end
+	local function flach(stoff: string, gross: number): (any) -> boolean
+		return function(t: any): boolean return t.MaterialVariant == stoff and t.Size.Y < 0.12 and t.Size.X * t.Size.Z > gross end
+	end
+	local function kante(t: any): boolean return t.Material.Name == "Concrete" and math.abs(t.Size.Y - 0.25) < 0.001 and math.min(t.Size.X, t.Size.Z) < 0.5 end
+	if dran("Neonkreuzung") then
+		local an = auf("Neonkreuzung")
+		local b, k = zaehle(an, flach("BD_Asphalt", 60)), zaehle(an, kante)
+		pruefe("Neonkreuzung: Fahrbahnen aus Asphalt mit Bordsteinen statt einer leeren grauen Fläche", b >= 10 and k >= 20, b .. " Bahnen, " .. k .. " Bordsteine")
+		local flaschen = zaehle(workspace.Karte:GetDescendants(), function(t: any): boolean
+			if not t:IsA("BasePart") or t.Shape ~= M.Enum.PartType.Cylinder then return false end
+			return math.abs(t.Size.X - 0.6) < 0.001 and math.abs(t.Size.Y - 0.36) < 0.001
+		end)
+		pruefe("Neonkreuzung: Im Regal der Nudelbar stehen keine schlanken bunten Flaschen", flaschen == 0, flaschen .. " Flaschen")
+	end
+	if dran("Neon-Distrikt") then
+		local an = auf("Neon-Distrikt")
+		local b, g = zaehle(an, flach("BD_Asphalt", 60)), zaehle(an, flach("BD_Pflaster", 20))
+		pruefe("Neon-Distrikt: Fahrbahnen und gepflasterte Gleise füllen die Bodenmitte", b >= 12 and g >= 2, b .. " Bahnen, " .. g .. " Pflasterbetten")
+	end
+	if dran("Atomsiedlung") then
+		auf("Atomsiedlung")
+		pruefe("Atomsiedlung: Der Wüstenboden ist feiner Kies statt glatter Betonplatten", workspace.Karte.Boden.MaterialVariant == "BD_Lehmputz", tostring(workspace.Karte.Boden.MaterialVariant))
+	end
+	if dran("Schrottplatz") then
+		local _, fe = auf("Schrottplatz")
+		local r = zaehle(fe, function(t: any): boolean return t.Name == "Kranrippe" or t.Name == "Krangurt" end)
+		local fest = zaehle(fe, function(t: any): boolean return string.sub(t.Name, 1, 4) == "Kran" and (t.CanCollide or t.CanQuery or t.CastShadow) end)
+		pruefe("Schrottplatz: Die Kranbrücke hat Gurte und Rippen, nichts davon ist fest oder wirft Schatten", r >= 40 and fest == 0, r .. " Teile, fest " .. fest)
+	end
+	if dran("Turmarena") then
+		local _, fe = auf("Turmarena")
+		local p, s = zaehle(fe, function(t: any): boolean return t.Name == "Turmpfeiler" end), zaehle(fe, function(t: any): boolean return t.Name == "Turmsims" end)
+		pruefe("Turmarena: Die Hochhäuser haben Pfeiler, Gesimse und Fensterbänder statt glatter Wände", p >= 100 and s >= 20, p .. " Pfeiler, " .. s .. " Gesimse")
+	end
+	if dran("Kirschgarten") then
+		local an = auf("Kirschgarten")
+		local w = zaehle(an, flach("BD_Kies", 40))
+		local toene, z = {}, 0
+		for _, t in an do
+			if t.Material.Name == "LeafyGrass" and not toene[t.Color:ToHex()] then toene[t.Color:ToHex()] = true z += 1 end
+		end
+		pruefe("Kirschgarten: Kieswege teilen den Rasen, die Hecken haben mehrere Grüntöne", w >= 12 and z >= 4, w .. " Wege, " .. z .. " Töne")
+	end
+	-- Berge: In jeder Welt mit Fels ziehen Schichten durch das Gestein, und jede hat ihre Farbe
+	local Gel, glatt, welten = holen("client/Gelaende"), {}, 0
+	for welt in Gel.WELT do
+		local L = Gel.land(welt, 240, 140)
+		if not L or welt == "moon" then continue end
+		welten += 1
+		local arten, n = {}, 0
+		for y = 0, 120, 2 do
+			local grund = if welt == "desert" then M.Enum.Material.Sandstone else M.Enum.Material.Rock
+			local st = if L.schicht then L.schicht(y, grund, 200, 90) else grund
+			if not arten[st] then arten[st] = true n += 1 end
+			if not L.farben[st] then table.insert(glatt, welt .. " ohne Farbe") end
+		end
+		if n < 2 then table.insert(glatt, welt) end
+	end
+	pruefe("Berge: Fels hat in jeder Welt Schichten statt einer einzigen Farbe", welten >= 9 and #glatt == 0, welten .. " Welten, glatt " .. kurz(glatt))
+end
+
+-- ---------- Rasen, Nässe, Laub und Gestein (Teil 10) ----------
+do
+	local function dran(n: string): boolean return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) ~= nil end
+	local function stehen(n: string, stufe: number)
+		Lei.setze(1)
+		bauen(nummer[n])
+		Lei.setze(stufe)
+		M.lauf(3)
+		fertig()
+		M.lauf(1)
+	end
+	local FLECK = { Pfuetze = true, Oelfleck = true, Moos = true, Gras = true, Rasen = true, Rasenmatte = true, Aschefleck = true, Lehmfleck = true }
+	local function scheiben(): number
+		local n = 0
+		for _, t in workspace.Karte:GetDescendants() do
+			if t:IsA("Part") and FLECK[t.Name] and t.Shape == M.Enum.PartType.Cylinder and sicht(t) then n += 1 end
+		end
+		for _, t in alle({ "Anbau" }) do -- auch die Anbauten legen keine runden Lachen mehr hin (Gullydeckel aus Metall und die Krater im Mondstaub dürfen rund sein)
+			local m = t.Material.Name
+			if t:IsA("Part") and t.Shape == M.Enum.PartType.Cylinder and sicht(t) and t.Size.X < 0.06 and t.Size.Y > 1.4 and math.abs(t.CFrame.RightVector.Y) > 0.99 and t.Position.Y < 0.4 and (m == "SmoothPlastic" or m == "Asphalt" or m == "Grass" or m == "LeafyGrass" or m == "Ground" or m == "Sand") then n += 1 end
+		end
+		return n
+	end
+	-- weiche Formen auf der Fläche mit diesem Namen: Farben und kleinster Auslauf (Bildpunkte)
+	local function weich(name: string): (number, { any }, number)
+		local n, farben, schmal = 0, {}, 1e9
+		local o = workspace:FindFirstChild("Weichfleck")
+		for _, g in if o then o:GetDescendants() else {} do
+			if g.ClassName ~= "SurfaceGui" or g.Name ~= name then continue end
+			for _, r in g:GetChildren() do
+				local s = r:FindFirstChildOfClass("UIShadow")
+				if s then n += 1 schmal = math.min(schmal, s.BlurRadius.Offset) table.insert(farben, s.Color) end
+			end
+		end
+		return n, farben, schmal
+	end
+	local hart, leer, eng, weg, viel = {}, {}, {}, {}, {}
+	for _, n in namen do
+		if not dran(n) then continue end
+		stehen(n, 3)
+		local alt = scheiben()
+		if alt == 0 then continue end
+		for _, st in { 1, 2 } do
+			stehen(n, st)
+			local z, _, schmal = weich("Weichfleck")
+			if scheiben() > 0 then table.insert(hart, n .. " " .. scheiben()) end
+			if z < alt / 5 then table.insert(leer, n .. " " .. z .. " statt " .. alt .. " Scheiben") end
+			if z > 0 and schmal < 1 then table.insert(eng, n .. " " .. schmal) end
+			if z > (if st == 1 then 460 else 170) then table.insert(viel, n .. " " .. z) end
+		end
+		Lei.setze(3)
+		M.lauf(3)
+		fertig()
+		if scheiben() ~= alt then table.insert(weg, n .. " " .. scheiben() .. " statt " .. alt) end
+	end
+	pruefe("Flecken am Boden: Auf „Hoch“ und „Mittel“ ist keine der runden Scheiben mehr zu sehen, weiche Flecken liegen an ihrer Stelle", #hart == 0 and #leer == 0 and #eng == 0, kurz(hart) .. " / " .. kurz(leer) .. " / " .. kurz(eng))
+	pruefe("Flecken am Boden: höchstens 460 weiche Formen auf „Hoch“, 170 auf „Mittel“; wer auf „Niedrig“ umschaltet, bekommt die einfachen Scheiben zurück", #viel == 0 and #weg == 0, kurz(viel) .. " / " .. kurz(weg))
+
+	if dran("Kirschgarten") then
+		stehen("Kirschgarten", 1)
+		local _, s, v = (KB.roh(workspace.Karte.Boden)):ToHSV()
+		local _, farben = weich("Weichfleck")
+		local toene, z = {}, 0
+		for _, f in farben do if f.G >= f.B and not toene[f:ToHex()] then toene[f:ToHex()] = true z += 1 end end
+		pruefe("Kirschgarten: Der Rasen ist gedeckt statt hellgrün und hat mindestens fünf ineinanderlaufende Töne", s < 0.25 and v < 0.62 and z >= 5, string.format("Sättigung %.2f, Helligkeit %.2f, %d Töne", s, v, z))
+	end
+	if dran("Neonkreuzung") then
+		stehen("Neonkreuzung", 1)
+		local z, farben = weich("Glanz")
+		local arten, n = {}, 0
+		for _, f in farben do local h, s = f:ToHSV() local k = math.floor(h * 12) if s > 0.25 and not arten[k] then arten[k] = true n += 1 end end
+		local tafeln, lisenen = 0, 0
+		local waende = {}
+		for _, t in workspace.Karte:GetDescendants() do if t:IsA("BasePart") and t.Name == "Innenwand" then table.insert(waende, t) end end
+		for _, t in alle({ "Anbau" }) do
+			if t.MaterialVariant == "BD_Platten" then
+				for _, w in waende do
+					local o = w.CFrame:PointToObjectSpace(t.Position)
+					if math.abs(o.X) < w.Size.X / 2 + 0.1 and math.abs(o.Y) < w.Size.Y / 2 and math.abs(o.Z) < w.Size.Z / 2 + 0.1 then tafeln += 1 break end
+				end
+			elseif t.MaterialVariant == "BD_Beton" and t.Size.X < 0.7 and t.Size.Y > 5 then lisenen += 1 end
+		end
+		pruefe("Neonkreuzung: Der nasse Asphalt spiegelt die Lichter in mindestens vier Farben, weich und ohne harte Streifen", z >= 150 and z <= 380 and n >= 4, z .. " Formen, " .. n .. " Farben")
+		pruefe("Neonkreuzung: Die glatten Häuser haben Fassadenplatten, die ruhigen Wände Lisenen", tafeln >= 60 and lisenen >= 30, tafeln .. " Platten, " .. lisenen .. " Lisenen")
+	end
+	local kahl, ragt = {}, {}
+	for _, n in { "Kirschgarten", "Tempelhof", "Tempelruinen", "Wüstenfort", "Atomsiedlung" } do
+		if not dran(n) then continue end
+		stehen(n, 1)
+		local kronen = {}
+		for _, t in workspace.Karte:GetDescendants() do if t:IsA("BasePart") and (t.Name == "Krone" or t.Name == "Palmwedel") and sicht(t) then table.insert(kronen, t) end end
+		local dazu, schoepfe = {}, alle({ "Laubwerk" })
+		for _, t in schoepfe do
+			local gut = false
+			for _, k in kronen do
+				local o, g = k.CFrame:PointToObjectSpace(t.Position), k.Size / 2
+				if (o.X / g.X) ^ 2 + (o.Y / g.Y) ^ 2 + (o.Z / g.Z) ^ 2 <= 1 then -- die Mitte des Büschels sitzt in der Krone, außen steht nur sein Rand vor
+					gut = true
+					dazu[k] = dazu[k] or {}
+					dazu[k][t.Color:ToHex()] = true
+				end
+			end
+			if not gut or t.CanCollide or t.CanQuery or t.CastShadow or t.Position.Y < 7.5 then table.insert(ragt, n) end
+		end
+		for _, k in kronen do
+			local z = 0
+			for _ in dazu[k] or {} do z += 1 end
+			if z < 2 then table.insert(kahl, n) end
+		end
+	end
+	pruefe("Bäume und Palmen: An jeder Krone sitzen Büschel in mindestens zwei weiteren Tönen, keins ist fest oder schwebt daneben", #kahl == 0 and #ragt == 0, "kahl " .. kurz(kahl) .. ", falsch " .. kurz(ragt))
+	if dran("Kristallhöhle") then
+		stehen("Kristallhöhle", 1)
+		local L = holen("client/Gelaende").land("cave", 240, 140)
+		local land = KB.fuer("Kristallhöhle").land
+		local min, max, arten = 1, 0, {}
+		for y = 0, 110, 2 do
+			local st = L.schicht(y, M.Enum.Material.Rock, 160, 90)
+			local f = land[st] or L.farben[st]
+			local v = 0.3 * f.R + 0.59 * f.G + 0.11 * f.B
+			min, max = math.min(min, v), math.max(max, v)
+			arten[st] = (arten[st] or 0) + 1
+		end
+		local n, grau = 0, true
+		for st in arten do n += 1 if not land[st] then grau = false end end
+		local lagen = 0
+		for _, t in alle({ "Anbau" }) do if t.MaterialVariant == "BD_Mond" and t.Size.X > 3 and t.Size.Y < 1.2 and t.Position.Y > 1 then lagen += 1 end end
+		pruefe("Kristallhöhle: Drei deutlich verschieden helle Gesteinsschichten in den Farben der Karte, auch an den Felswänden der Arena", n >= 3 and grau and max - min > 0.18 and lagen >= 150, string.format("%d Arten, Abstand %.2f, %d Lagen", n, max - min, lagen))
+	end
+	Lei.setze(1)
 end
 
 -- ---------- Nichts überstrahlt (R-4.5) ----------

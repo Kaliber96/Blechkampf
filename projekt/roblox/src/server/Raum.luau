@@ -602,9 +602,12 @@ E.nudelbar = function()
 	K(3, 1, 0.14, 0, 4.2, 0.12, glut(PINK), NEON)
 	K(2, 0.4, 0.14, 0, 3.8, 0.12, glut(PINK), NEON)
 	for i = -1, 1 do K(0.16, 0.8, 0.12, i * 0.75, 5.35, 0.14, glut(CYAN), NEON, nil, nil, 0.25) end
-	-- Bord mit bunten Flaschen
+	-- Bord mit Schüsseln, Dosen und Gewürzgläsern
 	K(5.6, 0.18, 0.7, 0, 3.05, 0.45, HOLZH, HOLZ_M)
-	for i = 0, 4 do S(0.6, 0.36, -2.6 + i * 0.42 + (if i > 1 then 3 else 0), 3.23, 0.45, ({ ROT, GELB, GRUEN, ORANGE, c(110, 200, 250) })[i + 1]) end
+	for i = 0, 4 do -- flach und breit wie Schüsseln, dazwischen kurze Dosen und Gläser
+		local g = ({ { 0.3, 0.78 }, { 0.4, 0.34 }, { 0.3, 0.8 }, { 0.42, 0.4 }, { 0.34, 0.3 } })[i + 1]
+		S(g[1], g[2], ({ -2.3, -1.55, 1.2, 1.95, 2.45 })[i + 1], 3.23, 0.45, ({ CREME, c(150, 84, 60), c(196, 210, 214), c(176, 160, 122), c(150, 96, 40) })[i + 1])
+	end
 	-- Tresen mit Leuchtkante, davor drei Hocker
 	K(6, 2.3, 1.1, 0, 0, 2.2, c(214, 60, 74))
 	K(6.2, 0.2, 1.4, 0, 2.3, 2.25, HOLZH, HOLZ_M)

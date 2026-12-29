@@ -3,6 +3,7 @@
 -- „anbau“ hat (Vorrat an Teilen je Stufe). Das Werkzeug erklärt shared/Bildart.luau (Anbauzeug).
 -- Grenzen: am Boden höchstens 0,55 Studs hoch, an oder auf einem festen Block höchstens 0,6 Studs weit; nichts davon ist fest, nichts hält einen Schuss auf.
 local Bildart = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Bildart"))
+local Weichfleck = require(script.Parent.Weichfleck)
 
 local A = {} :: Bildart.Eigenbau
 
@@ -112,6 +113,14 @@ local function liegt(h: Zeug, klein: { Klein }, art: string, x: number, z0: numb
 	elseif art == "tau" then
 		for i = 1, 3 do h.teil(V(0.16, 1.7 - i * 0.14, 1.7 - i * 0.14), o * CF(0.03 * i, 0.08 + (i - 1) * 0.14, 0) * W(0, 0, PI / 2), mal(c(132, 114, 84), 0.86 + i * 0.07), STOFF, WALZE) end
 		h.teil(V(0.52, 0.62, 0.62), o * CF(0, 0.12, 0) * W(0, 0, PI / 2), c(58, 50, 40), STOFF, WALZE)
+	elseif art == "oel" and Weichfleck.geht() then
+		for i = 1, 3 do -- ein weicher Fleck, daneben zwei dünne Rostschuppen
+			local g, qx, qz = h.z(), (h.z() - 0.5) * 2, (h.z() - 0.5) * 1.6
+			if i == 1 then Weichfleck.fleck(h, o.X, o.Z, 1.5 + g * 0.7, c(58, 54, 50), "oel") continue end
+			local p = (o * CF(qx, 0, qz)).Position
+			local hoch = h.boden(p.X, p.Z)
+			if hoch < 0.16 then h.teil(V(0.4 + g * 0.4, 0.02, 0.3 + g * 0.3), CF(p.X, hoch - 0.0085 + (i - 1) * 0.03, p.Z) * W(0, qx * 3, 0), mal(ROST, 0.8 + g * 0.4), ROSTIG) end
+		end
 	elseif art == "oel" then
 		for i = 1, 3 do
 			local d = (2.6 - i * 0.5) * (0.8 + h.z() * 0.5)

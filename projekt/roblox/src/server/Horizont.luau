@@ -306,6 +306,14 @@ WELT.desert = { dunst = c(242, 212, 170), bau = function()
 	for i = 0, 2 do
 		local x, zz, nx, nz = ort(-PI / 2 - 0.5 + i * 0.32, 210 + i * 26)
 		local h = 96 - i * 22
+		if rk then -- Raketenfeld: keine Pyramiden, sondern verwitterte Felsen (auf „Mittel“ und „Hoch“ steht dort Gelände: client/Feldland.luau)
+			local g, f = CFrame.new(x, GRUND, zz) * CFrame.Angles(0, i * 1.1 + 0.4, 0), c(176, 116, 82)
+			kasten(g, "Tafelberg", h * 0.9, h * 0.62, h * 0.6, 0, h * 0.31, 0, fern(f, 190), M.Sandstone, 0, 0.3, 0.05)
+			kasten(g, "Felsband", h * 0.95, h * 0.1, h * 0.66, h * 0.02, h * 0.4, 0, fern(heller(f, 0.22), 190), M.Sandstone, 0, 0.3, 0.05)
+			kasten(g, "Tafelberg", h * 0.44, h * 0.96, h * 0.4, -h * 0.16, h * 0.46, h * 0.05, fern(dunkler(f, 0.1), 190), M.Sandstone, 0.04, -0.5, 0.06)
+			N.huegel("Schutthang", x, zz, h * 0.26, h * 0.85, GRUND, fern(c(214, 152, 98), 190), M.Sand)
+			continue
+		end
 		local r = h * 0.9
 		local o = Vector3.new(x, GRUND + h, zz)
 		local function ecke(w: number): Vector3
@@ -324,6 +332,10 @@ WELT.desert = { dunst = c(242, 212, 170), bau = function()
 	kasten(b, "Felsbogen", 26, 9, 13, 10, 39.6, 0, fels, M.Sandstone, 0, -0.1, -0.3)
 	N.huegel("Schutthang", x, zz, 9, 40, GRUND, fern(sand2, 60), M.Sand)
 	kranz(if gross then 11 else 8, 9, 12, 0.5, function(tx, tz)
+		if rk then -- Raketenfeld: dürre Dornbäume statt Palmen
+			N.dornbaum(tx, tz, 24 + z() * 8, c(98, 80, 62), { c(106, 112, 74), c(124, 124, 84), c(90, 100, 68) }, z)
+			return
+		end
 		N.palme(tx, tz, 24 + z() * 8, 6, c(150, 112, 74), { c(86, 134, 62), c(132, 168, 82) }, z)
 	end)
 	voegel(3, 46, c(60, 48, 44))

@@ -231,6 +231,28 @@ function N.palme(x: number, zz: number, h: number, wedel: number, stamm: Color3,
 	for i = 0, 1 do kugel("Kokosnuss", h * 0.055, kopf + Vector3.new(math.cos(wd + i * 2) * h * 0.04, -h * 0.04, math.sin(wd + i * 2) * h * 0.04), c(104, 72, 44), M.Wood) end
 end
 
+-- Dornbaum der Trockensteppe (Raketenfeld): kurzer Stamm, dünne Äste, versetzte Laubbüschel in matten Grüntönen. Würfelt aus z genau so oft wie N.palme mit sechs
+-- Wedeln, damit alles danach stehen bleibt, und braucht genau so viele Teile (sechs)
+function N.dornbaum(x: number, zz: number, h: number, stamm: Color3, laub: { Color3 }, z: Zufall)
+	local wd = z() * PI * 2
+	rest(z, 30)
+	local saat = math.floor(math.abs(x) * 31 + math.abs(zz) * 17) + 1
+	local function von(a: number, b: number): number -- eigener Zufall, für jeden Ort immer gleich
+		saat = saat * 48271 % 2147483647
+		return a + (b - a) * saat / 2147483647
+	end
+	local gabel = Vector3.new(x + math.cos(wd) * h * 0.05, h * 0.42, zz + math.sin(wd) * h * 0.05)
+	for i = 0, 3 do
+		local w = wd + i * 2.1 + von(-0.3, 0.3)
+		local weit = h * (if i == 0 then 0.1 else von(0.2, 0.32))
+		local ende = Vector3.new(gabel.X + math.cos(w) * weit, h * (if i == 0 then 0.93 else von(0.68, 0.86)), gabel.Z + math.sin(w) * weit)
+		-- der Stamm läuft bis in das oberste Büschel durch, ein dünner Ast trägt das erste seitliche; die anderen hängen mit am obersten
+		if i == 0 then stab("Stamm", Vector3.new(x, -1, zz), ende, h * 0.04, stamm, M.Wood) elseif i == 1 then stab("Ast", gabel, ende, h * 0.022, dunkler(stamm, 0.06), M.Wood) end
+		local g = h * von(0.36, 0.5)
+		N.form("Krone", "wolke", Vector3.new(g * 1.15, g * 0.5, g), CFrame.new(ende) * CFrame.Angles(von(-0.14, 0.14), w, von(-0.14, 0.14)), laub[i % #laub + 1])
+	end
+end
+
 -- Kahler Baum: Stamm und drei Äste
 function N.kahlbaum(x: number, zz: number, h: number, stamm: Color3, z: Zufall)
 	local y0 = -1

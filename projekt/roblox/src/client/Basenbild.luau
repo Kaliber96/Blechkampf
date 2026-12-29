@@ -1558,7 +1558,7 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 	}
 	b.z = werk(b)
 	PLAN[art].bauen(b)
-	if BB.beiAufstellen then BB.beiAufstellen(b) end -- Haken für Bau und Ausbau (haken.md)
+	if BB.beiAufstellen then BB.beiAufstellen(b) end -- für andere Module: aufgerufen mit dem Bau, sobald sein Bild steht (zurzeit hört niemand zu)
 	local heim = if art == "silo" then kernVon(o, team) else nil
 	if heim then
 		local f = heim:GetAttribute("Richtung")

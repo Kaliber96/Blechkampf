@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Form = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Form"))
 local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local Gelaende = require(script.Parent.Gelaende)
+local Feldland = require(script.Parent.Feldland)
 local Leistung = require(script.Parent.Leistung)
 
 local F = {}
@@ -540,6 +541,107 @@ function F.fenster(tuerme: { BasePart }, mitte: Vector3, welt: string, hoechsten
 	return n
 end
 
+-- Hochhäuser am Tag (Bild: turm). Nahe Häuser bekommen Fensterbänder auf beiden sichtbaren Seiten, Pfeiler davor, ein Gesims auf jedem Rücksprung und Geräte auf dem Dach,
+-- die im Dunst nur Bänder. Gezählt wird mit: Mehr als „hoechstens“ Teile werden es nie, die nächsten Häuser kommen zuerst dran
+function F.fassaden(tuerme: { BasePart }, mitte: Vector3, art: { glas: { Color3 }, sims: Color3, pfeiler: Color3 }, hoechstens: number, weiter: Weiter): number
+	local vorher = F.teile
+	local liste = table.clone(tuerme)
+	local function weg(t: BasePart): number return ((t.Position - mitte) * Vector3.new(1, 0, 1)).Magnitude end
+	table.sort(liste, function(a: BasePart, b: BasePart): boolean
+		local x, y = math.floor(weg(a) + 0.5), math.floor(weg(b) + 0.5)
+		if x ~= y then return x < y end
+		return a.Position.Y < b.Position.Y
+	end)
+	local schraegen: { Vector3 } = {} -- wo das Dach schräg ist, steht nichts darauf
+	local bei = if tuerme[1] then tuerme[1].Parent else nil
+	for _, t in if bei then bei:GetChildren() else {} do
+		if t.Name == "Turmschraege" and t:IsA("BasePart") then table.insert(schraegen, t.Position) end
+	end
+	for nr, t in liste do
+		if F.teile - vorher > hoechstens - 26 then break end
+		local s, nah = t.Size, weg(t) < 210
+		local hin = t.CFrame:VectorToObjectSpace(mitte - t.Position)
+		local vx, vz = math.abs(hin.X) * s.Z, math.abs(hin.Z) * s.X
+		local oben, unten = t.Position.Y + s.Y / 2, t.Position.Y - s.Y / 2
+		local glas = art.glas[1 + (math.floor(weg(t)) % #art.glas)]
+		local reihe = if nah then 5.2 + (math.floor(weg(t)) % 3) * 0.8 else 9.5
+		for seite = 1, 2 do
+			local quer = (vx > vz) == (seite == 1)
+			if seite == 2 and math.min(vx, vz) < 0.22 * (vx + vz) then continue end
+			local breit, tief = if quer then s.Z else s.X, if quer then s.X else s.Z
+			local vorn = t.CFrame * CFrame.Angles(0, if quer then (if hin.X > 0 then PI / 2 else -PI / 2) else (if hin.Z > 0 then 0 else PI), 0)
+			-- was hinter der Mauer verschwindet, bekommt keine Fenster
+			local von = math.max(unten + 1.6, 9)
+			local n = math.clamp(math.floor((oben - 2 - von) / reihe), 0, 9)
+			local je = (oben - 2 - von) / math.max(1, n)
+			for r = 1, n do
+				local y = von + (r - 0.5) * je - t.Position.Y
+				teil("Turmfenster", nil, Vector3.new(breit - 2.6, je * 0.5, 0.3), vorn * CFrame.new(0, y, tief / 2 + 0.06), glas:Lerp(SCHWARZ, z() * 0.16), M.SmoothPlastic)
+			end
+			if nah and n > 0 then
+				local felder = math.clamp(math.floor(breit / 5), 2, 5)
+				for i = 1, felder - 1 do
+					teil("Turmpfeiler", nil, Vector3.new(0.9, oben - 1.6 - von, 0.8), vorn * CFrame.new((i / felder - 0.5) * (breit - 2.6), (oben - 1.6 + von) / 2 - t.Position.Y, tief / 2 + 0.12), art.pfeiler, M.Concrete)
+				end
+			end
+		end
+		teil("Turmsims", nil, Vector3.new(s.X + 1.1, 1.3, s.Z + 1.1), t.CFrame * CFrame.new(0, s.Y / 2 - 0.55, 0), art.sims, M.Concrete)
+		if nah then
+			-- oberster Teil des Turms: Lüftung, Treppenhaus und ein Wassertank
+			local spitze = true
+			for _, a in tuerme do
+				if a ~= t and math.abs(a.Position.X - t.Position.X) < 1 and math.abs(a.Position.Z - t.Position.Z) < 1 and a.Position.Y > t.Position.Y then spitze = false end
+			end
+			local dach = t.CFrame * CFrame.new(0, s.Y / 2, 0)
+			local schraeg = false
+			for _, o in schraegen do schraeg = schraeg or (math.abs(o.X - t.Position.X) < 1 and math.abs(o.Z - t.Position.Z) < 1) end
+			if spitze and schraeg then
+				-- nichts
+			elseif spitze then
+				teil("Turmgeraet", nil, Vector3.new(s.X * 0.3, 2.2, s.Z * 0.34), dach * CFrame.new(-s.X * 0.27, 1.2, s.Z * 0.24), art.sims:Lerp(SCHWARZ, 0.25), M.Metal)
+				if nr % 2 == 0 then teil("Turmgeraet", WALZE, Vector3.new(3.4, 3, 3), dach * CFrame.new(s.X * 0.3, 1.8, -s.Z * 0.24) * CFrame.Angles(0, 0, PI / 2), art.pfeiler:Lerp(SCHWARZ, 0.3), M.Metal) end
+			else
+				teil("Turmgeraet", nil, Vector3.new(1.5, 1.3, 1.5), dach * CFrame.new(s.X * 0.43, 0.7, s.Z * 0.43), art.sims:Lerp(SCHWARZ, 0.3), M.Metal)
+			end
+		end
+		if nr % 8 == 0 and not weiter() then break end
+	end
+	return F.teile - vorher
+end
+
+-- Portalkran über dem Schrottplatz: Aus glatten Kästen werden geschweißte Träger mit Gurten, Rippen, Laufsteg und Leiter. Nur „Hoch“
+local KRAN: { [string]: boolean } = { Kranbruecke = true, Kranbein = true, Kranmast = true, Kranausleger = true }
+function F.kran(k: Instance, weiter: Weiter): number
+	local vorher = F.teile
+	for _, t in k:GetDescendants() do
+		if not t:IsA("BasePart") or not KRAN[t.Name] then continue end
+		if not weiter() then break end
+		local s = t.Size
+		local lang = math.max(s.X, s.Y, s.Z)
+		-- in das Maß des Trägers drehen: X läuft die Länge entlang
+		local cf = t.CFrame * (if lang == s.X then CFrame.new() elseif lang == s.Y then CFrame.Angles(0, 0, PI / 2) else CFrame.Angles(0, PI / 2, 0))
+		local hoch, tief = if lang == s.Y then s.X else s.Y, if lang == s.Z then s.X else s.Z
+		local f = t.Color
+		for _, q in { -1, 1 } do
+			teil("Krangurt", nil, Vector3.new(lang - 0.2, 0.34, tief + 0.7), cf * CFrame.new(0, q * (hoch / 2 - 0.1), 0), f:Lerp(SCHWARZ, 0.22), M.Metal)
+		end
+		local n = math.clamp(math.floor(lang / 5.4), 3, 26)
+		for i = 0, n do
+			teil("Kranrippe", nil, Vector3.new(0.34, hoch - 0.3, tief + 0.44), cf * CFrame.new((i / n - 0.5) * (lang - 1.4), 0, 0), f:Lerp(SCHWARZ, 0.34), M.Metal)
+		end
+		if t.Name == "Kranbruecke" then -- Laufsteg mit Geländer an einer Seite
+			local z0 = tief / 2 + 0.9
+			teil("Kransteg", nil, Vector3.new(lang - 6, 0.16, 1.3), cf * CFrame.new(0, hoch / 2 - 0.5, z0), c(84, 78, 72), M.DiamondPlate)
+			for j = 1, 2 do teil("Krangelaender", nil, Vector3.new(lang - 6, 0.12, 0.12), cf * CFrame.new(0, hoch / 2 - 0.4 + j * 1.05, z0 + 0.6), c(170, 136, 66), M.Metal) end
+			for i = 0, 14 do teil("Krangelaender", nil, Vector3.new(0.12, 2.2, 0.12), cf * CFrame.new((i / 14 - 0.5) * (lang - 6.2), hoch / 2 + 0.66, z0 + 0.6), c(150, 120, 62), M.Metal) end
+		elseif t.Name == "Kranbein" then -- Leiter
+			for _, q in { -0.5, 0.5 } do teil("Kranleiter", nil, Vector3.new(lang - 3, 0.14, 0.14), cf * CFrame.new(0, q, tief / 2 + 0.6), c(112, 104, 94), M.Metal) end
+			for i = 1, 14 do teil("Kranleiter", nil, Vector3.new(0.12, 0.9, 0.12), cf * CFrame.new((i / 15 - 0.5) * (lang - 3), 0, tief / 2 + 0.6), c(112, 104, 94), M.Metal) end
+		end
+	end
+	return F.teile - vorher
+end
+
 -- ---------------------------------------------------------------------------------------------------------
 -- Ablauf
 -- ---------------------------------------------------------------------------------------------------------
@@ -620,6 +722,7 @@ local function bauen(k: Instance, welt: string, W: number, H: number)
 	saat = 7
 	local menge = if stufe >= 3 then 1 else 0.5
 	local L = Gelaende.land(welt, W, H)
+	if L and k:GetAttribute("Feld") then Feldland.machen(L) end -- Raketenfeld: echte Felsen statt der Plätze für die Pyramiden
 	local bild = Kartenbild.fuer(k:GetAttribute("Bild") :: string?)
 	local tal = bild and bild.tal
 	if L and tal then
@@ -665,7 +768,16 @@ local function bauen(k: Instance, welt: string, W: number, H: number)
 		for _, t in zier:GetChildren() do
 			if t.Name == "Hochhaus" and t:IsA("BasePart") then table.insert(tuerme, t) end
 		end
-		F.fenster(tuerme, Vector3.zero, welt, math.floor(460 * menge), weiter)
+		if bild and bild.turm then
+			F.fassaden(tuerme, Vector3.zero, bild.turm, if menge >= 1 then 728 else 228, weiter)
+		else
+			F.fenster(tuerme, Vector3.zero, welt, math.floor(460 * menge), weiter)
+		end
+		if lauf ~= meiner then return end
+	end
+	if bild and bild.kran and stufe >= 3 then
+		zeit.warten(function() abwarten(k, gilt) end)
+		F.kran(k, weiter)
 		if lauf ~= meiner then return end
 	end
 	if bild and bild.ferne and ordner then Kartenbild.anstreichen(ordner, bild) end

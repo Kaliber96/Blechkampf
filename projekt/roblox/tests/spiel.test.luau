@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "InnenDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildWueste", "BildEis", "BildLava", "BildLobby", "Kartenbild", "RkFeld", "RkBau", "RkRaum", "RkZusatz", "RkWaren", "KlPerks", "Regelfelder", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmKarte", "Spielerei", "ZombieBau", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "InnenDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildWueste", "BildEis", "BildLava", "BildFeldstoff", "BildFeld", "BildLobby", "Kartenbild", "RkFeld", "RkBau", "RkRaum", "RkZusatz", "RkWaren", "KlPerks", "Regelfelder", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmKarte", "Spielerei", "ZombieBau", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Innenzeug", "Innenbild1", "Innenbild2", "Innenbild3", "Innenform", "Innen", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "RkWege", "Spielereien", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "RkKauf", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung" } do modul("client/" .. n, cl) end
+for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -599,11 +599,11 @@ do
 		p.skins, p.huete, p.hut, p.coins, p.kg = skinsVor, hueteVor, hutVor, coinsVor, kgVor
 		kisteDa = nil
 	end
-	-- 400 Kisten je Art: Anteile bleiben im Rahmen des Spiels (Plätze, Coins je Platz)
+	-- 2000 Kisten je Art: Anteile bleiben im Rahmen des Spiels (Plätze, Coins je Platz). Mit 400 lag die Blechkiste einmal durch Zufall über der Grenze (Startwert 1511)
 	for _, art in F.KISTEN_ARTEN do
 		local T = FD.KISTEN[art]
 		local gut, teile = true, 0
-		for _ = 1, 400 do
+		for _ = 1, 2000 do
 			local coins = 0
 			local inhalt = F.kiste(art, function() return false end)
 			for _, r in inhalt do
@@ -616,8 +616,8 @@ do
 			if coins > T.drops * T.coin[2] or #inhalt < 1 then gut = false end
 		end
 		local erwartet = T.drops * T.item + (if art == "t" then 1 elseif art == "d" then 2 else 0)
-		pruefe("400 × " .. T.n .. ": Coins im Rahmen, keine Prestige-Skins, Teile je Kiste passen", gut and teile / 400 > erwartet * 0.6 and teile / 400 < erwartet * 1.3,
-			string.format("%.2f Teile je Kiste (erwartet etwa %.2f)", teile / 400, erwartet))
+		pruefe("2000 × " .. T.n .. ": Coins im Rahmen, keine Prestige-Skins, Teile je Kiste passen", gut and teile / 2000 > erwartet * 0.6 and teile / 2000 < erwartet * 1.3,
+			string.format("%.2f Teile je Kiste (erwartet etwa %.2f)", teile / 2000, erwartet))
 	end
 	p.coins, p.gems, p.boxes.t = FD.TITAN.coin + 7, FD.TITAN.gem + 3, 0
 	local PAUSE = geladen["shared/Truhen"].SPERRE + 0.1 -- so lange nimmt der Server keinen zweiten Kauf derselben Kiste an, auch nicht mit dem anderen Geld
@@ -4766,15 +4766,32 @@ local function teamUndUntaetige()
 	-- Untätig: Der Gast tut 2 Minuten nichts (die Zeit davor wird vorgestellt)
 	GAST_STILL = true
 	-- Punkte aus der Sendezone zählen hier nicht mit: Sie öffnet auch in diesen zehn Sekunden, und ein stehender Bot kann darin stehen
+	-- Die Anzeige kommt bis zu 1 s nach den Zonenpunkten an: So lange ist die Differenz zu klein, nie zu groß. Darum zählt der größte Wert aus 1,25 s.
+	-- (Startwert 1493, 29.12.: Der Ausgangswert fiel genau in diese Lücke, 21 statt 22, und die Prüfung war grundlos rot.)
+	-- Belegt mit Startwert 1513 (Zone 0 → 1, Anzeige hinkte einmal nach); möglich wäre auch ein Abschuss trotz „ruhe“. Darum stehen ausgeteilter Schaden und Zonenpunkte seit dem Ausgangswert mit im Text.
+	local luecken = 0
+	local function spur(): (number, number)
+		local tode, lage = 0, req(sv:FindFirstChild("Tdmmehr")).lage()
+		for _, f in Kampf.liste do tode += f.d end
+		return tode, if lage then lage.zonenpunkte[1] + lage.zonenpunkte[2] else 0
+	end
 	local function punkte(): number
-		local lage = req(sv:FindFirstChild("Tdmmehr")).lage()
-		return standLetzt.teams[1] + standLetzt.teams[2] - (if lage then lage.zonenpunkte[1] + lage.zonenpunkte[2] else 0)
+		local viel, wenig = -1, math.huge
+		for _ = 1, 6 do
+			local lage = req(sv:FindFirstChild("Tdmmehr")).lage()
+			local n = standLetzt.teams[1] + standLetzt.teams[2] - (if lage then lage.zonenpunkte[1] + lage.zonenpunkte[2] else 0)
+			viel, wenig = math.max(viel, n), math.min(wenig, n)
+			ruhe(0.25)
+		end
+		if wenig < viel then luecken += 1 end
+		return viel
 	end
 	local g = Kampf.von(zweiter)
 	g.k, g.d = 3, 250
 	ruhe(1.1)
 	local gt, anzahl = g.team, #Kampf.liste
 	local summe = punkte()
+	local tode0, zone0 = spur()
 	g.stillSek = 118.5
 	ruhe(0.6)
 	local nochDa = Kampf.von(zweiter) == g
@@ -4783,22 +4800,21 @@ local function teamUndUntaetige()
 	for _, f in Kampf.liste do
 		if f.bot then bots += 1 end
 	end
+	local danach = punkte()
+	local tode1, zone1 = spur() -- der Gast bringt 250 Schaden mit, sein Bot keine
 	pruefe("Untätig: Nach 2 Minuten ohne Regung wartet der Spieler in der Lobby, ein Bot übernimmt, die Punkte bleiben, kein Kick",
-		nochDa and Kampf.von(zweiter) == nil and LobbyM.da() and LobbyM.hat(zweiter) and zweiter.Parent ~= nil and #Kampf.liste == anzahl and bots == 5 and punkte() == summe,
-		#Kampf.liste .. " Kämpfer (vorher " .. anzahl .. "), " .. bots .. " Bots, Punkte " .. summe .. " → " .. (punkte()))
+		nochDa and Kampf.von(zweiter) == nil and LobbyM.da() and LobbyM.hat(zweiter) and zweiter.Parent ~= nil and #Kampf.liste == anzahl and bots == 5 and danach == summe,
+		#Kampf.liste .. " Kämpfer (vorher " .. anzahl .. "), " .. bots .. " Bots, Punkte " .. summe .. " → " .. danach .. ", Anzeige hinkte " .. luecken .. "-mal nach, Schaden " .. tode0 - 250 .. " → " .. tode1 .. ", Zone " .. zone0 .. " → " .. zone1)
 	ruhe(5)
 	local bleibt = Kampf.von(zweiter) == nil
 	local w = zweiter.Character.PrimaryPart
 	w.CFrame = w.CFrame + M.Vector3.new(2.5, 0, 0)
 	ruhe(1.5)
-	for _ = 1, 6 do -- die Punkte in der Anzeige kommen bis zu 1 s nach denen der Sendezone an: So lange stimmt die Differenz nicht
-		if punkte() == summe then break end
-		ruhe(0.25)
-	end
+	danach = punkte()
 	local neu = Kampf.von(zweiter)
 	pruefe("Untätig: Sobald er sich in der Lobby bewegt, spielt er mit seinem alten Stand weiter; die Halle verschwindet, Punkte zählen nicht doppelt",
-		bleibt and neu ~= nil and neu.lebt and neu.team == gt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and punkte() == summe,
-		(if neu then neu.k .. " Abschüsse, Team " .. tostring(neu.team) .. " (vorher " .. tostring(gt) .. ")" else "nicht im Match") .. ", Punkte " .. (punkte()))
+		bleibt and neu ~= nil and neu.lebt and neu.team == gt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and danach == summe,
+		(if neu then neu.k .. " Abschüsse, Team " .. tostring(neu.team) .. " (vorher " .. tostring(gt) .. ")" else "nicht im Match") .. ", Punkte " .. danach)
 	-- Untätig in der Lobby und dann gehen: Das Erspielte wird genau einmal gutgeschrieben (hier nur mitgezählt, nicht gebucht)
 	if neu then
 		neu.k, neu.stillSek = 3, 121

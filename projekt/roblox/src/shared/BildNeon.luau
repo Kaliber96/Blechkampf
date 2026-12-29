@@ -118,7 +118,7 @@ B["Neon-Distrikt"] = {
 		{ namen = { "Strassenkante" }, zu = M.Concrete, farbe = c(56, 54, 54) },
 		{ namen = { "Turmfenster" }, farben = { c(214, 160, 96), c(176, 132, 84), c(150, 150, 146) }, streuung = 0.3 },
 	},
-	nurHoch = { "BD_Kistenholz", "BD_Riffel" },
+	nurHoch = { "BD_Kistenholz", "BD_Riffel", "BD_Pflaster" },
 	schritt = { [M.Concrete] = { 1, 1.05 }, [M.Brick] = { 1, 1.05 } }, -- vorher lief man dort auf Blech: so laut wie bisher
 	ferne = true,
 	glut = { c(150, 116, 86), c(58, 54, 62) }, -- Dunst über der Stadt, von unten durch Straßenlampen gelbbraun
@@ -175,9 +175,9 @@ B["Neon-Distrikt"] = {
 		{ ort = V(112, 8, -29.5), ziel = V(112, 0, -28), weit = 30, hell = 4.5, winkel = 126, farbe = c(255, 206, 152), halle = true },
 		{ ort = V(-112, 8, 29.5), ziel = V(-112, 0, 28), weit = 30, hell = 4.5, winkel = 126, farbe = c(255, 206, 152), halle = true },
 	},
-	anbau = { teile = { 0, 170, 960 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 170, 1310 }, schatten = 0, netze = 0 },
 	fenster = { rahmen = c(74, 70, 66), bank = c(96, 94, 90), stoff = { c(94, 62, 50), c(66, 70, 72), c(108, 94, 70) } },
-	mauerwerk = { stil = "neonGasse", teile = { 0, 900, 2600 }, stoffe = { sockel = "BD_BetonFleck", schiene = "BD_Rostlauf", tuer = "BD_Rostlauf", rohr = "BD_Rostlauf", holz = "BD_Kistenholz" } },
+	mauerwerk = { stil = "neonGasse", teile = { 0, 900, 2600 }, stoffe = { pflaster = "BD_Pflaster", sockel = "BD_BetonFleck", schiene = "BD_Rostlauf", tuer = "BD_Rostlauf", rohr = "BD_Rostlauf", holz = "BD_Kistenholz" } },
 }
 
 -- ---------- Neonkreuzung: verkleidete Technikfronten, Beton, kaltes Quecksilberlicht und Bernstein ----------
@@ -194,12 +194,12 @@ B.Neonkreuzung = {
 		{ namen = { "Mittelfeld", "Mittelring" }, zu = M.Concrete, farbe = c(88, 93, 94), spiegel = 0.06, variante = "BD_BetonFleck" },
 		{ namen = { "Teamstreifen" }, zu = M.Asphalt, matt = 0.35, variante = "BD_Asphalt" }, -- abgefahrene Farbe auf dem Asphalt
 		{ namen = { "Haussockel", "Schwelle" }, zu = M.Concrete, farbe = c(80, 82, 80), variante = "BD_BetonFleck" },
+		{ namen = { "Innenwand" }, stoff = M.Metal, matt = 0.5 }, -- begehbare Häuser: verblichenes Blech; die Tafeln davor setzt Anbauneon
 		{ namen = { "Gelaende" }, farbe = c(36, 40, 44) },
 		{ namen = { "Hallenboden" }, zu = M.DiamondPlate, farbe = c(116, 120, 120), variante = "BD_Riffel" },
 		{ namen = { "Laeufer" }, farbe = c(104, 112, 110) },
 		{ namen = { "Pfuetze" }, zu = M.SmoothPlastic, farbe = c(62, 70, 73), spiegel = 0.22 },
-		{ namen = { "Bodenlinie", "Lichthof" }, fort = true },
-		{ namen = { "Fuge" }, farbe = c(62, 66, 67) },
+		{ namen = { "Bodenlinie", "Lichthof", "Fuge" }, fort = true }, -- eine Straße hat keine Fugen im Raster: Anbauneon legt Asphaltbahnen
 		{ namen = { "Streifen" }, ab = 220, zu = M.SmoothPlastic, farbe = c(134, 134, 124) }, -- weiße Mittellinie, abgefahren
 		{ namen = { "Wegrand", "Streifen" }, zu = M.SmoothPlastic, farbe = c(146, 116, 48) }, -- gelber Randstrich
 		{ namen = { "RaumHuelle" }, stoff = M.Carpet, matt = 0.6 },
@@ -329,9 +329,9 @@ B.Neonkreuzung = {
 		kalt(27, -63, HINAUS.nord), kalt(-54, -63, HINAUS.nord), kalt(-27, 63, HINAUS.sued), kalt(54, 63, HINAUS.sued),
 		kalt(-112.2, -29.6, HINAUS.west), kalt(112.2, 29.6, HINAUS.ost), kalt(81, -63, HINAUS.nord), kalt(-67, 63, HINAUS.sued),
 	},
-	anbau = { teile = { 0, 160, 860 }, schatten = 0, netze = 0 },
+	anbau = { teile = { 0, 160, 1080 }, schatten = 0, netze = 0 },
 	fenster = { rahmen = c(64, 72, 74), bank = c(90, 94, 94), stoff = { c(60, 76, 78), c(96, 88, 66), c(70, 74, 76) } },
-	mauerwerk = { stil = "neonKreuzung", teile = { 0, 800, 2600 }, stoffe = { sockel = "BD_BetonFleck", schiene = "BD_Rostlauf", tuer = "BD_Rostlauf", rohr = "BD_Blech", holz = "BD_Blech" } },
+	mauerwerk = { stil = "neonKreuzung", teile = { 0, 800, 2780 }, stoffe = { sockel = "BD_BetonFleck", schiene = "BD_Rostlauf", tuer = "BD_Rostlauf", rohr = "BD_Blech", holz = "BD_Blech" } },
 }
 
 return B

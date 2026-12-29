@@ -207,6 +207,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 
 	return {
 		hoeheTurm = {
+			kanten = true,
 			leitung = nurGanz(b.leitung({ nur = MAUERN, farbe = c(168, 158, 138), rost = c(150, 108, 80), stahl = c(140, 134, 122) })),
 			zuletzt = function() end,
 			welt = { linien = turmSockel, dinge = { T_FENSTER, T_TUER, T_ANKER, T_SCHADEN, FALLROHR, T_KABEL, D.luefter, D.schaltkasten, LEUCHTE } },

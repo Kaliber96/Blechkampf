@@ -5,9 +5,11 @@
 -- client/RkZier.luau). So kommen über die Leitung und auf schwache Handys nur die festen Teile. Beide laufen denselben Plan durch, darum passt alles zusammen.
 -- Gezeichnet wird immer die linke Hälfte. B.seite(1) stellt um auf gespiegelt (x → −x): So sind beide Hälften bis auf die Teamfarben gleich.
 -- Regeln: Was mehr als 0,6 Studs vorsteht, ist fest (f = true) – sonst liefe man hindurch. Kleinkram heißt „Feinheit“ (nur auf „Hoch“).
--- Höchstens neun Stoffe: Sand, Holz, Beton, Ziegel, Rost, Metall, Leder (Säcke, Planen), glatt, Neon.
+-- Höchstens neun Stoffe: Sand, Holz, Beton, Ziegel, Rost, Metall, Stoff (Säcke, Planen), glatt, Neon. Welches echte Bild darauf kommt, sagt BildFeldstoff.luau.
 local RS = game:GetService("ReplicatedStorage")
 local F = require(RS:WaitForChild("Shared"):WaitForChild("RkFeld"))
+local Kartenbild = require(RS:WaitForChild("Shared"):WaitForChild("Kartenbild"))
+local BildFeldstoff = require(RS:WaitForChild("Shared"):WaitForChild("BildFeldstoff"))
 
 local B = {}
 local V, CF, W3 = Vector3.new, CFrame.new, CFrame.Angles
@@ -16,12 +18,14 @@ local M = Enum.Material
 local c = Color3.fromRGB
 local BEIDE = { -1, 1 }
 
-local SAND, HOLZ, BETON, ZIEGEL, ROST, METALL, STOFF, GLATT, NEON = M.Sand, M.WoodPlanks, M.Concrete, M.Brick, M.CorrodedMetal, M.Metal, M.Leather, M.SmoothPlastic, M.Neon
-local FELD, SOHLE, SCHLAMM = c(178, 146, 104), c(126, 100, 72), c(92, 74, 56)
-local BRETT, BRETT2, SACK, SACK2 = c(132, 98, 64), c(104, 76, 50), c(170, 148, 108), c(150, 128, 92)
+local SAND, HOLZ, BETON, ZIEGEL, ROST, METALL, STOFF, GLATT, NEON = M.Sand, M.WoodPlanks, M.Concrete, M.Brick, M.CorrodedMetal, M.Metal, M.Fabric, M.SmoothPlastic, M.Neon
+local FELD, SOHLE, SCHLAMM = c(190, 156, 111), c(126, 100, 72), c(92, 74, 56)
+local BRETT, BRETT2, SACK, SACK2 = c(132, 98, 64), c(104, 76, 50), c(176, 158, 124), c(156, 138, 108)
+local LATTE = c(178, 146, 108) -- helles Holz in den Häusern: Rahmen, Deckenbalken, Decke
+local SAND_HELL = c(206, 169, 121)
 local GRAU, GRAU2, DUNKEL, SCHWARZ = c(146, 142, 134), c(112, 110, 106), c(62, 64, 68), c(34, 36, 40)
-local ROSTIG, STAHL, HELL, GELB, WARM = c(134, 78, 52), c(116, 122, 130), c(196, 200, 204), c(222, 172, 52), c(255, 206, 130)
-local PLANE, PLANE2, ZIEGELROT, PUTZ, WASSER = c(118, 116, 82), c(92, 92, 66), c(152, 88, 66), c(196, 180, 150), c(74, 92, 88)
+local ROSTIG, STAHL, HELL, GELB, WARM = c(138, 92, 68), c(116, 122, 130), c(196, 200, 204), c(222, 172, 52), c(255, 206, 130)
+local PLANE, PLANE2, ZIEGELROT, PUTZ, WASSER = c(118, 116, 82), c(92, 92, 66), c(184, 134, 108), c(196, 180, 150), c(74, 92, 88)
 B.F = { SAND = SAND, HOLZ = HOLZ, BETON = BETON, ZIEGEL = ZIEGEL, ROST = ROST, METALL = METALL, STOFF = STOFF, GLATT = GLATT, NEON = NEON, BRETT = BRETT, BRETT2 = BRETT2, SACK = SACK, SACK2 = SACK2,
 	GRAU = GRAU, GRAU2 = GRAU2, DUNKEL = DUNKEL, SCHWARZ = SCHWARZ, ROSTIG = ROSTIG, STAHL = STAHL, HELL = HELL, GELB = GELB, WARM = WARM, PLANE = PLANE, PLANE2 = PLANE2, SCHLAMM = SCHLAMM }
 
@@ -45,7 +49,7 @@ function B.sichtbar(name: string?, lang: number, stoff: Enum.Material, st: numbe
 	if stoff == NEON then return true end
 	return if st == 2 then lang >= 1.6 else name ~= "Beiwerk" and lang >= (if name == "Stacheldraht" then 3 else 12)
 end
-export type Mehr = { f: boolean?, r: CFrame?, n: string?, t: number?, art: string?, frei: boolean?, weg: boolean?, hell: boolean? }
+export type Mehr = { f: boolean?, r: CFrame?, n: string?, t: number?, art: string?, frei: boolean?, weg: boolean?, hell: boolean?, v: string? } -- v: Stoff mit echtem Bild (sonst wählt BildFeldstoff.luau)
 local BEI: Mehr = { n = "Beiwerk" } -- fehlt auf „Niedrig“ (client/Leistung.luau)
 -- eigener Zufall, immer gleich (und auf beiden Seiten derselbe, wenn man ihn dort neu ansetzt)
 local saat = 1
@@ -101,6 +105,8 @@ local function k(b: number, h: number, t: number, x: number, y: number, z: numbe
 	p.Color = farbe
 	p.Material = stoff
 	if o.t then p.Transparency = o.t end
+	local bild = o.v or BildFeldstoff.fuer(stoff, farbe, b, h, t)
+	if bild then Kartenbild.auftragen(p, bild) end
 	if not o.f then
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	else
@@ -154,6 +160,35 @@ function B.licht(an: BasePart, farbe: Color3, hell: number, weit: number, flacke
 	p.Parent = an
 	if flackern then an:SetAttribute("Flackern", true) end
 	B.lampen += 1
+end
+
+-- Zierde am Boden hat ihren eigenen Zufall: zu() mitzubenutzen verschöbe alles Feste, das danach kommt
+local function wuerfel(n: number): () -> number
+	local s = (math.floor(math.abs(n) * 16) * 48271 + 11) % 2147483646 + 1
+	for _ = 1, 3 do s = (s * 48271) % 2147483647 end
+	return function(): number
+		s = (s * 48271) % 2147483647
+		return s / 2147483647
+	end
+end
+local FEIN: Mehr = { n = "Feinheit" }
+-- Flache Lagen am Boden liegen in festen Höhen übereinander, sonst flimmerten sie: Flecken 0,019 bis 0,073, Spuren 0,082 bis 0,094, Verbranntes 0,098 bis 0,14
+-- Verbrannte Stelle: ein dunkler Kern, darum auf „Hoch“ kleinere, hellere Flecken – so hat sie einen unruhigen Rand statt gerader Kanten. (x, z) von B.ort aus
+local function brand(x: number, z: number, r: number, dunkel: number, nr: number)
+	local z0 = wuerfel(nr)
+	local a0 = z0() * 6
+	-- „Mittel“ hat nur Platz für ein Stück (Name „Rolle“, siehe B.sichtbar)
+	w(r * 1.5, 0.06, x + math.cos(a0) * r * 0.08, 0.11, z + math.sin(a0) * r * 0.08, SCHWARZ:Lerp(SOHLE, dunkel), SAND, { n = "Rolle" })
+	-- der Kern: drei verschieden große Stücke in einer Farbe, die ineinander laufen
+	for i = 1, 3 do
+		local a, d = a0 + i * 2.1 + z0() * 0.7, r * (0.2 + z0() * 0.16)
+		w(r * (0.94 - i * 0.16 + z0() * 0.16), 0.06, x + math.cos(a) * d, 0.104 + i * 0.006, z + math.sin(a) * d, SCHWARZ:Lerp(SOHLE, dunkel):Lerp(FELD, 0.24), SAND, FEIN)
+	end
+	-- der Rand: kleine Kleckse, nach außen immer heller, bis sie im Sand verschwinden (heller als R 0,6: gleicher Stoff wie der Sand ringsum, BildFeldstoff.luau)
+	for i = 1, 5 do
+		local a, d = a0 + i * 1.257 + z0() * 0.8, r * (0.48 + z0() * 0.34)
+		w(r * (0.98 - d / r * 0.6 + z0() * 0.2), 0.06, x + math.cos(a) * d, 0.066 + i * 0.006, z + math.sin(a) * d, SCHWARZ:Lerp(FELD, 0.7 + d / r * 0.27), SAND, FEIN)
+	end
 end
 
 -- ---------- Boden ----------
@@ -212,7 +247,7 @@ local function boden()
 		for iz = bz0, bz1 do for ix = bx0, bx1 do art[(iz - 1) * nx + ix] = 0 end end
 	end
 end
-local FARBE_SENKE: { [string]: Color3 } = { graben = SOHLE, rampe = SOHLE:Lerp(FELD, 0.4), nische = SOHLE:Lerp(BRETT, 0.5), schacht = GRAU2:Lerp(SOHLE, 0.5), trichter = SOHLE:Lerp(FELD, 0.35), teich = SCHLAMM, fluss = c(150, 124, 92) }
+local FARBE_SENKE: { [string]: Color3 } = { graben = SOHLE, rampe = SOHLE:Lerp(FELD, 0.4), nische = SOHLE:Lerp(BRETT, 0.5), schacht = GRAU2:Lerp(SOHLE, 0.5), trichter = SOHLE:Lerp(FELD, 0.2), teich = SCHLAMM, fluss = c(150, 124, 92) }
 local function senken()
 	for _, s in F.SENKEN do
 		local f = FARBE_SENKE[s.art] or SOHLE
@@ -247,24 +282,46 @@ local function senken()
 end
 
 -- ---------- Gräben: Bretterwände, Pfosten, Sandsäcke, Laufbretter ----------
--- Reihe aus Sandsäcken: dicke Walzen, versetzt gestapelt. laengs: entlang z. fest: Deckung zum Dahinterstellen
+-- Ein Sandsack (nur „Hoch“): ein liegendes Kissen, in der Mitte prall, an den Enden vom Nachbarn eingedrückt. naht: Rand ringsum. (x, y, z) = Mitte
+local function sack(x: number, y: number, z: number, laengs: boolean, lang: number, hoch: number, breit: number, f: Color3, nr: number, naht: boolean, knick: boolean?)
+	local z0 = wuerfel(nr)
+	local r = W3((z0() - 0.5) * 0.12, (if laengs then PI / 2 else 0) + (z0() - 0.5) * 0.2 * math.min(1, 2.6 / lang), (z0() - 0.5) * 0.16 * math.min(1, 2.6 / lang)) -- jeder liegt ein wenig anders
+	local function kissen(b: number, h: number, t: number, farbe: Color3, dx: number, kipp: number)
+		local cf = CF(x, y, z) * r * CF(dx, 0, 0) * W3(0, 0, kipp)
+		local p = k(b, h, t, cf.X, cf.Y, cf.Z, farbe, STOFF, { n = "Sack", r = cf.Rotation })
+		if p == ATTRAPPE then return end
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+	end
+	if knick then -- in der Mitte eingesunken: zwei Hälften, leicht gegeneinander geneigt
+		for _, e in BEIDE do kissen(lang * 0.62 + 0.7, hoch * 0.9, breit * 0.94, f, e * (lang * 0.19 + 0.05), e * 0.1) end
+	else
+		kissen(lang + 0.84 + z0() * 0.08, hoch, breit, f, 0, 0)
+	end
+	if naht then kissen(lang + 0.94, hoch * 0.12, breit * 1.06, f:Lerp(SCHWARZ, 0.34), 0, 0) end
+end
+-- Reihe aus Sandsäcken, versetzt gestapelt. laengs: entlang z. fest: Deckung zum Dahinterstellen
 local function saecke(x: number, z: number, lang: number, laengs: boolean, reihen: number, fest: boolean, y: number?)
 	local n = math.max(1, math.floor(lang / 2.6 + 0.5))
 	local s = lang / n
+	local ns = math.max(1, math.floor(lang / 3.3 + 0.5)) -- so viele Säcke sieht man
+	local ls = lang / ns
 	for r = 0, reihen - 1 do
-		local ab = if r % 2 == 1 then 0.5 else 0
-		for i = 0, n - 1 - (if r % 2 == 1 and n > 1 then 1 else 0) do
-			local m = -lang / 2 + (i + 0.5 + ab) * s
-			local o: Mehr = { n = "Sack", r = W3(0, (zu() - 0.5) * 0.12, 0) }
-			local f = ton(if (i + r) % 3 == 0 then SACK2 else SACK, 0.2)
-			local h = (y or 0) + 0.42 + r * 0.74
-			if laengs then l(0.98, s * 1.04, x, h, z + m, f, STOFF, o) else q(0.98, s * 1.04, x + m, h, z, f, STOFF, o) end
+		for _ = 0, n - 1 - (if r % 2 == 1 and n > 1 then 1 else 0) do local _, _ = zu(), zu() end -- (der feste Zufall der Karte bleibt, wie er war)
+		local h = (y or 0) + 0.42 + r * 0.74
+		local versetzt = r % 2 == 1 and ns > 1
+		for i = 0, ns - 1 - (if versetzt then 1 else 0) do
+			local m = -lang / 2 + (i + 0.5 + (if versetzt then 0.5 else 0)) * ls
+			local nr = math.floor(math.abs(x * 13 + z * 7 + m * 11) + r * 37 + 3)
+			local f = (if (i + r) % 3 == 0 then SACK2 else SACK):Lerp(SOHLE, (nr % 5) * 0.05)
+			sack(if laengs then x else x + m, h, if laengs then z + m else z, laengs, ls, if fest then 1.14 else 0.98, if fest then 1.22 else 1.02, f, nr, false)
 		end
 		-- fest ist je Reihe eine einzige Walze (für Treffer dasselbe wie viele kurze); die einzelnen Säcke darauf sieht man nur auf „Hoch“
-		local h, dick = (y or 0) + 0.42 + r * 0.74, if fest then 0.94 else 0.98
+		local dick = if fest then 0.94 else 0.98
 		local lg = if fest and r % 2 == 1 and n > 1 then lang - s else lang
 		local o: Mehr = if fest then { f = true, frei = true } else { n = "Rolle" }
-		if laengs then l(dick, lg, x, h, z, SACK, STOFF, o) else q(dick, lg, x, h, z, SACK, STOFF, o) end
+		if laengs then l(dick, lg, x, h, z, if fest then SACK2:Lerp(SOHLE, 0.25) else SACK2, STOFF, o) else q(dick, lg, x, h, z, if fest then SACK2:Lerp(SOHLE, 0.25) else SACK2, STOFF, o) end
 	end
 end
 B.saecke = saecke
@@ -373,9 +430,32 @@ local function trichter()
 			local a = i / 14 * 2 * PI + zu() * 0.2
 			local d = r * (0.98 + 0.16 * math.abs(math.sin(2 * a))) + zu() * 1.2
 			local g = 2 + zu() * 2.6
-			k(g, 0.5, g * (0.6 + zu() * 0.4), mx + math.cos(a) * d, -0.06, mz + math.sin(a) * d, ton(SOHLE:Lerp(FELD, 0.6 + zu() * 0.35), 0.05), SAND, { n = if i % 3 == 0 then "Feinheit" else "Beiwerk", r = W3((zu() - 0.5) * 0.12, a + zu(), (zu() - 0.5) * 0.12) })
+			-- Schollen: feuchte dunkle Erde im Wechsel mit trockener
+			local breit, schief, dreh = g * (1 + zu() * 0.4), zu(), zu()
+			local _ = zu()
+			local f = ton(SOHLE:Lerp(FELD, (if i % 2 == 0 then 0.5 else 0.25) + zu() * 0.35), 0.05)
+			local wo: Mehr = { n = if i % 3 == 0 then "Feinheit" else "Beiwerk" }
+			-- nach außen geneigt: Innen am Rand steht die Scholle ein wenig hoch, außen verschwindet sie im Sand. Rund und eckig im Wechsel, keine gleicht der anderen
+			local neig = CFrame.fromAxisAngle(V(-math.sin(a), 0, math.cos(a)), -0.09 - schief * 0.06)
+			if i % 4 == 1 then
+				wo.r = neig
+				w(breit * 1.2, 0.5, mx + math.cos(a) * d, -0.18, mz + math.sin(a) * d, f, SAND, wo)
+			else
+				wo.r = neig * W3(0, dreh * 6.28, 0)
+				k(breit, 0.5, breit * (0.55 + schief * 0.5), mx + math.cos(a) * d, -0.18, mz + math.sin(a) * d, f, SAND, wo)
+			end
 		end
 		w(r * 1.0, 0.1, mx, s.y + 0.04, mz, SCHWARZ:Lerp(SOHLE, 0.5), SAND)
+		if s.art == "trichter" then -- vom Einschlag weggeschleuderte Erde: dunkle Strahlen nach außen
+			local z0 = wuerfel(s.x1 * 3 + s.z1)
+			for i = 1, 4 do
+				local a, lang = i * 1.571 + z0() * 0.6, r * (0.5 + z0() * 0.6)
+				local d = r * (1.12 + 0.2 * math.abs(math.sin(2 * a))) + 1.4 + lang / 2
+				-- ein flach liegender Keil: am Trichter breit, nach außen spitz
+				local r0 = CFrame.fromMatrix(Vector3.zero, V(0, 1, 0), V(math.sin(a), 0, -math.cos(a)), V(-math.cos(a), 0, -math.sin(a)))
+				keil(0.05, 1.4 + z0() * 1.4, lang * 1.3, mx + math.cos(a) * d, 0.073 + i * 0.006, mz + math.sin(a) * d, SOHLE:Lerp(FELD, 0.15 + z0() * 0.3), SAND, { n = "Feinheit", r = r0 })
+			end
+		end
 		for i = 1, 5 do
 			local a, d = zu() * 6.28, r * (0.4 + zu() * 0.4)
 			k(1.2 + zu(), 0.5, 0.9 + zu(), mx + math.cos(a) * d, s.y * (1 - d / r) - 0.15, mz + math.sin(a) * d, ton(GRAU2, 0.3), BETON, { r = W3(zu() * 0.3, zu() * 3, zu() * 0.3), n = if i > 3 then "Feinheit" else nil })
@@ -501,7 +581,7 @@ local function tunnel()
 end
 
 -- ---------- Mauern, Häuser ----------
-local WAND: { [string]: { any } } = { beton = { GRAU:Lerp(Color3.new(1, 1, 1), 0.3), BETON }, ziegel = { ZIEGELROT, ZIEGEL }, blech = { c(172, 174, 166), ROST }, holz = { BRETT:Lerp(GRAU, 0.2), HOLZ }, putz = { PUTZ, BETON }, plane = { PLANE, STOFF } }
+local WAND: { [string]: { any } } = { beton = { GRAU:Lerp(Color3.new(1, 1, 1), 0.3), BETON }, ziegel = { ZIEGELROT, ZIEGEL }, blech = { c(172, 174, 166), METALL }, holz = { c(204, 176, 138), HOLZ }, putz = { PUTZ, BETON }, plane = { PLANE, STOFF } }
 local function mauer(a: F.Wand, eigen: boolean?)
 	local s = WAND[a.stoff] or WAND.beton
 	von(a.x0, a.x1, a.z0, a.z1, a.y0, a.y1, ton(s[1] :: Color3, 0.1), s[2] :: Enum.Material, { f = true, frei = true, n = "Wand" })
@@ -586,7 +666,7 @@ local function haeuser()
 		B.seite(h.seite)
 		saeen(math.floor(math.abs(h.x0 + h.x1) * 4 + h.z0 * 3))
 		-- Fußboden, flach
-		local fb = if h.stoff == "beton" or h.stoff == "blech" then { c(168, 164, 154), BETON } elseif h.stoff == "plane" then { BRETT2, HOLZ } else { BRETT, HOLZ }
+		local fb = if h.stoff == "beton" or h.stoff == "blech" then { c(168, 164, 154), BETON } elseif h.stoff == "plane" then { BRETT2, HOLZ } else { c(182, 148, 108), HOLZ }
 		k(b - 0.4, 0.1, t - 0.4, mx, 0.06, mz, fb[1] :: Color3, fb[2] :: Enum.Material)
 		-- Rahmen um Türen und Fenster
 		for _, o in h.oeff do
@@ -597,7 +677,7 @@ local function haeuser()
 			if h.stoff == "plane" then continue end
 			local quer = os == "n" or os == "s"
 			local wo = if os == "n" then h.z0 + h.d / 2 elseif os == "s" then h.z1 - h.d / 2 elseif os == "w" then x0 + h.d / 2 else x1 - h.d / 2
-			local rf, rs = if h.stoff == "beton" or h.stoff == "blech" then DUNKEL else BRETT2, if h.stoff == "beton" or h.stoff == "blech" then METALL else HOLZ
+			local rf, rs = if h.stoff == "beton" or h.stoff == "blech" then c(104, 108, 114) else LATTE, if h.stoff == "beton" or h.stoff == "blech" then METALL else HOLZ
 			local tief = h.d + 0.5
 			for _, e in BEIDE do
 				local mm = m + e * (o.b / 2 + 0.05)
@@ -638,7 +718,7 @@ local function haeuser()
 				k(0.2, 0.5, t + 0.3, mx + e * (b / 2 + 0.05), h.h - 0.7, mz, B.team(), GLATT)
 			end
 			-- Deckenträger
-			for i = 1, 3 do k(b - 3, 0.6, 0.5, mx, h.h - 0.3, h.z0 + t * i / 4, STAHL, GLATT) end
+			for i = 1, 3 do k(b - 3, 0.6, 0.5, mx, h.h - 0.3, h.z0 + t * i / 4, c(150, 154, 160), GLATT) end
 			if dach == "saege" then
 				for i = 0, 2 do
 					local z = h.z0 + t * (i + 0.5) / 3
@@ -680,7 +760,8 @@ local function haeuser()
 			if laengsX then k(b + u * 2 + 0.4, 0.5, 0.8, mx, h.h + hoch, mz, DUNKEL, if zelt then HOLZ else METALL) else k(0.8, 0.5, t + u * 2 + 0.4, mx, h.h + hoch, mz, DUNKEL, if zelt then HOLZ else METALL) end
 			if not zelt then
 				k(1.8, 6, 1.8, mx + b * 0.28, h.h + 5, mz + t * 0.18, ZIEGELROT, ZIEGEL, { f = true })
-				for i = 1, 2 do k(b - 2, 0.5, 0.5, mx, h.h - 0.35, h.z0 + t * i / 3, BRETT2, HOLZ) end
+				for i = 1, 2 do k(b - 2, 0.5, 0.5, mx, h.h - 0.35, h.z0 + t * i / 3, LATTE, HOLZ, if i == 2 then FEIN else nil) end
+				k(b - 2 * h.d, 0.08, t - 2 * h.d, mx, h.h - 0.05, mz, c(208, 184, 148), HOLZ) -- Bretterdecke: Von unten war das rote Dach fast schwarz
 				B.licht(k(0.6, 0.4, 0.6, mx, h.h - 0.35, mz, WARM, NEON), WARM, 0.6, 16, true)
 			else
 				for i = -1, 1 do if laengsX then k(0.5, 0.3, t + 1, mx + i * b * 0.33, h.h + 0.1, mz, BRETT2, HOLZ) else k(b + 1, 0.3, 0.5, mx, h.h + 0.1, mz + i * t * 0.33, BRETT2, HOLZ) end end
@@ -706,13 +787,16 @@ function DING.saecke(d)
 	local laengs = d.t > d.b
 	-- ein fester Kern, außen dicke Säcke im Verband: Sie ragen nur eine Handbreit vor
 	local lang = math.max(d.b, d.t) - 0.6
-	if laengs then k(1, 3.3, lang, 0, 1.65, 0, SACK2, STOFF, { f = true }) else k(lang, 3.3, 1, 0, 1.65, 0, SACK2, STOFF, { f = true }) end
+	if laengs then k(1, 3.3, lang, 0, 1.65, 0, SACK2:Lerp(SOHLE, 0.4), STOFF, { f = true }) else k(lang, 3.3, 1, 0, 1.65, 0, SACK2:Lerp(SOHLE, 0.4), STOFF, { f = true }) end
 	for r = 0, 3 do
-		for i = -1, 1 do
-			local m = i * lang / 3 + (if r % 2 == 0 then -0.28 else 0.28)
-			local o: Mehr = { r = W3(0, (zu() - 0.5) * 0.08, 0), n = "Sack" }
-			local f = ton(if (i + r) % 3 == 0 then SACK2 else SACK, 0.2)
-			if laengs then l(1.5, lang / 3 + 0.05, 0, 0.45 + r * 0.8, m, f, STOFF, o) else q(1.5, lang / 3 + 0.05, m, 0.45 + r * 0.8, 0, f, STOFF, o) end
+		for _ = 1, 6 do zu() end -- (der feste Zufall der Karte bleibt, wie er war)
+		-- im Verband: abwechselnd drei kurze und zwei lange Säcke, so liegt nie Fuge auf Fuge
+		local n = if r % 2 == 0 then 3 else 2
+		for i = 1, n do
+			local m = (i - 0.5) * lang / n - lang / 2
+			local nr = math.floor(math.abs(d.x * 13 + d.z * 7) + r * 37 + i * 11 + 9)
+			local f = (if (i + r) % 3 == 0 then SACK2 else SACK):Lerp(SOHLE, (nr % 5) * 0.06)
+			sack(if laengs then 0 else m, 0.45 + r * 0.8, if laengs then m else 0, laengs, lang / n, 1.22, 1.64, f, nr, r >= 1 and (i + r) % 3 == 0, r == 3 and i == 1)
 		end
 		local v = if r % 2 == 0 then -0.28 else 0.28
 		if laengs then l(1.5, lang, 0, 0.45 + r * 0.8, v, if r % 2 == 0 then SACK else SACK2, STOFF, { n = "Rolle" }) else q(1.5, lang, v, 0.45 + r * 0.8, 0, if r % 2 == 0 then SACK else SACK2, STOFF, { n = "Rolle" }) end
@@ -748,29 +832,29 @@ function DING.sperre(d)
 end
 function DING.panzer(d)
 	-- ausgebranntes Kettenfahrzeug: Der Turm sitzt schief, eine Kette ist abgesprungen
-	local f = c(96, 92, 74)
-	k(12, 2, 5.4, 0, 2.3, 0, f, ROST, { f = true })
-	keil(5.4, 2, 1.8, -6.8, 2.3, 0, f, ROST, { f = true, r = W3(0, PI / 2, 0) })
-	keil(5.4, 1.4, 2, 6.9, 2.6, 0, f:Lerp(SCHWARZ, 0.15), ROST, { f = true, r = W3(0, -PI / 2, 0) })
+	local f = c(134, 130, 100)
+	k(12, 2, 5.4, 0, 2.3, 0, f, METALL, { f = true })
+	keil(5.4, 2, 1.8, -6.8, 2.3, 0, f, METALL, { f = true, r = W3(0, PI / 2, 0) })
+	keil(5.4, 1.4, 2, 6.9, 2.6, 0, f:Lerp(SCHWARZ, 0.15), METALL, { f = true, r = W3(0, -PI / 2, 0) })
 	for _, e in BEIDE do
-		k(12.6, 2.4, 1.6, 0, 1.3, e * 3.5, SCHWARZ:Lerp(ROSTIG, 0.25), ROST, { f = true })
+		k(12.6, 2.4, 1.6, 0, 1.3, e * 3.5, DUNKEL:Lerp(ROSTIG, 0.4), ROST, { f = true })
 		for i = 0, 4 do l(1.9, 0.5, -4.8 + i * 2.4, 1.1, e * 4.4, ton(DUNKEL), METALL) end
-		k(13.2, 0.3, 1.9, 0, 2.7, e * 3.6, f:Lerp(SCHWARZ, 0.2), ROST)
+		k(13.2, 0.3, 1.9, 0, 2.7, e * 3.6, f:Lerp(SCHWARZ, 0.2), METALL)
 	end
 	local r = W3(0.09, -0.35, 0.05)
-	k(5, 1.7, 4.2, -0.6, 4.2, 0, f:Lerp(SCHWARZ, 0.12), ROST, { f = true, r = r })
+	k(5, 1.7, 4.2, -0.6, 4.2, 0, f:Lerp(SCHWARZ, 0.12), METALL, { f = true, r = r })
 	w(1.6, 0.5, -1.2, 5.2, 0.4, DUNKEL, METALL)
 	q(0.8, 6, 4.6, 4.2, 1.6, DUNKEL, METALL, { f = true, r = W3(0, -0.35, -0.1) })
 	q(1.1, 0.9, 7.4, 3.95, 2.6, SCHWARZ, METALL, { r = W3(0, -0.35, -0.1) })
-	k(5, 0.25, 1.5, -3, 0.15, 5.4, SCHWARZ, ROST, { r = W3(0, 0.3, 0) })
+	k(5, 0.25, 1.5, -3, 0.15, 5.4, SCHWARZ, METALL, { r = W3(0, 0.3, 0) })
 	-- Panzerroboter: zwei erloschene Augen vorn
 	for _, e in BEIDE do q(0.7, 0.2, 7.2, 2.7, e * 1.3, c(80, 40, 34), GLATT) end
-	k(9, 0.06, 8, 0.5, 0.05, 0, SCHWARZ:Lerp(SOHLE, 0.4), SAND, { r = W3(0, 0.3, 0) })
+	brand(0.5, 0, 5.6, 0.4, d.x + d.z)
 end
 function DING.laster(d)
-	local f = c(112, 116, 88)
-	k(4, 3.6, 5.2, 5, 3, 0, f, ROST, { f = true })
-	k(2, 2, 4.8, 7, 2.2, 0, f:Lerp(SCHWARZ, 0.1), ROST, { f = true })
+	local f = c(130, 134, 100)
+	k(4, 3.6, 5.2, 5, 3, 0, f, METALL, { f = true })
+	k(2, 2, 4.8, 7, 2.2, 0, f:Lerp(SCHWARZ, 0.1), METALL, { f = true })
 	k(0.2, 1.4, 4.2, 7.02 - 0.0, 4, 0, SCHWARZ, GLATT, { t = 0.3 })
 	k(9.4, 0.6, 5.6, -2.2, 2, 0, BRETT2, HOLZ, { f = true })
 	k(14.6, 1.7, 5, 0.4, 1.05, 0, DUNKEL, METALL, { f = true })
@@ -786,7 +870,7 @@ function DING.laster(d)
 	end
 	k(5.4, 0.2, 5.5, -4.3, 6.5, 0, PLANE, STOFF, { f = true, r = W3(0, 0, 0.03) })
 	k(3, 1.8, 3, -4.6, 3.2, 0.4, BRETT, HOLZ, { f = true })
-	k(12, 0.06, 7, 0, 0.05, 0, SCHWARZ:Lerp(SOHLE, 0.5), SAND)
+	brand(-1, 0.4, 5.8, 0.5, d.x + d.z)
 end
 function DING.rumpf(d)
 	-- abgestürztes Transportflugzeug: links liegt die Bugsektion, rechts das Heck
@@ -830,7 +914,7 @@ function DING.triebwerk(d)
 	for i = 0, 5 do k(0.12, 3.6, 0.5, -3.1, 2.1, 0, HELL, METALL, { r = W3(i * PI / 6, 0, 0), n = if i % 2 == 1 then "Feinheit" else nil }) end
 	q(1, 0.7, -3.2, 2.1, 0, ROSTIG, ROST)
 	q(2.6, 1, 3, 2.1, 0, ROSTIG, ROST, { f = true })
-	k(9, 0.08, 7, 0, 0.05, 0, SCHWARZ:Lerp(SOHLE, 0.3), SAND, { r = W3(0, 0.4, 0) })
+	brand(-1.4, 0.3, 4.4, 0.3, d.x + d.z)
 end
 function DING.wachturm(d)
 	local h = d.h - 7
@@ -874,7 +958,7 @@ function DING.funkmast(d)
 end
 function DING.baum(d)
 	-- verkohlter Stamm mit abgeknickten Ästen (Bäume aus Rohr: hier wuchs ein Schrottwald)
-	local f = SCHWARZ:Lerp(BRETT2, 0.35 + zu() * 0.3)
+	local f = SCHWARZ:Lerp(c(136, 116, 96), 0.55 + zu() * 0.35) -- verwittert und angekohlt
 	local a = zu() * 6.28
 	B.ort(basis * W3(0, a, 0))
 	w(1.8, d.h * 0.55, 0, d.h * 0.275, 0, f, HOLZ, { f = true })
@@ -885,6 +969,11 @@ function DING.baum(d)
 		k(l0, 0.5, 0.5, math.cos(w0) * l0 * 0.42, d.h * (0.52 + i * 0.15), math.sin(w0) * l0 * 0.42, f, HOLZ, { f = true, frei = true, r = W3(0, -w0, 0) * W3(0, 0, 0.5 + zu() * 0.4) })
 	end
 	w(2.7, 0.5, 0, 0.2, 0, SOHLE, SAND)
+	-- ein Wurzelanlauf und ein Splitter an der Bruchstelle
+	local z0 = wuerfel(d.x * 5 + d.z)
+	local v = z0() * 6
+	k(2.6, 0.5, 0.6, math.cos(v) * 1.3, 0.06, math.sin(v) * 1.3, f, HOLZ, { n = "Feinheit", r = W3(0, -v, 0) * W3(0, 0, -0.2) })
+	k(0.5, 1.4, 0.35, 0.2, d.h * 0.97 - 0.25, 0, f:Lerp(BRETT, 0.35), HOLZ, { n = "Feinheit", r = W3(0.06, z0() * 3, 0.12) })
 end
 function DING.wasserturm(d)
 	for s = 0, 3 do
@@ -950,7 +1039,14 @@ local function kleinkram()
 			{ -120, -96, 26, 0 }, { -30, -60, 24, 0 }, { -20, 24, 12, 0.3 }, { -160, 108, 18, 0.2 }, { -240, -110, 26, 0.1 }, { -86, -172, 18, 1.2 } } do draht(d[1], d[2], d[3], d[4]) end
 		-- Fahrspuren, dunkle Flecken und Geröll nehmen dem Boden die Leere
 		for _, d in { { -210, 3.5, 40, 0 }, { -165, 3.5, 60, 0.05 }, { -205, 160, 60, 0.05 }, { -140, 166, 70, 0 }, { -70, 164, 70, 0 }, { -25, 166, 40, 0 }, { -232, -140, 60, 1.35 }, { -170, -160, 70, 0 }, { -70, -160, 60, 0 }, { -271, -100, 40, PI / 2 }, { -268, 104, 44, PI / 2 } } do
-			for _, e in BEIDE do k(d[3], 0.05, 1.1, d[1] + math.sin(d[4]) * e * 1.7, 0.04, d[2] + math.cos(d[4]) * e * 1.7, SOHLE:Lerp(FELD, 0.35), SAND, { r = W3(0, d[4], 0) }) end
+			for _, e in BEIDE do
+				local r = W3(0, d[4], 0)
+				k(d[3], 0.05, 1.1, d[1] + math.sin(d[4]) * e * 1.7, 0.057, d[2] + math.cos(d[4]) * e * 1.7, SOHLE:Lerp(FELD, 0.3), SAND, { r = r })
+				for _, g in BEIDE do -- aufgeworfener Rand
+					local q0 = e * 1.7 + g * 0.62
+					k(d[3], 0.05, 0.3, d[1] + math.sin(d[4]) * q0, 0.069, d[2] + math.cos(d[4]) * q0, SAND_HELL, SAND, { r = r, n = "Feinheit" })
+				end
+			end
 		end
 		local zahl = 0
 		for _ = 1, 700 do
@@ -965,7 +1061,7 @@ local function kleinkram()
 			local a = zu()
 			if a < 0.42 then
 				local g = 5 + zu() * 9
-				w(g, 0.05, x, 0.03 + zahl * 0.0001, z, ton(SOHLE:Lerp(FELD, 0.86), 0.04), SAND)
+				w(g, 0.05, x, -0.006 + (zahl % 10) * 0.006, z, ton(SOHLE:Lerp(FELD, if zahl % 3 == 0 then 0.55 else 0.84), 0.04), SAND)
 			elseif a < 0.8 then
 				for i = 1, 3 do
 					local g = 0.6 + zu() * 1.1
@@ -976,6 +1072,25 @@ local function kleinkram()
 				w(1.6, 0.3, x, 0.2, z, ROSTIG, ROST, { r = W3(0.2, 0, 0.1) })
 				k(2.4, 0.14, 1.4, x + 1.6, 0.12, z + 0.8, ton(STAHL, 0.3), ROST, { r = W3(0.1, zu() * 3, 0.05) })
 				q(0.4, 2.2, x - 1, 0.22, z + 1.4, ton(ROSTIG), ROST, { r = W3(0, zu() * 3, 0), n = "Feinheit" })
+			end
+		end
+		-- Fußspuren von Robotern: von den Toren zur Mitte und zwischen Bunker, Gräben und Dorf
+		for i, d in { { -228, -5, 0.12, 11 }, { -196, 14, -0.3, 9 }, { -112, 6, 0.2, 9 }, { -150, -22, 1.2, 8 }, { -118, 150, 2.6, 9 }, { -76, -128, 0.7, 9 } } do
+			local z0 = wuerfel(i * 31)
+			for j = 0, d[4] - 1 do
+				local v, seit = d[3] + (z0() - 0.5) * 0.16, if j % 2 == 0 then 0.6 else -0.6
+				k(1.05, 0.05, 0.62, d[1] + math.cos(d[3]) * j * 1.9 - math.sin(d[3]) * seit, 0.063, d[2] + math.sin(d[3]) * j * 1.9 + math.cos(d[3]) * seit, SOHLE:Lerp(FELD, 0.3), SAND, { n = "Feinheit", r = W3(0, -v, 0) })
+			end
+		end
+		-- Sand, den der Wind an die Mauer geweht hat: bricht die lange gerade Kante
+		local wehe = wuerfel(812)
+		for i = 0, 17 do
+			local lang, tief, hoch = 9 + wehe() * 13, 2 + wehe() * 2, 0.35 + wehe() * 0.2
+			if i < 16 then
+				local e = if i % 2 == 0 then -1 else 1
+				keil(lang, hoch, tief, -20 - (i // 2) * 42 - wehe() * 16, hoch / 2, e * (F.T / 2 - tief / 2), SAND_HELL, SAND, { n = "Feinheit", r = if e < 0 then W3(0, PI, 0) else CF() })
+			else
+				keil(lang, hoch, tief, -F.B / 2 + tief / 2, hoch / 2, (i - 16.5) * 260 + wehe() * 20, SAND_HELL, SAND, { n = "Feinheit", r = W3(0, -PI / 2, 0) })
 			end
 		end
 		-- Feldlager zwischen den Zelten: Feuertonne, Bänke, Funktisch, Fahnenmast mit wehender Plane

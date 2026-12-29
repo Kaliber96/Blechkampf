@@ -250,6 +250,17 @@
           "RoughnessMap": "rbxassetid://11256618836"
         }
       },
+      "BD_Lehmputz": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://11286296032",
+          "NormalMap": "rbxassetid://11286297162",
+          "RoughnessMap": "rbxassetid://11286296785"
+        }
+      },
       "BD_Maschine": {
         "$className": "MaterialVariant",
         "$properties": {

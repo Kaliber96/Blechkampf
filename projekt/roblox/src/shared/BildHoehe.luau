@@ -134,7 +134,7 @@ B.Turmarena = {
 			{ namen = { "Detail" }, stoff = M.SmoothPlastic, matt = 0.7 },
 			{ namen = { "Detail", "Raum" }, matt = 0.55 },
 			-- Stadt hinter der Mauer: helle Hochhäuser im Dunst
-			{ namen = { "Hochhaus", "Turmschraege", "Wolkenkratzer", "Nadelturm" }, zu = M.Concrete, farbe = c(172, 164, 150), rest = 0.25, streuung = 0.2 },
+			{ namen = { "Hochhaus", "Turmschraege", "Wolkenkratzer", "Nadelturm" }, zu = M.Concrete, farben = { c(172, 164, 150), c(158, 140, 122), c(150, 154, 154) }, rest = 0.2, streuung = 0.16, variante = "BD_Beton" },
 			{ namen = { "Dachaufbau", "Mast", "Nadelspitze", "Hochbahn", "Bahnpfeiler" }, zu = M.Metal, farbe = c(134, 130, 122) },
 			{ namen = { "Bahnwagen" }, farbe = c(176, 160, 128) },
 			{ namen = { "Bahnfenster" }, zu = M.SmoothPlastic, farbe = c(86, 98, 106) },
@@ -147,12 +147,13 @@ B.Turmarena = {
 			{ namen = { "Stadtblock" }, zu = M.Concrete, farbe = c(164, 156, 142), streuung = 0.3 },
 			{ namen = { "Stadtboden", "Strasse" }, farbe = c(138, 132, 120) },
 			{ namen = { "Strassenkante" }, zu = M.Concrete, farbe = c(150, 144, 130) },
-			{ namen = { "Turmfenster" }, zu = M.SmoothPlastic, farbe = c(108, 122, 132), streuung = 0.3 },
+			{ namen = { "Turmfenster" }, spiegel = 0.14 },
 		},
 	}),
 	nurHoch = { "BD_Kistenholz", "BD_Traeger", "BD_Backstein" },
 	schatten = { Flachdach = true, Mauerkrone = true },
 	ferne = true,
+	turm = { glas = { c(74, 90, 104), c(84, 96, 100), c(66, 80, 98) }, sims = c(134, 128, 118), pfeiler = c(178, 170, 156) },
 	schritt = { [M.Concrete] = { 1, 1.05 }, [M.CorrodedMetal] = { 1.2, 1.05 }, [M.WoodPlanks] = { 1, 1.1 }, [M.Brick] = { 1, 1.05 } },
 	lampenAus = { Attachment = true, Turmlicht = true, Tuerlampe = true, Pfeilerlicht = true },
 	treiben = { Rate = 5, LightInfluence = 1, LightEmission = 0, Color = ColorSequence.new(c(206, 192, 164)) }, -- Staub in der Sonne statt Funken

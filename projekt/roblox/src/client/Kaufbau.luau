@@ -18,7 +18,7 @@ local WZ = Basenbild.werkzeug
 local FX = Effekte.bausteine
 
 local KB = {}
-KB.beiWare = {} :: { [string]: { (any) -> () } } -- Haken für die nächsten Schritte: Name des Ereignisses → Funktionen (haken.md)
+KB.beiWare = {} :: { [string]: { (any) -> () } } -- Wer auf ein Ereignis zu Waren („rkware“) hören will, trägt sich hier ein: Name des Ereignisses → Funktionen
 
 local rgb, PI = Color3.fromRGB, math.pi
 local NEON, METALL, RIFFEL, STOFF, HOLZ, STEIN = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.DiamondPlate, Enum.Material.Fabric, Enum.Material.Wood, Enum.Material.Concrete

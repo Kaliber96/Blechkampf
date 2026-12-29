@@ -762,7 +762,7 @@ local function bauenFeld(m: any, sanft: boolean?)
 	WD.beginn(deko, m.th, false, akz, true)
 	Ra.beginn(m, m.th, false, ord, deko, Ku.zufallFuer(m.n, 7000), {}, 0) -- (keine Räume hinter Fenstern; vergisst nur die der Karte davor)
 	RkBau.bauen(ord, RkRaum.einrichten) -- (nur das Feste; die Zierde baut jeder Rechner selbst: client/RkZier.luau)
-	local mauer = Color3.fromRGB(150, 140, 122)
+	local mauer = Color3.fromRGB(186, 174, 152)
 	for i, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
 		block(ord, "Mauer", Vector3.new(r[3], 14, r[4]), Vector3.new(r[1], 7, r[2]), mauer, Enum.Material.Concrete)
 		local sp = block(workspace:FindFirstChild("Effekte") or ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
@@ -804,6 +804,11 @@ local function bauenFeld(m: any, sanft: boolean?)
 	pe.SpreadAngle = Vector2.new(25, 25)
 	pe.Parent = luft
 	licht(th, m.th, true)
+	local bild = KB.fuer(m.n) -- neues Aussehen (shared/BildFeld.luau): erst ganz am Ende, wie auf den anderen Karten
+	if bild then
+		KB.anstreichen(ord, bild)
+		ord:SetAttribute("Bild", m.n)
+	end
 	local rest = deko:GetChildren()
 	deko:SetAttribute("Zahl", #rest)
 	local alle = ord:GetDescendants()

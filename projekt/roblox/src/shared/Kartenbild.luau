@@ -17,6 +17,7 @@ local BildTempel = require(script.Parent.BildTempel)
 local BildWueste = require(script.Parent.BildWueste)
 local BildEis = require(script.Parent.BildEis)
 local BildLava = require(script.Parent.BildLava)
+local BildFeld = require(script.Parent.BildFeld) -- das Raketenfeld
 
 local KB = {}
 
@@ -306,7 +307,7 @@ end
 -- ---------- Die Karten ----------
 -- Jede Gruppe hat ihre eigene Datei, damit mehrere Leute zugleich daran arbeiten können
 KB.BILD = {} :: { [string]: Bild }
-for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr, BildHoehe, BildTempel, BildWueste, BildEis, BildLava } do
+for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr, BildHoehe, BildTempel, BildWueste, BildEis, BildLava, BildFeld } do
 	for name, bild in gruppe do KB.BILD[name] = bild end
 end
 

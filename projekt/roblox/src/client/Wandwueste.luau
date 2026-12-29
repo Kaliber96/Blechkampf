@@ -331,7 +331,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 	local function nichts() end
 	return {
 		wuesteFort = { zuletzt = nichts, welt = { linien = fortLinien, dinge = FORT }, haus = { linien = nichts, dinge = { LEUCHTE } } },
-		wuesteSiedlung = { zuletzt = nichts, welt = { linien = function() if w.flaeche().y0 < 4 then siedlungSockel() end end, dinge = SIEDLUNG }, haus = { linien = verschalung, dinge = HAUS } },
+		wuesteSiedlung = { kanten = true, zuletzt = nichts, welt = { linien = function() if w.flaeche().y0 < 4 then siedlungSockel() end end, dinge = SIEDLUNG }, haus = { linien = verschalung, dinge = HAUS } },
 		wuesteHoehle = { zuletzt = nichts, welt = { linien = nichts, dinge = HOEHLE }, haus = { linien = grubenholz, dinge = { LAMPE, WERKZEUG, ROLLE, VERNAGELT } } },
 	}
 end

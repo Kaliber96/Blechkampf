@@ -264,12 +264,15 @@ B.Schrottplatz = {
 		{ namen = { "Teamfahne" }, von = c(255, 90, 78), farbe = c(146, 60, 48), rest = 0.3 },
 		{ namen = { "Teamfahne" }, farbe = c(58, 84, 130), rest = 0.3 },
 		-- draußen
-		{ namen = { "Kranbruecke", "Kranbein" }, farbe = c(138, 116, 88), rest = 0.4 },
+		{ namen = { "Kranbruecke", "Kranbein" }, zu = M.CorrodedMetal, farbe = c(150, 122, 84), rest = 0.3, variante = "BD_Traeger" },
+		{ namen = { "Kranstreifen" }, zu = M.Metal, farbe = c(72, 64, 56) },
+		{ namen = { "Kranlast" }, zu = M.CorrodedMetal, farbe = c(150, 118, 94), variante = "BD_Rostlauf" },
 		{ namen = { "Schrott" }, matt = 0.35 },
 		{ namen = { "Gasometer", "Gasometerdach", "Gasometerring", "Gasometerpfeiler", "Kugeltank", "Tankring", "Tankbein" }, matt = 0.7 },
 		{ namen = { "Hochhaus", "Turmschraege", "Dachaufbau", "Kuehlturm" }, matt = 0.7 },
 		{ namen = { "Rohrbruecke" }, farbe = c(134, 92, 66) },
 	},
+	kran = true,
 	nurHoch = { "BD_Traeger", "BD_Riffel" }, -- „Mittel“: 5 Stoffe
 	schatten = { Flachdach = true },
 	schritt = { [M.Slate] = { 1, 1.05 } }, -- vorher Riffelblech: gleich laut, aber nicht mehr blechern

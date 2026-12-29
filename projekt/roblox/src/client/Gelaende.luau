@@ -347,7 +347,12 @@ function WELT.cave(W, H)
 			local zapfen = max(0, noise(x / 13.7, z / 13.7, 61.5) - 0.12) ^ 1.5 * 150 * (0.35 + max(0, 0.5 + noise(x / 40, z / 40, 6)))
 			return 96 + 20 * noise(x / 46, z / 46, 8) - 26 * weich(40, 130, d) - zapfen * rand + 12 * (1 - rand)
 		end,
-		farben = { [M.Rock] = c(112, 92, 146) },
+		-- Die Höhlenwand ist in Lagen gewachsen: dunkle und helle Bänder, schräg, gewellt und ungleich dick, enger als an den Bergen draußen
+		schicht = function(y: number, st: Enum.Material, x: number, z: number): Enum.Material
+			local b = (y + 0.2 * x - 0.08 * z + 7 * noise(x / 52, z / 52, 5) + 4 * noise(x / 17, y / 30, z / 17)) % 67
+			return if b < 12 or b > 33 and b < 37 then M.Basalt elseif b > 20 and b < 24 or b > 46 and b < 58 then M.Limestone else st
+		end,
+		farben = { [M.Rock] = c(112, 92, 146), [M.Basalt] = c(74, 60, 104), [M.Limestone] = c(158, 134, 184) },
 		frei = { { kx, kz, 30, KANTE } },
 		verdeckt = { Berg = true, Bergkappe = true },
 	}
@@ -376,12 +381,36 @@ function WELT.roof() return hinterland(120, false, { [M.Rock] = c(122, 118, 112)
 function WELT.hall() return hinterland(150, true, { [M.Rock] = c(84, 88, 106), [M.LeafyGrass] = c(60, 70, 66), [M.Grass] = c(64, 72, 70) }, 0.9) end
 function WELT.zmb() return hinterland(140, true, { [M.Rock] = c(70, 72, 76), [M.LeafyGrass] = c(54, 60, 48), [M.Grass] = c(58, 62, 50) }, 0.9) end
 
+-- Fels in Schichten: dunklere und hellere Bänder ziehen leicht schräg durch die Berge, statt einer Farbe vom Fuß bis zum Gipfel. Kostet kein einziges Teil,
+-- nur eine andere Wahl des Materials. Welche Welt welche Bänder hat: { dunkles Band, helles Band }; Wüste und Höhle haben ihre eigenen (schicht oben)
+local BAENDER: { [string]: { Color3 } } = {
+	ice = { c(84, 96, 118), c(120, 132, 150) },
+	temple = { c(96, 100, 92), c(132, 130, 118) },
+	lava = { c(96, 74, 70), c(132, 102, 90) },
+	port = { c(94, 96, 96), c(130, 126, 114) },
+	sakura = { c(100, 100, 104), c(136, 130, 122) },
+	roof = { c(104, 102, 100), c(140, 132, 120) },
+	hall = { c(74, 78, 96), c(98, 100, 114) },
+	zmb = { c(60, 62, 68), c(84, 84, 84) },
+}
+local function geschichtet(st: Enum.Material, y: number, x: number, z: number): Enum.Material
+	if st ~= M.Rock then return st end
+	local b = (y + 0.12 * x + 5 * noise(x / 46, z / 46, 5)) % 34
+	return if b < 7 then M.Basalt elseif b > 18 and b < 25 then M.Limestone else st
+end
+
 G.WELT = WELT
 
 -- Beschreibung einer Welt für eine Karte der Größe W × H; nil = diese Welt hat kein Gelände (Neonstadt: dort stehen überall Türme)
 function G.land(welt: string, W: number, H: number): Land?
 	local bau = WELT[welt]
-	return if bau then bau(W, H) else nil
+	local L = if bau then bau(W, H) else nil
+	local f = BAENDER[welt]
+	if L and f and not L.schicht then
+		L.farben[M.Basalt], L.farben[M.Limestone] = f[1], f[2]
+		L.schicht = function(y: number, st: Enum.Material, x: number, z: number): Enum.Material return geschichtet(st, y, x, z) end
+	end
+	return L
 end
 
 -- Ein Tal in den Bergen, durch das eine tiefe Sonne auf das Feld scheint. tal = { Richtung in Grad (0 = +X, 90 = +Z), halbe Breite in Grad,
