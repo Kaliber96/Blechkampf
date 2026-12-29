@@ -172,9 +172,12 @@ function G.lohn(mitEchten: boolean): number
 	if not G.privat then return 1 end
 	return if mitEchten and not Felder.veraendert(G.satz) then G.LOHN_PRIVAT else 0
 end
--- Für die Anzeige beim Spieler: die Abweichungen; nil im normalen Spiel
+-- Für die Anzeige beim Spieler: die Abweichungen; nil in einer Runde wie immer
 function G.kurz(): Felder.Regeln?
-	return if G.privat then Felder.kurz(G.satz) else nil
+	if G.privat then return Felder.kurz(G.satz) end
+	local k = Felder.kurz(G.satz) -- öffentlich nur, wenn an den Portalen etwas anderes eingestellt wurde (Spielwahl.luau)
+	k.modus = nil
+	return if next(k) then k else nil
 end
 
 return G

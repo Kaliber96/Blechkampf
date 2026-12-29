@@ -14,7 +14,6 @@ W.NAH = 7.5 -- so nah muss man stehen, damit der Hinweis erscheint (Studs, waage
 W.NAH_SERVER = 10 -- so weit weg gilt der Kauf auf dem Server noch: Er sieht den Spieler einen Augenblick später
 W.HOCH = 6 -- anderes Stockwerk: zählt nicht
 W.DOPPELT = 0.4 -- dieselbe Bitte noch einmal in so kurzer Zeit: ein Doppelklick, kein zweiter Kauf
-W.MENUE_NUR_PAUSE = true -- der Laden im Menü verkauft nur zwischen den Wellen; während der Welle kauft man an den Orten auf der Karte
 W.KAPUTT_PUNKTE = 400
 -- Es kommen doppelt so viele Zombies mit halb so viel Leben (Wellen.ZAHL, Wellen.HALB): Ein Abschuss zählt darum halb so viel, 30 Punkte statt 60, mit Kopfschuss 50 statt 100.
 -- Sonst wäre die ganze Karte schon um Welle 15 offen. Treffer geben weiter 10
@@ -64,11 +63,13 @@ W.BAHN_TAKT = 1 / 20 -- Zeit zwischen zwei Punkten der Wurfbahn
 
 -- Bahn einer Granate: Punkte im Abstand BAHN_TAKT, der letzte ist die Stelle, an der sie wirkt. Server und Vorschau rechnen damit dasselbe.
 -- strahl(von, weg) → Treffpunkt und Normale der ersten festen Fläche der Karte (Wand, Decke, Boden), sonst nil
+-- Dazu jede Berührung (t = Sekunden seit dem Wurf, p = Ort der Granate, n = Richtung aus der Fläche heraus): daraus malt die Vorschau die Knicke, und dort klackt es.
 export type Strahl = (von: Vector3, weg: Vector3) -> (Vector3?, Vector3?)
-function W.flug(von: Vector3, richtung: Vector3, g: Granate, strahl: Strahl): { Vector3 }
+export type Stoss = { t: number, p: Vector3, n: Vector3 }
+function W.flug(von: Vector3, richtung: Vector3, g: Granate, strahl: Strahl): ({ Vector3 }, { Stoss })
 	local dt = W.BAHN_TAKT
 	local p, v = von, richtung.Unit * g.tempo + Vector3.new(0, g.hoch, 0)
-	local punkte = { p }
+	local punkte, stoesse = { p }, {} :: { Stoss }
 	local t, ruht = 0, false
 	while t < g.zuender - 1e-6 do
 		t += dt
@@ -86,9 +87,10 @@ function W.flug(von: Vector3, richtung: Vector3, g: Granate, strahl: Strahl): { 
 				local bis = math.max(0, (ort - p).Magnitude - 0.25)
 				p += weg.Unit * math.min(bis, weg.Magnitude)
 				local boden = normale.Y > 0.6
+				table.insert(stoesse, { t = t - rest * (1 - math.clamp(bis / weg.Magnitude, 0, 1)), p = p, n = normale })
 				if g.aufschlag or (g.klebt and boden) then
 					table.insert(punkte, p)
-					return punkte
+					return punkte, stoesse
 				end
 				rest *= math.clamp(1 - bis / weg.Magnitude, 0, 1)
 				v = (v - normale * (2 * v:Dot(normale))) * 0.42
@@ -100,7 +102,7 @@ function W.flug(von: Vector3, richtung: Vector3, g: Granate, strahl: Strahl): { 
 		end
 		table.insert(punkte, p)
 	end
-	return punkte
+	return punkte, stoesse
 end
 -- Anteil des Zombie-Lebens in d Studs Abstand
 function W.anteil(g: Granate, d: number): number
@@ -131,7 +133,7 @@ function W.ziehen(zufall: number): number
 end
 
 -- ---------- Schmiede, Rüstung ----------
-W.SCHMIEDE_MAL = 0.8 -- an der Schmiede kostet jede Stufe ein Fünftel weniger als im Menü. Die Stufen sind dieselben (ZmLaden „kraft“, „magazin“), es schaukelt sich nichts auf
+W.SCHMIEDE_MAL = 0.8 -- an der Schmiede kostet jede Stufe ein Fünftel weniger als an einer Werkbank, dafür braucht sie Strom. Die Stufen sind dieselben (ZmLaden „kraft“, „magazin“), es schaukelt sich nichts auf
 -- ---------- Fallen, Geschütz, Bahn, Strom ----------
 -- b × t = Fläche am Boden (Studs), je Takt so viel vom Leben eines Zombies bzw. eines Bosses; danach ruht sie `pause` Sekunden
 export type Falle = { id: string, n: string, d: string, preis: number, farbe: Color3, b: number, t: number, sek: number, pause: number, anteil: number, boss: number }
@@ -170,7 +172,7 @@ W.EXTRA_NAH = 5
 -- kauf = die Stelle am Boden, vor der man steht, wenn man kauft (von hier messen Server und Anzeige den Abstand); wand = es steht an der Wand, man kauft nur von vorn
 export type Platz = { nr: number, art: string, ware: string, raum: any, pos: Vector3, blick: number, wand: boolean, kauf: Vector3 }
 local REIHE: { [string]: { string } } = {
-	automat = {}, granaten = {}, falle = {}, schmiede = { "kraft", "magazin" }, ruestung = { "panzer", "repar" }, kiste = { "kiste" }, strom = { "strom" }, bahn = { "bahn" }, geschuetz = { "geschuetz" }, waffe = {},
+	automat = {}, granaten = {}, falle = {}, werkbank = { "kraft", "magazin" }, schmiede = { "kraft", "magazin" }, ruestung = { "panzer", "repar" }, kiste = { "kiste" }, strom = { "strom" }, bahn = { "bahn" }, geschuetz = { "geschuetz" }, waffe = {},
 }
 for _, p in W.PERKS do table.insert(REIHE.automat, p.id) end
 for _, g in W.GRANATEN do table.insert(REIHE.granaten, g.id) end
@@ -209,7 +211,7 @@ function W.vorn(blick: number): Vector3
 	local w = math.rad(blick)
 	return Vector3.new(-math.sin(w), 0, -math.cos(w))
 end
-local TIEF: { [string]: number } = { waffe = 0.6, automat = 3, kiste = 4.5, schmiede = 6, geschuetz = 3, strom = 1.5, ruestung = 3, granaten = 3 } -- falls die Karte keine Maße nennt
+local TIEF: { [string]: number } = { waffe = 0.6, automat = 3, kiste = 4.5, werkbank = 3, schmiede = 6, geschuetz = 3, strom = 1.5, ruestung = 3, granaten = 3 } -- falls die Karte keine Maße nennt
 function W.verteilen(karte: any): { Platz }
 	local tief = W.tiefe(karte)
 	local liste: { Platz } = {}
@@ -291,6 +293,12 @@ function W.angebot(art: string, ware: string, z: Zustand, lage: string?): Angebo
 	elseif art == "kiste" then
 		a.n, a.d, a.preis = "Zufallskiste", "Eine zufällige Waffe", W.KISTE.preis
 		if lage == "besetzt" then a.grund = "Gerade ist jemand anderes dran" elseif lage == "leer" then a.grund = "Die Kiste steht gerade woanders" end
+	elseif art == "werkbank" then
+		local preis = L.preis(ware, (z.stufen[ware] or 0) + 1)
+		a.n = if ware == "kraft" then "Waffe verstärken" else "Mehr Munition"
+		a.d = if ware == "kraft" then "30 % mehr Schaden, mit jeder Waffe" else "Größeres Magazin, schneller nachladen"
+		a.preis = preis or 0
+		if not preis then a.grund = "Du hast schon die höchste Stufe." end
 	elseif art == "schmiede" then
 		local stufe = (z.stufen[ware] or 0) + 1
 		local preis = L.preis(ware, stufe)

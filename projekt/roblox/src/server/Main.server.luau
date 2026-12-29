@@ -20,7 +20,6 @@ local Freunde = require(script.Parent.Freunde) -- kleiner Dank für Matches mit 
 local Kampf = require(script.Parent.Kampf)
 local Zombies = require(script.Parent.Zombies)
 local ZmKauf, Granaten = require(script.Parent.ZmKauf), require(script.Parent.Granaten) -- [B]
-local ZmWaren = require(RS.Shared.ZmWaren) -- [B]
 local Lernen = require(script.Parent.Lernen)
 local Weise = require(script.Parent.Spielweise)
 local Raketen = require(script.Parent.Raketen)
@@ -29,11 +28,12 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local Regelwerk = require(script.Parent.Rundenregeln) -- Zeit, Ziel, Bots … dieser Runde (normal: genau die Werte von hier)
 local Zusatz = require(script.Parent.Zusatz) -- Ereignisse und Belohnungen der Spielarten
 local Privat: any = require(script.Parent.Privat) -- private Runden
+local Spielwahl = require(RS.Shared.Spielwahl) -- Runden, Länge, Spielerzahl, Bots aus dem Menü nach der Wahl
 local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.5 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.6 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -70,6 +70,9 @@ local Z = {
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
 	zmBoss = nil :: any, podest = nil :: { any }?, top = nil :: { any }?,
+	wunsch = {} :: { [Player]: any }, -- zu jeder Stimme: was derjenige eingestellt hat { wahl, nr (Reihenfolge) }
+	stimmNr = 0,
+	serie = nil :: any, -- mehrere Runden hintereinander: { nr, von, wahl (Start der Serie), siege = { [Name]: Zahl } }
 	untaetig = {} :: { [Player]: any }, -- wartet in der Lobby, weil er im Match nichts tat: { werte = gemerkter Stand, pos, blick, ab }
 }
 
@@ -203,7 +206,8 @@ local function senden(nur: Player?)
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = if pause then Z.wahl else {}, stimmen = if pause then stimmenZahl() else {}, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest, top = Z.top,
 		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp), zahl = #Zombies.zustand.bosse } else nil,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
-		regeln = Regelwerk.kurz(), -- nur in privaten Runden: was dort anders ist
+		regeln = Regelwerk.kurz(), -- was in dieser Runde anders ist als sonst
+		serie = if Z.serie then { nr = Z.serie.nr, von = Z.serie.von } else nil,
 	}
 	-- Klassik: Jeder sieht nur sein eigenes Angebot an Fähigkeiten und seine eigenen Stufen
 	local function eigenes(sp: Player)
@@ -289,6 +293,13 @@ Spielstand.nachgeholt = function(sp: Player)
 end
 local function lobbyAnzeigen()
 	for sp in Z.stimmen do Spielstand.ereignis(sp, "stimme") end -- erster Schritt für neue Spieler
+	if Privat.an then
+		Lobby.schild = { Privat.schild() }
+	elseif Z.serie then
+		Lobby.schild = { "Nächste Runde in " .. math.max(0, math.ceil(Z.bis - os.clock())) .. " s", "Runde " .. Z.serie.nr + 1 .. " von " .. Z.serie.von }
+	else
+		Lobby.schild = nil
+	end
 	Lobby.anzeigen(Z.wahl, stimmenZahl(), math.max(0, math.ceil(Z.bis - os.clock())), Z.wartet)
 end
 local function lobbyStart()
@@ -776,7 +787,7 @@ local function karteVon(modus: string, nr: number): string
 end
 local function wahlBauen()
 	Z.wahl = {}
-	Z.stimmen = {}
+	Z.stimmen, Z.wunsch = {}, {}
 	pauseNr += 1
 	local karten = R.portalKarten(GROSS, gezeigt, karteVorher, pauseNr)
 	for i, m in R.PORTALE do
@@ -812,6 +823,74 @@ local function freundeNachsehen()
 		end
 	end)
 end
+-- ---------- Mehrere Runden hintereinander ----------
+local Serie = {}
+Serie.PAUSE = 6 -- so lange steht man zwischen zwei Runden in der Lobby
+function Serie.beginn(wahl: any)
+	local von = Regelwerk.wert("runden")
+	if wahl.serie then
+		Z.serie.nr += 1
+	else
+		Z.serie = if von > 1 then { nr = 1, von = von, wahl = wahl, siege = {} } else nil
+	end
+	local t = if Z.serie then "Runde " .. Z.serie.nr .. " von " .. Z.serie.von else nil
+	if t then
+		for _, sp in Players:GetPlayers() do Meldung:FireClient(sp, t, true) end
+	end
+end
+-- Eine Runde ist aus: Wer hat sie gewonnen? Nach der letzten steht der Sieger der ganzen Serie fest
+function Serie.gewertet()
+	local s = Z.serie
+	if not s then return end
+	if Z.sieger and Z.sieger ~= "Unentschieden" then s.siege[Z.sieger] = (s.siege[Z.sieger] or 0) + 1 end
+	if s.nr < s.von then return end
+	local best, wer = 0, nil :: string?
+	for name, n in s.siege do
+		if n > best then best, wer = n, name elseif n == best then wer = nil end
+	end
+	local t = if wer then "Gesamtsieg: " .. wer .. " gewinnt " .. best .. " von " .. s.von .. " Runden" else "Alle " .. s.von .. " Runden vorbei: unentschieden"
+	for _, sp in Players:GetPlayers() do Meldung:FireClient(sp, t, true) end
+end
+-- Geht es weiter? Nur, wenn noch Runden offen sind und jemand da ist, der spielt
+function Serie.weiter(): boolean
+	local s = Z.serie
+	if not s then return false end
+	local da = 0
+	for _, sp in Players:GetPlayers() do
+		if not Z.untaetig[sp] then da += 1 end
+	end
+	if s.nr >= s.von or da == 0 then Z.serie = nil end
+	return Z.serie ~= nil
+end
+-- Dieselben Einstellungen, eine andere Karte (außer der Gastgeber hat eine feste gewählt)
+function Serie.naechste(): any
+	local w = table.clone(Z.serie.wahl)
+	w.serie = true
+	if w.modus ~= "rk" and w.modus ~= "zm" and not (w.regeln and w.regeln.karte and w.regeln.karte > 0) then
+		local l: { number } = {}
+		for i, k in D.KARTEN do
+			if i ~= Z.karte and R.karteErlaubt(w.modus, k.big == true) then table.insert(l, i) end
+		end
+		w.karte = l[math.random(1, #l)]
+	end
+	return w
+end
+-- Aus den Stimmen am Sieger-Portal: Spielart, Karte und was die meisten dort eingestellt haben
+function Serie.ausStimmen(nr: number): any
+	local w, l = Z.wahl[nr], {}
+	for sp, i in Z.stimmen do
+		if i == nr and Z.wunsch[sp] then table.insert(l, Z.wunsch[sp]) end
+	end
+	if #l == 0 then return w end
+	table.sort(l, function(a: any, b: any) return a.nr < b.nr end)
+	for i, x in l do l[i] = x.wahl end
+	local best = Spielwahl.mehrheit(w.modus, l)
+	local text = Spielwahl.kurzText(w.modus, best)
+	if not text then return w end
+	for _, sp in Players:GetPlayers() do Meldung:FireClient(sp, text, true) end
+	return { modus = w.modus, karte = w.karte, regeln = Spielwahl.satz(w.modus, best, false) }
+end
+
 local function matchStart(wahl: any)
 	freundeNachsehen()
 	if next(Z.untaetig) == nil then
@@ -833,7 +912,8 @@ local function matchStart(wahl: any)
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
 	Z.teamRest = { 0, 0 }
 	Zusatz.weg()
-	Regelwerk.beginn(Z.modus, wahl.regeln, wahl.regeln ~= nil) -- nur private Runden bringen eigene Regeln mit
+	Regelwerk.beginn(Z.modus, wahl.regeln, wahl.privat == true)
+	Serie.beginn(wahl)
 	Zombies.beginn()
 	Kampf.alleWeg()
 	Kampf.modus = Z.modus
@@ -988,6 +1068,7 @@ local function matchEnde()
 			task.spawn(Spielstand.speichern, sp)
 		end
 	end
+	Serie.gewertet()
 	t = tafel() -- jetzt steht der Sieger fest
 	Z.podest = podest(t)
 	Z.top = if teamModus() then karten(t) else nil -- sonst stehen auf dem Treppchen genau die ersten drei der Tafel
@@ -1096,8 +1177,12 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	end
 	if was == "stimme" then
 		-- (erst, wenn sein Stand da ist: Sonst begänne ein Match, in dem er noch gar nicht mitspielen kann – allein wäre es sofort vorbei)
-		if Z.phase == "pause" and not Privat.an and type(a) == "number" and Z.wahl[a] and Z.stimmen[sp] ~= a and Spielstand.von(sp) then
-			Z.stimmen[sp] = a
+		-- b: was im Menü dazu eingestellt ist (Spielwahl.luau); geprüft wird es hier
+		if Z.phase == "pause" and not Privat.an and not Z.serie and type(a) == "number" and Z.wahl[a] and Spielstand.von(sp) then
+			local w, alt = Spielwahl.sauber(Z.wahl[a].modus, b, false), Z.wunsch[sp]
+			if Z.stimmen[sp] == a and (b == nil or (alt and Spielwahl.gleich(alt.wahl, w))) then return end
+			Z.stimmNr += 1
+			Z.stimmen[sp], Z.wunsch[sp] = a, { wahl = w, nr = Z.stimmNr }
 			-- Er selbst sieht es sofort, die anderen gleich danach gesammelt: Wer ständig umstimmte, löste sonst bei allen 17 Nachrichten je Sekunde aus
 			senden(sp)
 			stimmeNeu = true
@@ -1135,20 +1220,16 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		end
 	elseif was == "privat" then
 		Privat.aktion(sp, a, b)
-	elseif was == "zmOrt" or was == "zmWurf" then -- [B] Kaufen auf der Karte, Granate werfen: Geprüft wird alles dort
+	elseif was == "zmOrt" or was == "zmWurf" or was == "zmHalten" then -- [B] Kaufen auf der Karte, Granate werfen: Geprüft wird alles dort
 		if Z.phase == "spiel" and Z.modus == "zm" then
-			if was == "zmOrt" then ZmKauf.wunsch(sp, a) else Granaten.werfen(sp, a) end
+			if was == "zmOrt" then ZmKauf.wunsch(sp, a) elseif was == "zmHalten" then Granaten.halten(sp, a) else Granaten.werfen(sp, a) end
 			if was == "zmOrt" then Zusatz.bald(sp, senden) end -- gebremst: Der Stand ist groß
 		end
-	elseif was == "zmKauf" and a ~= "bereit" and Zombies.zustand.laeuft and ZmWaren.MENUE_NUR_PAUSE then -- [B]
-		if Z.phase == "spiel" and Z.modus == "zm" then Meldung:FireClient(sp, "Während der Welle kaufst du an den Orten auf der Karte.", false) end
-	elseif was == "zmKauf" then
-		if type(a) == "number" and a == a then
-			Kampf.zmKauf(sp, math.floor(a))
-		else
-			Zombies.kaufen(sp, a) -- verstärken, Panzerung, Munition, Reparatur, bereit
+	elseif was == "zmBereit" then
+		if Z.phase == "spiel" and Z.modus == "zm" then
+			Zombies.bereit(sp)
+			Zusatz.bald(sp, senden)
 		end
-		Zusatz.bald(sp, senden)
 	elseif was == "stand" then
 		-- höchstens alle halbe Sekunde: Die Antwort ist groß (Stand, Profil, Waffe) und geht nur an diesen Spieler
 		local jetzt = os.clock()
@@ -1225,7 +1306,7 @@ Players.PlayerRemoving:Connect(function(sp: any)
 	Z.untaetig[sp] = nil
 	local k = Kampf.von(sp)
 	if k then kaempferWeg(k) end
-	Z.stimmen[sp] = nil
+	Z.stimmen[sp], Z.wunsch[sp] = nil, nil
 	Z.ergebnis[sp] = nil
 	Freunde.weg(sp)
 	task.defer(botsAnpassen)
@@ -1241,7 +1322,16 @@ do
 		for _, sp in Players:GetPlayers() do
 			if nur == nil or nur == sp then Meldung:FireClient(sp, text, gut ~= false) end
 		end
+	end, lobbyNeu = function()
+		if Z.phase ~= "pause" then return end
+		Z.stimmen, Z.wunsch = {}, {}
+		Lobby.abbauen()
+		lobbyStart()
 	end }
+	-- Wer in ein Portal tritt, bekommt das Menü dieser Spielart: Erst dort wird gewählt
+	Lobby.betreten = function(sp: Player, nr: number)
+		if Z.phase == "pause" and not Z.serie and Z.wahl[nr] then Netz.holen("Effekt"):FireClient(sp, "pr_portal", { nr = nr }) end
+	end
 	Zusatz.start(welt)
 	Privat.start(welt)
 end
@@ -1284,15 +1374,31 @@ task.spawn(function()
 				local nr
 				repeat nr = math.random(1, #D.KARTEN) until not D.KARTEN[nr].big
 				matchStart({ modus = m, karte = nr })
+			elseif Z.phase == "pause" and Z.serie then
+				Z.stimmen, Z.wunsch = {}, {}
+				Lobby.pruefen(0) -- (hält nur alle in der Halle)
+				if jetzt >= Z.bis then
+					if Serie.weiter() then
+						matchStart(Serie.naechste())
+					else
+						Z.wartet = MIT_WARTEN
+						Z.bis = jetzt + (if MIT_WARTEN then 1e6 else PAUSE_SEK)
+					end
+				end
 			elseif Z.phase == "pause" and Privat.an then
 				-- Warteraum einer privaten Runde: Der Gastgeber startet, keine Abstimmung an den Portalen
-				Z.stimmen = {}
-				Z.wartet = true
-				Z.bis = jetzt + 1e6
+				Z.stimmen, Z.wunsch = {}, {}
+				Lobby.pruefen(#Z.wahl)
 				local los = Privat.warten()
-				if los then matchStart(los) end
+				Z.wartet = Privat.startAb == nil
+				Z.bis = Privat.startAb or jetzt + 1e6
+				if los then
+					los.privat = true
+					matchStart(los)
+				end
 			elseif Z.phase == "pause" then
-				if Lobby.pruefen(Z.stimmen, #Z.wahl) or stimmeNeu then
+				Lobby.pruefen(#Z.wahl)
+				if stimmeNeu then
 					stimmeNeu = false
 					senden()
 					lobbyAnzeigen() -- auch die Bildschirme an den Portalen zeigen es gleich, nicht erst zur nächsten vollen Sekunde
@@ -1328,7 +1434,7 @@ task.spawn(function()
 						Z.bis = jetzt + 1e6
 					end
 				elseif jetzt >= Z.bis then
-					matchStart(Z.wahl[R.wahlSieger(stimmenZahl(), gespielt)])
+					matchStart(Serie.ausStimmen(R.wahlSieger(stimmenZahl(), gespielt)))
 				end
 			elseif Z.phase == "spiel" then
 				local aus = false
@@ -1380,6 +1486,7 @@ task.spawn(function()
 					Z.bis = jetzt + PAUSE_SEK
 					Z.wartet = MIT_WARTEN
 					if MIT_WARTEN then Z.bis = jetzt + 1e6 end
+					if Serie.weiter() then Z.wartet, Z.bis = false, jetzt + Serie.PAUSE end
 					lobbyStart()
 					if Privat.an then Privat.zurueck() end
 					senden()

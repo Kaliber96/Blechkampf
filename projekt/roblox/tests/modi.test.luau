@@ -478,26 +478,6 @@ abschnitt("Zombies", function()
 	bis(function() return Kampf.von(acht).lebt end, 40, stark)
 	table.insert(rufe, ruf())
 	pruefe("Schrottkönig: Er ruft allein 1, zu zweit 2, zu dritt 3 Krabbler", table.concat(rufe, " ") == "1 2 3", table.concat(rufe, " "))
-	-- Zombie-Shop: die Waffe in der Hand
-	k1.punkte = 9000
-	local ak
-	for i, x in D.WAFFEN do if x.id == "ak47" then ak = i end end
-	holen("shared/ZmWaren").MENUE_NUR_PAUSE = false -- [B] Hier geht es um die Knöpfe; dass der Laden im Menü während der Welle zu ist, prüft tests/zmkauf.sh
-	tun(ich, "zmKauf", ak)
-	lauf(1.2, stark)
-	Gui.menu(true, "zmshop")
-	local knoepfe = {}
-	local gui = ich.PlayerGui:FindFirstChild("Blechduell")
-	for _, o in gui:FindFirstChild("Menue"):GetDescendants() do
-		if o.ClassName == "TextButton" and (string.find(o.Text, " Punkte", 1, true) or o.Text == "Ausgerüstet") then
-			local kopf = o.Parent:FindFirstChildOfClass("TextLabel")
-			knoepfe[kopf.Text] = o
-		end
-	end
-	local a, w = knoepfe[D.WAFFEN[ak].n], nil
-	for i, x in D.WAFFEN do if x.id == "rpg" then w = knoepfe[x.n] end end
-	pruefe("Zombie-Shop: Die Waffe in der Hand heißt „Ausgerüstet“ und lässt sich nicht drücken, der Raketenwerfer kostet 3.000", a ~= nil and a.Text == "Ausgerüstet" and a.Active == false and w ~= nil and string.find(w.Text, "3.000 Punkte", 1, true) ~= nil, (a and a.Text or "–") .. ", " .. (w and w.Text or "–"))
-	Gui.menu(false)
 	-- Alle am Boden: Das Match ist aus, die geschenkten Punkte zählen am Ende nicht als Leistung
 	local verdient = k7.punkte + (k7.ausgegeben or 0)
 	for _, sp in { ich, sieben, acht } do tot(Kampf.von(sp), nil) end

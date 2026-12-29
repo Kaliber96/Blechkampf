@@ -55,6 +55,8 @@ export type Bauer = {
 local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder, e = Enum.PartType.Block }
 Werk.HOECHSTENS = { 6, 14, 30 } -- Anbauteile je Grafikstufe (Niedrig, Mittel, Hoch)
 Werk.GRENZEN = { 10, 24, 50 } -- dasselbe für neue Skins: Sie bauen nur, was auf der Stufe Platz hat (w.stufe), das Wichtigste zuerst
+-- Ausnahme: Der mythische Skin (nur am Ende von Pass+, also selten im Bild) darf mehr tragen. Die Rechenzeit misst tests/roboter.test.luau.
+Werk.GRENZEN_EIGEN = { ["Drachenfürst"] = { 10, 34, 80 } } :: { [string]: { number } }
 local NETZ: { [string]: Form.Art } = { c = "kegel", f = "fels", o = "wolke" }
 
 -- Grundstellung der Gelenkteile, gemessen von der Mitte des Roboters (muss zu Bau.luau passen, tests/roboter.test.luau vergleicht es)
@@ -423,10 +425,10 @@ end
 
 -- ---------- Der Bauer ----------
 -- stufe 1–3 wie die Grafikstufe; still und starr: siehe SkinBild.anziehen
-function Werk.bauer(figur: Model, ordner: Folder, stufe: number, still: boolean?, starr: boolean?, neu: boolean?): Bauer
+function Werk.bauer(figur: Model, ordner: Folder, stufe: number, still: boolean?, starr: boolean?, neu: boolean?, name: string?): Bauer
 	local mass = figur:GetAttribute("Mass")
 	local s: number = if type(mass) == "number" then mass else 1
-	local grenze = (if neu then Werk.GRENZEN else Werk.HOECHSTENS)[math.clamp(stufe, 1, 3)]
+	local grenze = (name and Werk.GRENZEN_EIGEN[name] or if neu then Werk.GRENZEN else Werk.HOECHSTENS)[math.clamp(stufe, 1, 3)]
 	local w: Bauer = { figur = figur, hut = figur:FindFirstChild("Hut") ~= nil, stufe = stufe, s = s, team = figur:GetAttribute("SkinTeam") == true, zuege = {}, bewegt = {}, lack = {}, funken = {}, licht = {}, anzahl = 0, zuviel = 0, tief = 0 } :: any
 	for _, t in figur:GetChildren() do
 		if t:IsA("BasePart") and Werk.LACK[t.Name] then table.insert(w.lack, t) end

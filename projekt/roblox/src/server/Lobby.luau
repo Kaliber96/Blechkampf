@@ -483,10 +483,9 @@ function L.hat(sp: Player): boolean
 	return figuren[sp] ~= nil
 end
 
--- Ein Schritt im Takt des Ablaufs: Wer in einem Portal steht, stimmt dafür; wer hinausfällt, kommt zurück.
--- stimmen: Spieler → Nummer. Gibt zurück, ob sich eine Stimme geändert hat.
-function L.pruefen(stimmen: { [Player]: number }, anzahl: number): boolean
-	local geaendert = false
+-- Ein Schritt im Takt des Ablaufs: Wer in ein Portal tritt, bekommt das Menü dazu (L.betreten); wer hinausfällt, kommt zurück.
+L.betreten = nil :: ((Player, number) -> ())?
+function L.pruefen(anzahl: number)
 	for sp, f in figuren do
 		local w = f.PrimaryPart
 		if not f.Parent or not w then
@@ -497,22 +496,18 @@ function L.pruefen(stimmen: { [Player]: number }, anzahl: number): boolean
 				local pos = L.startpunkt()
 				f:PivotTo(CFrame.new(pos))
 			else
-				-- Es zählt das Betreten, nicht das Stehen: Sonst wäre eine Stimme im Menü gleich wieder weg, solange man im Portal steht
+				-- Es zählt das Betreten, nicht das Stehen: Sonst ginge das Menü gleich wieder auf, solange man im Portal steht
 				local drin = 0
 				for i, p in portale do
 					if i <= anzahl and (lokal.X - p.x) ^ 2 + (lokal.Z - p.z) ^ 2 < 8.2 ^ 2 and lokal.Y < 9 then drin = i end
 				end
 				if drin ~= (steht[sp] or 0) then
 					steht[sp] = drin
-					if drin > 0 and stimmen[sp] ~= drin then
-						stimmen[sp] = drin
-						geaendert = true
-					end
+					if drin > 0 and L.betreten then L.betreten(sp, drin) end
 				end
 			end
 		end
 	end
-	return geaendert
 end
 
 -- Mitten im Match wartet hier, wer nichts tut: Dann gibt es nichts zu wählen. Über jedem Portal steht nur seine Spielart
@@ -527,6 +522,7 @@ function L.ruhend(namen: { string })
 	for _, t in anzeige.hinweis do t.Text = "" end
 end
 
+L.schild = nil :: { string }? -- { Zeile, Hinweis }: Warteraum einer privaten Runde oder Pause zwischen zwei Runden einer Serie
 -- Bildschirme: Auswahl, Stimmen und Zeit. wahl = Liste { modusName, karteName }, zaehl = Stimmen je Eintrag.
 function L.anzeigen(wahl: { any }, zaehl: { number }, rest: number?, wartet: boolean, meine: { [Player]: number }?)
 	local best = 0
@@ -541,9 +537,10 @@ function L.anzeigen(wahl: { any }, zaehl: { number }, rest: number?, wartet: boo
 			if p.feld then p.feld.Transparency = if n == 0 then 0.62 elseif n == best then 0.25 else 0.45 end -- Glut in den Fugen des Bodens: wer vorn liegt, leuchtet am hellsten
 		end
 	end
-	for _, t in anzeige.zeit do t.Text = if wartet then "Stimm ab" else "Start in " .. tostring(rest or 0) .. " s" end
+	local s = L.schild
+	for _, t in anzeige.zeit do t.Text = if s then s[1] elseif wartet then "Stimm ab" else "Start in " .. tostring(rest or 0) .. " s" end
 	for _, t in anzeige.hinweis do
-		t.Text = if wartet then "Tritt auf ein Portal – das Match startet kurz nach der ersten Stimme" else "Noch umentscheiden? Tritt auf ein anderes Portal"
+		t.Text = if s then s[2] elseif wartet then "Tritt auf ein Portal – das Match startet kurz nach der ersten Stimme" else "Noch umentscheiden? Tritt auf ein anderes Portal"
 	end
 end
 

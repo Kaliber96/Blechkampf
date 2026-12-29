@@ -121,7 +121,7 @@ local function waffeGeben(k: any, wi: number)
 	k.zmWaffe = wi
 	local p = Spielstand.von(k.spieler)
 	local wp = (p and p.wp) or { 1, 0, 0, 0, 0, 0, 0 }
-	Kampf.waffeSetzen(k, wi, nil, wp[6], wp[7]) -- Weste und Helm bleiben (wie Kampf.zmKauf)
+	Kampf.waffeSetzen(k, wi, nil, wp[6], wp[7]) -- Weste und Helm bleiben 
 end
 
 -- ---------- Offene Räume ----------
@@ -478,7 +478,7 @@ local function platzKaufen(k: any, nr: number)
 	elseif p.art == "granaten" then
 		z.art, z.n = p.ware, W.VORRAT
 		sagen(k, a.n .. " gekauft.", true)
-	elseif p.art == "schmiede" or (p.art == "ruestung" and p.ware == "panzer") then
+	elseif p.art == "werkbank" or p.art == "schmiede" or (p.art == "ruestung" and p.ware == "panzer") then
 		local stufen: { [string]: number } = k.zmStufen or {}
 		k.zmStufen = stufen
 		stufen[p.ware] = (stufen[p.ware] or 0) + 1

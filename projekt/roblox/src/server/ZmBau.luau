@@ -139,6 +139,13 @@ local function lampen(r: any, y: number, s: Stil)
 end
 
 -- ---------- Räume und Treppen ----------
+-- Liegt über dieser Stelle ein Raum, dessen Boden auf der Höhe y ist? Dann endet die Decke einen Stud tiefer, sonst flimmern beide Flächen
+local function gedeckt(x: number, z: number, y: number): boolean
+	for _, r in ZK.RAEUME do
+		if r.y == y and x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1 then return true end
+	end
+	return false
+end
 local function raum(id: string, r: ZK.Raum)
 	local s = ZR.stil(r.stil)
 	local y = r.y
@@ -149,7 +156,7 @@ local function raum(id: string, r: ZK.Raum)
 		for seite = 1, 4 do wand(id, r, seite, y, y + HOCH, s) end
 		for seite = 1, 3 do wand("-", oben, seite, y + ZK.ETAGE - 0.1, y + ZK.ETAGE * 2 - 0.1, s) end
 		kasten("Decke", r.x0, r.x1, oben.z1, r.z1, y + 16, y + 17, s.decke, s.deckeStoff, true)
-		kasten("Decke", oben.x0, oben.x1, oben.z0, oben.z1, y + 34, y + 36, s.decke, s.deckeStoff, true)
+		kasten("Decke", oben.x0, oben.x1, oben.z0, oben.z1, y + 34, y + (if gedeckt(0, (oben.z0 + oben.z1) / 2, y + 36) then 35 else 36), s.decke, s.deckeStoff, true)
 		lampen(oben, y + 30, s)
 		lampen({ x0 = r.x0, x1 = r.x1, z0 = oben.z1, z1 = r.z1 }, y + 16, s)
 		return
@@ -164,11 +171,16 @@ local function raum(id: string, r: ZK.Raum)
 			sperre(r.x0 - 1, r.x0 + 1, r.z0, r.z1, y + 15, y + 70)
 			sperre(r.x0, r.x1, r.z0 - 1, r.z0 + 1, y + 15, y + 70)
 		else
-			-- Dach: Brüstung, darauf ein Zaun, darüber eine unsichtbare Sperre
-			for _, seite in if r.x0 < 0 then { 1, 3, 4 } else { 2, 3, 4 } do wand(id, r, seite, y, y + 3.4, s, "Bruestung") end
-			ZR.zaun(B, r, y)
-			local l = { { r.x0, r.x1, r.z0 - 0.4, r.z0 + 0.6 }, { r.x0, r.x1, r.z1 - 0.6, r.z1 + 0.4 }, if r.x0 < 0 then { r.x0 - 0.4, r.x0 + 0.6, r.z0, r.z1 } else { r.x1 - 0.6, r.x1 + 0.4, r.z0, r.z1 } }
-			for _, k in l do sperre(k[1], k[2], k[3], k[4], y + 10, y + 60) end
+			-- Dach: Brüstung, darauf ein Zaun, darüber eine unsichtbare Sperre. Wo ein freier Durchgang zum Nachbardach führt, ist die ganze Seite offen
+			for seite = 1, 4 do
+				local auf = false
+				for _, t in oeffnungen(id, r, seite, y) do if t.art == "frei" then auf = true end end
+				if auf then continue end
+				wand(id, r, seite, y, y + 3.4, s, "Bruestung")
+				ZR.zaun(B, id, r, seite, oeffnungen(id, r, seite, y))
+				local a, b = (if seite == 1 then r.x0 else r.x1) - 0.5, (if seite == 3 then r.z0 else r.z1) - 0.5
+				if seite <= 2 then sperre(a, a + 1, r.z0, r.z1, y + 10, y + 60) else sperre(r.x0, r.x1, b, b + 1, y + 10, y + 60) end
+			end
 		end
 		return
 	end
@@ -180,7 +192,7 @@ local function raum(id: string, r: ZK.Raum)
 			wand(id, r, seite, y, y + HOCH, s)
 		end
 	end
-	local oben = r.ebene == 1 and (r.z0 ~= -25.5)
+	local oben = r.ebene >= 0 and not gedeckt((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, y + ZK.ETAGE)
 	kasten("Decke", r.x0, r.x1, r.z0, r.z1, y + 16, y + (if oben then 18 else 17), s.decke, s.deckeStoff, true)
 	lampen(r, y + 16, s)
 end
@@ -208,7 +220,7 @@ local function treppe(id: string, t: ZK.Treppe)
 	end
 	ZR.handlauf(B, t, ab)
 	-- Decke, wo kein Raum darüber liegt
-	if t.oben == 18 then kasten("Decke", t.x0, t.x1, t.z0, t.z1, 34, 36, s.decke, s.deckeStoff, true) end
+	if t.oben == 18 then kasten("Decke", t.x0, t.x1, t.z0, t.z1, 34, if gedeckt(mx, (t.z0 + t.z1) / 2, 36) then 35 else 36, s.decke, s.deckeStoff, true) end
 	if t.oben == 36 then kasten("Decke", t.x0, t.x1, t.z0, t.z1, 50, 51, s.decke, s.deckeStoff, true) end
 	lampe(mx, t.unten + 15, ab - t.auf * P / 2, s, true)
 	lampe(mx, t.oben + (if t.oben == 36 then 13 else 16), ab + t.auf * (L + P / 2), s, true)
@@ -263,6 +275,9 @@ function B.bauen(eltern: Instance): { tueren: { [string]: Model } }
 	local X, Z = ZK.B / 2, ZK.T / 2
 	local W = 300
 	for _, k in { { -X - W, X + W, -Z - W, -Z }, { -X - W, X + W, Z, Z + W }, { -X - W, -X, -Z, Z }, { X, X + W, -Z, Z } } do kasten("Boden", k[1], k[2], k[3], k[4], -4, -0.05, s.boden, s.bodenStoff, true, s.bodenBild) end
+	-- … und neben den Flügeln, wo im Erdgeschoss kein Raum steht
+	local halb = ZK.RAEUME.saege.x1
+	for _, e in { -1, 1 } do kasten("Boden", math.min(e * X, -e * halb), math.max(e * X, -e * halb), -Z, ZK.RAEUME.saege.z0, -4, -0.05, s.boden, s.bodenStoff, true, s.bodenBild) end
 	ZR.ferne(B)
 	-- Plätze für alles, was man kaufen kann, bleiben frei; was fest ist, steht den Zombies im Weg
 	for _, p in ZK.PLAETZE do

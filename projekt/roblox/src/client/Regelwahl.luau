@@ -17,14 +17,14 @@ M.MODI = { dm = "Deathmatch", tdm = "Team-Deathmatch", gg = "Gun Game", bz = "Bl
 M.PAKETE = { normal = "Normal", chaos = "Chaos-Runde", scharf = "Nur Scharfschützen", kopf = "Kopfjagd", mond = "Mondlandung", panzer = "Panzerschlacht", duell = "Duell zu zweit",
 	ruhig = "Entspannte Runde", karten = "Kartenrausch", raketen = "Raketenhagel", hoelle = "Zombie-Hölle" } :: { [string]: string }
 M.GRUPPEN = { { "runde", "Runde" }, { "teams", "Teamregeln" }, { "kampf", "Kampfregeln" }, { "tdm", "Team-Deathmatch" }, { "kl", "Klassik" }, { "rk", "Raketenkrieg" }, { "zm", "Zombies" } }
-M.NAMEN = { modus = "Spielart", karte = "Karte", spieler = "Plätze für Spieler", bots = "Zahl der Bots", botStaerke = "Stärke der Bots", zeit = "Länge der Runde", ziel = "Punkte zum Sieg", extras = "Extras der Spielart",
+M.NAMEN = { modus = "Spielart", karte = "Karte", spieler = "Plätze für Spieler", bots = "Zahl der Bots", kaempfer = "Kämpfer auf dem Feld", runden = "Runden hintereinander", wellen = "Letzte Welle", botStaerke = "Stärke der Bots", zeit = "Länge der Runde", ziel = "Punkte zum Sieg", extras = "Extras der Spielart",
 	teams = "Teams einteilen", teamGroesse = "Kämpfer je Team", teamTreffbar = "Eigenes Team treffbar", waffen = "Erlaubte Waffen", leben = "Leben", tempo = "Tempo", sprung = "Sprungkraft", schwerkraft = "Schwerkraft",
 	schaden = "Schaden", nachladen = "Dauer des Nachladens", munition = "Magazin", nurKopf = "Nur Kopftreffer zählen", wieder = "Wartezeit nach dem Tod", karten = "Karten je Wahl", startKarten = "Fähigkeiten zum Start",
 	besonders = "Sonderrunden", ring = "Schrottring", startSchrott = "Schrott zum Start", einkommen = "Schrott-Einkommen", kern = "Leben des Kerns", raketen = "Erlaubte Raketen", startWelle = "Erste Welle",
 	tdmNeu = "Extras im Einzelnen", klNeu = "Extras im Einzelnen", rkNeu = "Extras im Einzelnen", haerte = "Härte der Zombies", bosse = "Bosse in den Wellen" } :: { [string]: string }
 local WIE, AN, AUS = "Wie immer", "An", "Aus"
 local WERT = {
-	karte = { [0] = "Zufall", [-1] = "Per Abstimmung" }, bots = { [-1] = WIE }, botStaerke = { [0] = "Passend zu euch", "Leicht", "Mittel", "Schwer" }, zeit = { [0] = WIE }, ziel = { [0] = WIE }, teamGroesse = { [0] = WIE },
+	karte = { [0] = "Zufall" }, kaempfer = { [0] = WIE }, wellen = { [0] = "Ohne Ende" }, bots = { [-1] = WIE }, botStaerke = { [0] = "Passend zu euch", "Leicht", "Mittel", "Schwer" }, zeit = { [0] = WIE }, ziel = { [0] = WIE }, teamGroesse = { [0] = WIE },
 	wieder = { [0] = WIE }, karten = { [0] = WIE }, teams = { koennen = "Nach Können", zufall = "Zufall", waehlen = "Selbst wählen" },
 	munition = { normal = "Normal", halb = "Halb so groß", doppelt = "Doppelt so groß", endlos = "Ohne Ende" }, besonders = { nie = "Keine Sonderrunden", manchmal = "Ab und zu", immer = "Jede Runde" },
 	bosse = { normal = "Normal", keine = "Ohne Bosse", oft = "Viele Bosse" },

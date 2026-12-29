@@ -852,11 +852,6 @@ do
 		local stand0 = Gui.stand
 		Gui.eingabe = function() return "pad" end
 		Gui.menu(false)
-		Gui.standNeu(matchB("zm"))
-		Gui.menu(true, "zmshop")
-		local shop: any = GuiService.SelectedObject
-		local shopGut = shop ~= nil and shop:IsDescendantOf(seiteB)
-		Gui.menu(false)
 		Gui.standNeu(matchB("rk", { rk = basisB(0) }))
 		local BM = geladen["client/Basismenue"]
 		BM.stand(Gui.stand)
@@ -868,7 +863,7 @@ do
 		Gui.standNeu(stand0)
 		Gui.menu(false)
 		Gui.eingabe = eingabeB0
-		pruefe("Controller: Zombie-Shop und Basis-Menü gehen mit dem ersten Kauf gewählt auf, nicht mit einem Reiter des Hauptmenüs", shopGut and basisGut, tostring(shop and shop.Text) .. " / " .. tostring(basis and basis.Text))
+		pruefe("Controller: Das Basis-Menü geht mit dem ersten Kauf gewählt auf, nicht mit einem Reiter des Hauptmenüs", basisGut, tostring(basis and basis.Text))
 	end
 	do -- bedienung-3
 		local GL = geladen["client/GestenLeiste"]
@@ -942,27 +937,16 @@ do
 	do -- bedienung-7
 		local stand0 = Gui.stand
 		local geldB: any = mb:FindFirstChild("Geld")
-		local function shop(): boolean
-			Gui.menu(false)
-			Gui.standNeu(matchB("zm"))
-			Gui.menu(true, "zmshop")
-			return geldB.Visible
-		end
 		geraetB(667, 375)
-		local handyShop = shop()
 		Gui.menu(true, "spielen")
 		local handyMenue, gross = geldB.Visible, 0
 		for _, o in beschriftungen(mb) do if o.Text == "BLECHDUELL" then gross = o.TextSize end end
-		Gui.menu(false)
-		geraetB(1280, 720)
-		local pcShop = shop()
 		Gui.menu(false)
 		Gui.standNeu(stand0)
 		Gui.menu(false)
 		cam.ViewportSize = bildB0
 		M.lauf(0.05)
-		pruefe("Handy: Im Zombie-Shop und im Basis-Menü steht der lange Titel allein, sonst liefe er über Level und Coins; am kleinen Handy ist „BLECHDUELL“ 24 statt 28 hoch", not handyShop and handyMenue and pcShop and gross == 24,
-			tostring(handyShop) .. " / " .. tostring(handyMenue) .. " / " .. tostring(pcShop) .. " / " .. gross)
+		pruefe("Handy: Am kleinen Bildschirm ist „BLECHDUELL“ 24 statt 28 hoch, Level und Coins stehen daneben", handyMenue and gross == 24, tostring(handyMenue) .. " / " .. gross)
 	end
 	do -- bedienung-8
 		local l = {}

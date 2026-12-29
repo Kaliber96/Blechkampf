@@ -4,9 +4,8 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
-local D: any = require(RS.Shared.Daten)
+local HttpService = game:GetService("HttpService")
 local R = require(RS.Shared.Regeln)
-local Laden = require(RS.Shared.ZmLaden)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
@@ -1145,6 +1144,15 @@ end
 
 local seiten: { [string]: () -> () } = {}
 
+-- Zeile über der Abstimmung: Wahl, Pause zwischen zwei Runden einer Serie oder Warteraum einer privaten Runde
+function G.pauseText(s: any): string
+	if s.serie then return "Runde " .. s.serie.nr + 1 .. " von " .. s.serie.von .. " startet in " .. s.rest .. " s" end
+	if s.privat then return if s.privat.start then "Start in " .. s.rest .. " s" else "Private Runde" end
+	return if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:"
+end
+G.modusmenue = nil :: any -- Modusmenue.luau
+G.warteraum = nil :: ((ScrollingFrame, any) -> ())? -- Privatmenue.luau
+G.grund, G.knopf, G.zeile, G.ordnung, G.eintrag = gui, knopf, zeile, ordnung, eintrag
 local bilderSeiten: any -- Seiten mit Bildern (Seiten.luau)
 local PAD_TASTEN = "Steuerung: linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel"
 function seiten.spielen()
@@ -1215,17 +1223,23 @@ function seiten.spielen()
 	end
 	if s.phase == "pause" then
 		-- ganz oben: Hier läuft die Zeit, und so sind alle sieben ohne Rollen zu sehen
-		live.pause = ueberschrift(-12, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
+		live.pause = ueberschrift(-12, G.pauseText(s))
 		if Hud.klein then live.pause.TextSize, live.pause.Size = 14, UDim2.new(1, 0, 0, 18) end -- eine Zeile: Am kleinsten Handy zählt jeder Punkt
-		G.wahlNeu = Wahlfeld.kacheln({ eltern = inhalt, nr = -11, klein = Hud.klein, knopf = knopf, passt = G.passtZurAufgabe, waehlen = function(i: number)
-			Werk.klang("klick")
-			Aktion:FireServer("stimme", i)
-		end }, s)
+		G.wahlNeu = nil
+		if s.privat and not s.serie then
+			if G.warteraum then G.warteraum(inhalt, s) end
+		elseif not s.serie then
+			G.wahlNeu = Wahlfeld.kacheln({ eltern = inhalt, nr = -11, klein = Hud.klein, knopf = knopf, passt = G.passtZurAufgabe, waehlen = function(i: number)
+				Werk.klang("klick")
+				G.modusmenue.auf(i) -- erst einstellen, dann stimmen
+			end }, s)
+		end
 	else
-		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
+		absatz(6, if s.privat then "Private Runde" else "Gleich geht es weiter mit der Abstimmung …")
+		if s.privat then eintrag(7, "Private Runde verlassen", "Du kommst in ein öffentliches Spiel. Diese Runde zählt dann nicht.", "Verlassen", nil, function() Aktion:FireServer("privat", "heim") end) end
 	end
 	if G.startKarte then G.startKarte(inhalt, 10) end
-	if G.privatZeile then G.privatZeile(inhalt, 15) end
+	if G.privatZeile and s.phase == "pause" and not s.privat and not s.serie then G.privatZeile(inhalt, -9) end
 	absatz(19, if G.eingabe() == "touch" then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten"
 		elseif G.eingabe() == "pad" then PAD_TASTEN .. " · Steuerkreuz hoch: Menü"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel · M Menü", WEISS)
@@ -1703,64 +1717,6 @@ end
 -- Raketenkrieg: Das Basis-Menü (Taste B) klappt seit dem Umbau am Bildrand auf (Basismenue.luau hängt sich hier ein)
 G.basismenue = nil :: ((boolean, number?) -> ())?
 
--- Weniger als die halbe Kraft: Dann steht die Reparatur im Zombie-Shop ganz oben
-local function zmKaputt(): boolean
-	local f = spieler.Character
-	local h = f and f:FindFirstChildOfClass("Humanoid")
-	return h ~= nil and h.Health > 0 and h.Health < h.MaxHealth * 0.5
-end
-local zmVor: { [string]: number } = {} -- Stufen beim letzten Zeichnen: Ist eine höher, leuchtet ihre Zeile kurz grün auf
--- Zombie-Shop (Taste B): eigenes kleines Menü über denselben Kasten. Oben die Verstärkungen (das Menü bleibt offen: davon kauft man mehrere), unten die Waffen
-function seiten.zmshop()
-	local s = G.stand
-	local punkte = 0
-	if s then
-		for _, e in s.tafel do
-			if e.uid == spieler.UserId then punkte = e.punkte end
-		end
-	end
-	local zm = s and s.zm
-	local stufen: { [string]: number } = if zm then zm.stufen else {}
-	live.zm1 = ueberschrift(1, "Du hast " .. zahl(punkte) .. " Punkte")
-	absatz(2, "Treffer geben 10 Punkte, Abschüsse 30 (Kopfschuss 50). Alles hier gilt nur in diesem Match.")
-	absatz(3, "Perks, Granaten, Fallen und die Zufallskiste stehen auf der Karte. Während der Welle kaufst du nur dort.") -- [B]
-	local nr = 3
-	local function ware(kopf: string, info: string, preis: number?, was: string): Frame
-		nr += 1
-		if not preis then return eintrag(nr, kopf, info, "Voll ausgebaut", GRUEN) end
-		return eintrag(nr, kopf, info, zahl(preis) .. " Punkte", if punkte >= preis then AKZENT else BG, function() Aktion:FireServer("zmKauf", was) end)
-	end
-	local kaputt = zmKaputt()
-	local function reparatur() ware("Reparatur", "Sofort wieder volles Leben", Laden.reparatur(s and s.runde or 1), "repar") end
-	if kaputt then reparatur() end
-	for _, w in Laden.WAREN do
-		local n = stufen[w.id] or 0
-		local z = ware(w.n .. (if n > 0 then " (Stufe " .. n .. ")" else ""), w.d, Laden.preis(w.id, n + 1), w.id)
-		if n > 0 and n == (zmVor[w.id] or 0) + 1 then
-			local licht: Frame = neu("Frame", { Name = "Gekauft", BackgroundColor3 = GRUEN, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 11 }, z)
-			rund(licht, 8)
-			TweenService:Create(licht, TweenInfo.new(0.8), { BackgroundTransparency = 1 }):Play()
-		end
-		zmVor[w.id] = n
-	end
-	if not kaputt then reparatur() end
-	nr += 1
-	ueberschrift(nr, "Waffen")
-	for i, x in D.WAFFEN do
-		local preis = R.ZM_PREIS[x.id]
-		if preis and i == G.waffeWi then
-			nr += 1
-			eintrag(nr, x.n, x.info, "Ausgerüstet", GRUEN) -- die Waffe in der Hand: nichts zu kaufen
-		elseif preis then
-			nr += 1
-			eintrag(nr, x.n, x.info, zahl(preis) .. " Punkte", if punkte >= preis then AKZENT else BG, function()
-				Aktion:FireServer("zmKauf", i)
-				G.menu(false)
-			end)
-		end
-	end
-end
-
 local letzteSeite = ""
 -- Monatswechsel: Offene Pass-Belohnungen hat der Server gutgeschrieben. Einmal melden, sobald man in der Lobby steht und das Ladebild weg ist.
 local saisonGesagt: string? = nil
@@ -1908,8 +1864,7 @@ zeichnen = function()
 	local f = seiten[G.reiter]
 	if f then f() end
 	inhalt.CanvasPosition = y
-	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" else "BLECHDUELL"
-	geld.Visible = not (Hud.klein and G.reiter == "zmshop") -- Handy: Dort zählen Punkte, und der lange Titel braucht den Platz
+	titel.Text = "BLECHDUELL"
 	reiterMarke()
 	-- Controller: Wurde der gewählte Knopf neu gebaut, geht die Auswahl nicht verloren – gleiche Stelle auf der Seite, sonst der Reiter
 	-- (Zombie-Shop und Basis-Menü haben keinen Reiter: dort der erste Knopf)
@@ -2000,6 +1955,13 @@ function G.menu(an: boolean, reiter: string?)
 		return
 	end
 	if G.basismenue then G.basismenue(false) end
+	if G.modusmenue then
+		G.modusmenue.zu()
+		if an and reiter == "privat" and not (G.stand and G.stand.privat) then -- Tor in der Halle: gleich das Fenster mit „Privat“
+			G.modusmenue.auf(G.modusmenue.nr, true)
+			return
+		end
+	end
 	-- Nach dem Match bleibt das Ergebnis-Menü offen; in der Lobby (Pause) darf man es schließen und herumlaufen
 	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
@@ -2012,7 +1974,7 @@ function G.menu(an: boolean, reiter: string?)
 	end
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
-	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" then G.reiter = "spielen" end
+	if reiter then G.reiter = reiter end
 	if G.reiter == "laden" and not G.laden.offen() then G.reiter = "spielen" end -- mitten im Kampf gibt es keinen Laden
 	local neuAuf = an and not menuAuf
 	menuAuf = an
@@ -2060,31 +2022,16 @@ local function menuSchluessel(s: any, reiter: string): string
 	local t: { string } = { reiter, s.phase, tostring(s.sieger), tostring(s.ergebnis ~= nil), s.version or "" }
 	if reiter == "spielen" then
 		for _, w in s.wahl or {} do table.insert(t, w.modusName .. w.karteName) end -- (Stimmen ändern nur die Kacheln: liveAktualisieren)
-	elseif reiter == "zmshop" then
-		for _, e in s.tafel do
-			if e.uid ~= spieler.UserId then continue end
-			for id, preis in R.ZM_PREIS do table.insert(t, id .. tostring(e.punkte >= preis)) end
-			for _, w in Laden.WAREN do
-				local n = s.zm and s.zm.stufen[w.id] or 0
-				table.insert(t, w.id .. n .. tostring(e.punkte >= (Laden.preis(w.id, n + 1) or 0)))
-			end
-			local rep = Laden.reparatur(s.runde or 1)
-			table.insert(t, "repar" .. rep .. tostring(e.punkte >= rep) .. tostring(zmKaputt()))
-		end
-		table.insert(t, "waffe" .. tostring(G.waffeWi))
+		if s.serie then table.insert(t, "serie") end
+		if s.privat then table.insert(t, HttpService:JSONEncode(s.privat)) end -- Warteraum: neu, sobald sich dort etwas ändert
 	end
 	table.sort(t)
 	return table.concat(t, "|")
 end
 
 local function liveAktualisieren(s: any)
-	if live.pause then live.pause.Text = if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:" end
+	if live.pause then live.pause.Text = G.pauseText(s) end
 	if live.pause and G.wahlNeu then G.wahlNeu(s) end
-	if live.zm1 then
-		for _, e in s.tafel do
-			if e.uid == spieler.UserId then live.zm1.Text = "Du hast " .. zahl(e.punkte) .. " Punkte" end
-		end
-	end
 end
 
 -- Schlussminute: Was ist beim neuen Stand zu melden? "minute" (einmal, wenn die Uhr unter 1:00 fällt), "tick" (jede der letzten
@@ -2125,10 +2072,10 @@ function G.standNeu(s: any)
 		schrott.Text = string.format('%s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
 	end
 	if s.modus == "zm" and s.phase == "spiel" then
-		-- Zombies: eigene Punkte und die Taste zum Shop – beides stand nur auf der Punktetafel und im Menü
+		-- Zombies: eigene Punkte – sie stehen sonst nur auf der Punktetafel
 		local _, ich = Hud.platz(s, spieler.UserId)
 		if ich then
-			schrott.Text = if Hud.handy then zahl(ich.punkte or 0) .. " Punkte" else string.format('%s Punkte <font color="#f0f4fc"> ·  %s</font>', zahl(ich.punkte or 0), ({ tastatur = "B = Shop", pad = "Steuerkreuz runter = Shop", touch = "Knopf SHOP" })[G.eingabe()])
+			schrott.Text = zahl(ich.punkte or 0) .. " Punkte"
 		end
 	end
 	Hud.band(s, spieler.UserId)
@@ -2144,14 +2091,11 @@ function G.standNeu(s: any)
 		end
 	end
 	if s.phase == "pause" then
-		obenUhr.Text = if s.wartet then "LOBBY" else "Start in " .. zeit(s.rest)
+		obenUhr.Text = if s.wartet then (if s.privat then "PRIVAT" else "LOBBY") else "Start in " .. zeit(s.rest)
 	end
 	for i, b in G.rkKnoepfe do
-		-- 1 = BASIS (im Raketenkrieg) bzw. SHOP (Zombies), 2 = NUTZEN (nur Raketenkrieg)
-		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (s.modus == "zm" and (i == 1 or G.zmNah == true))) -- [B] NUTZEN steht bei Zombies nur, wenn man vor etwas steht
-		if i == 1 then
-			if s.modus == "zm" then Glas.wechseln(b, "shop", "SHOP") else Glas.wechseln(b, "basis", "BASIS") end
-		end
+		-- 1 = BASIS (Raketenkrieg), 2 = NUTZEN (Raketenkrieg; bei Zombies nur, wenn man vor etwas steht)
+		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (s.modus == "zm" and i == 2 and G.zmNah == true)) -- [B]
 	end
 	if Hud.teile.granate then Hud.teile.granate.Visible = s.phase == "spiel" and s.modus == "zm" and not s.untaetig end -- [B]
 	if tafel.Visible then tafelFuellen(tafel, s) end
@@ -2172,10 +2116,10 @@ function G.standNeu(s: any)
 			end)
 		else
 			-- Zur Pause nichts wegreißen: den laufenden Kisten-Film nicht und auch keine Seite, die man gerade ansieht
-			local bleibt = s.phase == "pause" and (G.filmOffen or (G.menuOffen and G.reiter ~= "zmshop"))
+			local bleibt = s.phase == "pause" and (G.filmOffen or G.menuOffen)
 			G.menu(true, if bleibt then nil else "spielen")
 		end
-	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop") then
+	elseif G.menuOffen and G.reiter == "spielen" and (not vorher or s.phase ~= "spiel") then
 		local k = menuSchluessel(s, G.reiter)
 		if k ~= letzterSchluessel then
 			zeichnen()
@@ -2291,7 +2235,7 @@ function G.tafelNeu()
 end
 
 -- Knöpfe für Handy und Tablet (Orte und Größen: Hud.anordnen)
-export type TouchTaten = { feuer: (boolean) -> (), ziehen: (number, number) -> (), zielen: () -> (), laden: () -> (), ducken: () -> (), sprint: () -> boolean, tafel: () -> (), menue: () -> (), basis: () -> (), nutzen: () -> (), granate: ((boolean, boolean?) -> ())? }
+export type TouchTaten = { feuer: (boolean) -> (), ziehen: (number, number) -> (), zielen: () -> (), laden: () -> (), ducken: () -> (), sprint: () -> boolean, tafel: () -> (), menue: () -> (), basis: () -> (), nutzen: () -> (), granate: ((boolean, boolean?) -> ())?, granateWeg: ((boolean) -> ())? }
 function G.touchKnoepfe(tu: TouchTaten)
 	G.touch = true
 	-- Durchsichtiges Glas mit Symbol; das Wort darunter sehen nur Neulinge (Glas.woerter in standNeu)
@@ -2339,10 +2283,12 @@ function G.touchKnoepfe(tu: TouchTaten)
 	gk.Visible = false
 	local gf: InputObject? = nil
 	local gx, gy = 0, 0
+	local g0x, g0y, gFort = 0, 0, false -- hier setzte der Finger auf; ist er weit weg, bricht das Loslassen ab
 	gk.InputBegan:Connect(function(i: InputObject)
 		if i.UserInputType ~= Enum.UserInputType.Touch then return end
 		if gf and tu.granate then tu.granate(false, true) end -- das Loslassen des alten Fingers ging verloren: Der neue übernimmt
 		gf, gx, gy = i, i.Position.X, i.Position.Y
+		g0x, g0y, gFort = gx, gy, false
 		if tu.granate then tu.granate(true) end
 	end)
 	UIS.InputChanged:Connect(function(i: InputObject)
@@ -2350,6 +2296,13 @@ function G.touchKnoepfe(tu: TouchTaten)
 		local dx, dy = i.Position.X - gx, i.Position.Y - gy
 		gx, gy = i.Position.X, i.Position.Y
 		tu.ziehen(dx, dy)
+		-- Bis knapp drei Knopfbreiten zielt der Finger (gut 50 Grad), dahinter heißt Loslassen: doch nicht. Zurück geht es erst etwas näher am Knopf
+		local weit = math.sqrt((gx - g0x) ^ 2 + (gy - g0y) ^ 2) / math.max(40, gk.AbsoluteSize.X)
+		local fort = weit > (if gFort then 2.4 else 2.8)
+		if fort ~= gFort then
+			gFort = fort
+			if tu.granateWeg then tu.granateWeg(fort) end
+		end
 	end)
 	UIS.InputEnded:Connect(function(i: InputObject)
 		if i ~= gf then return end

@@ -260,7 +260,7 @@ elseif MODUS == "zm" then
 	end, halten, 2.4)
 	hin(platz("kiste"))
 	lauf(1, halten)
-	pruefe("Vor der Zufallskiste steht der Kaufhinweis mit den Chancen", ich.PlayerGui.Zmorte.Kaufhinweis.Visible and Zo.jetzt() ~= nil and Zo.jetzt().mehr == true)
+	pruefe("Vor der Zufallskiste steht der Kaufhinweis", ich.PlayerGui.Zmorte.Kaufhinweis.Visible and Zo.jetzt() ~= nil and Zo.jetzt().art == "kiste")
 	lage("Pause vor der Zufallskiste", function()
 		Gui.meldung("Kultiviiert_Blech_09 hat den Weg geöffnet: Fuhrpark und Werkstatt", true)
 		Gui.meldung("Zu wenig Punkte (12500 nötig).", false)

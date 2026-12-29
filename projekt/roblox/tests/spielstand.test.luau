@@ -2616,9 +2616,8 @@ do (function()
 	local imSpiel, info, gut = 0, string.format("kein Zombie-Match: %s %s, %s und %s", tostring(standLetzt.phase), tostring(standLetzt.modus), tostring(a ~= nil), tostring(b ~= nil)), false
 	if standLetzt.modus == "zm" and a and b then
 		a.k, a.punkte, b.k, b.punkte = 40, 4500, 12, 1700
-		local lmg = 0
-		for i, w in geladen["shared/Daten"].WAFFEN do if w.id == "lmg" then lmg = i end end
-		Kampf.zmKauf(ich, lmg)
+		a.punkte -= geladen["shared/Regeln"].ZM_PREIS.lmg -- so rechnet jeder Kauf ab
+		a.ausgegeben = (a.ausgegeben or 0) + geladen["shared/Regeln"].ZM_PREIS.lmg
 		M.lauf(1.5)
 		for _, z in standLetzt.tafel do if z.id == a.id then imSpiel = z.punkte end end
 		local alt = endeZahl
@@ -2694,52 +2693,27 @@ do (function()
 	fehlerZeigen("Doppeltipp im Kisten-Film")
 end)() end
 
--- Lobby: Wer im Portal steht und im Menü anders abstimmt, behält die Stimme aus dem Menü; ein anderes Portal zählt wieder
+-- Lobby: Ein Portal öffnet einmal das Menü seiner Spielart; wer darin stehen bleibt, wird nicht noch einmal gefragt, und die Stimme aus dem Menü bleibt
 do (function()
 	M.zurPause()
-	local Lob = geladen["server/Lobby"]
-	local function stimme(portal: number): number?
+	local Lob, MM = geladen["server/Lobby"], geladen["client/Modusmenue"]
+	local function hin(portal: number): string
 		ich.Character:PivotTo(M.CFrame.new(Lob.portal(portal)))
 		M.lauf(0.6)
-		return standLetzt.meineStimme
+		return tostring(MM.offen) .. MM.nr .. "/" .. tostring(standLetzt.meineStimme)
 	end
-	local a = stimme(2)
+	Gui.menu(false)
+	local a = hin(2)
+	MM.zu()
 	Netz.holen("Aktion"):FireServer("stimme", 1)
 	M.lauf(1.2)
-	local b = standLetzt.meineStimme
-	local c = stimme(3)
-	pruefe("Lobby: Im Portal 2 stehen und im Menü für 1 stimmen: Die Stimme bleibt bei 1; Portal 3 betreten zählt wieder", a == 2 and b == 1 and c == 3, tostring(a) .. " → " .. tostring(b) .. " → " .. tostring(c))
+	local b = tostring(MM.offen) .. "/" .. tostring(standLetzt.meineStimme)
+	local c = hin(3)
+	MM.zu()
+	pruefe("Lobby: Portal 2 öffnet sein Menü nur einmal, die Stimme für 1 bleibt; Portal 3 öffnet wieder eines", a == "wahl2/nil" and b == "nil/1" and c == "wahl3/1", a .. " → " .. b .. " → " .. c)
 	fehlerZeigen("Stimme im Menü")
 end)() end
 
--- Zombie-Shop: Die Waffe, die man schon trägt, kostet nicht noch einmal Punkte, und die eigene Startwaffe behält ihre Aufsätze
-do (function()
-	local s = kommt("Kaeufer", 990013, 1)
-	local p, modus0 = Spielstand.von(s), Kampf.modus
-	local glock, ak = 0, 0
-	for i, w in D.WAFFEN do if w.id == "glock" then glock = i elseif w.id == "ak47" then ak = i end end
-	local alt = Kampf.von(s)
-	if alt then Kampf.entfernen(alt) end
-	p.wf.ak47, p.auf.ak47, p.wp = true, { l = { ["2"] = true } }, { ak, 2, 2, 2, 2, 0, 0 }
-	Kampf.modus = "zm"
-	local k = Kampf.neu({ name = "Kaeufer", spieler = s })
-	Kampf.aufstellen(k, Karten.startpunkt())
-	k.punkte = 9000
-	local streuung = k.werte.inacc
-	Kampf.zmKauf(s, ak)
-	local nachher = k.werte.inacc
-	local eigene = k.punkte == 9000 and nachher == streuung
-	Kampf.zmKauf(s, glock)
-	local einmal = k.punkte
-	Kampf.zmKauf(s, glock)
-	Kampf.zmKauf(s, glock)
-	pruefe("Zombie-Shop: Die Waffe in der Hand kostet nicht noch einmal Punkte, die eigene Startwaffe behält ihre Aufsätze", eigene and einmal == 9000 - Kampf.ZM_PREIS.glock and k.punkte == einmal,
-		string.format("eigene AK-47: Streuung %.3f → %.3f; Glock einmal %d, dreimal %d Punkte übrig", streuung, nachher, einmal, k.punkte))
-	Kampf.entfernen(k)
-	Kampf.modus = modus0
-	geht(s)
-	fehlerZeigen("Zombie-Shop doppelt")
-end)() end
 
 -- Sitzungssperre: Ist beim Gehen noch ein Zwischenspeichern unterwegs (Matchende, alle 2 min), darf es die Sperre nicht wieder eintragen
 do (function()

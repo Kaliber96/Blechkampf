@@ -13,7 +13,7 @@ local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
 local Bildart = require(RS.Shared.Bildart)
 local EIGEN: Bildart.Eigenbau = {} -- Name der Karte → ihre eigenen Anbauten
-for _, gruppe in { require(script.Parent.Anbauneon), require(script.Parent.Anbaurost), require(script.Parent.Anbaustadt) } do
+for _, gruppe in { require(script.Parent.Anbauneon), require(script.Parent.Anbaurost), require(script.Parent.Anbaustadt), require(script.Parent.Anbauhoehe), require(script.Parent.Anbautempel) } do
 	for name, f in gruppe do EIGEN[name] = f end
 end
 local LEER: KB.Anbauten = { teile = { 0, 0, 0 }, schatten = 0, netze = 0 } -- Karten, die nur zusätzliche Schatten bestellen

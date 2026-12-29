@@ -17,7 +17,7 @@ local gesendet: { any } = {}
 do
 	local alt = M.meta.METH.FireServer
 	M.meta.METH.FireServer = function(self: any, ...)
-		if self.Name == "Aktion" then table.insert(gesendet, { ... }) end
+		if self.Name == "Aktion" and (...) ~= "zmHalten" then table.insert(gesendet, { ... }) end -- „zmHalten“ (Arm heben, nur ein Bild) prüft tests/wurf.sh
 		return alt(self, ...)
 	end
 end
@@ -28,7 +28,7 @@ end
 local g = pg:FindFirstChild("Zmorte")
 pruefe("Die Anzeige steht, sobald das Zombie-Match läuft", g ~= nil and g.Enabled and g.AutoLocalize == false, Gui.stand and Gui.stand.modus)
 local hinweis = g:FindFirstChild("Kaufhinweis")
-local function text(n: string): string return hinweis:FindFirstChild(n).Text end
+local function text(n: string): string return hinweis:FindFirstChild(n, true).Text end
 local k = kampf(A)
 local function vor(p: any): any
 	if p.art == "falle" then return p.kauf + V3.new(-2.5, 0, -2.5) end
@@ -76,14 +76,14 @@ do
 	taste(K.E)
 	warte(1.2)
 	pruefe("Taste E kauft, was im Hinweis steht, zu genau diesem Preis", letzteAktion("zmOrt") and letzteAktion("zmOrt")[2] == W.platzId(w.nr) and k.punkte == vorher - f.a.preis, vorher .. " → " .. k.punkte)
-	local bereit0 = letzteAktion("zmKauf")
+	local bereit0 = letzteAktion("zmBereit")
 	pruefe("Vor einem Ort heißt E nicht zugleich „Bereit“", bereit0 == nil)
 	k.punkte = 0
 	warte(1.2)
-	local rot = hinweis:FindFirstChild("Preis").TextColor3
+	local rot = hinweis:FindFirstChild("Preis", true).TextColor3
 	k.punkte = 5000
 	warte(1.2)
-	pruefe("Zu wenig Punkte: Der Preis wird rot", rot.G < 0.6 and hinweis:FindFirstChild("Preis").TextColor3.G > 0.7)
+	pruefe("Zu wenig Punkte: Der Preis wird rot", rot.G < 0.6 and hinweis:FindFirstChild("Preis", true).TextColor3.G > 0.7)
 end
 do
 	local a = platz("automat")
@@ -123,10 +123,16 @@ do
 	for _, p in Zo.plaetze do if p.art == "kiste" and Zk.stand(A).kiste and Zk.stand(A).kiste.nr == p.nr then kiste = p end end
 	hin(kiste)
 	warte(1.1)
-	local c = hinweis:FindFirstChild("Chancen")
-	local pr = 0
-	for x in string.gmatch((string.gsub(c.Text, "\u{00A0}", " ")), "(%d+) %%") do pr += tonumber(x) :: number end
-	pruefe("An der Zufallskiste stehen alle Chancen offen da (zusammen 100 %)", c.Visible and pr == 100, c.Text)
+	local tafel = Karten.ordner:FindFirstChild("ZmMoebel"):FindFirstChild("Zufallskiste"):FindFirstChild("Schild"):FindFirstChild("Text")
+	local pr, zeilen, unlesbar = 0, 0, 0
+	for _, o in tafel:GetDescendants() do
+		if o.Name == "Chance" then
+			pr += tonumber(string.match(o.Text, "%d+")) or 0
+			zeilen += 1
+			if #o.Parent:FindFirstChild("Waffe").Text < 2 then unlesbar += 1 end
+		end
+	end
+	pruefe("Auf der Tafel über der Zufallskiste stehen alle Waffen mit ihrer Chance (zusammen 100 %)", pr == 100 and zeilen == #W.CHANCEN and unlesbar == 0 and hinweis:FindFirstChild("Chancen") == nil, pr .. " % in " .. zeilen .. " Zeilen")
 	k.punkte = 5000
 	taste(K.E)
 	warte(0.5)
@@ -136,7 +142,7 @@ do
 	taste(K.E)
 	warte(1)
 end
-Gui.menu(true, "zmshop")
+Gui.menu(true, "spielen")
 M.lauf(0.3)
 pruefe("Ist das Menü offen, ist der Hinweis weg", not hinweis.Visible)
 Gui.menu(false)
@@ -151,14 +157,14 @@ workspace.CurrentCamera.CFrame = M.CFrame.lookAt(k.wurzel.Position + V3.new(0, 1
 taste(K.G)
 M.lauf(0.2)
 local fx = workspace:FindFirstChild("Effekte") or workspace
-local sicht = 0
-for _, p in fx:GetChildren() do if p.Name == "Wurfpunkt" and p.Position.Y > -100 then sicht += 1 end end
+M.lauf(0.3) -- ausholen
+local sicht = holen("client/Wurfziel").zahlen()
 local kreis = fx:FindFirstChild("Wurfkreis")
-pruefe("Halten zeigt den Bogen und den Kreis am Ziel", Wu.zielt and sicht >= 10 and kreis and kreis.Position.Y > -100, sicht)
+pruefe("Halten zeigt den Bogen und den Kreis am Ziel", Wu.zielt and sicht >= 1 and kreis and kreis.Position.Y > -100, sicht)
 pruefe("Solange gehalten wird, fliegt noch nichts", letzteAktion("zmWurf") == nil)
 local ziel = Wu.bahn()
 los(K.G)
-M.lauf(0.25)
+M.lauf(0.35)
 local wurf = letzteAktion("zmWurf")
 local e = effekt("zmGranate")
 pruefe("Loslassen wirft: Nur die Richtung geht an den Server", wurf ~= nil and #wurf == 2 and wurf[2].Y ~= nil, wurf and typeof(wurf[2]) .. " " .. #wurf)
@@ -177,7 +183,7 @@ k.zm.n = 4
 warte(1.2)
 taste(K.G)
 M.lauf(0.1)
-Gui.menu(true, "zmshop")
+Gui.menu(true, "spielen")
 M.lauf(0.2)
 Gui.menu(false)
 M.lauf(0.1)
@@ -207,10 +213,10 @@ do
 	local still = #gesendet == vor and not Gui.menuOffen and not Wu.zielt
 	taste(K.DPadDown, T.Gamepad1)
 	M.lauf(0.1)
-	local laden = Gui.menuOffen and Gui.reiter == "zmshop"
+	local pad = Gui.menuOffen
 	taste(K.B)
 	M.lauf(0.1)
-	pruefe("Tasten: F und Steuerkreuz rechts tun in Zombies nichts, Steuerkreuz runter öffnet den Laden und B schließt ihn", still and laden and not Gui.menuOffen and #gesendet == vor)
+	pruefe("Tasten: F, B und das Steuerkreuz tun in Zombies nichts, einen Laden im Menü gibt es nicht mehr", still and not pad and not Gui.menuOffen and #gesendet == vor)
 	taste(K.ButtonR1, T.Gamepad1)
 	M.lauf(0.1)
 	local zielt = Wu.zielt
@@ -314,8 +320,8 @@ end
 for _, gr in { { 568, 320, true }, { 640, 360, true }, { 667, 375, true }, { 812, 375, true }, { 844, 390, true }, { 1024, 768, true }, { 768, 1024, true }, { 700, 460, false }, { 810, 444, false }, { 1280, 720, false }, { 1920, 1080, false } } do
 	local b, h, touch = gr[1] :: number, gr[2] :: number, gr[3] :: boolean
 	HudC.anordnen(b, h, touch)
-	for _, mehr in { false, true } do
-		Zo.anordnen(b, h, touch, mehr)
+	do
+		Zo.anordnen(b, h, touch)
 		local neu: { [string]: { number } } = { Kaufhinweis = eck(hinweis, b, h), Perks = eck(g:FindFirstChild("Perks"), b, h), Extras = eck(g:FindFirstChild("Extras"), b, h) }
 		neu.Extras[3] = neu.Extras[3]
 		if touch then neu.granate = eck(kn, b, h) else neu.Granaten = eck(kasten, b, h) end
@@ -330,7 +336,7 @@ for _, gr in { { 568, 320, true }, { 640, 360, true }, { 667, 375, true }, { 812
 			if x[1] < 0 or x[2] < 0 or x[3] > b or x[4] > h then table.insert(maengel, b .. "×" .. h .. ": " .. n .. " ragt hinaus") end
 			if n == "granate" and x[3] - x[1] < 44 then table.insert(maengel, "Knopf zu klein") end
 			for m, y in neu do if n < m and x[1] < y[3] and y[1] < x[3] and x[2] < y[4] and y[2] < x[4] then table.insert(maengel, b .. "×" .. h .. ": " .. n .. " auf " .. m) end end
-			for m, y in da do if x[1] < y[3] and y[1] < x[3] and x[2] < y[4] and y[2] < x[4] then table.insert(maengel, b .. "×" .. h .. (if mehr then "+" else "") .. ": " .. n .. " auf " .. m) end end
+			for m, y in da do if x[1] < y[3] and y[1] < x[3] and x[2] < y[4] and y[2] < x[4] then table.insert(maengel, b .. "×" .. h .. ": " .. n .. " auf " .. m) end end
 		end
 	end
 end

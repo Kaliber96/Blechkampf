@@ -6,7 +6,7 @@ local sin, cos, floor, max, min, clamp, abs, PI, ZWEI = math.sin, math.cos, math
 local WEISS, SCHWARZ = C(255, 255, 255), C(0, 0, 0)
 
 export type Stein = { p: any, cf: CFrame, g: Vector3, durch: number, weld: any }
-export type Gruppe = { kern: any, motor: any, steine: { Stein }, lage: CFrame, mal: number, blass: number }
+export type Gruppe = { kern: any, motor: any, steine: { Stein }, lage: CFrame, mal: number, blass: number, boden: boolean }
 -- b Bild (schein funke feuer rauch welle reif glut quadrat), f Farben, r Teilchen je Sekunde, l Lebensdauer, v Tempo, g Größe und d Durchsichtigkeit über das Leben,
 -- h Helligkeit, glut 1 = leuchtet durch, 0 = deckt; form/mass/rand = Fläche, aus der sie kommen; ein = nach innen; auf = Auftrieb; flach = liegt am Boden; fest = klebt am Roboter; z < 0 = dahinter
 export type Quelle = { b: string?, f: { Color3 }, r: number?, l: { number }, v: { number }?, g: { number }, gs: number?, d: { number }?, h: number?, glut: number?, ort: Vector3?, mass: Vector3?, form: string?, rand: boolean?, ein: boolean?,

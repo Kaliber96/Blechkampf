@@ -37,7 +37,7 @@ type Rec = {
 	figur: Model, wurzel: BasePart, hum: Humanoid?, s: number, art: string, zart: number | string, name: string,
 	g: { [string]: Motor6D }, augen: { BasePart }, brocken: { BasePart },
 	pos: Vector3, v: Vector3, phase: number, saat: number, gier: number, drehTempo: number,
-	boden: number?, bodenAb: number, luft: number, inLuft: boolean, fall: number, tief: number, rutsch: number,
+	boden: number?, bodenY: number?, bodenAb: number, luft: number, inLuft: boolean, fall: number, tief: number, rutsch: number,
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, zuckY: number, zuckXV: number, zuckZV: number, zuckYV: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
@@ -48,7 +48,7 @@ type Rec = {
 	sprungNach: Vector3?, sprungVon: Vector3?, sprungBis: number, geh: number, gesteWeg: number?, gesteNach: string?, luftV: number, rutschV: number,
 	-- nur Kampfroboter: Gang und Schwünge, die nachlaufen (kn = Kopf, wipp = Nachfedern je Tritt, land = in den Knien nach der Landung, brems = stemmt sich gegen das Tempo)
 	psiV: number, neigN: number, neigNV: number, neigR: number, neigRV: number, anteil: number, spanne: number, geht: boolean, wie: number, brems: number, bremsV: number, land: number, landV: number, landW: number, kn: number, knV: number,
-	wipp: number, wippV: number, vy: number, trag: number, fuehrt: number, stoff: any, ohne: number, waffe: boolean, fuesse: { Fuss },
+	wipp: number, wippV: number, vy: number, trag: number, fuehrt: number, wA: number, wAV: number, wS: number, wSV: number, wurfBis: number, stoff: any, ohne: number, waffe: boolean, fuesse: { Fuss },
 }
 local function fussNeu(x: number): Fuss
 	return { x = x * 0.4, z = x * 0.1, h = 0, k = 0, g = 0, roll = 1, wx = 0, wz = 0, wg = 0, ex = 0, ez = 0, eh = 0, ek = 0, eg = 0, fest = true, sk = 1, sx = 0, sz = 0, sg = 0, sh = 0, sn = 0 }
@@ -147,7 +147,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 		figur = figur, wurzel = wurzel, hum = hum, s = if type(mass) == "number" then mass else 1, art = a, zart = if (type(z) == "number" or type(z) == "string") and GANG[z] then z else 1, name = figur.Name,
 		g = g, augen = augen, brocken = brocken,
 		pos = wurzel.Position, v = Vector3.zero, phase = saat, saat = saat, gier = 0, drehTempo = 0,
-		boden = nil, bodenAb = 0, luft = 0, inLuft = false, fall = 0, tief = 0, rutsch = 0,
+		boden = nil, bodenY = nil, bodenAb = 0, luft = 0, inLuft = false, fall = 0, tief = 0, rutsch = 0,
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, zuckY = 0, zuckXV = 0, zuckZV = 0, zuckYV = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
@@ -157,7 +157,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 		gegner = nil, gegnerAb = 0, nahe = 0, blickG = 0, blickN = 0, lang = 3, steigt = if frisch and G.aufstehen then os.clock() else -9, staub = 0, glut = figur:FindFirstChild("Glut") :: BasePart?, puls = 0,
 		sprungNach = nil, sprungVon = nil, sprungBis = 0, geh = 0, gesteWeg = nil, gesteNach = nil, luftV = 0, rutschV = 0,
 		psiV = 0, neigN = 0, neigNV = 0, neigR = 0, neigRV = 0, anteil = 0.6, spanne = 1, geht = false, wie = 0, brems = 0, bremsV = 0, land = 0, landV = 0, landW = 9, kn = 0, knV = 0,
-		wipp = 0, wippV = 0, vy = 0, trag = 0, fuehrt = 1, stoff = nil, ohne = 0, waffe = figur:FindFirstChild("Waffe") ~= nil, fuesse = { fussNeu(1), fussNeu(-1) },
+		wipp = 0, wippV = 0, vy = 0, trag = 0, fuehrt = 1, wA = 0, wAV = 0, wS = 0, wSV = 0, wurfBis = -9, stoff = nil, ohne = 0, waffe = figur:FindFirstChild("Waffe") ~= nil, fuesse = { fussNeu(1), fussNeu(-1) },
 	})
 	return true
 end
@@ -660,8 +660,15 @@ local function roboterStellen(r: Rec, t: number, dt: number, lx: number, ly: num
 	local becken = winkelCF(nick * 0.45, psi + dreh, kipp) + Vector3.new(seit, by, zurueck - rutsch * 0.1)
 	if g.G_Becken then g.G_Becken.Transform = if s == 1 then becken else neuCF(becken.Position * s) * becken.Rotation end
 	local hoch = by + 0.05 + atem * 0.035 + r.stauch * 0.2 - r.tief * 0.12
+	-- Granate: Der linke Arm geht hoch hinter den Kopf und schnellt dann nach vorn, die Schulter dreht mit. aus und vor gehen weich auf und zu, darum springt nichts.
+	local wirft = t < r.wurfBis
+	r.wA, r.wAV = gleiten(r.wA, r.wAV, if not wirft and r.figur:GetAttribute("Ausholen") ~= nil then 1 else 0, if wirft then 30 else 12, dt)
+	r.wS, r.wSV = gleiten(r.wS, r.wSV, if wirft then 1 else 0, if wirft then 26 else 9, dt)
+	local aus, nachVorn = r.wA, r.wS
+	local wurf = min(1, aus + nachVorn)
+	if wurf < 0.002 then aus, nachVorn, wurf = 0, 0, 0 end
 	local rumpf = g.G_Rumpf
-	if rumpf then rumpf.Transform = winkelCF(nick, gierR, roll) + Vector3.new(seit * 0.8 * s, hoch * s, zurueck * s) end
+	if rumpf then rumpf.Transform = winkelCF(nick + 0.07 * aus - 0.13 * nachVorn, gierR + 0.36 * aus - 0.42 * nachVorn, roll + 0.05 * aus) + Vector3.new(seit * 0.8 * s, hoch * s, zurueck * s) end
 	-- Kopf: schaut dorthin, wohin er zielt, kommt aber einen Augenblick später an als der Rumpf und nickt bei jedem Tritt; im Stand sieht er sich um
 	local kopf = g.G_Kopf
 	if kopf then
@@ -699,11 +706,23 @@ local function roboterStellen(r: Rec, t: number, dt: number, lx: number, ly: num
 	end
 	if li then
 		local v = -nick + schwung * weit - 0.14 * lauf + atem * 0.04 + rutsch * 0.5 + schleppt * unten
-		li.Transform = winkelCF(v + ((luftV + luftG) * (if waffe then 0.85 else 1) - v) * luft, -schwung * 0.22 * lauf, -(0.07 + luftZ * luft + 0.35 * land + 0.25 * brems + rutsch * 0.4) - roll * 0.5)
+		local x, y, z = v + ((luftV + luftG) * (if waffe then 0.85 else 1) - v) * luft, -schwung * 0.22 * lauf, -(0.07 + luftZ * luft + 0.35 * land + 0.25 * brems + rutsch * 0.4) - roll * 0.5
+		if wurf > 0 then
+			local a = aus / (aus + nachVorn) -- 1 = ganz ausgeholt, 0 = Arm ganz vorn
+			x += (2.55 * a + 1.55 * (1 - a) - nick - x) * wurf
+			y += (0.1 * a + 0.3 * (1 - a) - y) * wurf
+			z += (-0.3 * a - 0.02 * (1 - a) - z) * wurf
+		end
+		li.Transform = winkelCF(x, y, z)
 	end
 	if ell then
 		local v = -0.8 * (1 - geh) + geh * (-0.55 + 0.62 * renn) + (0.12 + 0.34 * cos(ph - 0.75) * mitRichtung) * lauf + r.wipp * 1.2
-		ell.Transform = winkelCF(v * (1 - rutsch) + (0.25 - v) * luft, 0, 0)
+		local w = v * (1 - rutsch) + (0.25 - v) * luft
+		if wurf > 0 then
+			local a = aus / (aus + nachVorn)
+			w += (-0.15 * a - 1.15 * (1 - a) - w) * wurf
+		end
+		ell.Transform = winkelCF(w, 0, 0)
 	end
 	r.ganz, r.anzug = nil, 0
 	if r.geste then gestikulieren(r, t, nick, roll, hoch) end
@@ -1023,6 +1042,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean, fern: number
 		r.vl, r.ax, r.axV, r.az, r.azV = r.v, 0, 0, 0, 0
 		r.stauch, r.stauchV, r.kn, r.knV, r.wipp, r.wippV, r.brems, r.bremsV, r.land, r.landV, r.vy, r.wie = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 		r.psiV, r.neigNV, r.neigRV = 0, 0, 0
+		r.wA, r.wAV, r.wS, r.wSV = 0, 0, 0, 0
 		r.zuckX, r.zuckZ, r.zuckY, r.zuckXV, r.zuckZV, r.zuckYV = 0, 0, 0, 0, 0, 0
 	end
 	local d = pos - r.pos
@@ -1083,6 +1103,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean, fern: number
 		r.bodenAb = t + (if r.inLuft then 0.04 elseif nah then 0.1 else 0.3)
 		local hit = workspace:Raycast(pos, Vector3.new(0, -9 * s, 0), strahl)
 		r.boden = if hit then hit.Distance / s else nil
+		r.bodenY = if hit then hit.Position.Y else nil -- wo er in der Welt liegt: Die Aura rechnet damit in jedem Bild, auch zwischen zwei Messungen
 		local b = r.boden
 		if hit then r.stoff = hit.Material end
 		-- Spielraum über dem Boden: eng nur beim echten Absprung und wenn er wirklich auf den Boden zufällt. Auf Stufen und Schrägen steht er
@@ -1317,6 +1338,14 @@ function G.puppe(figur: Model, vonSelbst: boolean?): Puppe?
 		hoch = function(stoss: number) r.stauchV += stoss end, -- federt in den Knien (−) oder reckt sich (+)
 		krone = function(hoch: number): CFrame return G.krone(r, hoch) end,
 	}
+end
+
+-- Jemand hat eine Granate geworfen: Der Arm schnellt nach vorn. Kam das Ausholen bei uns nicht mehr an, hebt er sich dabei kurz mit
+function G.wurf(figur: Model)
+	local r = G.von(figur)
+	if not r then return end
+	if r.wA < 0.4 then r.wAV = max(r.wAV, 14) end
+	r.wurfBis = os.clock() + 0.16
 end
 
 -- ---------- Schüsse der anderen ----------

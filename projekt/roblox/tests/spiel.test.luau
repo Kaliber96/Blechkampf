@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildLobby", "Kartenbild", "RkZusatz", "KlPerks", "Regelfelder", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmKarte", "ZombieBau", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildLobby", "Kartenbild", "RkZusatz", "KlPerks", "Regelfelder", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmKarte", "ZombieBau", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Regelwahl", "Privatmenue", "Text", "Leistung", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Effekthalle", "Effektkampf" } do modul("client/" .. n, cl) end
+for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Text", "Leistung", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Effekthalle", "Effektkampf" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -282,13 +282,23 @@ do
 	end
 	pruefe("Lobby: sieben Portale, und keine zwei Trittflächen berühren sich (Umkreis je 8,2)", da == 7 and LobbyM.portal(8) == nil and eng > 16.4, da .. string.format(", engster Abstand %.1f", eng))
 end
+-- Seit R-4.6 öffnet ein Portal nur das Menü der Spielart; erst dessen Knopf „Los“ stimmt ab
+do
+local portalRuf: number? = nil
+local fireVorher = M.meta.METH.FireClient
+M.meta.METH.FireClient = function(self, sp, a, b, ...)
+	if self.Name == "Effekt" and a == "pr_portal" and sp == ich then portalRuf = b.nr end
+	return fireVorher(self, sp, a, b, ...)
+end
 if ich.Character and p2 then ich.Character:PivotTo(M.CFrame.new(p2)) end
 M.lauf(1.2)
-pruefe("Lobby: Portal betreten = Stimme für Vorschlag 2", standLetzt ~= nil and standLetzt.meineStimme == 2, standLetzt and standLetzt.meineStimme)
+pruefe("Lobby: Portal betreten öffnet das Menü für Vorschlag 2, stimmt aber noch nicht ab", portalRuf == 2 and standLetzt ~= nil and not standLetzt.meineStimme, tostring(portalRuf) .. ", Stimme " .. tostring(standLetzt and standLetzt.meineStimme))
 local p3 = LobbyM.portal(3)
 if ich.Character and p3 then ich.Character:PivotTo(M.CFrame.new(p3)) end
 M.lauf(1.2)
-pruefe("Lobby: anderes Portal = Stimme geändert", standLetzt ~= nil and standLetzt.meineStimme == 3, standLetzt and standLetzt.meineStimme)
+pruefe("Lobby: anderes Portal öffnet das Menü für Vorschlag 3", portalRuf == 3, tostring(portalRuf))
+M.meta.METH.FireClient = fireVorher
+end
 pruefe("Lobby: Stand sagt, dass die Pause ohne Wartezeit läuft (Test-Attribut)", standLetzt ~= nil and not standLetzt.wartet and standLetzt.rest > 5, standLetzt and standLetzt.rest)
 -- Reset im Esc-Menü (Figur stirbt in der Lobby): sie wird nach kurzer Pause neu aufgestellt
 local alteLobbyFigur = ich.Character
@@ -4949,7 +4959,7 @@ local function bossWelle()
 	local boss, hoechstens = nil, 0
 	while not boss and hoechstens < 320 and standLetzt.phase == "spiel" do
 		M.lauf(0.5, zaeh)
-		for _, f in Kampf.liste do if f.spieler then Netz.holen("Aktion").OnServerEvent:Fire(f.spieler, "zmKauf", "bereit") end end
+		for _, f in Kampf.liste do if f.spieler then Netz.holen("Aktion").OnServerEvent:Fire(f.spieler, "zmBereit") end end
 		hoechstens += 0.5
 		for _, f in table.clone(Kampf.liste) do
 			if f.art == "koenig" then boss = f elseif f.zombie and f.lebt then Kampf.tot(f, nil, false) end
@@ -5257,7 +5267,7 @@ for _ = 1, 20 do
 		if enRunde % 10 == 3 and standLetzt.phase == "spiel" then
 			englischSehen("Match " .. tostring(echt))
 			if not Gui.menuOffen then
-				for _, r in { "spielen", if echt == "zm" then "zmshop" elseif echt == "rk" then "rkshop" else "spielen" } do
+				for _, r in { "spielen", if echt == "rk" then "rkshop" else "spielen" } do
 					Gui.menu(true, r)
 					englischSehen("Match " .. tostring(echt) .. ", Menü " .. r)
 				end
@@ -5291,7 +5301,7 @@ for _ = 1, 20 do
 		if echt == "zm" and schritt % 13 == 0 then
 			taste(true, nil, M.Enum.KeyCode.B)
 			M.lauf(0.2, festBild)
-			for i = 1, 8 do Aktion:FireServer("zmKauf", i) end
+			for i = 1, 8 do Aktion:FireServer("zmOrt", "platz:" .. i) end
 			Gui.menu(nil)
 			taste(true, M.Enum.UserInputType.MouseButton1)
 		end
@@ -7630,7 +7640,7 @@ do
 		local da = HudC.teile.feuer.Visible and HudC.teile.sprint.Visible and HudC.teile.leben.Visible
 		local shop = HudC.teile.schrott.Text
 		pruefe("Handy: Kampfknöpfe und Lebensbalken nur im Match, in der Lobby ist das Bild frei", weg and da, tostring(weg) .. " / " .. tostring(da))
-		pruefe("Zombies: Die eigenen Punkte und der Weg zum Shop stehen links in der Anzeige", string.find(shop, "1.250 Punkte", 1, true) ~= nil and string.find(shop, "Knopf SHOP", 1, true) ~= nil, shop)
+		pruefe("Zombies: Die eigenen Punkte stehen links in der Anzeige, vom Kaufmenü ist nichts mehr zu lesen (seit R-4.6 kauft man nur auf der Karte)", string.find(shop, "1.250 Punkte", 1, true) ~= nil and string.find(shop, "SHOP", 1, true) == nil, shop)
 		-- Klassik mit offenen Karten: keine Kampfknöpfe dahinter; ohne Karten sind sie wieder da
 		local mitKarten = table.clone(sp)
 		mitKarten.modus, mitKarten.klPhase = "kl", "kampf"
@@ -7743,17 +7753,10 @@ do
 		GS.SelectedObject = Gui.ersterKnopf()
 		Gui.profilNeu(Gui.profil)
 		local reiterBleibt = GS.SelectedObject == Gui.ersterKnopf()
-		-- der Zombie-Shop hat keinen Reiter: auch dort geht die Auswahl nicht verloren
-		Gui.menu(true, "zmshop")
-		local shop = knoepfe()[1]
-		GS.SelectedObject = shop
-		Gui.profilNeu(Gui.profil)
-		local s2 = GS.SelectedObject
-		local shopBleibt = shop ~= nil and s2 ~= nil and s2 ~= shop and not rawget(s2, "_weg") and s2:IsDescendantOf(menue)
 		Gui.menu(false)
 		Gui.eingabe = eingabe0
-		pruefe("Controller: Wird die Seite neu gezeichnet, bleibt der Knopf an derselben Stelle gewählt (Arsenal, Zombie-Shop), ein gewählter Reiter auch", neuGebaut and gleich and reiterBleibt and shopBleibt,
-			"Knopf " .. nr .. " von " .. #vor .. ": " .. tostring(neuGebaut) .. " / " .. tostring(gleich) .. " / " .. tostring(reiterBleibt) .. " / " .. tostring(shopBleibt))
+		pruefe("Controller: Wird die Seite neu gezeichnet, bleibt der Knopf an derselben Stelle gewählt (Arsenal), ein gewählter Reiter auch", neuGebaut and gleich and reiterBleibt,
+			"Knopf " .. nr .. " von " .. #vor .. ": " .. tostring(neuGebaut) .. " / " .. tostring(gleich) .. " / " .. tostring(reiterBleibt))
 	end
 	fehlerZeigen("Anzeige und Inszenierung")
 	-- Lebendige Anzeige: Kopf des eigenen Roboters, Waffenbild und Patronen, Führung und Schlussuhr, Bilder in der Abschuss-Liste
@@ -8117,7 +8120,7 @@ do
 			end
 		end
 	end
-	for _, id in { "spielen", "arsenal", "skins", "huete", "auren", "schuesse", "aufgaben", "pass", "kisten", "fortschritt", "code", "zmshop" } do
+	for _, id in { "spielen", "arsenal", "skins", "huete", "auren", "schuesse", "aufgaben", "pass", "kisten", "fortschritt", "code" } do
 		Gui.menu(true, id)
 		suchen()
 	end

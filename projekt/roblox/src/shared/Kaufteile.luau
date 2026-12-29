@@ -35,7 +35,7 @@ T.TEILE = {
 	aura_vip = { art = "aura", nr = 1001, n = "Goldnieten", d = "Goldene Nieten kreisen um deinen Roboter.", wie = { f = { C(255, 206, 84), C(255, 244, 190), C(150, 96, 16) } } },
 	schuss_vip = { art = "schuss", nr = 1002, n = "Goldniete", d = "Goldene Kugeln mit weichem Schein.", wie = { f = { C(255, 200, 66), C(255, 244, 196) }, art = "niete" } },
 	-- Skin „Night Shift“ und die Teile, die dazu passen
-	skin_night = { art = "skin", nr = 1002, n = "Nachtschicht", d = "Dunkles Blech mit gelbem Lack, Warnstreifen und kleinen leuchtenden Lampen.", wie = { c1 = "#f0a92c", c2 = "#4a5670", arm = "#4a5670" } },
+	skin_night = { art = "skin", nr = 1002, n = "Nachtschicht", d = "Dunkles Blech mit gelbem Lack, Warnstreifen und kleinen leuchtenden Lampen.", wie = { c1 = "#ffd400", c2 = "#2b3070", arm = "#2b3070" } },
 	hut_lampe = { art = "hut", nr = 1002, n = "Grubenlampe", d = "Ein Grubenhelm mit Lampe. Sie leuchtet nur selbst und macht nichts hell.", wie = {} },
 	aura_warn = { art = "aura", nr = 1002, n = "Warnlichter", d = "Zwei Warnlichter kreisen um deinen Roboter.", wie = { f = { C(255, 176, 46), C(255, 226, 150), C(140, 70, 6) } } },
 	schuss_amber = { art = "schuss", nr = 1003, n = "Signalbernstein", d = "Bernsteinfarbene Kugeln, die wie ein Warnlicht pulsieren.", wie = { f = { C(255, 122, 20), C(255, 226, 150) }, art = "warnlicht" } },

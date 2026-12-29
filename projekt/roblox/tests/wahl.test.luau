@@ -42,6 +42,15 @@ local function weg(sp: any)
 	sp.Parent = nil
 	stand[sp] = nil
 end
+-- Seit R-4.6 öffnet ein Portal das Menü der Spielart (Effekt „pr_portal“); erst dessen Knopf „Spielen“ stimmt ab
+local portalRuf: { [any]: number } = {}
+do
+	local alt = M.meta.METH.FireClient
+	M.meta.METH.FireClient = function(self: any, sp: any, a: any, b: any, ...)
+		if self.Name == "Effekt" and a == "pr_portal" then portalRuf[sp] = b.nr end
+		return alt(self, sp, a, b, ...)
+	end
+end
 local ich = dazu("Eins", true)
 M.lauf(0.5)
 skript("client/Main", cl)
@@ -205,7 +214,10 @@ abschnitt("Stimme ändern", function()
 	tun(b, "stimme", 7) -- im Menü umgestimmt
 	lauf(0.4)
 	local zwei = table.concat(stand[ich].stimmen, "")
-	gehe(c, 5) -- hingelaufen
+	gehe(c, 5) -- hingelaufen: Das allein ändert noch nichts, erst „Spielen“ im Menü
+	lauf(0.4)
+	local ruf, davor = portalRuf[c], table.concat(stand[ich].stimmen, "")
+	tun(c, "stimme", 5)
 	lauf(0.4)
 	local drei = table.concat(stand[ich].stimmen, "")
 	tun(b, "stimme", 8) -- gibt es nicht
@@ -213,7 +225,7 @@ abschnitt("Stimme ändern", function()
 	tun(b, "stimme", 2.5)
 	lauf(0.4)
 	local vier = table.concat(stand[ich].stimmen, "")
-	pruefe("Stimme ändern: Im Menü und durch Hinlaufen wandert sie, gezählt wird jeder einmal; Unsinn ändert nichts", eins == "0100001" and zwei == "0000002" and drei == "0000101" and vier == drei and stand[c].meineStimme == 5, eins .. " → " .. zwei .. " → " .. drei .. " → " .. vier)
+	pruefe("Stimme ändern: Im Menü und durch Hinlaufen wandert sie, gezählt wird jeder einmal; Unsinn ändert nichts", eins == "0100001" and zwei == "0000002" and drei == "0000101" and vier == drei and stand[c].meineStimme == 5 and ruf == 5 and davor == zwei, eins .. " → " .. zwei .. " → " .. drei .. " → " .. vier)
 	-- die Bildschirme am Portal zeigen es sofort
 	local texte = {}
 	for _, d in workspace:FindFirstChild("Lobby"):GetDescendants() do
@@ -223,11 +235,21 @@ abschnitt("Stimme ändern", function()
 	-- an jedes der sieben Portale kann man treten
 	local ja = 0
 	for i = 1, 7 do
+		local MM = geladen["client/Modusmenue"]
+		local vor = stand[ich].meineStimme
+		Gui.menu(false)
+		MM.zu()
+		portalRuf[ich] = nil
 		gehe(ich, i)
 		lauf(0.35)
-		if stand[ich].meineStimme == i then ja += 1 end
+		local offen = portalRuf[ich] == i and MM.offen == "wahl" and MM.nr == i and stand[ich].meineStimme == vor
+		local wie = tostring(portalRuf[ich]) .. tostring(MM.offen) .. MM.nr .. tostring(Gui.menuOffen)
+		MM.los()
+		lauf(0.35)
+		if not offen then print("   Portal", i, wie, phase()) end
+		if offen and MM.offen == nil and stand[ich].meineStimme == i then ja += 1 end
 	end
-	pruefe("Hineinlaufen: An allen sieben Portalen zählt das Betreten als Stimme", ja == 7, ja .. " von 7")
+	pruefe("Hineinlaufen: An allen sieben Portalen geht das Menü der Spielart auf, „Spielen“ gibt die Stimme ab", ja == 7, ja .. " von 7")
 	tun(b, "stimme", 7)
 	tun(c, "stimme", 7)
 	local modus = insSpiel()
@@ -249,7 +271,7 @@ abschnitt("Stimme ändern", function()
 	end
 	local se, sd = stand[e], stand[d]
 	pruefe("Später Beitritt: Wer mitten in der Pause (oder im Match davor) kam, sieht dieselben sieben Portale und die Stimmen von vorher", #se.wahl == 7 and folge(se) == folge(stand[ich]) and folge(sd) == folge(stand[ich]) and se.stimmen[3] == 2 and se.meineStimme == nil, folge(se) .. " | " .. table.concat(se.stimmen, ""))
-	gehe(e, 7)
+	tun(e, "stimme", 7)
 	lauf(0.4)
 	local zaehlt = stand[ich].stimmen[7] == 1
 	weg(e)
@@ -335,10 +357,12 @@ abschnitt("Anzeige", function()
 			lauf(0.4)
 			local b = pg:FindFirstChild("Wahl" .. i, true)
 			if b then b.Activated:Fire() end
+			lauf(0.1)
+			geladen["client/Modusmenue"].los()
 		end
 		leitung:Disconnect()
 	end
-	pruefe("Menü: Jede der sieben Kacheln stimmt für ihr Portal", table.concat(bekam, "") == "1234567", table.concat(bekam, ""))
+	pruefe("Menü: Jede der sieben Kacheln öffnet ihre Spielart, „Spielen“ stimmt für ihr Portal", table.concat(bekam, "") == "1234567", table.concat(bekam, ""))
 	lauf(0.4)
 	Gui.menu(false)
 	-- Schilder über den Portalen und die Zeile oben

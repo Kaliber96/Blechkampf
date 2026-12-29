@@ -9,6 +9,7 @@ export type Anstrich = {
 	namen: { string }?, stoff: Enum.Material?, von: Color3?, walze: boolean?, ab: number?, bis: number?, ueber: number?,
 	zu: Enum.Material?, farbe: Color3?, farben: { Color3 }?, rest: number?, streuung: number?, spiegel: number?, weg: boolean?,
 	variante: string?, fort: boolean?, matt: number?,
+	ort: { number }?, -- nur Teile, deren Mitte hier liegt: x von, x bis, z von, z bis (Turmarena: jeder Bereich hat seine Farbe)
 	zapfen: boolean?, -- Eiszapfen: laufen unten spitz zu, statt Klötze zu sein – gleicher Ort, gleicher Kasten, nie fest
 }
 export type Werte = { [string]: any } -- "Lighting.Brightness" → Wert

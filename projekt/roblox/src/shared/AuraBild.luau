@@ -19,6 +19,7 @@ type Bauer = AuraBau.Bauer
 type Gruppe = AuraBau.Gruppe
 type Quelle = AuraBau.Quelle
 type Stift = AuraBau.Stift
+A.SPRUNG, A.BLASS = 6, 0.6 -- springt der Träger so hoch (Studs), ist sein Kreis am Boden so weit ausgeblendet (0 … 1); darüber verschwindet er ganz
 A.FUSS = 2.3 -- so hoch steht die Mitte (PrimaryPart) eines Roboters über seinen Sohlen
 -- Höchstens so viele Schichten je Grafikstufe (Niedrig, Mittel, Hoch) und so viele Teilchen, die gleichzeitig in der Luft sind
 A.SCHICHTEN = { 6, 40, 150 }
@@ -80,13 +81,13 @@ local function roh(form: string, g: Vector3, farbe: Color3, mat: Enum.Material?,
 	end
 	return p
 end
-local function feste(w: Bauer, kern0: BasePart, ordner: Instance, still: boolean, s: number, wuchs: () -> number, sohle: () -> CFrame)
+local function feste(w: Bauer, kern0: BasePart, ordner: Instance, still: boolean, s: number, wuchs: () -> number, sohle: (boolean) -> CFrame, amBoden: () -> boolean)
 	w.hub = function(): Gruppe
-		local gr: Gruppe = { kern = nil, motor = nil, steine = {}, lage = CF(), mal = 1, blass = 0 }
+		local gr: Gruppe = { kern = nil, motor = nil, steine = {}, lage = CF(), mal = 1, blass = 0, boden = amBoden() }
 		if still then return gr end
 		local p = roh("q", V(0.1, 0.1, 0.1), C(255, 255, 255), GLATT, 1)
 		p.Name = "AuraTraeger"
-		p.CFrame = kern0.CFrame * sohle()
+		p.CFrame = kern0.CFrame * sohle(gr.boden)
 		local mo = Instance.new("Motor6D")
 		mo.Name = "AuraZug"
 		mo.Part0, mo.Part1 = kern0, p
@@ -113,7 +114,7 @@ local function feste(w: Bauer, kern0: BasePart, ordner: Instance, still: boolean
 	end
 	w.stell = function(gr: Gruppe, cf: CFrame)
 		local k = wuchs()
-		local ort = sohle() * CF((cf.Position * k + V(0, (1 - k) * 2.6, 0)) * s) * cf.Rotation
+		local ort = sohle(gr.boden) * CF((cf.Position * k + V(0, (1 - k) * 2.6, 0)) * s) * cf.Rotation
 		gr.lage = cf
 		if gr.motor then
 			gr.motor.Transform = ort
@@ -440,8 +441,8 @@ local function spalte(t: any)
 end
 
 -- ---------- in der Spielwelt ----------
--- bild(Zeit, Schritt, so viele Studs ist der Träger geduckt); offen() = so viele Zeichnungen sind noch nicht fertig gemalt (bild() malt sie nach und nach)
-export type Aura = { ordner: Folder, bild: (number, number, number?) -> (), licht: { any }, anzahl: number, schichten: number, teilchen: number, sichtbar: (boolean) -> (), offen: () -> number }
+-- bild(Zeit, Schritt, so viele Studs ist der Träger geduckt, so hoch sind seine Sohlen über dem Boden); offen() = so viele Zeichnungen sind noch nicht fertig gemalt (bild() malt sie nach und nach)
+export type Aura = { heben: (number) -> (), ordner: Folder, bild: (number, number, number?, number?) -> (), licht: { any }, anzahl: number, schichten: number, teilchen: number, sichtbar: (boolean) -> (), offen: () -> number }
 function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local alt = figur:FindFirstChild("AuraBild")
 	if alt then alt:Destroy() end
@@ -482,32 +483,46 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	end
 	local w: Bauer = { f = x.f, stufe = stufe, still = false, s = s, anzahl = 0, boden = function() end } :: any
 	local FUSS, tief = CF(0, -A.FUSS * s, 0), 0
+	-- Alles, was am Boden liegt, hat seinen eigenen Fuß: Springt der Roboter, bleibt es unten liegen und wird blasser, je höher er ist
+	local GRUND, hoehe, blass, amBoden = FUSS, 0, 0, false
+	local amGrund: { any } = {} -- Teilchen und Strahlen dort unten
 	local stehen: { any } = {} -- Träger mit festem Platz über den Sohlen
 	-- unsichtbarer Träger an den Sohlen: An ihm hängen alle Punkte
 	local function traeger(g: Vector3, ort: Vector3): any
 		local p = roh("q", g, C(255, 255, 255), GLATT, 1)
 		p.Name = "AuraTraeger"
 		local we = Instance.new("Weld")
-		we.Part0, we.Part1, we.C0 = kern0, p, FUSS * CF(ort * s)
+		we.Part0, we.Part1, we.C0 = kern0, p, (if amBoden then GRUND else FUSS) * CF(ort * s)
 		we.Parent = p
 		p.CFrame = kern0.CFrame * we.C0
 		p.Parent = ordner
-		table.insert(stehen, { we = we, ort = CF(ort * s) })
+		table.insert(stehen, { we = we, ort = CF(ort * s), boden = amBoden })
 		return p
 	end
 	-- Wer sich duckt oder rutscht, dessen Mitte sinkt: Die Aura steigt am Körper um dasselbe Stück, sonst lägen ihre Kreise unter dem Boden
-	local function ducken(neu: number)
-		if abs(neu - tief) < 0.015 and not (neu == 0 and tief ~= 0) then return end
-		tief = neu
-		FUSS = CF(0, (neu - A.FUSS) * s, 0)
-		for _, x in stehen do x.we.C0 = FUSS * x.ort end
+	-- hub = so viele Studs sind die Sohlen gerade über dem Boden
+	local function ducken(neu: number, hub: number)
+		local gleich = abs(neu - tief) < 0.015 and not (neu == 0 and tief ~= 0)
+		if gleich and hub == hoehe then return end
+		if not gleich then
+			tief = neu
+			FUSS = CF(0, (neu - A.FUSS) * s, 0)
+		end
+		hoehe = hub
+		GRUND = if hub > 0 then CF(0, -(A.FUSS + hub) * s, 0) else FUSS
+		for _, x in stehen do x.we.C0 = (if x.boden then GRUND else FUSS) * x.ort end
 	end
 	local mitte = traeger(V(0.2, 0.2, 0.2), Vector3.zero)
+	amBoden = true
+	local unten = traeger(V(0.2, 0.2, 0.2), Vector3.zero)
+	unten.Name = "AuraGrund"
+	amBoden = false
+	w.boden = function(an: boolean) amBoden = an end
 	local function anker(ort: Vector3?): any
 		local a = Instance.new("Attachment")
 		a.Name = "AuraPunkt"
 		if ort then a.Position = ort * s end
-		a.Parent = mitte
+		a.Parent = if amBoden then unten else mitte
 		return a
 	end
 	-- Darf diese Schicht noch gebaut werden? rang 1 = immer, 2 = ab „Mittel“, 3 = nur „Hoch“
@@ -519,7 +534,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local function gewachsen(p: Vector3): Vector3
 		return if ein >= 1 then p * s else (p * ein + V(0, (1 - ein) * 2.6, 0)) * s
 	end
-	feste(w, kern0, ordner, false, s, function(): number return ein end, function(): CFrame return FUSS end)
+	feste(w, kern0, ordner, false, s, function(): number return ein end, function(b: boolean): CFrame return if b then GRUND else FUSS end, function(): boolean return amBoden end)
 
 	w.punkt = function(ort: Vector3?): any return { ort = ort or Vector3.zero, at = anker(ort) } end
 	w.setz = function(p: any, ort: Vector3)
@@ -564,6 +579,10 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 			if o.form == "Disc" and o.rand then e.ShapePartial = 1 end
 		end
 		if o.ein then e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward end
+		-- flach auf dem Boden (Lichtfleck, Bodennebel, laufende Ringe): gehört nach unten, auch wenn es kein gezeichneter Kreis ist
+		local vorher = amBoden
+		if o.flach and not o.an and (not o.ort or o.ort.Y < 0.6) then amBoden = true end
+		if amBoden then table.insert(amGrund, e) end
 		if o.an then
 			e.Parent = o.an.at
 		elseif o.mass then
@@ -571,6 +590,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 		else
 			e.Parent = anker(o.ort)
 		end
+		amBoden = vorher
 		table.insert(schalter, e)
 		return { e = e, h = o.h or 1, rate = rate }
 	end
@@ -595,6 +615,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 			tr.LightEmission, tr.LightInfluence, tr.Brightness = o.glut or 0.85, 0, hell
 			tr.Parent = mitte
 			table.insert(schalter, tr)
+			if amBoden then table.insert(amGrund, tr) end
 			return tr
 		end
 		local h = o.h or 1.2
@@ -641,6 +662,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 		b.FaceCamera, b.Segments, b.ZOffset = true, o.teile or 1, (o.z or 0) * s
 		b.CurveSize0, b.CurveSize1 = 0, 0
 		b.Parent = mitte
+		if amBoden then table.insert(amGrund, b) end
 		local l = { a0 = a0, a1 = a1, b = b, h = o.h or 1, k = 1, an = true }
 		table.insert(strahlen, l)
 		return l
@@ -709,7 +731,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 		local p = roh("q", V(o.breit, 0.05, o.breit) * s, C(255, 255, 255), GLATT, 1)
 		p.Name = "AuraTraeger"
 		local we = Instance.new("Weld")
-		we.Part0, we.Part1, we.C0 = kern0, p, FUSS
+		we.Part0, we.Part1, we.C0 = kern0, p, if amBoden then GRUND else FUSS
 		we.Parent = p
 		p.Parent = ordner
 		local flaechen, seiten = {}, nil :: { any }?
@@ -732,13 +754,13 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 			g.Parent = p
 			table.insert(flaechen, g)
 		end
-		local k = { we = we, flaechen = flaechen, h = o.h or 2, k = 1, tief = o.schaut, seiten = seiten, gerade = o.gerade }
+		local k = { we = we, flaechen = flaechen, h = o.h or 2, k = 1, tief = o.schaut, seiten = seiten, gerade = o.gerade, boden = amBoden }
 		table.insert(siegel, k)
 		return k
 	end
 	w.leg = function(k: any, cf: CFrame, vor: Vector3?)
 		if not k then return end
-		local ort = FUSS * CF(gewachsen(cf.Position))
+		local ort = (if k.boden then GRUND else FUSS) * CF(gewachsen(cf.Position))
 		local cam = workspace.CurrentCamera
 		if k.tief and cam then
 			-- schaut immer zum Betrachter und steht dabei ein Stück hinter dem Roboter
@@ -800,6 +822,35 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	end
 	w.immer = function(f: (number, number) -> ()) table.insert(takte, f) end
 	bau(w)
+	amBoden = false
+	-- Ausblenden der Kreise: Durchsichtig werden die einzelnen Striche. Nur dunkler gestellt bliebe ein schwarzes Bild auf dem Boden liegen.
+	-- In Stufen: Ein Sprung schreibt so höchstens zehnmal an die Striche statt in jedem Bild
+	local gezeigt = 0
+	local striche: { { o: any, p: string, d: number } }? = nil
+	local function verblassen(hub: number, dt: number)
+		local soll = if hub <= 0 then 0 elseif hub < A.SPRUNG then A.BLASS * hub / A.SPRUNG else min(1, A.BLASS + (1 - A.BLASS) * (hub - A.SPRUNG) / 3)
+		blass += clamp(soll - blass, -dt * 3.2, dt * 6) -- beim Landen kommt es weich zurück
+		local k = floor(blass * 12 + 0.5) / 12
+		if k == gezeigt then return end
+		gezeigt = k
+		for _, x in amGrund do x.LocalTransparencyModifier = k end
+		if zuMalen[1] then return end -- noch nicht fertig gezeichnet
+		if not striche then
+			local l: { { o: any, p: string, d: number } } = {}
+			for _, x in siegel do
+				if not x.boden then continue end
+				for _, g in x.flaechen do
+					for _, o in g:GetDescendants() do
+						local p = if o:IsA("UIStroke") then "Transparency" elseif o:IsA("TextLabel") then "TextTransparency" elseif o:IsA("ImageLabel") then "ImageTransparency" elseif o:IsA("Frame") then "BackgroundTransparency" else nil
+						if p and (o :: any)[p] < 1 then table.insert(l, { o = o, p = p, d = (o :: any)[p] }) end
+					end
+				end
+			end
+			striche = l
+		end
+		for _, x in striche :: any do x.o[x.p] = 1 - (1 - x.d) * (1 - k) end
+	end
+
 	local seit: number? = nil
 	local function bild(t: number, dt: number)
 		seit = seit or t
@@ -810,11 +861,13 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	seit = nil
 	ordner.Parent = figur
 	return { ordner = ordner, licht = lichter, anzahl = w.anzahl, schichten = schichten, teilchen = teilchen,
-		bild = function(t: number, dt: number, geduckt: number?)
-			ducken(geduckt or 0)
+		bild = function(t: number, dt: number, geduckt: number?, hub: number?)
+			ducken(geduckt or 0, hub or 0)
 			bild(t, dt)
+			verblassen(hub or 0, dt)
 			if zuMalen[1] then malen() end
 		end,
+		heben = function(hub: number) ducken(tief, hub) end, -- nur die Lage der Kreise am Boden
 		offen = function(): number return #zuMalen end,
 		sichtbar = function(an: boolean)
 			zuSehen = an
@@ -1001,7 +1054,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 		if i.Parent ~= soll then i.Parent = soll end
 		i.Position, i.Size, i.Rotation, i.Visible = UDim2.fromOffset(px, py), UDim2.fromOffset(b, h), dreh, true
 	end
-	feste(w, wurzel, ordner, true, 1, function() return 1 end, function(): CFrame return CF(0, -A.FUSS, 0) end)
+	feste(w, wurzel, ordner, true, 1, function() return 1 end, function(_: boolean): CFrame return CF(0, -A.FUSS, 0) end, function(): boolean return false end)
 	w.boden = function(an: boolean) amBoden = an end
 	local flachheit = 0.2 -- so stark sieht man auf liegende Kreise herab
 	local jetzt = 0

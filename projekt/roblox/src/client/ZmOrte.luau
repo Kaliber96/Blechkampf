@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
+local R = require(RS.Shared.Regeln)
 local W = require(RS.Shared.ZmWaren)
 local Mo = require(RS.Shared.ZmMoebel)
 local Bau = require(RS.Shared.Bau)
@@ -18,11 +19,12 @@ local Buehne = require(script.Parent.Buehne)
 local Leistung = require(script.Parent.Leistung)
 local Hud = require(script.Parent.Hud)
 local Zmbild = require(script.Parent.Zmbild)
+local Warenkarte = require(script.Parent.Warenkarte)
 
 local O = {}
 local WEISS, TINTE = Color3.fromRGB(244, 248, 255), Color3.fromRGB(16, 20, 28)
 local GOLD, ROT, GRAU = Color3.fromRGB(255, 208, 84), Color3.fromRGB(255, 128, 112), Color3.fromRGB(190, 200, 216)
-local FETT, NORMAL = Enum.Font.GothamBold, Enum.Font.GothamMedium
+local FETT = Enum.Font.GothamBold
 local spieler = Players.LocalPlayer
 
 O.eingabe = nil :: (() -> string)? -- "tastatur" | "pad" | "touch" (Gui.eingabe)
@@ -87,12 +89,7 @@ local function zustand(): W.Zustand
 		chanceN = stand.chanceN or 0, art = stand.art or "", n = stand.n or 0, heil = h ~= nil and h.Health >= h.MaxHealth - 0.5, bahnWarte = math.max(0, (stand.bahn or 0) - seit),
 	}
 end
-export type Fund = { id: string, a: W.Angebot, mehr: boolean?, frei: boolean }
-local function chancenText(): string -- schon übersetzt (Text.fest ruft es nach jedem Sprachwechsel neu)
-	local l = {}
-	for _, c in W.CHANCEN do table.insert(l, (string.gsub(Sprache.t(D.WAFFEN[W.nummer(c[1])].n) .. " " .. Sprache.zahlen(c[2] .. " %"), " ", "\u{00A0}"))) end
-	return table.concat(l, "  ·  ")
-end
+export type Fund = { id: string, a: W.Angebot, frei: boolean, art: string, ware: string, wi: number?, stufe: number? }
 local function sucheTuer(pos: Vector3, fuss: number, weit: number): (any, number)
 	local best, bd = nil, weit
 	for _, t in karte.TUEREN do
@@ -118,7 +115,7 @@ function O.suchen(): Fund?
 	for _, g in stand.liegen or {} do
 		local v = pos - g.pos
 		if Vector3.new(v.X, 0, v.Z).Magnitude < W.HILFE.nah - 1 and math.abs(v.Y) < W.HOCH and sieht(g.pos) then -- nicht durch die Wand: Der Server lehnt das ab, und der Hinweis verdeckte die Kaufstelle
-			return { id = "hilf:" .. g.id, a = { n = g.name, d = "Hilf auf und bleib daneben stehen", preis = 0 }, frei = true }
+			return { id = "hilf:" .. g.id, a = { n = g.name, d = "Hilf auf und bleib daneben stehen", preis = 0 }, frei = true, art = "hilf", ware = "" }
 		end
 	end
 	local best: W.Platz? = nil
@@ -136,32 +133,26 @@ function O.suchen(): Fund?
 			local r = karte.RAEUME[id]
 			if r and pos.X >= r.x0 and pos.X <= r.x1 and pos.Z >= r.z0 and pos.Z <= r.z1 then hier = id end
 		end
-		return { id = W.tuerId(t.id), a = W.tuer(t, z, karte, hier), frei = true }
+		return { id = W.tuerId(t.id), a = W.tuer(t, z, karte, hier) :: W.Angebot, frei = true, art = "tuer", ware = tostring(t.art) }
 	end
 	if not best then return nil end
 	local p = best :: W.Platz
 	local lage: string? = stand.lagen and stand.lagen[tostring(p.nr)] or nil
-	local mehr = false
 	local ki = stand.kiste
 	if p.art == "kiste" then
 		lage = if not ki or ki.nr ~= p.nr then "leer" elseif ki.phase == "frei" then nil else "besetzt"
-		if lage ~= "leer" then mehr = true end
 		if ki and ki.nr == p.nr and ki.phase == "zeigt" and ki.ich and ki.wi then
-			return { id = W.platzId(p.nr), a = { n = D.WAFFEN[ki.wi].n, d = "Nimm die Waffe, bevor die Kiste zugeht", preis = 0 }, frei = true }
+			return { id = W.platzId(p.nr), a = { n = D.WAFFEN[ki.wi].n, d = "Nimm die Waffe, bevor die Kiste zugeht", preis = 0 }, frei = true, art = "nehmen", ware = "", wi = ki.wi }
 		end
 	end
 	local a = W.angebot(p.art, p.ware, z, lage)
-	return { id = W.platzId(p.nr), a = a, mehr = mehr, frei = a.grund == nil }
+	return { id = W.platzId(p.nr), a = a, frei = a.grund == nil, art = p.art, ware = p.ware, wi = if p.art == "waffe" then W.nummer(p.ware) else nil,
+		stufe = if (p.art == "werkbank" or p.art == "schmiede" or p.ware == "panzer") and a.preis > 0 then (z.stufen[p.ware] or 0) + 1 else nil }
 end
 
 -- ---------- Anzeige ----------
 local gui: ScreenGui? = nil
 local tafel: Frame
-local taste: TextLabel
-local name: TextLabel
-local preis: TextLabel
-local satz: TextLabel
-local dazu: TextLabel
 local balken: Frame
 local leiste: Frame -- eigene Perks
 local extraLeiste: Frame
@@ -208,17 +199,7 @@ end
 
 local function aufbauen(): ScreenGui
 	local g: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "Zmorte", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 3 })
-	tafel = neu("Frame", { Name = "Kaufhinweis", AnchorPoint = Vector2.new(0.5, 1), Visible = false }, g)
-	Glas.tafel(tafel, 12, GOLD, 0.2) -- etwas dichter als sonst: Dahinter steht meist etwas Buntes
-	taste = neu("TextLabel", { Name = "Taste", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(36, 36), Text = "E", Font = FETT, TextSize = 20, TextColor3 = TINTE, BackgroundColor3 = WEISS,
-		BackgroundTransparency = 0.06 }, tafel)
-	neu("UICorner", { CornerRadius = UDim.new(0, 9) }, taste)
-	neu("UIStroke", { Color = Color3.fromRGB(150, 160, 180), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, taste)
-	name = schrift(tafel, "Name", 19, FETT, WEISS, {})
-	preis = schrift(tafel, "Preis", 18, FETT, GOLD, { TextXAlignment = Enum.TextXAlignment.Right })
-	satz = schrift(tafel, "Wirkung", 14, NORMAL, GRAU, {})
-	dazu = schrift(tafel, "Chancen", 12, NORMAL, Color3.fromRGB(222, 230, 242), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
-	Text.fest(dazu, chancenText)
+	tafel = Warenkarte.bauen(g)
 	balken = neu("Frame", { Name = "Balken", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -3), Size = UDim2.new(0, 0, 0, 4), BackgroundColor3 = Color3.fromRGB(80, 232, 160), BorderSizePixel = 0, Visible = false }, tafel)
 	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, balken)
 	leiste = neu("Frame", { Name = "Perks", AnchorPoint = Vector2.new(0, 1), BackgroundTransparency = 1 }, g)
@@ -236,35 +217,27 @@ local function aufbauen(): ScreenGui
 end
 
 -- Orte und Größen: Handy links der Knöpfe über der Lebenstafel, sonst unten in der Mitte (vgl. Hud.anordnen)
-local mass = { b = 0, h = 0, touch = false, kasten = 34, mehr = false, eb = 68, eh = 26 }
-function O.anordnen(b: number, h: number, touch: boolean, mehr: boolean?)
+local mass = { b = 0, h = 0, touch = false, kasten = 34, eb = 68, eh = 26 }
+function O.anordnen(b: number, h: number, touch: boolean)
 	if not gui then return end
-	mass.b, mass.h, mass.touch, mass.mehr = b, h, touch, mehr == true
+	mass.b, mass.h, mass.touch = b, h, touch
 	local klein = h < 560 or b < 900
 	local tablet = touch and math.min(b, h) > 500
-	local breit = if touch and not tablet then 268 elseif tablet then math.min(400, b - 392) elseif klein then math.min(400, b - 280) else 440
+	local breit = if touch and not tablet then 268 elseif tablet then math.min(420, b - 392) elseif klein then math.clamp(b - 480, 300, 420) else 500
 	-- weg von den Knöpfen rechts (Handy, Tablet) und von den Punkten links (kleines Fenster)
-	local mx = if tablet then math.min(0, b / 2 - 380 - breit / 2) elseif touch then math.min(0, b / 2 - 272 - breit / 2) elseif klein then math.max(0, 264 + breit / 2 - b / 2) else 0
-	local hoch = (if klein then 50 else 62) + (if mehr then (if klein then 30 else 38) else 0)
+	local mx = if tablet then math.min(0, b / 2 - 380 - breit / 2) elseif touch then math.min(0, b / 2 - 272 - breit / 2) elseif klein then math.max(0, 240 + breit / 2 - b / 2) else 0 -- kleines Fenster: genau in der Mitte, solange links die Punkte Platz haben
+	local hoch = Warenkarte.hoch(klein)
 	tafel.Size = UDim2.fromOffset(breit, hoch)
 	tafel.Position = UDim2.new(0.5, mx, 1, if touch then (if tablet then -96 else -56) elseif klein then -72 else -112)
 	if Hud.handy then -- zwischen Leiste und Knöpfen, wo gerade am meisten frei ist
 		local l, r = Hud.frei(h - 56 - hoch, h - 56, 2)
-		breit = math.min(300, r - l)
+		breit = math.min(320, r - l)
 		tafel.Size = UDim2.fromOffset(breit, hoch)
 		tafel.Position = UDim2.new(0, math.floor(Hud.mitteIn(l, r, breit)), 1, -56)
 	end
-	local links = if touch then 12 else 56 -- am Handy drückt man NUTZEN, dort braucht es keine Taste im Bild
-	taste.Visible = not touch
-	local grund = if klein then 50 else 62
-	taste.Position = UDim2.new(0, 10, 0, grund / 2)
-	name.Position, name.Size = UDim2.fromOffset(links, if klein then 6 else 9), UDim2.new(1, -links - (if klein then 112 else 142), 0, if klein then 20 else 24)
-	preis.AnchorPoint, preis.Position, preis.Size = Vector2.new(1, 0), UDim2.new(1, -12, 0, if klein then 6 else 9), UDim2.fromOffset(if klein then 98 else 126, if klein then 20 else 24)
-	satz.Position, satz.Size = UDim2.fromOffset(links, if klein then 27 else 35), UDim2.new(1, -links - 12, 0, if klein then 16 else 18)
-	-- auf kleinen Bildern stehen die Chancen der Kiste anstelle des Satzes (was sie tut, sagt schon ihr Name)
-	dazu.Position, dazu.Size = UDim2.fromOffset(12, if klein then 28 else grund - 4), UDim2.new(1, -24, 0, if klein then 48 else 36)
+	Warenkarte.anordnen(breit, klein, touch) -- am Handy drückt man NUTZEN, dort braucht es keine Taste im Bild
 	local flach = touch and h < 340 -- kleinste Handys (568×320): Perks und Extras in einer Reihe, sonst ragten sie unter die Karte „Nächste Welle“
-	local k = if flach then 24 elseif touch and not tablet then 30 elseif klein then 32 else 40
+	local k = if flach then 24 elseif touch and not tablet then 30 elseif klein then 28 else 40
 	mass.kasten = k
 	mass.eb, mass.eh = if flach then 36 elseif klein then 58 else 68, if flach then 24 elseif klein then 22 else 26
 	-- Perks: über den Punkten (Hud.anordnen: „schrott“), darüber die Extras
@@ -289,28 +262,27 @@ local function hinweisBild(jetzt: number)
 	local f = fund
 	local sichtbar = f ~= nil and not (O.verdeckt and O.verdeckt())
 	local neuDa = tafel.Visible ~= sichtbar
-	if neuDa then tafel.Visible = sichtbar end
+	if neuDa then
+		tafel.Visible = sichtbar
+		if not sichtbar then Warenkarte.weg() end
+	end
 	if O.nutzen then O.nutzen(sichtbar) end
 	if neuDa and Hud.handy then
-		if sichtbar then O.anordnen(mass.b, mass.h, mass.touch, mass.mehr) end
+		if sichtbar then O.anordnen(mass.b, mass.h, mass.touch) end
 		Hud.platzNeu() -- Meldungen weichen aus
 	end
 	if not f or not sichtbar then return end
 	local cam = workspace.CurrentCamera
 	local v = if cam and cam.ViewportSize.X > 1 then cam.ViewportSize else Vector2.new(1280, 720)
-	local touch, mehr = eingabe() == "touch", f.mehr == true
-	if v.X ~= mass.b or v.Y ~= mass.h or touch ~= mass.touch or mehr ~= mass.mehr then
-		O.anordnen(v.X, v.Y, touch, mehr)
+	local touch = eingabe() == "touch"
+	if v.X ~= mass.b or v.Y ~= mass.h or touch ~= mass.touch then
+		O.anordnen(v.X, v.Y, touch)
 		Hud.platzNeu()
 	end
-	setz(taste, if eingabe() == "pad" then "Y" else "E")
-	setz(name, f.a.n)
-	setz(satz, f.a.grund or f.a.d)
-	satz.TextColor3 = if f.a.grund then Color3.fromRGB(255, 196, 140) else GRAU
-	setz(preis, if f.a.grund and f.a.preis == 0 then "" elseif f.a.preis > 0 then zahl(f.a.preis) .. " Punkte" elseif string.sub(f.id, 1, 5) == "hilf:" then "Aufhelfen" else "Kostenlos")
-	preis.TextColor3 = if f.a.preis > punkte() then ROT elseif f.a.grund then GRAU else GOLD
-	satz.Visible = not (mehr and (v.Y < 560 or v.X < 900)) or f.a.grund ~= nil
-	dazu.Visible = mehr and (satz.Visible == false or f.a.grund == nil)
+	Warenkarte.zeigen({
+		id = f.id, art = f.art, ware = f.ware, wi = f.wi or waffeWi, n = f.a.n, d = f.a.d, grund = f.a.grund, preis = f.a.preis, punkte = punkte(), stufe = f.stufe, taste = if eingabe() == "pad" then "Y" else "E",
+		preisText = if f.a.preis > 0 then zahl(f.a.preis) .. " Punkte" elseif f.a.grund then "" else "Kostenlos",
+	})
 	local rest = hilfeBis - jetzt
 	balken.Visible = rest > 0 and string.sub(f.id, 1, 5) == "hilf:"
 	if balken.Visible then balken.Size = UDim2.new(1 - rest / math.max(0.1, hilfeSek), -20 * (1 - rest / math.max(0.1, hilfeSek)), 0, 4) end
@@ -348,7 +320,7 @@ end) }
 table.insert(Hud.beiPlatz, function()
 	if not gui then return end
 	local da = tafel.Visible and (gui :: ScreenGui).Enabled
-	if da then O.anordnen(mass.b, mass.h, mass.touch, mass.mehr) end
+	if da then O.anordnen(mass.b, mass.h, mass.touch) end
 	local oben = mass.h - 56 - tafel.Size.Y.Offset
 	Hud.punkteZu = da and oben < mass.h / 2 + 56
 	Hud.textZu.banner, Hud.textZu.hinweis = da and mass.h / 2 + 97 > oben, da and mass.h / 2 + 82 > oben
@@ -473,6 +445,46 @@ end
 local ACHSE: { [string]: (number) -> CFrame } = {
 	x = function(w) return CFrame.Angles(w, 0, 0) end, y = function(w) return CFrame.Angles(0, w, 0) end, z = function(w) return CFrame.Angles(0, 0, w) end,
 }
+-- Leuchtschilder: Name und Preis auf jede Station, die Chancen auf die Tafel der Zufallskiste. Text.fest übersetzt sie nach einem Sprachwechsel neu
+local PUNKTE = 50 -- Bildpunkte je Stud
+local function schildGui(teil: BasePart, weit: number): SurfaceGui
+	return neu("SurfaceGui", { AutoLocalize = false, Name = "Text", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = PUNKTE, LightInfluence = 0, MaxDistance = weit, ZOffset = 1 }, teil)
+end
+local function schildText(g: SurfaceGui, n: string, gr: number, farbe: Color3, pos: UDim2, groesse: UDim2, aus: Enum.TextXAlignment, text: () -> string)
+	local l = schrift(g, n, gr, FETT, farbe, { Position = pos, Size = groesse, TextXAlignment = aus })
+	Text.fest(l, text)
+end
+local MITTIG = Enum.TextXAlignment.Center
+local function beschriften(p: W.Platz, teil: BasePart)
+	local g = schildGui(teil, 90)
+	local name_, geld = "", 0
+	if p.art == "waffe" then
+		name_, geld = D.WAFFEN[W.nummer(p.ware)].n, R.ZM_PREIS[p.ware] or 0
+	elseif p.art == "automat" then
+		name_, geld = W.PERK[p.ware].n, W.PERK[p.ware].preis
+	elseif p.art == "granaten" then
+		name_, geld = W.GRANATE[p.ware].n, W.GRANATE[p.ware].preis
+	elseif p.art == "strom" then
+		name_ = "Hauptschalter"
+	else -- Werkbank, Schmiede, Rüstung: Der Preis steigt mit jeder Stufe, er steht im Kaufhinweis
+		name_ = if p.ware == "kraft" then "Waffe verstärken" elseif p.ware == "magazin" then "Mehr Munition" elseif p.ware == "panzer" then "Panzerung" else "Reparatur"
+	end
+	local zwei = geld > 0
+	schildText(g, "Name", if zwei then 30 else 38, WEISS, UDim2.new(0, 10, 0, 3), UDim2.new(1, -20, if zwei then 0.58 else 1, if zwei then -2 else -6), MITTIG, function() return Sprache.t(name_) end)
+	if zwei then schildText(g, "Preis", 21, GOLD, UDim2.new(0, 10, 0.58, 0), UDim2.new(1, -20, 0.42, -3), MITTIG, function() return Sprache.t(zahl(geld) .. " Punkte") end) end
+end
+local function chancenTafel(teil: BasePart)
+	local g = schildGui(teil, 60)
+	schildText(g, "Name", 27, GOLD, UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 30), MITTIG, function() return Sprache.t("Zufallskiste") end)
+	local halb = math.ceil(#W.CHANCEN / 2)
+	for i, c in W.CHANCEN do
+		local spalte, zeile = (i - 1) // halb, (i - 1) % halb
+		local f = neu("Frame", { Name = "Zeile" .. i, BackgroundColor3 = WEISS, BackgroundTransparency = if zeile % 2 == 0 then 0.9 else 0.95, BorderSizePixel = 0, Position = UDim2.new(spalte * 0.5, 7, 0, 40 + zeile * 26), Size = UDim2.new(0.5, -14, 0, 24) }, g)
+		neu("Frame", { Name = "Anteil", BackgroundColor3 = GOLD, BackgroundTransparency = 0.55, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new((c[2] :: number) / 14, 0, 0, 3) }, f)
+		schildText(f :: any, "Waffe", 18, WEISS, UDim2.fromOffset(6, 1), UDim2.new(1, -58, 1, -4), Enum.TextXAlignment.Left, function() return Sprache.t(D.WAFFEN[W.nummer(c[1])].n) end)
+		schildText(f :: any, "Chance", 18, GOLD, UDim2.new(1, -52, 0, 1), UDim2.new(0, 46, 1, -4), Enum.TextXAlignment.Right, function() return Sprache.zahlen(c[2] .. " %") end)
+	end
+end
 local function moebelLesen()
 	local k = workspace:FindFirstChild("Karte")
 	local m = k and k:FindFirstChild("ZmMoebel")
@@ -485,6 +497,8 @@ local function moebelLesen()
 			for _, p in m:GetChildren() do
 				local nr = tonumber(p:GetAttribute("Nr")) or 0
 				if p.Name == "Zufallskiste" then continue end
+				local tafel_ = p:FindFirstChild("Schild")
+				if tafel_ and plaetze[nr] then beschriften(plaetze[nr], tafel_ :: BasePart) end
 				for _, x in p:GetDescendants() do
 					if not x:IsA("Model") then continue end
 					local g = if x.Name == "Dreher" or x.Name == "Walze" or x.Name == "Kopf" then gruppe(x, nr) else nil
@@ -501,6 +515,8 @@ local function moebelLesen()
 		local d = z and z:FindFirstChild("Deckel")
 		deckel = if d then gruppe(d, 0) else nil
 		deckelAuf, deckelZiel = 0, 0
+		local tafel_ = z and z:FindFirstChild("Schild")
+		if tafel_ then chancenTafel(tafel_ :: BasePart) end
 	end
 end
 
@@ -556,25 +572,33 @@ local function kistenBild(jetzt: number, dt: number)
 	end
 end
 
--- Waffen an den Wänden: nur die in der Nähe, schlicht
+-- Waffen an den Wänden: nur die in der Nähe, schlicht. Auf Werkbänken liegt die eigene Waffe
+local bankWi: { [number]: number } = {}
 local function wandWaffen(pos: Vector3)
 	local weit = if Leistung.stufe <= 1 then 36 else 70
 	for nr, p in plaetze do
-		if p.art ~= "waffe" then continue end
+		local bank = p.art == "werkbank"
+		if p.art ~= "waffe" and not bank then continue end
 		local da = moebel ~= nil and (p.pos - pos).Magnitude < weit and math.abs(p.pos.Y - pos.Y) < 14
 		local w = waffen[nr]
+		if w and bank and bankWi[nr] ~= waffeWi then -- er hält jetzt eine andere in der Hand
+			w:Destroy()
+			waffen[nr] = nil :: any
+		end
+		w = waffen[nr]
 		if da and not w then
-			local m = Bau.waffe(W.nummer(p.ware), Color3.fromRGB(255, 200, 80), true)
+			local m = Bau.waffe(if bank then waffeWi else W.nummer(p.ware), Color3.fromRGB(255, 200, 80), true)
 			for _, t in m:GetDescendants() do
 				if t:IsA("BasePart") then t.Anchored, t.CanCollide, t.CanQuery, t.CanTouch, t.CastShadow = true, false, false, false, false end
 			end
 			m.Name = "Wandwaffe"
 			local gr = m:GetExtentsSize()
 			local lang = math.max(gr.X, gr.Z)
-			if lang > 0.1 then m:ScaleTo(math.min(4.6 / lang, 1.8)) end
-			mittig(m, CFrame.new(p.pos + W.vorn(p.blick) * 0.5 + Vector3.new(0, 4.6, 0)) * CFrame.Angles(0, math.rad(p.blick + 90), 0))
+			if lang > 0.1 then m:ScaleTo(math.min((if bank then 3.4 else 4.6) / lang, if bank then 1.5 else 1.8)) end
+			mittig(m, CFrame.new(p.pos + W.vorn(p.blick) * (if bank then 1.75 else 0.5) + Vector3.new(0, if bank then 3.75 else 4.6, 0)) * CFrame.Angles(0, math.rad(p.blick + 90), 0))
 			m.Parent = workspace:FindFirstChild("Effekte") or workspace
 			waffen[nr] = m
+			bankWi[nr] = waffeWi
 		elseif w and not da then
 			w:Destroy()
 			waffen[nr] = nil :: any
@@ -582,6 +606,28 @@ local function wandWaffen(pos: Vector3)
 	end
 end
 
+-- Werkbank: Beim Verbessern sprühen Funken über der Waffe, dreimal kurz wie beim Schleifen
+local function bankFunken(p: W.Platz)
+	local farbe = if p.ware == "kraft" then Color3.fromRGB(255, 190, 90) else Color3.fromRGB(150, 215, 255)
+	Zmbild.welle(p.kauf + Vector3.new(0, 0.1, 0), 4, farbe, 0.5)
+	if Leistung.stufe <= 1 then return end
+	local t: Part = neu("Part", { Name = "Funken", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(1.6, 0.2, 0.2), CFrame = CFrame.new(p.pos + W.vorn(p.blick) * 1.75 + Vector3.new(0, 3.8, 0)) * CFrame.Angles(0, math.rad(p.blick), 0) }, workspace:FindFirstChild("Effekte") or workspace)
+	local e: ParticleEmitter = neu("ParticleEmitter", { Enabled = false, Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(farbe, Color3.fromRGB(255, 96, 30)), LightEmission = 1, Lifetime = NumberRange.new(0.25, 0.6), Speed = NumberRange.new(9, 18), SpreadAngle = Vector2.new(50, 50),
+		Acceleration = Vector3.new(0, -34, 0), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0.02) }), Orientation = Enum.ParticleOrientation.VelocityParallel, Drag = 1.5 }, t)
+	local licht: PointLight = neu("PointLight", { Color = farbe, Range = 12, Brightness = 0 }, t)
+	task.spawn(function()
+		for i = 1, 3 do
+			e:Emit(if Leistung.stufe >= 3 then 18 else 9)
+			licht.Brightness = 2.6
+			task.wait(0.07)
+			licht.Brightness = 0.4
+			task.wait(0.11)
+		end
+		licht.Brightness = 0
+		task.wait(0.7)
+		t:Destroy()
+	end)
+end
 -- Partikel der laufenden Fallen: je Falle eine Handvoll Quellen, „Niedrig“ nur eine
 local quellen: { [number]: { Part } } = {}
 local function falleAn(nr: number, sek: number)
@@ -733,9 +779,13 @@ function O.effekt(art: string, e: any)
 	if art == "zmKauf" and p then
 		local ort = p.pos + Vector3.new(0, 3, 0)
 		Ton.ton("kauf", 1, if ich then 0.7 else 0.35, if ich then nil else ort, 50)
+		if ich then Warenkarte.gekauft() end
 		if p.art == "automat" then
 			Zmbild.welle(p.kauf + Vector3.new(0, 0.1, 0), 4, W.PERK[p.ware].farbe, 0.6)
 			if ich then Ton.ton("level", 1.1, 0.5) end
+		elseif p.art == "werkbank" then
+			Ton.ton("rk_klack", if p.ware == "kraft" then 0.9 else 1.3, 1, ort, 60)
+			bankFunken(p)
 		elseif p.art == "schmiede" then
 			Ton.ton("rk_klack", 0.8, 1, ort, 70)
 			local m = moebel and (moebel :: Instance):FindFirstChild("Platz" .. p.nr)
@@ -830,7 +880,7 @@ function O.takt(dt: number)
 	if jetzt >= langsamAb then
 		langsamAb = jetzt + 0.5
 		local v = if cam then cam.ViewportSize else Vector2.new(1280, 720)
-		if v.X > 1 and (v.X ~= mass.b or v.Y ~= mass.h or (eingabe() == "touch") ~= mass.touch) then O.anordnen(v.X, v.Y, eingabe() == "touch", mass.mehr) end
+		if v.X > 1 and (v.X ~= mass.b or v.Y ~= mass.h or (eingabe() == "touch") ~= mass.touch) then O.anordnen(v.X, v.Y, eingabe() == "touch") end
 		moebelLesen()
 		wandWaffen(pos)
 		extrasBild()
@@ -839,6 +889,7 @@ function O.takt(dt: number)
 			if jetzt > bis + 1 then falleAus(nr) end -- die Meldung ging verloren
 		end
 	end
+	Warenkarte.takt(dt)
 	-- Räder, Ringe, Schüsseln: nur in der Nähe, auf „Niedrig“ zehnmal, sonst dreißigmal in der Sekunde
 	local takt = if Leistung.stufe <= 1 then 0.1 else 1 / 30
 	if jetzt >= bewegtAb then

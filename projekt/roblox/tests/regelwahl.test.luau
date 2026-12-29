@@ -254,15 +254,34 @@ do
 	z.rahmen:Destroy()
 end
 
--- 6) Im Menü: Die Seite hängt am vorgesehenen Haken, im öffentlichen Spiel führt kein Knopf hin
+-- 6) Im Menü: Die Seite gibt es nur im Warteraum; ändern kann nur der Gastgeber
 do
 	local PM = holen("client/Privatmenue")
-	local gui: any = { profil = { pe = { modus = "kl", startKarten = 5, unsinn = 7, leben = "viel" } }, schmal = function() return true end }
+	local bekam: { any } = {}
+	local gui: any = { stand = {}, schmal = function() return true end, menu = function() end, eintrag = function(_, _, text: string)
+		local z = M.Instance.new("Frame")
+		z:SetAttribute("Text", text)
+		table.insert(bekam, text)
+		return z
+	end }
 	PM.start(gui)
+	gui.senden = function(...: any) table.insert(bekam, { ... }) end
 	local inhalt = M.Instance.new("ScrollingFrame")
 	gui.privatSeite(inhalt)
-	pruefe("Die Seite beginnt mit den gemerkten Regeln, Unsinn darin fällt weg", PM.wunsch.modus == "kl" and PM.wunsch.startKarten == 5 and PM.wunsch.leben == 100 and PM.wunsch.unsinn == nil)
-	pruefe("Ohne Server-Teil gibt es keine Zeile „Private Runde“ im Menü", gui.privatZeile == nil)
+	pruefe("Im öffentlichen Spiel bleibt die Seite leer", #inhalt:GetChildren() == 0 and #bekam == 0)
+	gui.stand.privat = { gast = false, regeln = { modus = "kl", startKarten = 5, unsinn = 7, leben = "viel" } }
+	gui.privatSeite(inhalt)
+	local s = PM.seite
+	for _, x in s.rahmen:GetChildren() do if x:IsA("TextButton") then x.Activated:Fire() end end
+	pruefe("Mitspieler sehen die Regeln der Runde, ändern können sie nichts; Unsinn darin fällt weg", s.regeln.modus == "kl" and s.regeln.startKarten == 5 and s.regeln.leben == 100 and s.regeln.unsinn == nil and #bekam == 1 and string.find(bekam[1], "Nur der Gastgeber") ~= nil, #bekam)
+	gui.stand.privat.gast = true
+	gui.privatSeite(inhalt)
+	s = PM.seite
+	alleAuf(s)
+	druecke(s, "Feld_leben")
+	druecke(s, "Wert_leben_200")
+	local l = bekam[#bekam]
+	pruefe("Tippt der Gastgeber, geht der ganze Satz an den Server", type(l) == "table" and l[1] == "privat" and l[2] == "regeln" and l[3].regeln.leben == 200 and l[3].regeln.startKarten == 5)
 end
 fehlerZeigen("Regelwahl")
 print(if ok then "✓ regelwahl: " .. n .. " Prüfungen" else "✗ regelwahl: Fehler oben (" .. n .. " Prüfungen)")

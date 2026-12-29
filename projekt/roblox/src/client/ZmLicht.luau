@@ -1,5 +1,5 @@
 --!strict
--- Lampen der Zombie-Karte „Sperrwerk“: Es hängen rund 140 davon in 34 Räumen. Alle zugleich wären für jedes Gerät zu viel, darum leuchten nur die nächsten –
+-- Lampen der Zombie-Karte „Sperrwerk“: Es hängen rund 260 davon in 51 Räumen. Alle zugleich wären für jedes Gerät zu viel, darum leuchten nur die nächsten –
 -- so viele, wie die Grafikstufe erlaubt. Die Leuchten selbst (helle Kästen unter der Decke) sieht man immer.
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)

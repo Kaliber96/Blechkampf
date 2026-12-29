@@ -13,7 +13,7 @@ do
 		ebenen[r.ebene] = (ebenen[r.ebene] or 0) + 1
 		if r.start then start += 1 end
 	end
-	pruefe("Mindestens 18 Räume, auf jeder Ebene einige", zahl(ZK.RAEUME) >= 18 and ebenen[-1] >= 3 and ebenen[0] >= 3 and ebenen[1] >= 3 and ebenen[2] >= 1, zahl(ZK.RAEUME) .. " Räume: Keller " .. ebenen[-1] .. ", Erdgeschoss " .. ebenen[0] .. ", Obergeschoss " .. ebenen[1] .. ", Dach " .. ebenen[2])
+	pruefe("Mindestens 50 Räume, auf jeder Ebene viele", zahl(ZK.RAEUME) >= 50 and ebenen[-1] >= 10 and ebenen[0] >= 15 and ebenen[1] >= 15 and ebenen[2] >= 6, zahl(ZK.RAEUME) .. " Räume: Keller " .. ebenen[-1] .. ", Erdgeschoss " .. ebenen[0] .. ", Obergeschoss " .. ebenen[1] .. ", Dach " .. ebenen[2])
 	pruefe("Der Anfang ist klein: 2 bis 3 Räume", start >= 2 and start <= 3, start)
 	local billig, teuer = math.huge, 0
 	for _, t in ZK.TUEREN do billig, teuer = math.min(billig, t.preis), math.max(teuer, t.preis) end
@@ -111,12 +111,12 @@ local function sackgassen(ohne: { [string]: boolean }): { string }
 end
 do
 	pruefe("Jeder Raum und jede Treppe ist nach dem Kauf der Türen zu erreichen", #fehlt({}) == 0, table.concat(fehlt({}), ", "))
-	local l = fehlt({ dachw = true, f17 = true })
-	pruefe("Gegenprobe: ohne die zwei Zugänge zum Landeplatz fehlt genau der", #l == 1 and l[1] == "dachw", table.concat(l, ", "))
+	local l = fehlt({ kino = true, schlafk = true })
+	pruefe("Gegenprobe: ohne die zwei Zugänge zum Kino fehlt genau das", #l == 1 and l[1] == "kino", table.concat(l, ", "))
 	local s = sackgassen({})
 	pruefe("Kein Raum ohne zweiten Ausgang: Nimmt man irgendeine einzelne Tür weg, bleibt alles erreichbar", #s == 0, table.concat(s, ", "))
-	local g = sackgassen({ kuehlb = true })
-	pruefe("Gegenprobe: ohne das Gitter Bahnsteig–Kühlhaus wäre das Kühlhaus eine Sackgasse", #g == 1 and g[1] == "kuehl", table.concat(g, ", "))
+	local g = sackgassen({ schlafk = true })
+	pruefe("Gegenprobe: ohne den Schutt Kino–Schlafsaal wären beide Sackgassen", #g == 2, table.concat(g, ", "))
 	local zahlen: { [string]: number } = {}
 	for _, k in kanten do zahlen[k.a] = (zahlen[k.a] or 0) + 1; zahlen[k.b] = (zahlen[k.b] or 0) + 1 end
 	local wenig = {}
@@ -585,7 +585,7 @@ do
 		for r in ZK.RAEUME do dazu(Weg.irgendwo(r), r) end
 		local t = M.jetzt()
 		local da = 0
-		while M.jetzt() < t + 80 and da < #l do
+		while M.jetzt() < t + 150 and da < #l do
 			M.lauf(0.25)
 			halt() heil()
 			local k = k1()

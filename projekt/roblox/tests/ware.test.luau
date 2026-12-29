@@ -537,14 +537,21 @@ do
 	end, function()
 		local st = D.SKINS[1003]
 		local a, b, c = st.c1, st.c2, st.arm
-		st.c1, st.c2, st.arm = "#5b5040", "#4a4438", "#50483a" -- erdbraun wie Boden und Kübel des Dachgartens
+		-- die häufigsten Farben genau dieser Karte (ein festes Braun taugte nur, solange der Dachgarten die dunkelste war)
+		local function hex(i: number): string
+			local t = m.reihe[math.min(i, #m.reihe)]
+			return string.format("#%02x%02x%02x", t[1] / t[4] * 255, t[2] / t[4] * 255, t[3] / t[4] * 255)
+		end
+		st.c1, st.c2, st.arm = hex(1), hex(2), hex(3)
 		return function() st.c1, st.c2, st.arm = a, b, c end
 	end)
 	print("      Gegenprobe (dunkler Lack) – " .. text)
 	-- Alle Karten, auch die hellen: Auf hellem Boden ist er schlechter zu sehen als der gewöhnliche Roboter. Das ist erlaubt, solange einige
-	-- Gratis-Skins dort noch schlechter zu sehen sind und er nie unter die Hälfte fällt: So ist er nie eine Tarnung für Geld
+	-- Gratis-Skins dort noch schlechter zu sehen sind und er nie unter 70 % fällt: So ist er nie eine Tarnung für Geld
 	local text2 = ""
-	beides("Alle Karten, auch die hellen: Nachtschicht ist auf jeder Stufe zu mindestens 50 % zu sehen, und mindestens drei Gratis-Skins sind noch schlechter zu sehen", function(): string
+	local gewoehnlich = {}
+	for _, hex in D.FARBEN do table.insert(gewoehnlich, punkte(figur(0, { farbe = hex }))) end
+	beides("Alle Karten, auch die hellen: Nachtschicht ist auf jeder Stufe zu mindestens 70 % zu sehen, höchstens 17 Punkte schlechter als der gewöhnliche Roboter, und mindestens drei Gratis-Skins sind noch schlechter zu sehen", function(): string
 		local falsch, tief, eng = "", { 999, "" } :: { any }, { 999, "" } :: { any }
 		local nacht = {}
 		for stufe = 0, 3 do
@@ -560,7 +567,9 @@ do
 			for _, g in gratis do if wert(g) < v then schlechter += 1 end end
 			if v < tief[1] then tief = { v, karte.name } end
 			if schlechter < eng[1] then eng = { schlechter, karte.name } end
-			if v < 50 or schlechter < 3 then falsch ..= string.format("%s %.0f %%, schlechter sind %d; ", karte.name, v, schlechter) end
+			local normal = 0
+			for _, q in gewoehnlich do normal += wert(q) / #gewoehnlich end
+			if v < 70 or v < normal - 17 or schlechter < 3 then falsch ..= string.format("%s %.0f %% (gewöhnlich %.0f), schlechter sind %d; ", karte.name, v, normal, schlechter) end
 		end
 		if text2 == "" then text2 = string.format("%d Karten, %d Gratis-Skins; am schlechtesten %.0f %% (%s); auf %s sind noch %d Gratis-Skins schlechter zu sehen", #karten6, #gratis, tief[1], tief[2], eng[2], eng[1]) end
 		return falsch

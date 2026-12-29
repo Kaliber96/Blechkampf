@@ -2047,13 +2047,28 @@ local function hinspringen(k: any, ziel: any, sc: number)
 		if m and math.abs(p.X) < m.w / 2 - breit and math.abs(p.Z) < m.h / 2 - breit and not workspace:Raycast(mitte, r * (2 + 2.42 * breit), karte) then
 			local boden = workspace:Raycast(p, Vector3.new(0, -10, 0), karte)
 			if boden and (not ort or boden.Position.Y > (ort :: Vector3).Y) and not workspace:Raycast(boden.Position + Vector3.new(0, 0.1, 0), Vector3.new(0, 3.7 * sc, 0), karte) then
-				ort = boden.Position
+				-- Sperrwerk: Rundum muss Boden sein. In einem schmalen Spalt zwischen zwei Maschinen rutschte er nach jedem Sprung wieder hinunter
+				local halt = true
+				if ZmWege.an then
+					for e = 0, 3 do
+						local q = boden.Position + schwenk(r, e * math.pi / 2) * (breit * 0.8)
+						if not workspace:Raycast(q + Vector3.new(0, 0.5, 0), Vector3.new(0, -1.5, 0), karte) then
+							halt = false
+							break
+						end
+					end
+				end
+				if halt then ort = boden.Position end
 			end
 		end
 	end
 	-- Daneben geht es überall tief hinunter: auf seinen Kopf. Von einem Boden, der mehr als 2,5 Studs unter seinen Füßen liegt, reicht kein Hieb hinauf
 	if ort and ZmWege.an and mitte.Y - 2.3 * (ziel.groesse or 1) - (ort :: Vector3).Y > 2.5 then ort = nil end
-	if not ort then ort = mitte + Vector3.new(0, 1.4, 0) end
+	if not ort then
+		-- Knapp unter einer Decke käme er sonst im Stockwerk darüber heraus
+		local decke = if ZmWege.an then workspace:Raycast(mitte, Vector3.new(0, 2 + 4.8 * sc, 0), karte) else nil
+		ort = mitte + Vector3.new(0, if decke then math.min(1.4, decke.Position.Y - mitte.Y - 4.9 * sc) else 1.4, 0)
+	end
 	if not ort then return end
 	k.figur:PivotTo(CFrame.new((ort :: Vector3) + Vector3.new(0, 2.3 * sc + 0.2, 0)) * k.wurzel.CFrame.Rotation)
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
@@ -2120,32 +2135,6 @@ local function zombieDenken(k: any)
 			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
-end
-
--- Zombie-Shop: Waffen gegen Punkte
-K.ZM_PREIS = R.ZM_PREIS
-function K.zmKauf(sp: Player, wi: number)
-	local k = vonSpieler[sp]
-	local W = D.WAFFEN[wi]
-	if not k or not W or K.modus ~= "zm" or not k.lebt then return end
-	local preis: number? = K.ZM_PREIS[W.id]
-	if not preis then return end
-	if k.wi == wi then
-		-- Noch einmal bringt nichts (Munition ist unbegrenzt); die eigene Startwaffe verlöre dabei sogar ihre Aufsätze
-		Netz.holen("Meldung"):FireClient(sp, "Diese Waffe hast du schon", false)
-		return
-	end
-	if k.punkte < preis then
-		Netz.holen("Meldung"):FireClient(sp, "Zu wenig Punkte (" .. preis .. " nötig).", false)
-		return
-	end
-	k.punkte -= preis
-	k.ausgegeben = (k.ausgegeben or 0) + preis -- am Ende zählt, was er verdient hat, nicht was übrig ist
-	k.zmWaffe = wi
-	local st = Spielstand.von(sp)
-	local wp = (st and st.wp) or { 1, 0, 0, 0, 0, 0, 0 }
-	K.waffeSetzen(k, wi, nil, wp[6], wp[7]) -- Weste und Helm bleiben
-	Netz.holen("Meldung"):FireClient(sp, W.n .. " gekauft.", true)
 end
 
 -- ---------- Klassik: Minen und Granaten ----------

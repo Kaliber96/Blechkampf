@@ -384,6 +384,82 @@ do
 	pruefe("Gegenprobe: ohne Streckung wären die Kanten schon ganz dunkel", v ~= nil and dunkel(1, 0, 1) > 0.15)
 	end
 end
+-- Turmarena, Mondbasis und Dachgarten sind umgestellt, und die Turmarena sieht nicht mehr aus wie die Neonkreuzung
+do
+	local ohne = {}
+	for _, n in { "Turmarena", "Mondbasis", "Dachgarten" } do
+		if (NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true)) and not ALLE_BILDER[n] then table.insert(ohne, n) end
+	end
+	pruefe("Turmarena, Mondbasis und Dachgarten haben ein eigenes Bild", #ohne == 0, "ohne " .. kurz(ohne))
+	if NUR_KARTEN == "" or string.find(NUR_KARTEN, "Turmarena", 1, true) then
+		-- Jeder Bereich hat seine Farbe: Mittel aller Hauswände im Norden, in der Mitte und im Süden (ohne die hellen Türme)
+		Lei.setze(1)
+		bauen(nummer["Turmarena"])
+		M.lauf(0.2)
+		local summe, zahlen = { M.Vector3.new(0, 0, 0), M.Vector3.new(0, 0, 0), M.Vector3.new(0, 0, 0) }, { 0, 0, 0 }
+		for _, t in workspace.Karte:GetDescendants() do
+			if not t:IsA("BasePart") or t.Name ~= "Wand" or (t.Size.Y > 13 and tostring(t.Shape) ~= "Enum.PartType.Cylinder") then continue end
+			local i = if t.Position.Z < -15 then 1 elseif t.Position.Z > 15 then 3 else 2
+			summe[i] += M.Vector3.new(t.Color.R, t.Color.G, t.Color.B)
+			zahlen[i] += 1
+		end
+		local nord, mitte, sued = summe[1] / math.max(1, zahlen[1]), summe[2] / math.max(1, zahlen[2]), summe[3] / math.max(1, zahlen[3])
+		local nah = math.min((nord - mitte).Magnitude, (nord - sued).Magnitude, (mitte - sued).Magnitude)
+		pruefe("Turmarena: Norden, Mitte und Süden haben klar verschiedene Wandfarben, Norden warm, Süden kühl", nah > 0.1 and nord.X > nord.Z + 0.1 and sued.X < sued.Y,
+			string.format("kleinster Abstand %.2f, Rot−Blau %.2f / %.2f / %.2f", nah, nord.X - nord.Z, mitte.X - mitte.Z, sued.X - sued.Z))
+		local a, b = ALLE_BILDER["Turmarena"], ALLE_BILDER["Neonkreuzung"]
+		local gleiche = {}
+		if a and b then
+			for _, v in KB.stoffe(a) do if table.find(KB.stoffe(b), v) then table.insert(gleiche, v) end end
+		end
+		pruefe("Turmarena und Neonkreuzung sind klar verschieden: Tag gegen Nacht, anderer Boden, wenig gleiche Oberflächen", a ~= nil and b ~= nil and a.licht.flach["Lighting.ClockTime"] ~= nil and b.licht.flach["Lighting.ClockTime"] == nil and #gleiche <= 4 and not table.find(KB.stoffe(b), "BD_Pflaster"), "gemeinsam " .. kurz(gleiche))
+	end
+end
+-- Tempelhof, Kirschgarten und Tempelruinen sind umgestellt und sehen einander nicht ähnlich, obwohl zwei davon dieselbe Welt haben
+do
+	local drei = { "Tempelhof", "Kirschgarten", "Tempelruinen" }
+	local function dran(n: string): boolean return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) ~= nil end
+	local ohne = {}
+	for _, n in drei do if dran(n) and not ALLE_BILDER[n] then table.insert(ohne, n) end end
+	pruefe("Tempelhof, Kirschgarten und Tempelruinen haben ein eigenes Bild", #ohne == 0, "ohne " .. kurz(ohne))
+	-- Boden und Mauer, so wie sie auf der Karte liegen: Stoff und Farbe
+	local mass, zeichen = {}, {}
+	for _, n in drei do
+		if not dran(n) then continue end
+		Lei.setze(1)
+		bauen(nummer[n])
+		M.lauf(0.2)
+		for _, t in workspace.Karte:GetDescendants() do
+			if not t:IsA("BasePart") then continue end
+			if t.Name == "Boden" then
+				local f = KB.roh(t)
+				mass[n] = { boden = tostring(t.MaterialVariant) .. "/" .. tostring(t.Material), farbe = M.Vector3.new(f.R, f.G, f.B) }
+			elseif t.Name == "Papierstreifen" and (t.Transparency or 0) < 1 then
+				table.insert(zeichen, t.Name)
+			elseif t.Name == "Strohseil" or t.Name == "Toriitafel" then -- beide haben eine Hülle und bleiben deshalb stehen: als dunkles Holz wie die Balken daneben
+				local f = KB.roh(t)
+				if t.Material ~= M.Enum.Material.Wood or f.R > 0.55 then table.insert(zeichen, t.Name .. " sieht noch aus wie vorher") end
+			end
+		end
+	end
+	if dran(drei[1]) and dran(drei[2]) and dran(drei[3]) then
+		local gleich = {}
+		for i = 1, 3 do
+			for j = i + 1, 3 do
+				local a, b = drei[i], drei[j]
+				if mass[a].boden == mass[b].boden then table.insert(gleich, a .. " und " .. b .. ": Boden " .. mass[a].boden) end
+				local x, y = ALLE_BILDER[a], ALLE_BILDER[b]
+				if not x or not y then table.insert(gleich, a .. " und " .. b .. ": kein Bild") continue end
+				local gemeinsam = 0
+				for _, v in KB.stoffe(x) do if table.find(KB.stoffe(y), v) then gemeinsam += 1 end end
+				if gemeinsam > 5 then table.insert(gleich, string.format("%s und %s: %d gleiche Stoffe", a, b, gemeinsam)) end
+				if x.mauerwerk.stil == y.mauerwerk.stil then table.insert(gleich, a .. " und " .. b .. ": Wandstil") end
+			end
+		end
+		pruefe("Die drei haben verschiedene Böden, eigene Wandstile und höchstens fünf gemeinsame Oberflächen", #gleich == 0, kurz(gleich))
+	end
+	if dran("Kirschgarten") then pruefe("Am großen Tor im Kirschgarten hängen kein Papier, kein Strohseil und keine goldene Tafel (Zeichen eines Glaubens): Seil und Tafel sind schlichte Holzbalken", #zeichen == 0, kurz(zeichen)) end
+end
 -- Wolken: Das Bild kann aus einer Nachtkarte einen Tag machen. Dann stehen sie am Himmel, und zwar immer dieselben, egal welche Karte davor war
 do
 	local function decke(): string
@@ -441,7 +517,8 @@ do
 		Lighting:SetAttribute("Grundlicht", lobbyText)
 		M.lauf(0.1)
 		pruefe(n .. ": Kommt das neue Grundlicht ein Bild später als der Abbau, stimmt das Licht danach trotzdem", an and lichtFalsch(lobbyText) == nil, "danach " .. tostring(lichtFalsch(lobbyText)) .. ", dazwischen " .. tostring(dazwischen))
-		pruefe("Gegenprobe: Dazwischen stand wirklich noch altes Licht", dazwischen ~= nil)
+		-- (Der Dachgarten hat von sich aus dasselbe Licht wie die Lobby: Dort ändert sich für den Server nichts, also kann auch nichts Altes stehen bleiben)
+		if Karten.STIMMUNG[D.KARTEN[nummer[n]].th] ~= Karten.STIMMUNG["roof"] then pruefe("Gegenprobe: Dazwischen stand wirklich noch altes Licht", dazwischen ~= nil) end
 		Karten.abbauen()
 	end
 end
@@ -705,16 +782,17 @@ for _, n in namen do
 		if st == 2 and bild.mauerwerk then -- Gegenprobe: dunklere Mauern fallen auf
 			local merk = {}
 			for _, t in workspace.Karte:GetDescendants() do
-				if t:IsA("BasePart") and t.Name == "Mauer" then
+				if t:IsA("BasePart") and t.Name == (if hellVor.Mauer then "Mauer" else "Wand") then
 					local f0 = KB.roh(t)
 					merk[t] = { t.Color, t:GetAttribute(KB.ROH) }
 					t:SetAttribute(KB.ROH, nil)
 					t.Color = M.Color3.new(f0.R * 0.4, f0.G * 0.4, f0.B * 0.4)
 				end
 			end
-			local dunkel = hellOhneSonne().Mauer
+			local art = if hellVor.Mauer then "Mauer" else "Wand" -- der Tempelhof hat keinen Teil namens „Mauer“, dort heißt auch die Außenmauer „Wand“
+			local dunkel = hellOhneSonne()[art]
 			for t, w in merk do t.Color = w[1] t:SetAttribute(KB.ROH, w[2]) end
-			pruefe("Gegenprobe: Mauern mit zwei Fünfteln der Helligkeit wären dunkler als vorher", dunkel < hellVor.Mauer * 0.95, string.format("%.0f statt %.0f", dunkel, hellVor.Mauer))
+			pruefe("Gegenprobe: Mauern mit zwei Fünfteln der Helligkeit wären dunkler als vorher", dunkel < hellVor[art] * 0.95, string.format("%.0f statt %.0f", dunkel, hellVor[art]))
 		end
 		local neu = {}
 		for k, v in flimmern(alle(WELT)) do if not alt[k] then table.insert(neu, k .. " " .. v) end end
@@ -1236,7 +1314,12 @@ do
 		Lei.setze(1)
 		fertig()
 		pruefe(n .. ": Wieder auf „Hoch“ sieht jedes Teil aus wie vorher", anders(vorher) == 0, "anders " .. anders(vorher))
-		workspace.Karte:FindFirstChild("Boden").MaterialVariant = ""
+		-- der Boden, sonst das erste Teil mit einem echten Stoff (der Rasen im Kirschgarten hat keinen)
+		local vergessen = workspace.Karte:FindFirstChild("Boden")
+		if (vergessen.MaterialVariant or "") == "" then
+			for _, t in alle({ "Karte" }) do if (t.MaterialVariant or "") ~= "" then vergessen = t break end end
+		end
+		vergessen.MaterialVariant = ""
 		pruefe("Gegenprobe: ein vergessenes Teil fällt auf", anders(vorher) == 1)
 
 		-- ein Teil, das erst später ankommt

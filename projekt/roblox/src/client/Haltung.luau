@@ -103,6 +103,8 @@ H.klang = nil :: ((name: string, tempo: number, laut: number) -> ())? -- Rückru
 H.tritt = nil :: ((tempo: number) -> ())? -- Rückruf: jetzt setzt ein Fuß auf
 H.WECHSEL = 0.3 -- so lange kommt eine neue Waffe hoch (Sekunden)
 H.SCHRITT = 5.6 -- Studs je Schritt (gleich viel wie in Ton.luau)
+H.seitlich = nil :: ((CFrame) -> CFrame)? -- Granatenwurf: schiebt die Waffe zur Seite (Wurfhand.luau)
+H.links = 0 -- so weit hat die linke Hand die Waffe losgelassen (0 … 1), dann wirft sie
 H.schaut = false -- sieht sich der Roboter gerade seine Waffe an?
 
 local function klang(name: string, tempo: number, laut: number)
@@ -562,6 +564,7 @@ function H.bild(dt: number, blick: CFrame, l: Lage): CFrame
 	if pumpe > 0 then hand = (hand or Vector3.zero) + Vector3.new(0, 0, 0.42 * pumpe) end
 	-- Beim Hervorholen greift die linke Hand erst zum Schluss an den Vorderschaft
 	if hoch > 0.01 and not hand then hand = Vector3.new(-0.3, -0.55, 0.35) * weich(hoch * 1.5) end
+	if H.links > 0.001 then hand = (hand or Vector3.zero) + Vector3.new(-0.35, -0.8, 0.5) * weich(H.links * 1.4) end
 	setze("Pumpe", if pumpe > 0 then CFrame.new(0, 0, 0.42 * pumpe) else nil)
 	if zurueck > 0 or heben > 0 then
 		local v = Vector3.new(0, 0, zurueck * (if repetierer then 0.34 elseif art == "pistol" or art == "deagle" then 0.27 elseif art == "blaster" then 0.14 else 0.22))
@@ -604,6 +607,7 @@ function H.bild(dt: number, blick: CFrame, l: Lage): CFrame
 	letzteLage = CFrame.new(fest + Vector3.new(ort.X * frei, ort.Y * frei, ort.Z) + huefte:Lerp(ziel, t)) * CFrame.Angles(0, 0.055 * frei, 0)
 		* CFrame.new(achse) * CFrame.Angles(rx, ry, rz) * CFrame.new(punkt - achse)
 		* CFrame.Angles(hx * frei - 0.85 * hoch, hy * frei + 0.12 * hoch, hz * frei + 0.32 * hoch) * CFrame.new(-punkt)
+	if H.seitlich then letzteLage = H.seitlich(letzteLage) end
 	return letzteLage
 end
 

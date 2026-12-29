@@ -17,11 +17,16 @@ G.zustand = st
 function G.einrichten(o: any)
 	an, von = o.an, o.von
 end
+-- Der Arm geht wieder herunter (Merkmal „Ausholen“, siehe G.halten)
+local function armWeg(k: any)
+	if k.figur and k.figur:GetAttribute("Ausholen") ~= nil then k.figur:SetAttribute("Ausholen", nil) end
+end
 function G.beginn()
 	st.match += 1
 	table.clear(st.felder)
 	table.clear(st.magnete)
 	table.clear(st.wurf)
+	for _, k in Kampf.liste do armWeg(k) end
 end
 function G.aus() G.beginn() end
 
@@ -119,6 +124,9 @@ G.wirken = wirken
 -- Brennende Stellen (alle 0,25 s von ZmKauf.schritt)
 function G.schritt()
 	local jetzt = os.clock()
+	for _, k in Kampf.liste do
+		if not k.lebt then armWeg(k) end
+	end
 	for i = #st.felder, 1, -1 do
 		local f = st.felder[i]
 		if jetzt >= f.bis then
@@ -133,6 +141,19 @@ function G.schritt()
 	end
 end
 
+-- ---------- Ausholen ----------
+-- Nur fürs Bild der anderen: Der Roboter hebt den Arm. An Wurf, Vorrat und Schaden ändert das nichts, auch nicht, wenn jemand lange hält
+function G.halten(sp: Player, haelt: any)
+	local k = Kampf.von(sp)
+	if not k or not k.figur then return end
+	if haelt ~= true or not an() or not k.lebt then
+		armWeg(k)
+		return
+	end
+	local z = von(k)
+	if z and W.GRANATE[z.art] and z.n > 0 and k.figur:GetAttribute("Ausholen") ~= z.art then k.figur:SetAttribute("Ausholen", z.art) end
+end
+
 -- ---------- Wurf ----------
 local function zahl(x: number): boolean return x == x and math.abs(x) < 1e3 end
 -- Wahr, wenn eine Granate geflogen ist
@@ -142,6 +163,7 @@ function G.werfen(sp: Player, richtung: any): boolean
 	if not (zahl(r.X) and zahl(r.Y) and zahl(r.Z)) or r.Magnitude < 0.5 or r.Magnitude > 2 then return false end
 	local k = Kampf.von(sp)
 	if not k or not k.lebt or not k.wurzel or not table.find(Kampf.liste, k) then return false end
+	armWeg(k) -- auch wenn daraus kein Wurf wird
 	local z, jetzt = von(k), os.clock()
 	local g = W.GRANATE[z.art]
 	if not g or z.n <= 0 or jetzt - (st.wurf[k] or -9) < W.WURF_PAUSE then return false end
@@ -150,8 +172,8 @@ function G.werfen(sp: Player, richtung: any): boolean
 	st.nr += 1
 	local auge: Vector3 = k.wurzel.Position + Vector3.new(0, 1.45, 0)
 	-- Steht er mit der Nase an der Wand, beginnt der Wurf vor der Wand und nicht in ihr
-	local punkte = W.flug(auge, r, g, strahl)
-	Effekt:FireAllClients("zmGranate", { nr = st.nr, art = g.id, punkte = punkte, id = sp.UserId })
+	local punkte, stoesse = W.flug(auge, r, g, strahl)
+	Effekt:FireAllClients("zmGranate", { nr = st.nr, art = g.id, punkte = punkte, stoss = stoesse, id = sp.UserId })
 	Effekt:FireClient(sp, "zmVorrat", { art = z.art, n = z.n })
 	local match = st.match
 	local ende = punkte[#punkte]

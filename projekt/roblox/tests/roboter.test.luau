@@ -1452,7 +1452,7 @@ do
 		end
 		if gut then
 			local zahlen = {}
-			for stufe, soll in { 10, 24, 50 } do
+			for stufe, soll in { 10, 34, 80 } do
 				local _, k = zieh(stufe)
 				table.insert(zahlen, k.anzahl)
 				local neon = 0
@@ -1499,7 +1499,7 @@ do
 			end
 			gut = gut and ft.PanzerL.Color:ToHex() == C(70, 140, 255):ToHex()
 		end
-		pruefe("Drachenfürst: 10/24/50 Teile, keiner trägt mehr; die Glut bricht regelmäßig aus; ohne Hörner unterm Hut; im Team ganz in der Teamfarbe", gut, sagt)
+		pruefe("Drachenfürst: 10/34/80 Teile (eigene Grenze, nur für ihn), keiner trägt mehr; die Glut bricht regelmäßig aus; ohne Hörner unterm Hut; im Team ganz in der Teamfarbe", gut, sagt)
 	end
 
 	-- SkinLeben: nur nah, begrenzte Anzahl, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht
@@ -1696,7 +1696,7 @@ do
 				for _, hut in { 0, 7 } do
 					for _, team in { false, ROT } do
 						local k = SB.anziehen(figur(i, team or nil, hut), i, stufe)
-						if k.zuviel > 0 or k.anzahl > Werk.GRENZEN[stufe] then n ..= string.format("%s Stufe %d: %d+%d; ", D.SKINS[i + 1].n, stufe, k.anzahl, k.zuviel) end
+						if k.zuviel > 0 or k.anzahl > (Werk.GRENZEN_EIGEN[D.SKINS[i + 1].n] or Werk.GRENZEN)[stufe] then n ..= string.format("%s Stufe %d: %d+%d; ", D.SKINS[i + 1].n, stufe, k.anzahl, k.zuviel) end
 						if hut == 0 then zahl[stufe] = math.max(zahl[stufe], k.anzahl) end
 					end
 				end
@@ -1708,8 +1708,11 @@ do
 		for _, i in neue do
 			local n, zahl = zaehlt(i)
 			falsch ..= n
-			for s = 1, 3 do meiste[s] = math.max(meiste[s], zahl[s]) end
+			if not Werk.GRENZEN_EIGEN[D.SKINS[i + 1].n] then for s = 1, 3 do meiste[s] = math.max(meiste[s], zahl[s]) end end
 		end
+		local eigen = 0
+		for n in Werk.GRENZEN_EIGEN do eigen += if n == "Drachenfürst" then 1 else 99 end
+		if eigen ~= 1 then falsch ..= "mehr als ein Skin mit eigener Grenze; " end
 		pruefe("Neue Skins: höchstens " .. table.concat(Werk.GRENZEN, "/") .. " Teile je Grafikstufe, und keines wird abgewiesen", falsch == "" and #neue > 0, falsch .. "höchstens " .. table.concat(meiste, "/"))
 		local gegen = ""
 		mitRezept(NR, function(w: any) for _ = 1, 30 do w.l("brust", "q", V(0.1, 0.1, 0.1), M.CFrame.new()) end end, function() gegen = zaehlt(NR) end)
@@ -2195,6 +2198,116 @@ do
 		end
 		local schnitt = summe / math.max(1, #neue)
 		pruefe("Neue Skins: Bewegung kostet je Figur und Bild höchstens 90 Lage-Rechnungen, im Schnitt höchstens 45", viel <= 90 and schnitt <= 45, string.format("Schnitt %.0f, höchstens %.0f (%s)", schnitt, viel, wer))
+	end
+end
+
+-- 8c) Die beiden Drachen (Drachenfürst, Drachenglut): kantig statt rund, mit Hörnern, Zähnen, Krallen, Schuppen, Kamm und gegliedertem Schwanz; dazu die Rechenzeit.
+do
+	local SB = holen("shared/SkinBild")
+	local FP = holen("shared/Fortschritt")
+	local function nummer(n: string): number
+		for i, s in D.SKINS do if s.n == n then return i - 1 end end
+		return FP.PASS_SKIN
+	end
+	local function drache(nr: number, stufe: number, starr: boolean): (any, any)
+		local a, b = SB.farben(nr)
+		local f = Bau.roboter({ name = "x", farbe = a, arm = b, skin = nr, hut = 0 })
+		local k = SB.anziehen(f, nr, stufe, starr)
+		k.bild(3.3, 0)
+		return f, k
+	end
+	-- Anteil der sichtbaren Fläche, die zu Kugeln, Eiern, Walzen oder Kegeln gehört: von vorn, schräg, seitlich und hinten
+	local function rund(f: any): number
+		local l, r, a = Umriss.lesen(f), 0, 0
+		for _, e in l do
+			e.neon, e.cr, e.cg, e.cb = true, if e.art == "q" or e.art == "w" then 0 else 1, 0, 0
+		end
+		for _, w in { 0, 0.8, math.pi / 2, math.pi } do
+			local t, b = Umriss.malen(l, w, 0.05, 60, 75, 3.0, 2.75, true)
+			for p = 0, 60 * 75 - 1 do
+				if buffer.readf32(t, p * 4) < 1e8 then
+					a += 1
+					if buffer.readf32(b, p * 12) > 0.5 then r += 1 end
+				end
+			end
+		end
+		return r / a
+	end
+	-- Merkmale, gezählt an der Form: Ein Keil läuft nach vorn unten spitz aus, seine Spitze ist die Mitte dieser Kante
+	local function merkmale(nr: number): { [string]: number }
+		local f, k = drache(nr, 3, true)
+		local z = { hoerner = 0, zaehne = 0, krallen = 0, schuppen = 0, kamm = 0, schwanz = 0 }
+		local mitte = f.PrimaryPart.CFrame:Inverse()
+		for _, p in f:GetDescendants() do
+			if not p:IsA("BasePart") or p.Transparency >= 0.97 then continue end
+			local g, cf = p.Size, mitte * p.CFrame
+			local keil = p.ClassName == "WedgePart" or p.Shape == M.Enum.PartType.Wedge
+			local o = cf.Position
+			if keil then
+				local sp = cf * V(0, -g.Y / 2, -g.Z / 2)
+				local x = math.abs(sp.X)
+				if x > 0.4 and x < 1.3 and sp.Y > 2.2 and o.Y > 1.6 and sp.Z < 1 then z.hoerner += 1 end
+				if sp.Z < -0.7 and sp.Y > 0.7 and sp.Y < 1.3 and g.X < 0.2 and g.Z < 0.5 then z.zaehne += 1 end
+				if sp.Z < -0.9 and sp.Y < 0.1 and g.X < 0.2 then z.krallen += 1 end
+				if x < 0.1 and sp.Z > 0.8 and sp.Y > -0.4 and g.X < 0.2 then z.kamm += 1 end
+			elseif p.Shape == M.Enum.PartType.Block and p:FindFirstChildOfClass("SpecialMesh") == nil then
+				if math.abs(g.X - g.Y) < 0.01 and g.X > 0.25 and g.Z < g.X * 0.45 and math.abs(math.abs(cf.UpVector:Dot(cf.LookVector:Cross(V(0, 1, 0)).Unit)) - 0.707) < 0.12 then z.schuppen += 1 end
+			end
+			if p.Name == "SkinTeil" and math.abs(o.X) < 1.2 and o.Z > 0.35 and o.Y < -0.5 then z.schwanz += 1 end
+		end
+		return z
+	end
+	local SOLL = { ["Drachenfürst"] = { hoerner = 2, zaehne = 8, krallen = 12, schuppen = 14, kamm = 4, schwanz = 8 }, ["Drachenglut"] = { hoerner = 2, zaehne = 4, krallen = 6, schuppen = 8, kamm = 5, schwanz = 6 } }
+	local kantig, sagt, zahlen, fehlt = true, "", "", ""
+	for n, soll in SOLL do
+		local nr = nummer(n)
+		for stufe = 1, 3, 2 do
+			local a = rund((drache(nr, stufe, true)))
+			if a > 0.05 then kantig = false end
+			sagt ..= string.format("%s Stufe %d: %.1f %%; ", n, stufe, a * 100)
+		end
+		local hat = merkmale(nr)
+		for was, mindestens in soll do
+			zahlen ..= string.format("%s %s %d; ", n, was, hat[was])
+			if hat[was] < mindestens then fehlt ..= string.format("%s %s nur %d statt %d; ", n, was, hat[was], mindestens) end
+		end
+	end
+	pruefe("Drachen: Höchstens 5 % der sichtbaren Fläche gehören zu runden Formen", kantig, sagt)
+	pruefe("Drachen: Hörner, Zähne, Krallen, Schuppen, Rückenkamm und gegliederter Schwanz sind da", fehlt == "", if fehlt ~= "" then fehlt else zahlen)
+	-- Gegenprobe: derselbe Drache mit Eiern statt Keilen (so war er vorher) fällt bei beidem auf
+	do
+		local rezept = SB.BAU["Drachenfürst"]
+		SB.BAU["Drachenfürst"] = function(w: any)
+			rezept(w)
+			for _, n in { "Kuppel", "Helmkamm", "Kinn", "Bauch", "Tornister", "PanzerL", "PanzerR", "SchenkelL", "SchenkelR", "SchieneL", "SchieneR", "Stiefelkappe", "BrustL", "BrustR" } do w.setze(n, { form = "e" }) end
+		end
+		local nr = nummer("Drachenfürst")
+		local a = rund((drache(nr, 3, true)))
+		SB.BAU["Drachenfürst"] = function(w: any) w.setze("Kuppel", { form = "e" }) end
+		local ohne = merkmale(nr)
+		SB.BAU["Drachenfürst"] = rezept
+		pruefe("Gegenprobe: Ein Drache aus Eiern und ohne Krallen fällt auf", a > 0.05 and ohne.krallen == 0 and ohne.zaehne == 0 and ohne.schuppen < 14, string.format("%.0f %% rund, %d Krallen, %d Schuppen", a * 100, ohne.krallen, ohne.schuppen))
+	end
+	-- Rechenzeit: Der Drachenfürst trägt mehr als die anderen, ein Bild darf trotzdem höchstens dreimal so lange dauern wie beim teuersten übrigen Skin (gemessen in der Nachbildung)
+	do
+		local function dauer(nr: number): number
+			local _, k = drache(nr, 3, false)
+			local best = 9e9
+			for _ = 1, 5 do
+				local t0 = os.clock()
+				for i = 1, 40 do k.bild(20 + i / 60, 8) end
+				best = math.min(best, (os.clock() - t0) / 40)
+			end
+			return best * 1e3
+		end
+		local fuerst, meist, wer = dauer(nummer("Drachenfürst")), 0, ""
+		for i = 1, #D.SKINS - 1 do
+			if D.SKINS[i + 1].n ~= "Drachenfürst" and SB.BAU[D.SKINS[i + 1].n] then
+				local d = dauer(i)
+				if d > meist then meist, wer = d, D.SKINS[i + 1].n end
+			end
+		end
+		pruefe("Drachenfürst: Ein Bild kostet höchstens dreimal so viel wie beim teuersten übrigen Skin", fuerst <= meist * 3, string.format("%.3f ms gegen %.3f ms (%s)", fuerst, meist, wer))
 	end
 end
 

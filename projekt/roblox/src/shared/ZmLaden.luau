@@ -1,6 +1,6 @@
 --!strict
 -- Zombie-Laden: Was man in einem Zombie-Match für Punkte ausbauen kann. Alles gilt nur dort und nur bis zum Ende dieses Matches.
--- Preise und Wirkung stehen nur hier: Der Server rechnet damit, das Menü zeigt sie an. Die Waffen selbst (Regeln.ZM_PREIS) bleiben, wie sie sind.
+-- Preise und Wirkung stehen nur hier: Der Server rechnet damit, Werkbank, Schmiede und Rüstung auf der Karte zeigen sie an (ZmWaren.angebot). Die Waffen selbst (Regeln.ZM_PREIS) bleiben, wie sie sind.
 local L = {}
 
 export type Ware = { id: string, n: string, d: string, max: number, preis: number, mal: number, plus: number }

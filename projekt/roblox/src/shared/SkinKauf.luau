@@ -156,7 +156,7 @@ end
 -- Auf dem Kopf eine Rundumleuchte im Schutzkorb, hinten ein Lichtmast, der langsam schwenkt. Dunkel, aber nie versteckt: Lampen und gelbe Streifen sitzen auf jeder Seite.
 BAU["Nachtschicht"] = function(w: Bauer)
 	local SCHWARZ, STAHL, WARM, HELL = C(22, 24, 30), C(204, 214, 230), C(255, 184, 84), C(255, 240, 206)
-	local BLECH, TIEF = w.frei(C(70, 82, 108), -0.4), w.frei(C(52, 61, 82), -0.55) -- das dunkle Blech; der Lack selbst ist Warngelb (im Team die Teamfarbe)
+	local BLECH, TIEF = w.frei(C(40, 44, 92), -0.4), w.frei(C(28, 30, 66), -0.55) -- das nachtblaue Blech (Blaugrau verschwand vor den Containern); der Lack selbst ist Warngelb (im Team die Teamfarbe)
 	w.weg({ "Ader", "Rippe", "Schulterlicht", "Auspuff", "Auspuffglut", "Duese", "Duesenglut", "Ohrfinne", "Ohrlicht", "Rueckenlicht" })
 	-- Kopf: runder Helm mit breitem Blendschirm über den Augen, die warm darunter hervorleuchten
 	Fo.kopf(w, "e", V(1.3, 1.3, 1.34), nil, { "Ohrfinne", "Ohrlicht" })

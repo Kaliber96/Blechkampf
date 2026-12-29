@@ -173,6 +173,28 @@
           "RoughnessMap": "rbxassetid://10411293139"
         }
       },
+      "BD_Bruchputz": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://10443863883",
+          "NormalMap": "rbxassetid://10443863688",
+          "RoughnessMap": "rbxassetid://10443860373"
+        }
+      },
+      "BD_Bruchstein": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Brick",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://11286453352",
+          "NormalMap": "rbxassetid://11286454668",
+          "RoughnessMap": "rbxassetid://11286454220"
+        }
+      },
       "BD_Diele": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -182,6 +204,17 @@
           "ColorMap": "rbxassetid://10411236587",
           "NormalMap": "rbxassetid://10411235421",
           "RoughnessMap": "rbxassetid://10411235514"
+        }
+      },
+      "BD_Kies": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Pebble",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://11257291634",
+          "NormalMap": "rbxassetid://11257291913",
+          "RoughnessMap": "rbxassetid://11257292104"
         }
       },
       "BD_Kistenholz": {
@@ -206,6 +239,28 @@
           "RoughnessMap": "rbxassetid://10438682013"
         }
       },
+      "BD_Mond": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Rock",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://11256954280",
+          "NormalMap": "rbxassetid://11256954794",
+          "RoughnessMap": "rbxassetid://11256955150"
+        }
+      },
+      "BD_Pflaster": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Cobblestone",
+          "StudsPerTile": 15,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://8016997147",
+          "NormalMap": "rbxassetid://8016988706",
+          "RoughnessMap": "rbxassetid://8017007432"
+        }
+      },
       "BD_Platten": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -226,6 +281,17 @@
           "ColorMap": "rbxassetid://12913282939",
           "NormalMap": "rbxassetid://12913284954",
           "RoughnessMap": "rbxassetid://12913281132"
+        }
+      },
+      "BD_Quader": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Brick",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://11286302911",
+          "NormalMap": "rbxassetid://11286304351",
+          "RoughnessMap": "rbxassetid://11286305553"
         }
       },
       "BD_Riffel": {

@@ -427,12 +427,25 @@ M.GRANATE = GRANATE
 
 -- ---------- Stationen ----------
 local STATION: { [string]: (Zeug, string) -> () } = {}
+-- Leuchtschild über einer Station: dunkle Tafel im farbigen Rahmen. Name und Preis schreibt der Spieler-Teil darauf, in seiner Sprache (ZmOrte).
+-- y = Mitte der Tafel, tief = wie weit sie vor der Wand hängt, stab = wie weit ihre Halter nach unten reichen
+local function schild(z: Zeug, b: number, h: number, y: number, tief: number, f: Color3, stab: number?)
+	if stab then
+		for _, s in { -1, 1 } do z.k(0.18, stab, 0.18, s * (b / 2 - 0.5), y - h / 2 - stab / 2, -tief + 0.1, STAHL, METALL) end
+	end
+	z.k(b, h, 0.16, 0, y, -tief, rgb(18, 21, 28), GLATT, { n = "Schild" })
+	for _, s in { -1, 1 } do
+		z.k(b + 0.16, 0.12, 0.26, 0, y + s * (h / 2 + 0.03), -tief, f, NEON)
+		z.k(0.12, h + 0.1, 0.26, s * (b / 2 + 0.03), y, -tief, f, NEON)
+	end
+end
 function STATION.automat(z: Zeug, ware: string)
 	local f = W.PERK[ware].farbe
 	local y = RUMPF[ware](z, f)
 	if ware ~= "lauf" then z.k(1.3, 1.9, 0.9, 0, y - 1.9, -0.75, DUNKEL, METALL, { fest = true }) end -- Hals: Körper und Kopf hängen zusammen
 	KOPF[ware](zeug(z.m, z.basis * CFrame.new(0, y, if ware == "lauf" then -1.5 elseif ware == "druck" then -1.4 else -1.15), z.bild), f)
 	z.k(4.2, 0.08, 0.9, 0, 0.06, -2.55, f, NEON, { lampe = true })
+	schild(z, 4.2, 1.1, 10.0, 0.35, f)
 end
 -- Waffe an der Wand: Lochblech im Rahmen; die Waffe selbst hängt der Spieler-Teil hinein (ZmOrte)
 function STATION.waffe(z: Zeug, _ware: string)
@@ -443,7 +456,7 @@ function STATION.waffe(z: Zeug, _ware: string)
 		z.k(0.24, 0.5, 0.4, s * 1.1, 4.1, -0.3, STAHL, METALL)
 	end
 	z.k(5.0, 0.12, 0.16, 0, 6.0, -0.4, rgb(255, 236, 190), NEON, { licht = { 10, 0.8 } })
-	z.k(2.4, 0.5, 0.16, 0, 2.6, -0.08, SCHWARZ, METALL)
+	schild(z, 4.6, 0.9, 2.4, 0.12, GELB)
 end
 function STATION.granaten(z: Zeug, ware: string)
 	local g = W.GRANATE[ware]
@@ -455,6 +468,7 @@ function STATION.granaten(z: Zeug, ware: string)
 	z.k(3.7, 0.12, 0.1, 0, 4.3, -0.5, g.farbe, NEON, { licht = { 9, 0.9 } })
 	for i = 0, 2 do GRANATE[ware](zeug(z.m, z.basis * CFrame.new(-1.25 + i * 1.25, 3.2, -1.5) * dreh(0, i * 40, 0), true), g.farbe) end
 	z.k(2.2, 0.8, 0.1, 0, 1.2, -2.64, g.farbe, METALL)
+	schild(z, 4.1, 0.95, 5.2, 0.3, g.farbe, 0.4)
 end
 function STATION.schmiede(z: Zeug, ware: string)
 	local f = if ware == "kraft" then rgb(255, 120, 34) else rgb(90, 200, 255)
@@ -481,6 +495,7 @@ function STATION.schmiede(z: Zeug, ware: string)
 	z.k(2.6, 1.5, 0.3, 3.0, 1.6, -5.2, SCHWARZ, METALL, { r = dreh(-30, 0, 0) })
 	z.k(2.2, 1.0, 0.2, 3.0, 1.72, -5.36, f, NEON, { r = dreh(-30, 0, 0), lampe = true })
 	z.k(0.5, 1.3, 0.5, 3.0, 0.9, -5.0, STAHL, METALL, { fest = true })
+	schild(z, 6.6, 1.1, 9.35, 0.9, f)
 end
 function STATION.ruestung(z: Zeug, ware: string)
 	z.k(5.8, 0.4, 2.9, 0, 0.2, -1.45, SCHWARZ, RIFFEL, { fest = true })
@@ -500,6 +515,7 @@ function STATION.ruestung(z: Zeug, ware: string)
 		z.k(5.0, 1.8, 1.8, 0, 1.3, -1.4, f:Lerp(SCHWARZ, 0.5), METALL, { fest = true })
 		for i = -1, 1 do z.k(1.4, 1.2, 0.12, i * 1.6, 1.35, -2.34, STAHL, METALL) end
 		z.k(5.0, 0.12, 0.2, 0, 7.5, -0.7, f:Lerp(WEISS, 0.4), NEON, { licht = { 10, 0.8 } })
+		schild(z, 5.2, 0.95, 8.25, 0.45, f)
 	else
 		local f = rgb(80, 220, 130)
 		-- Reparaturbucht: zwei Schweißarme über einem Standplatz
@@ -515,6 +531,7 @@ function STATION.ruestung(z: Zeug, ware: string)
 			z.q(0.3, s * 0.98, 4.3, -2.4, rgb(190, 240, 255), NEON)
 		end
 		z.k(5.4, 0.7, 1.4, 0, 7.4, -0.8, f:Lerp(SCHWARZ, 0.3), METALL)
+		schild(z, 5.2, 0.95, 8.35, 0.8, f)
 	end
 end
 function STATION.strom(z: Zeug, _ware: string)
@@ -541,6 +558,96 @@ function STATION.strom(z: Zeug, _ware: string)
 	g.k(0.3, 1.5, 0.3, 0, 0.75, 0, STAHL, METALL)
 	g.y(0.46, 1.2, "x", 0, 1.5, 0, ROT, GLATT)
 	z.y(0.7, 0.16, "z", 1.55, 2.6, -1.08, ROT, NEON, { n = "Rot", licht = { 14, 1.4 } })
+	schild(z, 4.2, 0.85, 8.3, 0.4, GELB)
+end
+-- Werkbank: schwerer Tisch mit Schraubstock, Werkzeugwand und Arbeitslampe. Obendrauf liegt die eigene Waffe (legt der Spieler-Teil hin, ZmOrte).
+-- Verstärken: orange, mit Schleifstein und Bohrer. Munition: blau, mit Patronenpresse und Munitionskisten
+function STATION.werkbank(z: Zeug, ware: string)
+	local kraft = ware == "kraft"
+	local f = if kraft then rgb(255, 120, 34) else rgb(70, 170, 255)
+	local HOLZ, BRETT = rgb(150, 104, 62), Enum.Material.WoodPlanks
+	-- Gestell, Platte, Schubladen
+	for _, s in { -1, 1 } do
+		z.k(0.5, 2.5, 2.4, s * 3.3, 1.25, -1.45, DUNKEL, METALL, { fest = true })
+		z.k(0.7, 0.16, 2.7, s * 3.3, 0.08, -1.45, SCHWARZ, RIFFEL)
+		z.k(0.62, 0.3, 0.3, s * 3.3, 2.3, -2.72, f, METALL)
+	end
+	z.k(7.4, 0.36, 2.9, 0, 2.68, -1.5, HOLZ, BRETT, { fest = true })
+	z.k(7.5, 0.4, 0.14, 0, 2.66, -2.93, f:Lerp(SCHWARZ, 0.25), METALL)
+	z.k(6.1, 0.14, 2.2, 0, 0.55, -1.4, STAHL, RIFFEL, { fest = true })
+	for i = 0, 2 do
+		z.k(2.3, 0.56, 2.2, -2.0, 2.18 - i * 0.6, -1.5, if i == 1 then f:Lerp(SCHWARZ, 0.2) else rgb(92, 100, 114), METALL)
+		z.k(1.0, 0.1, 0.16, -2.0, 2.24 - i * 0.6, -2.68, HELL, METALL)
+	end
+	-- Werkzeugwand
+	z.k(7.3, 4.0, 0.2, 0, 5.1, -0.12, rgb(62, 70, 84), RIFFEL, { fest = true })
+	for _, s in { -1, 1 } do z.k(0.24, 4.4, 0.4, s * 3.6, 5.0, -0.2, STAHL, METALL) end
+	z.k(7.3, 0.2, 0.7, 0, 3.2, -0.4, STAHL, METALL)
+	local function schluessel(x: number, y: number, l: number, w: number) -- Schraubenschlüssel: Stiel, Maul, Ringende
+		local c = CFrame.new(x, y, -0.3) * dreh(0, 0, w)
+		local k = zeug(z.m, z.basis * c, z.bild)
+		k.k(0.2, l, 0.12, 0, 0, 0, HELL, METALL)
+		k.y(0.5, 0.14, "z", 0, -l / 2, 0, HELL, METALL)
+		k.y(0.24, 0.16, "z", 0, -l / 2, -0.01, SCHWARZ, METALL)
+		for _, s in { -1, 1 } do k.k(0.16, 0.44, 0.14, s * 0.2, l / 2 + 0.12, 0, HELL, METALL, { r = dreh(0, 0, s * -12) }) end
+	end
+	schluessel(-3.0, 5.4, 1.5, 0)
+	schluessel(-2.45, 5.5, 1.2, 4)
+	schluessel(-1.95, 5.6, 0.95, -3)
+	z.k(0.2, 1.7, 0.2, -1.2, 5.2, -0.36, HOLZ, Enum.Material.Wood) -- Hammer
+	z.k(0.95, 0.42, 0.42, -1.2, 6.1, -0.4, STAHL, METALL)
+	z.k(1.5, 0.5, 0.06, 2.55, 6.2, -0.3, HELL, METALL, { r = dreh(0, 0, -8) }) -- Säge
+	z.k(0.5, 0.66, 0.2, 1.6, 6.32, -0.32, f:Lerp(SCHWARZ, 0.2), GLATT, { r = dreh(0, 0, -8) })
+	-- Arbeitslampe über der Mitte
+	z.k(0.14, 0.14, 1.5, 0, 6.9, -0.8, STAHL, METALL, { r = dreh(-10, 0, 0) })
+	z.k(2.6, 0.22, 0.7, 0, 6.72, -1.5, DUNKEL, METALL)
+	z.k(2.3, 0.1, 0.5, 0, 6.6, -1.5, rgb(255, 238, 200), NEON, { licht = { 13, 1.1 } })
+	-- Auflage für die Waffe: Filzmatte und zwei Gabeln
+	z.k(4.0, 0.06, 1.5, 0.2, 2.89, -1.75, rgb(40, 54, 48), STOFF)
+	for _, s in { -1, 1 } do
+		z.k(0.22, 0.46, 0.5, 0.2 + s * 1.1, 3.12, -1.75, DUNKEL, METALL)
+		for _, q in { -1, 1 } do z.k(0.22, 0.34, 0.12, 0.2 + s * 1.1, 3.46, -1.75 + q * 0.2, f, METALL, { r = dreh(q * -16, 0, 0) }) end
+	end
+	-- Schraubstock vorn links
+	z.y(0.8, 0.2, "y", -3.0, 2.95, -2.1, DUNKEL, METALL)
+	z.k(0.7, 0.6, 0.5, -3.0, 3.3, -1.85, f:Lerp(SCHWARZ, 0.35), METALL)
+	z.k(0.7, 0.6, 0.3, -3.0, 3.3, -2.5, f:Lerp(SCHWARZ, 0.35), METALL)
+	z.y(0.16, 1.0, "z", -3.0, 3.2, -2.5, HELL, METALL)
+	z.y(0.1, 0.8, "x", -3.0, 3.2, -2.96, HELL, METALL)
+	if kraft then
+		-- Schleifstein rechts: dreht sich, dahinter glüht ein Lauf
+		z.k(1.0, 0.7, 0.9, 3.0, 3.2, -1.3, DUNKEL, METALL)
+		for _, s in { -1, 1 } do
+			local g = z.dreher(3.0 + s * 0.68, 3.55, -1.4, "x", 520)
+			g.y(1.2, 0.24, "x", 0, 0, 0, if s > 0 then rgb(150, 150, 146) else rgb(196, 150, 96), Enum.Material.Slate)
+			g.k(0.28, 0.2, 0.3, 0, 0, 0, HELL, METALL)
+			g.k(0.27, 0.9, 0.06, 0, 0, 0, rgb(96, 96, 94), Enum.Material.Slate)
+		end
+		z.y(0.4, 1.1, "x", 3.0, 3.55, -1.4, STAHL, METALL)
+		z.y(0.26, 2.3, "x", 0.9, 4.0, -0.62, f, NEON, { licht = { 8, 0.8 } })
+		for _, s in { -1, 1 } do z.k(0.16, 0.8, 0.3, 0.9 + s * 0.9, 3.6, -0.6, DUNKEL, METALL) end
+		z.k(2.4, 0.9, 1.6, 1.7, 1.08, -1.5, rgb(104, 60, 40), ROST, { fest = true }) -- Kiste voll Laufrohre
+		for i = 0, 4 do z.y(0.24, 1.5, "y", 0.9 + i * 0.4, 1.7, -1.7 + (i % 2) * 0.4, if i % 2 == 0 then STAHL else HELL, METALL, { r = dreh(0, 0, i * 5 - 10) }) end
+	else
+		-- Patronenpresse rechts mit Hebel, davor eine Reihe Patronen
+		z.k(1.0, 0.2, 1.1, 3.0, 2.96, -1.4, DUNKEL, METALL)
+		for _, s in { -1, 1 } do z.y(0.18, 1.7, "y", 3.0 + s * 0.36, 3.85, -1.2, HELL, METALL) end
+		z.k(1.1, 0.36, 0.7, 3.0, 4.75, -1.2, f, METALL)
+		z.k(0.6, 0.4, 0.6, 3.0, 4.1, -1.25, STAHL, METALL)
+		z.y(0.13, 1.5, "y", 3.6, 5.2, -1.4, HELL, METALL, { r = dreh(0, 0, -22) })
+		z.q(0.34, 3.3, 5.9, -1.4, ROT, GLATT)
+		for i = 0, 6 do
+			z.y(0.24, 0.5, "y", 1.0 + i * 0.3 - 2.0, 3.55, -0.5, GELB, METALL)
+			z.q(0.23, 1.0 + i * 0.3 - 2.0, 3.8, -0.5, KUPFER, METALL)
+		end
+		for i, x in { 0.9, 2.3 } do -- Munitionskisten im Fach
+			z.k(1.2, 1.0, 1.7, x, 1.13, -1.5, rgb(74, 88, 58), METALL, { fest = true })
+			z.k(1.26, 0.18, 1.76, x, 1.66, -1.5, rgb(92, 106, 72), METALL)
+			z.k(0.6, 0.12, 0.2, x, 1.82, -1.5, STAHL, METALL)
+			z.k(0.5, 0.4, 0.06, x, 1.2, -2.37, if i == 1 then f else GELB, NEON)
+		end
+	end
+	schild(z, 6.9, 1.05, 8.1, 0.35, f, 0.5)
 end
 local function streifen(z: Zeug, b: number, t: number) -- gelb-schwarzer Rand am Boden
 	for _, s in { -1, 1 } do
@@ -643,6 +750,10 @@ function M.kiste(z: Zeug)
 	for _, s in { -1, 1 } do g.k(0.5, 0.7, 3.4, s * 2.6, 0.3, -1.6, GELB, METALL) end
 	g.k(1.0, 0.9, 0.3, 0, 0.05, -3.3, GELB, METALL)
 	g.y(0.5, 0.34, "z", 0, 0.05, -3.36, SCHWARZ, METALL)
+	if z.bild then return end
+	-- Leuchttafel darüber: Dort stehen Name und Chancen (ZmOrte), hoch genug für den offenen Deckel und die schwebende Waffe
+	for _, s in { -1, 1 } do z.k(0.3, 6.2, 0.3, s * 3.45, 3.6, -0.2, STAHL, METALL) end
+	schild(z, 7.0, 3.5, 7.9, 0.3, rgb(255, 200, 80))
 end
 
 -- ---------- Extras ----------
@@ -706,7 +817,76 @@ function M.platz(p: W.Platz, bild: boolean?): Model
 	STATION[p.art](zeug(m, CFrame.new(p.pos) * CFrame.Angles(0, math.rad(p.blick), 0), bild), p.ware)
 	return m
 end
--- Kleine Bilder: Kopf eines Automaten, Granate oder Extra um den Ursprung
+-- Waren ohne eigenen Kopf, nur für die Kaufkarte (Warenkarte.luau)
+local WARE: { [string]: (Zeug) -> () } = {}
+function WARE.munition(z: Zeug) -- drei dicke Patronen
+	for i = -1, 1 do
+		local h = if i == 0 then 0.35 else 0
+		z.y(0.95, 1.9, "y", i * 1.1, h, i * i * 0.3, GELB, METALL)
+		z.y(1.05, 0.22, "y", i * 1.1, h - 1.0, i * i * 0.3, KUPFER, METALL)
+		z.y(0.8, 0.5, "y", i * 1.1, h + 1.15, i * i * 0.3, rgb(70, 170, 255), METALL)
+		z.q(0.8, i * 1.1, h + 1.4, i * i * 0.3, rgb(70, 170, 255), METALL)
+	end
+end
+function WARE.panzer(z: Zeug) -- Brustpanzer mit Schulterplatten
+	local f = rgb(110, 150, 210)
+	z.k(2.4, 1.5, 0.8, 0, 0.45, 0, f, METALL)
+	z.k(1.9, 1.0, 0.7, 0, -0.75, 0, f:Lerp(SCHWARZ, 0.3), METALL)
+	for _, s in { -1, 1 } do
+		z.k(1.05, 1.1, 0.3, s * 0.58, 0.5, -0.5, f:Lerp(WEISS, 0.25), METALL, { r = dreh(0, s * -10, 0) })
+		z.k(1.1, 0.4, 1.2, s * 1.5, 1.15, 0, f:Lerp(WEISS, 0.1), METALL, { r = dreh(0, 0, s * -16) })
+		z.k(1.0, 0.4, 1.0, s * 1.7, 0.8, 0, f:Lerp(SCHWARZ, 0.25), METALL, { r = dreh(0, 0, s * -24) })
+		z.k(0.7, 0.3, 0.26, s * 0.4, -0.55, -0.42, STAHL, METALL)
+		z.k(0.7, 0.3, 0.26, s * 0.4, -0.95, -0.42, STAHL, METALL)
+	end
+	z.y(0.5, 0.2, "z", 0, 0.35, -0.68, rgb(120, 220, 255), NEON)
+end
+function WARE.repar(z: Zeug) -- Schraubenschlüssel vor einem Zahnrad
+	z.y(2.0, 0.4, "z", 0, 0, 0.3, rgb(60, 220, 140), METALL)
+	for i = 0, 7 do z.k(0.5, 2.7, 0.36, 0, 0, 0.3, rgb(50, 190, 120), METALL, { r = dreh(0, 0, i * 22.5) }) end
+	z.y(0.8, 0.5, "z", 0, 0, 0.28, DUNKEL, METALL)
+	local k = zeug(z.m, z.basis * CFrame.new(0, 0, -0.25) * dreh(0, 0, 38), z.bild)
+	k.k(0.5, 2.4, 0.3, 0, 0, 0, HELL, METALL)
+	for _, y in { -1.4, 1.4 } do
+		k.y(1.1, 0.34, "z", 0, y, 0, HELL, METALL)
+		k.k(0.44, 0.7, 0.4, 0, y + (if y > 0 then 0.35 else -0.35), 0, DUNKEL, METALL)
+	end
+end
+function WARE.hilf(z: Zeug) -- Ersatzbatterie
+	z.y(1.7, 2.6, "y", 0, 0, 0, DUNKEL, METALL)
+	z.y(1.78, 0.4, "y", 0, 1.2, 0, HELL, METALL)
+	z.y(1.78, 0.4, "y", 0, -1.2, 0, HELL, METALL)
+	z.y(0.7, 0.4, "y", 0, 1.6, 0, KUPFER, METALL)
+	for i = 0, 3 do z.y(1.8, 0.3, "y", 0, -0.75 + i * 0.5, 0, rgb(80, 232, 160), NEON) end
+end
+local function rahmen(z: Zeug)
+	for _, s in { -1, 1 } do z.k(0.5, 4.4, 0.9, s * 2.0, 0, 0, STAHL, METALL) end
+	z.k(4.9, 0.6, 1.0, 0, 2.3, 0, STAHL, METALL)
+	z.k(3.2, 0.16, 0.1, 0, 2.3, -0.54, GELB, NEON)
+end
+function WARE.tor(z: Zeug) -- Stahltor, einen Spalt offen
+	rahmen(z)
+	z.k(3.5, 4.0, 0.1, 0, 0, 0.35, rgb(255, 214, 120), NEON)
+	for _, s in { -1, 1 } do
+		z.k(1.45, 4.1, 0.4, s * 1.1, 0, -0.05, rgb(92, 104, 126), METALL)
+		z.k(1.2, 0.3, 0.12, s * 1.1, -1.2, -0.3, GELB, METALL)
+		z.k(1.1, 1.3, 0.12, s * 1.1, 0.7, -0.3, DUNKEL, RIFFEL)
+	end
+end
+function WARE.gitter(z: Zeug)
+	rahmen(z)
+	for i = -2, 2 do z.y(0.24, 3.4, "y", i * 0.7, 0.5, 0, HELL, METALL) end
+	for _, y in { -0.8, 0.6, 1.7 } do z.k(3.5, 0.22, 0.26, 0, y, 0, HELL, METALL) end
+	z.k(3.5, 0.3, 0.8, 0, -2.1, 0, GELB, METALL)
+end
+function WARE.schutt(z: Zeug) -- Geröll mit Balken
+	for i, t in { { -1.3, -1.2, 1.7, 12 }, { 0.4, -1.3, 1.9, -20 }, { 1.7, -1.4, 1.4, 34 }, { -0.5, 0, 1.5, 28 }, { 0.9, -0.1, 1.2, -9 }, { 0.1, 0.9, 0.9, 40 } } do
+		z.k(t[3], t[3] * 0.8, t[3], t[1], t[2], (i % 2) * 0.5, if i % 2 == 0 then rgb(128, 122, 114) else rgb(156, 148, 136), Enum.Material.Concrete, { r = dreh(t[4], t[4] * 2, t[4]) })
+	end
+	z.k(4.4, 0.4, 0.4, 0, 0.2, -1.0, rgb(150, 104, 62), Enum.Material.Wood, { r = dreh(0, 10, 24) })
+	z.y(0.2, 2.6, "y", 1.4, 0.9, 0, rgb(140, 78, 48), ROST, { r = dreh(0, 0, -18) })
+end
+-- Kleine Bilder: Kopf eines Automaten, Granate, Extra oder eine andere Ware um den Ursprung
 function M.bild(gruppe: string, id: string): Model
 	local m = modell(id)
 	local z = zeug(m, CFrame.new(), true)
@@ -714,6 +894,17 @@ function M.bild(gruppe: string, id: string): Model
 		KOPF[id](z, W.PERK[id].farbe)
 	elseif gruppe == "granate" then
 		GRANATE[id](z, W.GRANATE[id].farbe)
+	elseif gruppe == "ware" then
+		if WARE[id] then
+			WARE[id](z)
+		elseif id == "kiste" then
+			STATION.kiste(z, "")
+			M.kiste(z)
+		elseif id == "falle" then
+			STATION.falle(z, "gitter")
+		else
+			STATION[id](z, "")
+		end
 	else
 		EXTRA[id](z, W.EXTRA[id].farbe)
 	end

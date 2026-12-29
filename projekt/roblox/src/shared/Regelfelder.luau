@@ -35,7 +35,7 @@ local raketen: { string } = {}
 for _, r in RD.RAKETEN do
 	if not r.rb then table.insert(raketen, r.id) end -- die Robo-Kapsel gibt es in Roblox nicht
 end
-local karten: { any } = { 0, -1 } -- 0 = jedes Mal Zufall, -1 = die Gruppe stimmt ab, sonst die Nummer der Karte
+local karten: { any } = { 0 } -- 0 = jedes Mal Zufall, sonst die Nummer der Karte
 for i = 1, #D.KARTEN do table.insert(karten, i) end
 
 R.FELDER = {
@@ -44,6 +44,8 @@ R.FELDER = {
 	{ id = "karte", gruppe = "runde", art = "wahl", vorgabe = 0, liste = karten, modi = nur("dm", "tdm", "gg", "bz", "kl"), frei = true }, -- (Raketenkrieg und Zombies haben ihre eigene Karte)
 	{ id = "spieler", gruppe = "runde", art = "wahl", vorgabe = 8, liste = { 1, 2, 3, 4, 5, 6, 7, 8 }, frei = true },
 	{ id = "bots", gruppe = "runde", art = "wahl", vorgabe = -1, liste = { -1, 0, 1, 2, 3, 4, 5, 6, 7 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk"), frei = true }, -- -1 = auffüllen wie immer
+	{ id = "kaempfer", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 2, 3, 4, 5, 6, 7, 8 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk"), frei = true }, -- so viele stehen auf dem Feld, Menschen und Bots zusammen; 0 = wie immer
+	{ id = "runden", gruppe = "runde", art = "wahl", vorgabe = 1, liste = { 1, 2, 3, 5 }, modi = nur("dm", "tdm", "gg", "bz", "rk"), frei = true }, -- so viele Matches hintereinander (Klassik zählt Rundensiege: „ziel“)
 	{ id = "botStaerke", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 1, 2, 3 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk") }, -- 0 = passend zu den Spielern, 1 leicht, 2 normal, 3 schwer
 	{ id = "zeit", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 60, 90, 120, 180, 240, 300, 360, 420, 480, 600, 900, 1200 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk") }, -- Sekunden; in Klassik je Runde
 	{ id = "ziel", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200 }, modi = nur("dm", "tdm", "bz", "kl") },
@@ -78,6 +80,7 @@ R.FELDER = {
 	{ id = "raketen", gruppe = "rk", art = "mehrere", vorgabe = true, liste = raketen, modi = nur("rk") },
 	{ id = "rkNeu", gruppe = "rk", art = "mehrere", vorgabe = true, liste = { "wetter", "kiste", "kom", "stoer", "netz", "stufen", "funk", "not", "ueber" }, modi = nur("rk"), extra = true }, -- Extras einzeln (server/Rkmehr.luau); die neuen Raketen stehen in „raketen“
 	-- Zombies
+	{ id = "wellen", gruppe = "zm", art = "wahl", vorgabe = 0, liste = { 0, 10, 20, 30, 50 }, modi = nur("zm"), frei = true }, -- nach dieser Welle ist Schluss; 0 = ohne Ende
 	{ id = "startWelle", gruppe = "zm", art = "wahl", vorgabe = 1, liste = { 1, 5, 10, 20, 30, 40, 50, 75, 100 }, modi = nur("zm") },
 	{ id = "haerte", gruppe = "zm", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 125, 150, 200 }, modi = nur("zm") },
 	{ id = "bosse", gruppe = "zm", art = "wahl", vorgabe = "normal", liste = { "normal", "keine", "oft" }, modi = nur("zm") },
@@ -93,6 +96,11 @@ R.FUELLEN = 6 -- so viele Kämpfer stehen ohne eigene Regeln mindestens auf dem 
 function R.bots(satz: any, menschen: number, vorgabe: number): (number, boolean)
 	local n, gr = satz.bots, satz.teamGroesse
 	if gr > 0 then return math.max(0, gr * 2 - menschen), true end
+	local k = satz.kaempfer
+	if n ~= 0 and k > 0 then
+		local soll = math.max(if menschen < 2 then 1 else 0, k - menschen)
+		return if n < 0 then soll else math.min(soll, n), true
+	end
 	if n < 0 then return vorgabe, false end
 	return math.clamp(n, if menschen < 2 then 1 else 0, math.max(0, R.PLAETZE - menschen)), true -- allein gegen niemanden gäbe es kein Match
 end
@@ -184,7 +192,11 @@ end
 -- Weicht ein Feld ab, das den Kampf verändert?
 function R.veraendert(t: Regeln): boolean
 	for _, f in R.FELDER do
-		if not f.frei and gilt(f, t.modus) and t[f.id] ~= f.vorgabe then return true end
+		if f.frei or not gilt(f, t.modus) or t[f.id] == f.vorgabe then continue end
+		-- Länge und Ziel der Runde ändern am Kampf nichts. Nur sehr kurze Runden zählen: Dort kämen Siege im Minutentakt
+		local wie = R.IMMER[t.modus]
+		if (f.id == "zeit" or f.id == "ziel") and wie and wie[f.id] and t[f.id] >= wie[f.id] / 2 then continue end
+		return true
 	end
 	return false
 end

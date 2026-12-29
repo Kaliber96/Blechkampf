@@ -15,7 +15,7 @@ L.HOECHSTENS = { 2, 5, 9 } -- so viele gleichzeitig
 L.LICHTER = 3
 L.WARTE = 0.35 -- so viele Sekunden steht eine Figur, ehe ihre Aura gebaut wird
 L.MALZEIT = { 0.0015, 0.002, 0.003 } -- so lange darf je Bild an neuen Zeichnungen gemalt werden (alle Auren zusammen)
-type Rec = { figur: Model, wurzel: BasePart?, nr: number, aura: AuraBild.Aura?, stufe: number, gross: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean, zeit: number, regung: any, horcht: RBXScriptConnection? }
+type Rec = { figur: Model, wurzel: BasePart?, nr: number, aura: AuraBild.Aura?, stufe: number, gross: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean, zeit: number, hub: number, regung: any, horcht: RBXScriptConnection? }
 local liste: { Rec } = {}
 L.liste = liste
 L.bewegt, L.teile = 0, 0 -- so viele Auren und Bauteile im letzten Bild (für die Prüfung)
@@ -57,7 +57,7 @@ function gekommen(m: Instance)
 		return
 	end
 	for _, r in liste do if r.figur == m then return end end
-	local r: Rec = { figur = m, wurzel = nil, nr = nummer(m), aura = nil, stufe = 0, gross = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + L.WARTE, nah = false, ich = false, an = true, zeit = os.clock(), regung = nil, horcht = nil }
+	local r: Rec = { figur = m, wurzel = nil, nr = nummer(m), aura = nil, stufe = 0, gross = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + L.WARTE, nah = false, ich = false, an = true, zeit = os.clock(), hub = 0, regung = nil, horcht = nil }
 	table.insert(liste, r)
 	-- In der Lobby wechselt man die Aura, ohne dass der Roboter neu gebaut wird. Kurz warten: Wer wild hin und her schaltet, löst so keinen Neubau nach dem anderen aus
 	r.horcht = m:GetAttributeChangedSignal("Aura"):Connect(function()
@@ -121,6 +121,28 @@ local function ordnen(t: number, cam: Camera)
 	end
 end
 
+-- So hoch sind die Sohlen gerade über dem Boden. Im Sprung bleiben die Kreise am Boden liegen. Direkt nach der Landung federt er noch: so lange zählt der gemessene Abstand weiter
+local function hoehe(r: Rec, w: BasePart, g: any): number
+	local springt = g ~= nil and (g.inLuft or w.AssemblyLinearVelocity.Y > 12) -- schon beim Abheben, nicht erst, wenn der Boden sichtbar weiter weg ist
+	if not g or not (springt or r.hub > 0.02) then return 0 end
+	-- Gemessen wird nur alle paar Hundertstel; dazwischen zählt, wie hoch er jetzt über der zuletzt gefundenen Stelle ist – sonst sänke der Kreis beim Fallen in den Boden
+	local boden = if springt and g.bodenY then (w.Position.Y - g.bodenY) / math.max(0.1, r.gross) else g.boden
+	local hub = if boden then math.max(0, boden - AuraBild.FUSS) elseif springt then 10 else 0 -- kein Boden in Reichweite: ganz ausgeblendet
+	return if not springt and hub > 0.7 then 0 else hub
+end
+-- Kurz vor dem Zeichnen: L.bild läuft erst danach, der Kreis hinge einem Springenden sonst immer ein Bild hinterher
+function L.nachsetzen()
+	for _, r in liste do
+		local a, w = r.aura, r.wurzel
+		if not a or not w or not r.an or not r.nah or not a.ordner.Parent then continue end
+		local hub = hoehe(r, w, r.regung)
+		if hub ~= r.hub then
+			r.hub = hub
+			a.heben(hub)
+		end
+	end
+end
+
 function L.eilt() ordnenAb = 0 end
 function L.bild(_dt: number)
 	local cam = workspace.CurrentCamera
@@ -143,7 +165,10 @@ function L.bild(_dt: number)
 		L.teile += a.anzahl
 		local dt = math.clamp(t - r.zeit, 0, 0.1)
 		r.zeit = t
-		local gut, warum = pcall(a.bild, t + r.nr * 1.37, dt, if r.regung then r.regung.tief else 0)
+		local g = r.regung
+		local hub = hoehe(r, w, g)
+		r.hub = hub
+		local gut, warum = pcall(a.bild, t + r.nr * 1.37, dt, if g then g.tief else 0, hub)
 		if not gut then aufgeben(r, warum) end
 	end
 end
@@ -173,6 +198,7 @@ function L.start()
 		wartet[m] = nil
 	end)
 	RunService.PreSimulation:Connect(L.bild)
+	RunService.RenderStepped:Connect(L.nachsetzen)
 end
 
 return L

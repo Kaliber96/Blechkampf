@@ -75,7 +75,7 @@ function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?, ge
 	if not bau then return nil end
 	local ordner = Instance.new("Folder")
 	ordner.Name = "SkinBild"
-	local w = Werk.bauer(figur, ordner, stufe, still, starr, n ~= nil and NEU[n])
+	local w = Werk.bauer(figur, ordner, stufe, still, starr, n ~= nil and NEU[n], n)
 	local s = w.s
 	bau(w)
 	-- Funken, Lichter und Schweife hängen an einem unsichtbaren Punkt im eigenen Ordner-Teil: so verschwinden sie mit dem Skin

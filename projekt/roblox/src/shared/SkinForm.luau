@@ -100,6 +100,110 @@ function Fo.beine(w: Bauer, schenkel: Bein?, schiene: Bein?, kappe: Bein?)
 	eins("Stiefelkappe", kappe, -2.07, -0.38, 0.37)
 end
 
+-- ---------- Kantiges aus Keilen ----------
+-- Klinge: ein Keil, der bei `a` (Mitte der Wurzel) so hoch ist wie `hoch` und in `b` spitz ausläuft; `oben` = Seite, zu der die Schräge zeigt, dick = Stärke quer dazu.
+-- Für Hörner, Krallen, Zähne, Dornen und Knochen. Gibt Maße und Lage zurück, damit man damit auch Grundteile umformen kann.
+function Fo.klingeLage(a: Vector3, b: Vector3, oben: Vector3, hoch: number, dick: number): (Vector3, CFrame)
+	local weit = (b - a).Magnitude
+	local h = min(hoch, weit) -- sonst gäbe es keine Spitze
+	local lang = math.sqrt(weit * weit - h * h / 4)
+	local hinten = (a - b).Unit
+	local quer = oben:Cross(hinten).Unit
+	return V(dick, h, lang), CFrame.fromMatrix(a, quer, hinten:Cross(quer), hinten) * W(math.atan2(h / 2, lang), 0, 0) * CF(0, 0, -lang / 2)
+end
+-- farbe = nil: Lack des Skins (ton: dunkler oder heller)
+function Fo.klinge(w: Bauer, glied: string, a: Vector3, b: Vector3, oben: Vector3, hoch: number, dick: number, farbe: Color3?, mat: Enum.Material?, ton: number?): any
+	local g, cf = Fo.klingeLage(a, b, oben, hoch, dick)
+	return if farbe then w.n(glied, "w", g, cf, farbe, mat) else w.l(glied, "w", g, cf, ton)
+end
+-- Grundteil als Klinge (für w.setze); punkte gelten für die rechte Seite, links wird gespiegelt
+function Fo.alsKlinge(s: number, a: Vector3, b: Vector3, oben: Vector3, hoch: number, dick: number, farbe: Color3?, ton: number?, mat: Enum.Material?): Werk.Setze
+	local x = V(s, 1, 1)
+	local g, cf = Fo.klingeLage(a * x, b * x, oben * x, hoch, dick)
+	return { form = "w", g = g, cf = cf, farbe = farbe, ton = ton, mat = mat }
+end
+-- Beliebiges Dreieck aus zwei Keilen: Flughaut, Segel, Fächer, geschliffene Fläche. Zwei Maße und zwei Lagen
+function Fo.dreieck(a: Vector3, b: Vector3, c: Vector3, dick: number): (Vector3, CFrame, Vector3, CFrame)
+	-- die längste Seite liegt unten (b–c), von der Ecke gegenüber fällt das Lot
+	local ab, bc, ca = (b - a).Magnitude, (c - b).Magnitude, (a - c).Magnitude
+	if ab >= bc and ab >= ca then a, b, c = c, a, b elseif ca >= bc and ca >= ab then a, b, c = b, c, a end
+	local k = (c - b).Unit
+	local fuss = b + k * (a - b):Dot(k)
+	local hoch, quer = (a - fuss).Unit, k:Cross((a - fuss).Unit)
+	local h = (a - fuss).Magnitude
+	return V(dick, h, (b - fuss).Magnitude), CFrame.fromMatrix((a + b) / 2, -quer, hoch, k), V(dick, h, (c - fuss).Magnitude), CFrame.fromMatrix((a + c) / 2, quer, hoch, -k)
+end
+Fo.RAUTE = W(0, 0, PI / 4) -- Platte auf die Spitze gestellt: eine Schuppe (Außenseite −z der Lage)
+-- Raute als festes Teil: wie w.n oder w.l, die Lage zeigt mit −z nach außen und mit −y zur Spitze
+function Fo.raute(w: Bauer, glied: string, breit: number, dick: number, cf: CFrame, farbe: Color3?, mat: Enum.Material?, ton: number?): any
+	local g = V(breit, breit, dick)
+	return if farbe then w.n(glied, "q", g, cf * Fo.RAUTE, farbe, mat) else w.l(glied, "q", g, cf * Fo.RAUTE, ton)
+end
+
+-- Spitzer Zacken aus zwei Keilen, Fuß in der Lage, Spitze nach +y: Ohr, Kronenzacke, Kristall
+function Fo.zacke(w: Bauer, glied: string, cf: CFrame, breit: number, hoch: number, dick: number, farbe: Color3?, mat: Enum.Material?, ton: number?)
+	for _, s in { -1, 1 } do
+		local lage = cf * CF(breit / 4 * s, hoch / 2, 0) * W(0, -PI / 2 * s, 0)
+		if farbe then w.n(glied, "w", V(dick, hoch, breit / 2), lage, farbe, mat) else w.l(glied, "w", V(dick, hoch, breit / 2), lage, ton) end
+	end
+end
+-- Vieleck aus gekreuzten Quadern (Achse z der Lage): 2 = Quadrat, 3 = Sechseck, 4 = Achteck. breit = Abstand gegenüberliegender Seiten. Die Quader sind um ein Haar verschieden dick, damit nichts flimmert
+function Fo.vieleck(w: Bauer, glied: string, cf: CFrame, zahl: number, breit: number, dick: number, farbe: Color3?, mat: Enum.Material?, ton: number?): { any }
+	local l = {}
+	local seite = breit * math.tan(PI / 2 / zahl)
+	for i = 0, zahl - 1 do
+		local g, lage = V(seite, breit, dick + 0.006 * i), cf * W(0, 0, i * PI / zahl)
+		local p = if farbe then w.n(glied, "q", g, lage, farbe, mat) else w.l(glied, "q", g, lage, ton)
+		if p then table.insert(l, p) end
+	end
+	return l
+end
+-- Schmales Dreieck als Paar beweglicher Keile: Spitze im Ursprung der Lage, nach +y breiter. Gibt die Bewegteile mit ihrer Lage im Dreieck zurück
+function Fo.spalte(w: Bauer, glied: string, breit: number, lang: number, dick: number, farbe: Color3, mat: Enum.Material?): { { any } }
+	local l = {}
+	for _, s in { -1, 1 } do table.insert(l, { w.zn(glied, "w", V(dick, breit / 2, lang), farbe, mat), CFrame.fromMatrix(V(breit / 4 * s, lang / 2, 0), V(0, 0, s), V(s, 0, 0), V(0, 1, 0)) }) end
+	return l
+end
+-- Kantiger Leib: macht aus den Eiern, Kugeln und Walzen des Grundroboters Platten, Blöcke und Keile – ohne ein einziges neues Teil. Maße je Skin, damit jeder seine eigene
+-- Statur behält. gelenk = Farbe der Mechanik dazwischen, pfote = Farbe von Hand und Fuß (nil: wie gelenk). Lackteile behalten ihre Farbe, der Skin färbt sie danach selbst
+export type Leib = { rumpf: Vector3, huefte: Vector3, schenkel: Vector3, schiene: Vector3, fuss: Vector3, arm: Vector3, faust: number, gelenk: Color3, pfote: Color3?, mat: Enum.Material?, raute: boolean? }
+function Fo.kantig(w: Bauer, o: Leib)
+	local mat, pfote = o.mat or M.Metal, o.pfote or o.gelenk
+	local g, h = o.rumpf, o.huefte
+	w.setze("Bauch", { form = "q", g = g })
+	w.setze("Kragen", { form = "q", g = V(0.3, g.X * 0.6, g.Z * 0.86), cf = CF(0, 0.4 + g.Y / 2, 0.02) * Fo.STEHT })
+	w.setze("Hals", { form = "q", g = V(0.5, 0.5, 0.54), farbe = o.gelenk, mat = mat })
+	w.setze("Taille", { form = "q", g = V(0.72, h.X * 0.66, h.Z * 0.8), farbe = o.gelenk, mat = mat })
+	local nr = 0
+	w.setze("Balg", function()
+		nr += 1
+		return { form = "q", g = V(0.14, h.X * (0.88 - 0.06 * nr), h.Z * (1.06 - 0.06 * nr)), cf = CF(0, 0.02 - 0.2 * nr, -0.02) * Fo.STEHT, farbe = o.gelenk, mat = mat }
+	end)
+	w.setze("Becken", { form = "q", g = h, farbe = o.gelenk, mat = mat })
+	w.setze("Guertelring", { form = "q", g = V(0.2, h.X * 0.94, h.Z * 1.2), farbe = o.gelenk, mat = mat })
+	w.setze("Guertelstreifen", { form = "q", g = V(0.05, h.X * 0.98, h.Z * 1.26) })
+	w.setze("Kugelgelenk", { form = "q", g = V(0.42, 0.42, 0.42), farbe = o.gelenk, mat = mat })
+	w.setze("Oberarm", { form = "q", g = V(0.7, 0.32, 0.34), farbe = o.gelenk, mat = mat })
+	w.setze("Ellbogen", { form = "q", g = V(0.34, 0.34, 0.34), farbe = o.gelenk, mat = mat })
+	w.setze("Handgelenk", { form = "q", g = V(0.09, 0.38, 0.38) })
+	w.setze("Knieplatte", function(s) return { form = "w", g = V(o.schiene.X * 0.8, 0.34, 0.36), cf = CF(0.37 * s, -1.34, -0.16), farbe = pfote, mat = mat } end)
+	w.setze("Sohle", function(s) return { g = V(o.fuss.X * 0.92, 0.07, o.fuss.Z * 0.9), cf = CF(0.37 * s, -2.29, -0.12) } end)
+	w.setze("Stiefelkappe", function(s) return { form = "w", g = V(o.fuss.X * 1.08, o.fuss.Y * 0.86, 0.52), cf = CF(0.37 * s, -2.26 + o.fuss.Y * 0.43, -0.12 - o.fuss.Z / 2 + 0.1) } end)
+	for i, q in { "L", "R" } do
+		local s = if i == 1 then -1 else 1
+		w.setze("Unterarm" .. q, { form = "q", g = V(0.8, 0.34, 0.34), farbe = o.gelenk, mat = mat })
+		w.setze("Armschiene" .. q, { form = "q", g = o.arm, cf = Fo.unterarm(s, 0.4) * CF(0, 0.04, 0) })
+		w.setze("Faust" .. q, { form = "q", g = V(o.faust, o.faust, o.faust), farbe = pfote, mat = mat })
+		w.setze("Oberschenkel" .. q, { form = "q", g = V(0.66, o.schenkel.X * 0.84, o.schenkel.Z), farbe = o.gelenk, mat = mat })
+		w.setze("Schienbein" .. q, { form = "q", g = V(0.58, o.schiene.X * 0.78, o.schiene.Z), farbe = o.gelenk, mat = mat })
+		w.setze("Stiefel" .. q, { form = "q", g = o.fuss, farbe = pfote, mat = mat })
+		local vorn = -o.schenkel.Z / 2 - 0.02
+		w.setze("Schenkel" .. q, if o.raute then { form = "q", g = V(o.schenkel.X * 0.8, o.schenkel.X * 0.8, 0.16), cf = CF(0.41 * s, -1.02, vorn) * W(0.2, -0.2 * s, 0) * Fo.RAUTE }
+			else { form = "q", g = V(o.schenkel.X, o.schenkel.Y, 0.18), cf = CF(0.4 * s, -1.02, vorn) * W(0.1, -0.12 * s, 0) })
+		w.setze("Schiene" .. q, { form = "w", g = V(o.schiene.X, o.schiene.Y, 0.3), cf = CF(0.37 * s, -1.68, -o.schiene.Z / 2) * W(0, 0, PI) })
+	end
+end
+
 -- ---------- Reihen und Kränze ----------
 -- n Teile im Bogen um eine Mitte (Achse y): Zacken, Blütenblätter, Rocksaum, Kragen. von/bis = Winkel (0 = vorn), kipp > 0 = oben nach außen. farbe = nil: Lack
 function Fo.kranz(w: Bauer, glied: string, n: number, form: string, g: Vector3, mitte: CFrame, r: number, kipp: number, farbe: any, mat: Enum.Material?, von: number?, bis: number?): { any }

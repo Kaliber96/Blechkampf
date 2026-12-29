@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.5)
+# Blechduell für Roblox (Fassung R-4.6)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.5, 28.12.): alle 62 Reihen grün, dazu acht lange Testspiele (Startwerte 1351 bis 1358), alle grün. Beim ersten Durchgang (1235 bis 1242) waren vier von acht rot: Beim Start auf der Zombie-Karte schaute man manchmal auf eine nahe Wand (im Spiel behoben), zwei Prüfungen waren falsch gebaut (berichtigt), und einmal dauerte die Kern-Explosion 3,5 statt höchstens 3,4 Sekunden (nicht wieder aufgetreten, Grund unbekannt). In echtem Studio angesehen (28.12.): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Lobby und Neon-Distrikt liefen mit 60 Bildern pro Sekunde. Neonkreuzung und Schrottplatz wurden danach noch einmal etwas aufgehellt, das ist nur in der Nachbildung geprüft.
+Letzte volle Prüfung in der Nachbildung (R-4.6, 29.12.): alle 64 Reihen grün, dazu acht lange Testspiele (Startwerte 1369 bis 1376), alle grün, 0 hängende Bots. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Nur in der Nachbildung geprüft: die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die sechs neu gestalteten Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,49 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.6: Zombie-Karte fast dreimal so groß, Menü vor dem Match, Granaten zum Zielen, echte Oberflächen
+
+### Zombies
+- **Karte „Sperrwerk“:** 51 statt 34 Räume. Die alten Räume haben rund 1,8-mal so viel Fläche, die Karte misst 513 × 228 statt 288 × 177 Studs, dazu Keller, Obergeschoss und Dach. Neu: Sägewerk, Bowlingbahn, Feuerwache, Wäscherei, Kino, Schlafsaal, Bibliothek, Musikzimmer, Kanalisation, Tresorraum, Alter Stollen, Pilzkeller, Spielhalle und vier Dächer (Solarfeld, Gewächshaus, Sportplatz, Sternwarte). Jeder Raum hat eigene Farben und einen großen Blickfang.
+- **66 Türen** statt 39 (750 bis 2.000 Punkte), rund 30 Kaufstellen mehr, jeder Raum hat mindestens zwei Ausgänge.
+- **Kaufen nur noch auf der Karte:** Knopf und Taste des Kaufmenüs sind weg. Waffen, Fähigkeiten, Panzerung, Granaten und Verbesserungen stehen alle an eigenen Stationen. Jede Fähigkeit hat einen Automaten mit eigener Form und Farbe, die Werkbank erkennt man von weitem.
+- **Neue Kaufkarte:** Bild der Ware, Wirkung, Preis und ob das Geld reicht, gerade und lesbar, auch auf dem Handy.
+- **Granaten:** Halten zeigt Bogen und Wirkungskreis, Loslassen wirft. Doch nicht werfen: rechte Maustaste oder R, Controller L2 oder X, Handy den Finger wegziehen. Ausholen, Werfen und Zurück zur Waffe sind animiert, auch für andere sichtbar. Schaden und Radius sind gleich.
+- **Zwei Fehler behoben:** Zombies rutschten in schmalen Spalten zwischen Maschinen ab und erreichten den Spieler obendrauf nie. Knapp unter der Decke sprangen sie ins Stockwerk darüber.
+- **Dateien:** `ZmKarte` (Grundriss), `ZmBau`, `ZmRaeume` (Einrichtung), `Warenkarte`, `ZmOrte`, `ZmMoebel`, `Wurf`, `Wurfhand`, `Wurfziel`. Prüfungen: `zmkarte`, `zmkauf`, `zmorte`, `wurf`.
+
+### Menü vor dem Match
+- Wer in der Lobby ein Portal betritt, bekommt ein Menü: öffentlich oder privat, mit oder ohne Bots, Runden, Rundenlänge, Spielerzahl. Privat gibt es einen Code für Freunde. Prüfung: `modusmenue`.
+
+### Skins und Auren
+- **Zwölf Skins neu und kantig gebaut:** Drachenfürst und Drachenglut mit Schuppen, Hörnern, Krallen und Panzerplatten, dazu Tiger, Zebra, Kätzchen, Wassermelone, Honigwabe, Chrom, Goldritter, Graffiti, Saphirkern und Rubinfürst. Trefferzonen gleich.
+- **Aura-Kreis bleibt am Boden:** Beim Springen wird er schwächer, beim Landen kommt er weich zurück.
+
+### Tempelhof, Kirschgarten und Tempelruinen
+
+- **Tempelhof:** gepflegter Hof bei Tag: große Steinplatten, helle Quadermauer mit Gesims und Ziegelband, verputzte Häuser mit Ziegeldach, Nischen mit Krügen, Rankgitter, Rasenbeete, Platten mit Raute im Belag.
+- **Kirschgarten:** Frühlingsvormittag: Rasen, Kieswege, Holzmauer mit Papierfenstern, Schiebetüren, Bambuszaun, Kirschzweige, Teiche und Wasserrinnen, warmes Licht in den Teehallen. Das große Tor ist ein schlichtes Holztor.
+- **Tempelruinen:** überwachsen und verfallen: Kopfsteinpflaster mit Moos, bröckelnder Putz, ausgebrochene Steine, Ranken und Wurzeln, Laub, Dunst zwischen den Bergen, Licht in allen Hallen.
+- **Zeichen entfernt:** Mäander an den Tempelwänden (einem Hakenkreuz ähnlich), Seil, Papierstreifen und goldene Tafel am Tor, rote Scheibe auf weißen Rollbildern (jetzt rosa), goldene Figuren (jetzt Steintiere).
+- **Dateien:** `shared/BildTempel`, `client/Anbautempel`, `client/Wandtempel`; `client/Anbauteile` enthält gemeinsame Handgriffe, die vorher in `Anbauhoehe` standen.
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel / Niedrig):** Tempelhof 8254 → 8147 / 5072 → 4921 / 4208 → 4155; Kirschgarten 8807 → 8765 / 5565 → 5512 / 4511 → 4485; Tempelruinen 12315 → 12166 / 7984 → 7950 / 6845 → 6712.
+- **Gegner an der Kante (Mittelwert, Hoch / Mittel / Niedrig):** Tempelhof 57,7 → 78,8 / 62,8 → 75,9 / 63,6 → 76,0; Kirschgarten 67,8 → 94,2 / 69,9 → 82,1 / 73,8 → 88,7; Tempelruinen 58,0 → 77,2 / 60,6 → 72,9 / 62,4 → 74,5. Keine der 864 Stellen liegt unter 95 % des alten Werts.
+- **Offen:** nichts davon in echtem Studio oder auf einem Handy gesehen.
+- **Skin „Nachtschicht“ (Verkauf noch aus):** kräftigeres Gelb und nachtblaues statt blaugraues Blech. Vorher war er auf den Sandkarten und im Containerhafen deutlich schlechter zu sehen als der gewöhnliche Roboter, das wäre ein Vorteil für Geld gewesen. Jetzt sind es auf jeder Karte mindestens 74 % (vorher 53 %).
+
+### Turmarena, Mondbasis und Dachgarten
+
+- **Turmarena:** jetzt Tag statt violetter Nacht, alter Platz mit Kopfsteinpflaster, abgeblätterter Putz, Fensterläden, Silos und eine Bronzekugel über der Mitte. Zum Zurechtfinden hat jeder Bereich seine Farbe: Norden Ziegelrot, Mitte Ocker, Süden Blaugrün; jede Ebene der Türme hat ein eigenes Band.
+- **Mondbasis:** bleibt Nacht mit Sternen und Erde, dazu warmes Flutlicht, echter Mondboden mit Kratern und Fahrspuren, Mauer aus gealterter Technikverkleidung, Bullaugen, Kühlrippen und Folie.
+- **Dachgarten:** Nachmittagssonne, Backstein, Betondach mit Flicken, Pfützen, Gras in den Fugen und Laub, Holzstege, Terrakottakübel, Licht in beiden Hallen.
+- **Dateien:** `shared/BildHoehe`, `client/Anbauhoehe`, `client/Wandhoehe`. Haken: je ein `require` in `Kartenbild`, `Mauerwerk`, `Anbau`; neues Feld `ort` in `Bildart` (eine Farbregel gilt nur in einem Bereich der Karte).
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel / Niedrig):** Turmarena 8295 → 7586 / 5422 → 4685 / 3958 → 3377; Mondbasis 7314 → 6969 / 4767 → 4197 / 3823 → 3326; Dachgarten 8332 → 8299 / 5354 → 5207 / 3923 → 3893.
+- **Lampen (vorher auf jeder Stufe gleich):** Turmarena 30 → 18/18/12, Mondbasis 26 → 26/26/16, Dachgarten 12 → 11/11/6. **Schatten auf „Hoch“:** Turmarena 171 → 185, Dachgarten 151 → 173, Mondbasis 163 gleich. **Fertige Formen:** Mondbasis 78 → 117, sonst gleich.
+- **Stoffe (Hoch / Mittel, „Niedrig“ keine):** Turmarena 8/5, Mondbasis 7/5, Dachgarten 7/5; in der Spieldatei zusammen 23.
+- **Gegner an der Kante (Mittelwert, Hoch / Mittel / Niedrig):** Turmarena 67,1 → 76,4 / 67,4 → 83,4 / 66,9 → 82,8; Mondbasis 54,9 → 72,0 / 58,2 → 66,7 / 60,3 → 69,3; Dachgarten 58,5 → 73,4 / 62,0 → 72,1 / 60,2 → 70,2. An 65 von 864 Stellen liegt der Wert unter 95 % des alten (Turmarena 42, Mondbasis 16, Dachgarten 7).
+- **Prüfungen:** alle Reihen und die strenge Typprüfung grün: kartenbild 814, mauerwerk 18, werkbank 66 + 27, lauf 140, details 11, huellen 13 + 22, zierwerk 12 + 59, raum 23, ruckeln 24, zeichen 21, wechsel 23, graffiti 15, gefecht 24, mondvulkan 21, ware 43, spiel 665 (zwei Startwerte).
+- **Offen:** nichts davon in echtem Studio oder auf einem Handy gesehen.
 
 ## Neu in R-4.5: Licht im echten Studio eingestellt, Zombies springen nicht mehr auf den Kopf
 
@@ -721,7 +764,6 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | Rutschen | im Sprint ducken | im Sprint B | – |
 | Menü | M | Steuerkreuz hoch | Knopf „MENÜ“ |
 | Punktetafel | Tab | – | – |
-| Waffen-Shop; Zombie-Laden (nur in der Pause) | B | Steuerkreuz runter | Knopf „SHOP“ |
 | Zombies: Tür, Waffe oder Gerät vor dir kaufen | E | Y | Knopf „NUTZEN“ |
 | Zombies: Granate (halten zielt, loslassen wirft) | G | R1 | Knopf „GRANATE“ |
 | Zombies: bereit für die nächste Welle | E (Pause) | Y (Pause) | Knopf „BEREIT“ |
@@ -1001,7 +1043,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.5.** `tools/pruefen.sh` lässt 62 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.6.** `tools/pruefen.sh` lässt 64 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

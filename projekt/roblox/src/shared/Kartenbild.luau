@@ -12,7 +12,8 @@ local StoffDaten = require(script.Parent.StoffDaten)
 local Bildart = require(script.Parent.Bildart)
 local BildPolar, BildNeon = require(script.Parent.BildPolar), require(script.Parent.BildNeon)
 local BildRost, BildStadt = require(script.Parent.BildRost), require(script.Parent.BildStadt)
-local BildSperr = require(script.Parent.BildSperr)
+local BildSperr, BildHoehe = require(script.Parent.BildSperr), require(script.Parent.BildHoehe)
+local BildTempel = require(script.Parent.BildTempel)
 
 local KB = {}
 
@@ -204,6 +205,8 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 		if a.ab and math.max(t.Size.X, t.Size.Y, t.Size.Z) < a.ab then return false end
 		if a.ueber and t.Position.Y < a.ueber then return false end
 		if a.bis and math.max(t.Size.X, t.Size.Y, t.Size.Z) > a.bis then return false end
+		local o = a.ort
+		if o and (t.Position.X < o[1] or t.Position.X > o[2] or t.Position.Z < o[3] or t.Position.Z > o[4]) then return false end
 		local v = a.von
 		if v then
 			local f = t.Color
@@ -299,7 +302,7 @@ end
 -- ---------- Die Karten ----------
 -- Jede Gruppe hat ihre eigene Datei, damit mehrere Leute zugleich daran arbeiten können
 KB.BILD = {} :: { [string]: Bild }
-for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr } do
+for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr, BildHoehe, BildTempel } do
 	for name, bild in gruppe do KB.BILD[name] = bild end
 end
 

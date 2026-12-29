@@ -15,6 +15,7 @@ local WB = require(RS.Shared.WaffenBau)
 local Effekte = require(script.Parent.Effekte)
 local Haltung = require(script.Parent.Haltung)
 local Raketenbild = require(script.Parent.Raketenbild)
+local Wurfhand = require(script.Parent.Wurfhand)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -358,10 +359,7 @@ local DAEMPF = 0.62
 function W.gedaempft(f: Color3): Color3 return Color3.new(f.R * DAEMPF, f.G * DAEMPF, f.B * DAEMPF) end
 local HAUT, GELENK = Color3.fromRGB(70, 130, 180), Color3.fromRGB(50, 56, 70)
 -- Arme und Leuchtstreifen in den Farben des eigenen Roboters (Rumpf = Skinfarbe, Brustlicht = Leuchtfarbe)
-local function faerben(c: Model)
-	local m = W.modell
-	if not m then return end
-	armC = c
+local function hautFaerben(c: Model, m: Model): Instance?
 	local rumpf, licht = c:FindFirstChild("Rumpf"), c:FindFirstChild("Brustlicht")
 	local haut = if rumpf and rumpf:IsA("BasePart") then rumpf.Color else HAUT
 	for _, t in m:GetChildren() do
@@ -369,10 +367,30 @@ local function faerben(c: Model)
 			t.Color = W.gedaempft(if t:GetAttribute("Haut") == 2 then haut:Lerp(Color3.new(1, 1, 1), 0.25) else haut)
 		end
 	end
+	return licht
+end
+local function faerben(c: Model)
+	local m = W.modell
+	if not m then return end
+	armC = c
+	local licht = hautFaerben(c, m)
 	if licht and licht:IsA("BasePart") then
 		for _, t in goldTeile do t.Color = licht.Color end
 	end
 end
+-- Der Arm, der Granaten wirft, sieht aus wie die Arme an der Waffe
+local wurfC: Model? = nil
+local function wurfFaerben(c: Model)
+	local m = Wurfhand.modell
+	if not m then return end
+	wurfC = c
+	local licht = hautFaerben(c, m)
+	for _, t in m:GetChildren() do
+		if licht and licht:IsA("BasePart") and t:IsA("BasePart") and t.Material == Enum.Material.Neon then t.Color = licht.Color end
+	end
+end
+Wurfhand.gebaut = function() wurfC = nil end
+Haltung.seitlich = Wurfhand.waffe
 
 -- Waffe in der Hand umfärben (Meisterschaft: gleich nach dem Abschuss, der die Stufe voll macht, oder mit der neuen Waffe)
 function W.lackieren(stufe: any)
@@ -654,11 +672,11 @@ function W.kameraZusatz(dt: number): CFrame
 	local b = Effekte.beben
 	local s = b * b * 0.045 + b * 0.006
 	local n = Haltung.nicken() + kickBild
-	local tiefer = CFrame.new()
+	local tiefer = Wurfhand.kamera(dt) or CFrame.new()
 	if sackt then
 		Haltung.schritt(sack, Vector3.zero, dt)
 		if math.abs(sack.p.Y) < 0.002 and math.abs(sack.v.Y) < 0.05 then sackt, sack.p, sack.v = false, Vector3.zero, Vector3.zero end
-		tiefer = CFrame.new(sack.p)
+		tiefer *= CFrame.new(sack.p)
 	end
 	if s < 0.00002 and r <= 0 and math.abs(n) < 0.0002 then return tiefer end
 	local z = os.clock()
@@ -691,6 +709,8 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 	end
 	if not c or not aktiv then
 		verstecken()
+		Wurfhand.aus()
+		Haltung.links = 0
 		altWeg()
 		Haltung.ruhe()
 		Effekte.rutschen(nil)
@@ -701,7 +721,14 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		luftSeit = 0
 		return
 	end
-	if W.feuert then schiessen(blick or cam.CFrame) else geklickt = false end
+	-- Granate: Die Hand rechnet zuerst, die Waffe weicht ihr aus. Geschossen wird erst wieder, wenn die Waffe zurück ist
+	Wurfhand.takt(dt, cam.CFrame, cam)
+	Haltung.links = Wurfhand.weg()
+	if Wurfhand.aktiv() then
+		if Wurfhand.sperrt() then W.zielt = false end
+		if wurfC ~= c then wurfFaerben(c) end
+	end
+	if W.feuert and not Wurfhand.sperrt() then schiessen(blick or cam.CFrame) else geklickt = false end
 	W.rueckstoss = math.max(0, W.rueckstoss - dt * 5)
 	local zielWert = if W.zielt and not W.laedt then 1 else 0
 	ads.w = if W.fern then 13 else 20.5
@@ -795,6 +822,7 @@ function W.aus()
 	W.sichtPlus = 0
 	Effekte.leeren()
 	modellWeg()
+	Wurfhand.aus()
 	W.w = nil
 	W.feuert = false
 	W.zielt = false

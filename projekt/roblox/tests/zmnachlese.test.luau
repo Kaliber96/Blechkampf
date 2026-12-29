@@ -47,27 +47,28 @@ local function sprung(name: string, von: any, dir: any, tempo: number)
 	return gelandet and wo == nil and z.flug == 0 and (k.schussSperre or 0) <= M.jetzt(), string.format("%s, flug %d", tostring(ZW.raumVon(e)), z.flug)
 end
 local N = V3.new(0, 0, -1)
+local KANTE = -holen("shared/ZmKarte").RAEUME.galerie.z0 - 3 -- 3 Studs hinter dem Geländer der Galerie
 do
 	local gutN, wie = 0, ""
-	for _, s in { { -10, 40.5, 16 }, { 0, 40.5, 16 }, { 20, 40.5, 16 }, { 8, 40, 22 } } do
+	for _, s in { { -10, KANTE, 16 }, { 0, KANTE, 16 }, { 20, KANTE, 16 }, { 8, KANTE - 0.5, 22 } } do
 		local ok, was = sprung("", V3.new(s[1], 18, -s[2]), N, s[3])
 		if ok then gutN += 1 end
 		wie = was
 	end
 	pruefe("Sprung von der Galerie hinunter in die Gießerei: niemand wird zurückgesetzt, Schießen geht sofort", gutN == 4, gutN .. " von 4, zuletzt " .. wie)
-	local x, xw = sprung("", V3.new(0, 0, -52), V3.new(1, 0, 0), 10)
-	local y, yw = sprung("", V3.new(-10, 18, -35), V3.new(1, 0, 0), 10)
+	local x, xw = sprung("", V3.new(0, 0, -KANTE - 14), V3.new(1, 0, 0), 10)
+	local y, yw = sprung("", V3.new(-10, 18, -KANTE + 5), V3.new(1, 0, 0), 10)
 	pruefe("Gewöhnliche Sprünge unten und oben sind erlaubt", x and y, xw .. " | " .. yw)
 end
 
 -- Gegenprobe Cheat: ueber der Giesserei schweben (von der Galerie aus) muss weiter auffallen
 do
-	S.an = false stelle(V3.new(0, 18, -40.5)) M.lauf(0.4) S.an = true M.lauf(1.2) null()
+	S.an = false stelle(V3.new(0, 18, -KANTE)) M.lauf(0.4) S.an = true M.lauf(1.2) null()
 	local alt = M.stehen M.stehen = function(q: any) return q end
 	local von = M.jetzt()
 	local p = k.wurzel.Position
 	while M.jetzt() < von + 6 do
-		k.wurzel.CFrame = M.CFrame.new(p.X + math.sin(M.jetzt() * 3), p.Y + 1, -50)
+		k.wurzel.CFrame = M.CFrame.new(p.X + math.sin(M.jetzt() * 3), p.Y + 1, -KANTE - 14)
 		M.lauf(0.03)
 	end
 	M.stehen = alt
@@ -178,7 +179,7 @@ pruefe("Aufhelfen: Der Hinweis erscheint nie durch die Wand und verdeckt keine K
 -- Gegenprobe: im selben Raum mit freier Sicht
 do
 	Zk.zustand.hilfe = Zk.zustand.hilfe
-	hinB(V3.new(4, 0, 0)) steh(A, V3.new(0, 0, 0)) warte(1.3)
+	hinB(fern + V3.new(0, 0, 4)) steh(A, fern) warte(1.3)
 	local f = Zo.jetzt()
 	taste(K.E) M.lauf(0.3) los(K.E) ruhe()
 	pruefe("Gegenprobe: Mit freier Sicht kommt der Hinweis, und die Hilfe beginnt", f ~= nil and string.sub(f.id, 1, 5) == "hilf:" and next(Zk.zustand.hilfe) ~= nil, f and f.id)

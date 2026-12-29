@@ -103,13 +103,9 @@ local karte: Frame
 local zeileOben: TextLabel
 local zeileUnten: TextLabel
 local bereit: TextButton
-local laden: TextButton
-local ladenPuls: UIScale
 B.eingabe = nil :: (() -> string)? -- "tastatur" | "pad" | "touch" (Gui.eingabe)
 B.bereitDruck = nil :: (() -> ())? -- der Druck auf BEREIT (Main.client)
-B.ladenDruck = nil :: (() -> ())? -- der Druck auf SHOP
 B.verdeckt = nil :: (() -> boolean)? -- ist das Menü offen? Dann bleibt die Karte weg
-local werben = false -- noch nichts gekauft, aber genug Punkte: Der Knopf SHOP pulsiert
 local offen = false -- steht die Karte gerade?
 function B.kannBereit(): boolean return offen end
 -- Am Handy steht die Karte in der Lücke neben MENÜ, sonst in der Mitte
@@ -145,9 +141,9 @@ local function aufbauen(): ScreenGui
 	karte = neu("Frame", { Name = "Karte", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 68), Size = UDim2.new(1, -16, 0, 48), Visible = false }, g)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(440, 48) }, karte)
 	Glas.tafel(karte, 12, GRUEN, 0.3)
-	zeileOben = neu("TextLabel", { Name = "Zeit", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -246, 0, 21), Text = "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left }, karte)
+	zeileOben = neu("TextLabel", { Name = "Zeit", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -136, 0, 21), Text = "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left }, karte)
 	neu("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 9 }, zeileOben)
-	zeileUnten = neu("TextLabel", { Name = "Info", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -246, 0, 16), Text = "", TextScaled = true, Font = Enum.Font.GothamMedium, TextColor3 = Color3.fromRGB(200, 210, 224), TextXAlignment = Enum.TextXAlignment.Left }, karte)
+	zeileUnten = neu("TextLabel", { Name = "Info", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -136, 0, 16), Text = "", TextScaled = true, Font = Enum.Font.GothamMedium, TextColor3 = Color3.fromRGB(200, 210, 224), TextXAlignment = Enum.TextXAlignment.Left }, karte)
 	neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }, zeileUnten)
 	bereit = neu("TextButton", { Name = "Bereit", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(112, 38), Text = "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(12, 26, 20), BackgroundColor3 = GRUEN, BorderSizePixel = 0 }, karte)
 	neu("UICorner", { CornerRadius = UDim.new(0, 9) }, bereit)
@@ -155,15 +151,6 @@ local function aufbauen(): ScreenGui
 	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, bereit)
 	bereit.Activated:Connect(function()
 		if B.bereitDruck then B.bereitDruck() end
-	end)
-	-- SHOP gleich daneben: Wer den Laden nicht kennt, kommt sonst kaum über Welle 10
-	laden = neu("TextButton", { Name = "Laden", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -174, 0.5, 0), Size = UDim2.fromOffset(104, 38), Text = "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(36, 22, 4), BackgroundColor3 = GOLD, BorderSizePixel = 0 }, karte)
-	neu("UICorner", { CornerRadius = UDim.new(0, 9) }, laden)
-	neu("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, laden)
-	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, laden)
-	ladenPuls = neu("UIScale", { Name = "Puls", Scale = 1 }, laden)
-	laden.Activated:Connect(function()
-		if B.ladenDruck then B.ladenDruck() end
 	end)
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	Text.beobachten(g)
@@ -185,14 +172,13 @@ function B.stand(s: any)
 	for _, e in s.tafel or {} do
 		if e.uid == Players.LocalPlayer.UserId then punkte = e.punkte or 0 end
 	end
-	werben = (s.runde or 0) <= 10 and next(z.stufen or {}) == nil and punkte >= (Laden.preis("kraft", 1) or math.huge)
+	local werben = (s.runde or 0) <= 10 and next(z.stufen or {}) == nil and punkte >= (Laden.preis("kraft", 1) or math.huge)
 	zeileOben.Text = "Nächste Welle in " .. z.pause .. " s"
-	zeileUnten.Text = if werben then "Du kannst deine Waffe verstärken!" else WAS[z.naechst or ""] or (if (z.best or 0) > 0 then "Bestwert: Welle " .. z.best else "Zeit zum Einkaufen")
+	zeileUnten.Text = if werben then "Verstärke deine Waffe an der Werkbank!" else WAS[z.naechst or ""] or (if (z.best or 0) > 0 then "Bestwert: Welle " .. z.best else "Zeit zum Einkaufen")
 	bereit.Active, bereit.AutoButtonColor = not z.ich, not z.ich
 	bereit.BackgroundTransparency = if z.ich then 0.55 else 0
 	bereit.TextColor3 = if z.ich then WEISS else Color3.fromRGB(12, 26, 20)
 	local e = if B.eingabe then B.eingabe() else "tastatur"
-	laden.Text = if e == "touch" then "SHOP" elseif e == "pad" then "Steuerkreuz runter = Shop" else "B = Shop"
 	bereit.Text = if z.ich or z.bereit > 0 then "Bereit: " .. z.bereit .. " von " .. z.menschen elseif e == "touch" then "BEREIT" elseif e == "pad" then "Y = Bereit" else "E = Bereit"
 end
 
@@ -252,7 +238,6 @@ function B.start()
 		schnipselBild()
 		if gui and karte.Visible then
 			if B.verdeckt and B.verdeckt() then karteZeigen(false) end -- das Menü ging gerade auf
-			ladenPuls.Scale = if werben then 1.04 + 0.05 * math.sin(os.clock() * 5) else 1
 		end
 	end)
 end

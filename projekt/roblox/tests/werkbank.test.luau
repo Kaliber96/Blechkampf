@@ -1412,37 +1412,6 @@ do
 	Kampf.modus = "dm"
 end
 
--- 6i) Zombie-Laden: Wer die Waffe schon in der Hand hat, zahlt nicht noch einmal und behält seine Aufsätze. (Bis R-3.3 kostete die eigene AK-47 mit Aufsätzen dort
---     1.750 Punkte, und man hatte danach eine ohne: 25 statt 43 Schuss.)
-do
-	local Meldung = holen("shared/Netz").holen("Meldung")
-	leereKarte({})
-	Kampf.modus = "zm"
-	local k, sp = spielerDa("Kunde", 5345, V3.new(0, 2.3, 0))
-	local echt = M.meta.METH.FireClient
-	local gesagt: { string } = {}
-	M.meta.METH.FireClient = function(s: any, an: any, text: any, ...)
-		if s == Meldung and an == sp then table.insert(gesagt, tostring(text)) end
-		return echt(s, an, text, ...)
-	end
-	k.punkte, k.ausgegeben = 8000, 0
-	Kampf.waffeSetzen(k, 5, { 3, 3, 3, 3 })
-	local magEigen = k.werte.mag
-	k.ammo = 7
-	Kampf.zmKauf(sp, 5)
-	local nach1, mag1, ammo1 = k.punkte, k.werte.mag, k.ammo
-	Kampf.zmKauf(sp, 6)
-	local nach2, wi2 = k.punkte, k.wi
-	Kampf.zmKauf(sp, 6)
-	local nach3 = k.punkte
-	M.meta.METH.FireClient = echt
-	pruefe("Zombie-Laden: Die Waffe, die man schon in der Hand hat, kostet nichts und behält ihre Aufsätze, mit einer Meldung, warum; eine andere kauft man wie immer",
-		nach1 == 8000 and mag1 == magEigen and ammo1 == 7 and gesagt[1] == "Diese Waffe hast du schon" and nach2 == 6000 and wi2 == 6 and nach3 == 6000 and k.ausgegeben == 2000,
-		string.format("8000 → %d (Magazin %d statt %d) → %d → %d Punkte, Meldung „%s“", nach1, mag1, magEigen, nach2, nach3, tostring(gesagt[1])))
-	aufraeumen()
-	Kampf.modus = "dm"
-end
-
 -- 7) Stärke der Bots: richtet sich nach dem Spieler, bleibt in Grenzen, Anfänger bekommen leichte
 do
 	leereKarte({})

@@ -258,11 +258,26 @@ local function raeumen()
 	for _, z in zombies() do Kampf.tot(z, k1(), false, false) end
 end
 local function weg_mit_zombies() for _, z in zombies() do Kampf.entfernen(z) end end
+-- Kaufen geht nur auf der Karte: hingehen, drücken, zurück
+local START = { halle = true, umkl = true, pforte = true } -- dort kommt man ohne Tür hin
+local function kaufOrt(sp: any, ware: string)
+	local k, platz_ = Kampf.von(sp), nil
+	local Wa = holen("shared/ZmWaren")
+	for _, p in holen("server/ZmKauf").zustand.plaetze do
+		if p.ware == ware and (p.art == "werkbank" or p.art == "ruestung" or p.art == "waffe") and (not platz_ or (START[p.raum] and not START[platz_.raum])) then platz_ = p end
+	end
+	local ort, hp = k.wurzel.Position, k.hp
+	Kampf.versetzen(k, platz_.kauf + Wa.vorn(platz_.blick) * 0.5 + V3.new(0, 2.3, 0))
+	M.lauf(Wa.DOPPELT + 0.05)
+	k.hp = hp
+	tun(sp, "zmOrt", "platz:" .. platz_.nr)
+	Kampf.versetzen(k, ort)
+end
 -- Bis zur Pause nach dieser Welle bzw. in Welle r hinein, ohne dass jemand fällt
 local function bisWelle(r: number): boolean
 	return bis(function() return stand[ich].runde >= r and Zm.zustand.laeuft end, 60 * r, function()
 		raeumen()
-		if not Zm.zustand.laeuft then for _, sp in Sp:GetPlayers() do tun(sp, "zmKauf", "bereit") end end
+		if not Zm.zustand.laeuft then for _, sp in Sp:GetPlayers() do tun(sp, "zmBereit") end end
 	end)
 end
 local function pause(): boolean return bis(function() return stand[ich].zm and stand[ich].zm.pause ~= nil end, 120, raeumen) end
@@ -274,16 +289,16 @@ abschnitt("Allein", function()
 	pruefe("Drei Ersatz-Akkus zum Start, 500 Punkte, keine Verstärkung", stand[ich].zm.akkus == 3 and k1().punkte == 500 and next(stand[ich].zm.stufen) == nil)
 	-- Kaufen geht nicht ohne Geld, nicht mit Unsinn
 	k1().punkte = 100
-	holen("shared/ZmWaren").MENUE_NUR_PAUSE = false -- [B] Hier geht es um Preise und Stufen; dass der Laden im Menü während der Welle zu ist, prüft tests/zmkauf.sh
-	for _, x in { "kraft", "quatsch", "repar", {}, 0 / 0, -5, 1e9, "" } :: { any } do tun(ich, "zmKauf", x) end
+	for _, x in { "kraft", "platz:0", "platz:kraft", "quatsch", "repar", {}, 0 / 0, -5, 1e9, "" } :: { any } do tun(ich, "zmOrt", x) tun(ich, "zmKauf", x) end
+	kaufOrt(ich, "kraft")
 	pruefe("Laden: ohne Geld und mit Unsinn passiert nichts", k1().punkte == 100 and next(k1().zmStufen) == nil)
 	k1().punkte = 20000
 	local vor = k1().punkte
-	tun(ich, "zmKauf", "kraft")
-	tun(ich, "zmKauf", "kraft")
-	tun(ich, "zmKauf", "panzer")
+	kaufOrt(ich, "kraft")
+	kaufOrt(ich, "kraft")
+	kaufOrt(ich, "panzer")
 	local mag = k1().werte.mag
-	tun(ich, "zmKauf", "magazin")
+	kaufOrt(ich, "magazin")
 	local kostet = L.preis("kraft", 1) + L.preis("kraft", 2) + L.preis("panzer", 1) + L.preis("magazin", 1)
 	pruefe("Laden: Stufen und Preise stimmen, „ausgegeben“ zählt mit", vor - k1().punkte == kostet and k1().ausgegeben == kostet and k1().zmStufen.kraft == 2 and k1().maxHp == 120 and k1().hp == 120 and k1().hum.MaxHealth == 120, vor - k1().punkte)
 	pruefe("Laden: größeres Magazin, Schaden und Feuerrate der Waffe bleiben", k1().werte.mag > mag and k1().werte.dmg == R.waffe(k1().wi).dmg and k1().werte.rate == R.waffe(k1().wi).rate, mag .. " → " .. k1().werte.mag)
@@ -295,61 +310,11 @@ abschnitt("Allein", function()
 	pruefe("Verstärkung: Mit zwei Stufen trifft jeder Schuss 60 % härter", math.abs(1000 - z.hp - 10 * L.kraft(2)) < 1e-6 and math.abs(L.kraft(2) - 1.6) < 1e-9, 1000 - z.hp)
 	k1().hp = 30
 	local p = k1().punkte
-	tun(ich, "zmKauf", "repar")
+	kaufOrt(ich, "repar")
 	pruefe("Reparatur: volles Leben für " .. L.reparatur(1) .. " Punkte, wer heil ist, zahlt nichts", k1().hp == 120 and p - k1().punkte == L.reparatur(1) and (function()
-		tun(ich, "zmKauf", "repar")
+		kaufOrt(ich, "repar")
 		return p - k1().punkte == L.reparatur(1)
-	end)())
-	-- Menü: Der Laden zeigt die Stufen und bleibt nach dem Kauf offen
-	Gui.menu(true, "zmshop")
-	lauf(1.2, stark)
-	local function texte(): string
-		local l = {}
-		for _, o in ich.PlayerGui:FindFirstChild("Blechduell"):FindFirstChild("Menue"):GetDescendants() do
-			if o.ClassName == "TextLabel" or o.ClassName == "TextButton" then table.insert(l, o.Text) end
-		end
-		return table.concat(l, "|")
-	end
-	local t = texte()
-	pruefe("Laden im Menü: Verstärken mit Stufe, Panzerung, Munition, Reparatur und die Waffen", string.find(t, "Waffe verstärken (Stufe 2)", 1, true) and string.find(t, "Panzerung (Stufe 1)", 1, true) and string.find(t, "Mehr Munition (Stufe 1)", 1, true) and string.find(t, "Reparatur", 1, true) and string.find(t, "AK%-47") ~= nil, t)
-	tun(ich, "zmKauf", "kraft")
-	lauf(1.2, stark)
-	pruefe("Laden im Menü: Nach dem Kauf steht Stufe 3 da, das Menü bleibt offen", Gui.menuOffen and string.find(texte(), "Waffe verstärken (Stufe 3)", 1, true) ~= nil)
-	Gui.menu(false)
-	-- Offener Laden: Eine Kaufmeldung läge nur auf den Reitern, die Zeile leuchtet auf. Eine Absage sieht man trotzdem
-	local hier = 0
-	local meldungAlt = Gui.meldung
-	Gui.meldung = function(...) hier += 1 return meldungAlt(...) end
-	k1().punkte = 5000
-	Gui.menu(true, "zmshop")
-	lauf(1.2, stark)
-	hier = 0
-	tun(ich, "zmKauf", "panzer")
-	lauf(0.3, stark)
-	local menue = ich.PlayerGui:FindFirstChild("Blechduell"):FindFirstChild("Menue")
-	local leuchtet = menue:FindFirstChild("Gekauft", true) ~= nil
-	local beiKauf = hier
-	k1().punkte = 0
-	tun(ich, "zmKauf", "panzer")
-	lauf(0.1, stark)
-	pruefe("Laden: Nach einem Kauf bei offenem Laden leuchtet die Zeile auf, statt dass eine Meldung die Reiter verdeckt; „Zu wenig Punkte“ kommt weiterhin", beiKauf == 0 and leuchtet and hier == 1, beiKauf .. " / " .. tostring(leuchtet) .. " / " .. hier)
-	-- wenig Leben: Reparatur steht oben
-	local function platzVon(name: string): number
-		for _, o in menue:GetDescendants() do
-			if o.ClassName == "TextLabel" and o.Name == "Titel" and string.sub(o.Text, 1, #name) == name then return o.Parent.LayoutOrder end
-		end
-		return -1
-	end
-	lauf(1.2, stark)
-	local unten = platzVon("Reparatur") > platzVon("Mehr Munition")
-	k1().hum.Health = k1().maxHp * 0.3
-	k1().hp = k1().maxHp * 0.3
-	lauf(1.1, function() k1().hp = k1().maxHp * 0.3 k1().hum.Health = k1().hp end)
-	pruefe("Laden: Mit weniger als der halben Kraft steht die Reparatur ganz oben, sonst unter den Verstärkungen", unten and platzVon("Reparatur") >= 0 and platzVon("Reparatur") < platzVon("Waffe verstärken"), platzVon("Reparatur") .. " / " .. platzVon("Waffe verstärken"))
-	k1().hp = k1().maxHp
-	k1().hum.Health = k1().maxHp
-	Gui.menu(false)
-	Gui.meldung = meldungAlt
+	end)(), k1().hp .. " Leben, " .. p - k1().punkte .. " Punkte, " .. tostring((meldungen[ich] or {})[#(meldungen[ich] or {})]))
 	k1().zmStufen.panzer, k1().maxHp, k1().hp = 1, 120, 120
 	-- Pause: Knopf BEREIT
 	k1().letzterSchuss = M.jetzt()
@@ -358,19 +323,15 @@ abschnitt("Allein", function()
 	lauf(1.1, stark)
 	local karte = ich.PlayerGui:FindFirstChild("Zmkarte"):FindFirstChild("Karte")
 	pruefe("Zwischen den Wellen: Karte mit Uhr und Knopf BEREIT", karte.Visible and Zb.kannBereit() and string.find(karte:FindFirstChild("Zeit").Text, "Nächste Welle in", 1, true) ~= nil and string.find(karte:FindFirstChild("Bereit").Text, "Bereit", 1, true) ~= nil, karte:FindFirstChild("Zeit").Text)
-	-- SHOP daneben; wer noch nichts gekauft hat und es sich leisten kann, wird darauf hingewiesen
-	local shop, info = karte:FindFirstChild("Laden"), karte:FindFirstChild("Info")
+	-- Einen Knopf SHOP gibt es nicht mehr. Wer noch nichts gekauft hat und es sich leisten kann, wird auf die Werkbank hingewiesen
+	local info = karte:FindFirstChild("Info")
 	local ruhigInfo = info.Text
 	local stufenAlt = k1().zmStufen
 	k1().zmStufen, k1().punkte = {}, 600
 	lauf(1.1, stark)
 	local wirbt = info.Text
 	k1().zmStufen = stufenAlt
-	shop.Activated:Fire()
-	lauf(0.1, stark)
-	local offen, verdeckt = Gui.menuOffen and Gui.reiter == "zmshop", karte.Visible
-	Gui.menu(false)
-	pruefe("Zwischen den Wellen: Knopf SHOP öffnet den Laden (die Karte macht Platz), wer noch nichts gekauft hat, liest „Du kannst deine Waffe verstärken!“", offen and not verdeckt and wirbt == "Du kannst deine Waffe verstärken!" and ruhigInfo ~= wirbt, tostring(offen) .. " " .. tostring(verdeckt) .. " " .. wirbt)
+	pruefe("Zwischen den Wellen: kein Knopf SHOP mehr, wer noch nichts gekauft hat, liest „Verstärke deine Waffe an der Werkbank!“", karte:FindFirstChild("Laden") == nil and wirbt == "Verstärke deine Waffe an der Werkbank!" and ruhigInfo ~= wirbt, wirbt)
 	local ab = M.jetzt()
 	Zb.bereitDruck()
 	bis(function() return Zm.zustand.laeuft end, 20, stark)
@@ -391,7 +352,7 @@ abschnitt("Allein", function()
 	pruefe("Ersatz-Akku: danach drei Sekunden Schutz, die Zombies werden weggeschoben", k1().hp == hp and effekt("zmAkku", ab) ~= nil)
 	lauf(1.2, stark)
 	pruefe("Ersatz-Akku: Die Anzeige zählt mit", stand[ich].zm.akkus == 2, stand[ich].zm.akkus)
-	pruefe("Ersatz-Akku: Verstärkungen und Punkte bleiben", k1().zmStufen.kraft == 3 and k1().maxHp == 120)
+	pruefe("Ersatz-Akku: Verstärkungen und Punkte bleiben", k1().zmStufen.kraft == 2 and k1().maxHp == 120)
 	-- Heil nach der Welle
 	k1().letzterSchuss = M.jetzt()
 	k1().hp = 40
@@ -576,7 +537,7 @@ abschnitt("Boss und Mitspieler", function()
 		else
 			stark()
 		end
-		if not Zm.zustand.laeuft then tun(ich, "zmKauf", "bereit") end
+		if not Zm.zustand.laeuft then tun(ich, "zmBereit") end
 	end)
 	bis(function() return workspace:GetAttribute("BossName") ~= nil end, 10, stark)
 	local name, max = workspace:GetAttribute("BossName"), workspace:GetAttribute("BossMax")
@@ -632,10 +593,10 @@ abschnitt("Boss und Mitspieler", function()
 	bis(function() return k2.lebt end, 40, stark)
 	-- Nur einer ist bereit: Es geht erst weiter, wenn beide es sind
 	bis(function() return not Zm.zustand.laeuft end, 90, raeumen)
-	tun(ich, "zmKauf", "bereit")
+	tun(ich, "zmBereit")
 	lauf(2.5, stark)
 	local wartet = not Zm.zustand.laeuft
-	tun(zwei, "zmKauf", "bereit")
+	tun(zwei, "zmBereit")
 	pruefe("BEREIT zu zweit: Es geht erst los, wenn beide bereit sind", wartet and bis(function() return Zm.zustand.laeuft end, 2.2, stark))
 	-- Zwei geht: Punkte und Akkus sind egal, das Match läuft weiter und das Lager ist sauber
 	weg(zwei)
@@ -673,7 +634,7 @@ abschnitt("Lang", function()
 		meiste = math.max(meiste, #l)
 		if #l > Zm.zustand.werte.zugleich + 5 then falsch += 1 end
 		raeumen()
-		if not Zm.zustand.laeuft then tun(ich, "zmKauf", "bereit") end
+		if not Zm.zustand.laeuft then tun(ich, "zmBereit") end
 	end
 	bis(function() return stand[ich].runde >= ab + 5 end, 900, treiben)
 	local kb1, n1 = mass()

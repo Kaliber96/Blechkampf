@@ -60,6 +60,24 @@ local STIL: { [string]: Stil } = {
 	bahn = s(c(138, 136, 130), M.Concrete, BF, c(204, 198, 180), M.Brick, ZI, c(104, 104, 100), c(38, 104, 96), NEUTRAL),
 	tunnel = s(c(122, 118, 112), M.Concrete, BF, c(152, 146, 136), M.Concrete, BW, c(100, 98, 94), c(120, 84, 48), GELB, 2.3),
 	heiz = s(c(120, 112, 104), M.Concrete, BF, c(156, 118, 98), M.Brick, ZI, c(92, 86, 80), nil, ROT, 1.9),
+	-- Flügel, Dächer und tiefer Keller
+	saege = s(c(176, 146, 104), M.WoodPlanks, DI, c(170, 126, 82), M.WoodPlanks, "BD_Kistenholz", c(120, 100, 76), c(92, 66, 44), WARM),
+	bowl = s(c(120, 104, 130), M.Concrete, BF, c(92, 78, 128), M.Concrete, BW, c(62, 56, 82), c(214, 92, 140), c(255, 170, 230)),
+	feuer = s(c(150, 146, 142), M.Concrete, BF, c(178, 74, 58), M.Brick, ZI, c(120, 112, 108), c(222, 214, 200), NEUTRAL),
+	waesch = s(c(170, 190, 198), M.Concrete, BF, c(174, 212, 222), M.Concrete, BW, c(150, 166, 172), c(72, 132, 170), KALT),
+	kino = s(c(112, 52, 56), M.Fabric, nil, c(104, 44, 52), M.Fabric, nil, c(52, 40, 46), c(176, 136, 62), WARM),
+	schlaf = s(c(120, 128, 142), M.WoodPlanks, DI, c(120, 142, 172), M.Concrete, BW, c(96, 104, 120), c(72, 88, 116), KALT),
+	biblio = s(c(116, 82, 56), M.WoodPlanks, DI, c(86, 112, 88), M.Concrete, BW, c(96, 82, 66), c(92, 62, 40), WARM),
+	musik = s(c(150, 104, 70), M.WoodPlanks, DI, c(206, 158, 92), M.Concrete, BW, c(122, 96, 72), c(116, 58, 48), WARM),
+	dachn = s(c(110, 116, 126), M.Concrete, BF, c(150, 148, 142), M.Concrete, BW, c(100, 100, 100), nil, NEUTRAL),
+	dachno = s(c(112, 118, 92), M.Concrete, BF, c(150, 148, 142), M.Concrete, BW, c(100, 100, 100), nil, NEUTRAL),
+	dachs = s(c(148, 92, 72), M.Concrete, BF, c(150, 148, 142), M.Concrete, BW, c(100, 100, 100), nil, NEUTRAL),
+	dachso = s(c(96, 104, 126), M.Concrete, BF, c(150, 148, 142), M.Concrete, BW, c(100, 100, 100), nil, NEUTRAL),
+	kanal = s(c(98, 108, 92), M.Concrete, BF, c(112, 124, 96), M.Brick, ZI, c(78, 86, 72), c(62, 84, 58), GRUEN, 1.9),
+	tresor = s(c(150, 142, 126), M.Concrete, BF, c(142, 150, 158), M.Metal, BL, c(96, 98, 102), c(196, 156, 62), GELB),
+	mine = s(c(122, 98, 76), M.Concrete, BF, c(132, 108, 86), M.Slate, nil, c(84, 70, 58), nil, WARM, 2.2),
+	pilz = s(c(84, 76, 96), M.Concrete, BF, c(96, 88, 116), M.Slate, nil, c(62, 56, 78), nil, c(150, 230, 255), 2),
+	spiel = s(c(66, 62, 96), M.Concrete, BF, c(58, 74, 128), M.Concrete, BW, c(44, 44, 66), c(236, 92, 72), c(170, 190, 255)),
 	treppe = s(c(128, 128, 126), M.Concrete, BF, c(166, 164, 156), M.Concrete, BW, c(116, 116, 112), c(110, 84, 46), NEUTRAL),
 }
 function ZR.stil(n: string): Stil return STIL[n] or STIL.halle end
@@ -122,32 +140,37 @@ function ZR.gelaender(B: any, x0: number, x1: number, z: number, y: number)
 	B.teil("Gelaender", V(x1 - x0, 0.4, 0.9), CFrame.new((x0 + x1) / 2, y + 3.4, z + 0.3), c(206, 164, 56), M.Metal, true)
 	for i = 0, 12 do B.teil("Pfosten", V(0.4, 3.4, 0.4), CFrame.new(x0 + 0.3 + (x1 - x0 - 0.6) * i / 12, y + 1.7, z + 0.3), c(74, 78, 84), M.Metal, false) end
 end
-function ZR.zaun(B: any, r: any, y: number)
-	-- Maschendraht auf der Brüstung
-	local function lang(x0: number, x1: number, z0: number, z1: number)
-		local quer = x1 - x0 < z1 - z0
-		local L = if quer then z1 - z0 else x1 - x0
-		local p = B.teil("Zaun", V(math.max(0.2, x1 - x0), 6.6, math.max(0.2, z1 - z0)), CFrame.new((x0 + x1) / 2, y + 6.7, (z0 + z1) / 2), c(150, 156, 160), M.DiamondPlate, true)
-		p.Transparency, p.CastShadow = 0.72, false
-		B.teil("Zaunholm", V(math.max(0.35, x1 - x0), 0.35, math.max(0.35, z1 - z0)), CFrame.new((x0 + x1) / 2, y + 10, (z0 + z1) / 2), c(110, 116, 120), M.Metal, false)
-		local n = math.max(1, math.floor(L / 12))
-		for i = 0, n do
-			local q = (i / n - 0.5) * (L - 0.6)
-			B.teil("Zaunpfosten", V(0.5, 6.8, 0.5), CFrame.new((x0 + x1) / 2 + (if quer then 0 else q), y + 6.7, (z0 + z1) / 2 + (if quer then q else 0)), c(96, 102, 106), M.Metal, false)
-		end
+-- Maschendraht auf der Brüstung einer Dachseite. Türen und Treppenhäuser lassen ihn aus; zwischen zwei Dächern steht er nur einmal
+function ZR.zaun(B: any, id: string, r: any, seite: number, tore: { ZK.Tuer })
+	local quer, y = seite <= 2, r.y
+	local wo = if seite == 1 then r.x0 elseif seite == 2 then r.x1 elseif seite == 3 then r.z0 else r.z1
+	local von, bis = if quer then r.z0 else r.x0, if quer then r.z1 else r.x1
+	local weg: { { number } } = {}
+	for _, t in tore do table.insert(weg, { (if quer then t.pos.Z else t.pos.X) - t.breite / 2, (if quer then t.pos.Z else t.pos.X) + t.breite / 2 }) end
+	local function nachbar(f: any)
+		if (if quer then f.x0 == wo or f.x1 == wo else f.z0 == wo or f.z1 == wo) then table.insert(weg, { if quer then f.z0 else f.x0, if quer then f.z1 else f.x1 }) end
 	end
-	lang(r.x0, r.x1, r.z0 + 0.5, r.z0 + 0.5)
-	-- im Süden stehen die Treppenhäuser: dort kein Zaun
-	local ab = r.x0
-	for _, t in ZK.TREPPEN do
-		if t.oben == r.y and t.x0 >= r.x0 and t.x1 <= r.x1 then
-			lang(ab, t.x0, r.z1 - 0.5, r.z1 - 0.5)
-			ab = t.x1
+	for _, t in ZK.TREPPEN do if t.oben == y then nachbar(t) end end
+	for anderer, f in ZK.RAEUME do if f.y == y and anderer < id then nachbar(f) end end
+	table.sort(weg, function(a: { number }, b: { number }): boolean return a[1] < b[1] end)
+	table.insert(weg, { bis, bis })
+	local o = wo + (if seite == 1 or seite == 3 then 0.5 else -0.5)
+	local ab = von
+	for _, w in weg do
+		local L = math.min(w[1], bis) - ab
+		if L > 0.3 then
+			local m = ab + L / 2
+			local function teil(name: string, laengs: number, lang: number, dick: number, mitte: number, hoch: number, f: Color3, st: Enum.Material, fest: boolean): BasePart
+				return B.teil(name, if quer then V(dick, hoch, lang) else V(lang, hoch, dick), CFrame.new(if quer then o else laengs, y + mitte, if quer then laengs else o), f, st, fest)
+			end
+			local p = teil("Zaun", m, L, 0.2, 6.7, 6.6, c(150, 156, 160), M.DiamondPlate, true)
+			p.Transparency, p.CastShadow = 0.72, false
+			teil("Zaunholm", m, L, 0.35, 10, 0.35, c(110, 116, 120), M.Metal, false)
+			local n = math.max(1, math.floor(L / 12))
+			for i = 0, n do teil("Zaunpfosten", m + (i / n - 0.5) * (L - 0.6), 0.5, 0.5, 6.7, 6.8, c(96, 102, 106), M.Metal, false) end
 		end
+		ab = math.max(ab, w[2])
 	end
-	lang(ab, r.x1, r.z1 - 0.5, r.z1 - 0.5)
-	local x = if r.x0 < 0 then r.x0 + 0.5 else r.x1 - 0.5
-	lang(x, x, r.z0, r.z1)
 end
 function ZR.handlauf(B: any, t: ZK.Treppe, ab: number)
 	local L, hoch = ZK.RAMPE, t.oben - t.unten
@@ -158,6 +181,20 @@ function ZR.handlauf(B: any, t: ZK.Treppe, ab: number)
 end
 
 -- ---------- Einrichtung ----------
+-- alter Ort → neuer Ort auf dieser Achse; a, b = Wände des Raums heute
+local function dehnen(stuetzen: { { number } }, v: number, a: number, b: number): number
+	local neu, altA, altB = v, 0, 0
+	for i = 1, #stuetzen - 1 do
+		local p, q = stuetzen[i], stuetzen[i + 1]
+		local steil = (q[2] - p[2]) / (q[1] - p[1])
+		if v >= p[1] and v <= q[1] then neu = p[2] + (v - p[1]) * steil end
+		if a >= p[2] and a <= q[2] then altA = p[1] + (a - p[2]) / steil end
+		if b >= p[2] and b <= q[2] then altB = p[1] + (b - p[2]) / steil end
+	end
+	if v - altA < 6 then return a + v - altA end
+	if altB - v < 6 then return b + v - altB end
+	return neu
+end
 ZR.verworfen = {} :: { string }
 ZR.gestellt = 0
 function ZR.einrichten(B: any, Weg: any)
@@ -182,10 +219,25 @@ function ZR.einrichten(B: any, Weg: any)
 	for _, e in ZK.EINSTIEGE do table.insert(frei, { e.pos.X - 2.8, e.pos.X + 2.8, e.pos.Z - 2.8, e.pos.Z + 2.8, e.pos.Y }) end
 
 	local R: ZK.Raum = nil :: any -- der Raum, der gerade dran ist
+	-- Die Räume von früher (raum) sind in den alten Maßen eingerichtet und ziehen mit ihren Wänden auseinander (ZK.DEHNX, ZK.DEHNZ); was an einer Wand stand, bleibt an ihr.
+	-- Neue Räume (neu) sind von ihrer Mitte aus eingerichtet. DX, DZ: so weit rückt die Gruppe, die gerade gestellt wird
+	local direkt, DX, DZ = false, 0, 0
+	local function stelle(x: number, z: number)
+		if direkt then
+			DX, DZ = (R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2
+		else
+			DX, DZ = dehnen(ZK.DEHNX, x, R.x0, R.x1) - x, dehnen(ZK.DEHNZ, z, R.z0, R.z1) - z
+		end
+	end
+	local function bt(name: string, g: Vector3, o: CFrame, f: Color3, st: Enum.Material, fest: boolean, bild: string?, art: string?): BasePart
+		return B.teil(name, g, o + V(DX, 0, DZ), f, st, fest, bild, art)
+	end
 	local nummer = 0
 	-- Platz belegen (Mitte x/z, Breite, Tiefe, Höhe). false = dort darf nichts stehen
 	local function platz(x: number, z: number, b: number, t: number, h: number): boolean
 		nummer += 1
+		stelle(x, z)
+		x, z = x + DX, z + DZ
 		local x0, x1, z0, z1 = x - b / 2, x + b / 2, z - t / 2, z + t / 2
 		if x0 < R.x0 + 0.9 or x1 > R.x1 - 0.9 or z0 < R.z0 + 0.9 or z1 > R.z1 - 0.9 then
 			table.insert(ZR.verworfen, string.format("%s Nr. %d bei %.0f/%.0f: ragt aus dem Raum", R.n, nummer, x, z))
@@ -203,17 +255,17 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	-- Teile: Maße b (x), h (y), t (z); y = Unterkante über dem Boden
 	local function k(x: number, z: number, y: number, b: number, h: number, t: number, f: Color3, st: Enum.Material, bild: string?, name: string?): BasePart
-		return B.teil(name or "Moebel", V(b, h, t), CFrame.new(x, R.y + y + h / 2, z), f, st, true, bild)
+		return bt(name or "Moebel", V(b, h, t), CFrame.new(x, R.y + y + h / 2, z), f, st, true, bild)
 	end
 	local function zier(x: number, z: number, y: number, b: number, h: number, t: number, f: Color3, st: Enum.Material): BasePart
-		return B.teil("Zmzier", V(b, h, t), CFrame.new(x, R.y + y + h / 2, z), f, st, false)
+		return bt("Zmzier", V(b, h, t), CFrame.new(x, R.y + y + h / 2, z), f, st, false)
 	end
 	local function walze(x: number, z: number, y: number, r: number, h: number, f: Color3, st: Enum.Material, bild: string?): BasePart
-		return B.teil("Moebel", V(h, r * 2, r * 2), CFrame.new(x, R.y + y + h / 2, z) * CFrame.Angles(0, 0, math.pi / 2), f, st, true, bild, "rohr")
+		return bt("Moebel", V(h, r * 2, r * 2), CFrame.new(x, R.y + y + h / 2, z) * CFrame.Angles(0, 0, math.pi / 2), f, st, true, bild, "rohr")
 	end
 	-- liegende Walze, laengs = in x-Richtung
 	local function rolle(x: number, z: number, y: number, r: number, l: number, laengs: boolean, f: Color3, st: Enum.Material, fest: boolean): BasePart
-		return B.teil(if fest then "Moebel" else "Zmzier", V(l, r * 2, r * 2), CFrame.new(x, R.y + y, z) * CFrame.Angles(0, if laengs then 0 else math.pi / 2, 0), f, st, fest, nil, "rohr")
+		return bt(if fest then "Moebel" else "Zmzier", V(l, r * 2, r * 2), CFrame.new(x, R.y + y, z) * CFrame.Angles(0, if laengs then 0 else math.pi / 2, 0), f, st, fest, nil, "rohr")
 	end
 	-- ---- fertige Dinge ----
 	local function kisten(x: number, z: number, art: number?)
@@ -279,8 +331,8 @@ function ZR.einrichten(B: any, Weg: any)
 		for i = 1, n do
 			local q = (i - 0.5) / n * b - b / 2
 			local o = if laengs then CFrame.new(x + q, R.y + 4.1, z) * CFrame.Angles(0, if seite > 0 then math.pi else 0, 0) else CFrame.new(x, R.y + 4.1, z + q) * CFrame.Angles(0, if seite > 0 then -math.pi / 2 else math.pi / 2, 0)
-			B.teil("Moebel", V(3.4, 2.2, 0.4), o * CFrame.Angles(-0.18, 0, 0), DUNKEL, M.SmoothPlastic, true)
-			B.teil("Zmzier", V(3, 1.8, 0.1), o * CFrame.Angles(-0.18, 0, 0) * CFrame.new(0, 0, -0.26), schirm:Lerp(Color3.new(0, 0, 0), (i * 3 % 5) * 0.09), M.Neon, false)
+			bt("Moebel", V(3.4, 2.2, 0.4), o * CFrame.Angles(-0.18, 0, 0), DUNKEL, M.SmoothPlastic, true)
+			bt("Zmzier", V(3, 1.8, 0.1), o * CFrame.Angles(-0.18, 0, 0) * CFrame.new(0, 0, -0.26), schirm:Lerp(Color3.new(0, 0, 0), (i * 3 % 5) * 0.09), M.Neon, false)
 		end
 	end
 	local function container(x: number, z: number, laengs: boolean, f: Color3)
@@ -294,7 +346,7 @@ function ZR.einrichten(B: any, Weg: any)
 		if not platz(x, z, if laengs then 20 else 7, if laengs then 7 else 20, 9) then return end
 		local function q(l: number, s: number, y: number, bl: number, h: number, bs: number, fa: Color3, st: Enum.Material, zi: boolean?)
 			local g = if laengs then V(bl, h, bs) else V(bs, h, bl)
-			B.teil(if zi then "Zmzier" else "Moebel", g, CFrame.new(x + (if laengs then l else s), R.y + y + h / 2, z + (if laengs then s else l)), fa, st, not zi)
+			bt(if zi then "Zmzier" else "Moebel", g, CFrame.new(x + (if laengs then l else s), R.y + y + h / 2, z + (if laengs then s else l)), fa, st, not zi)
 		end
 		q(-7.4, 0, 1.4, 5, 5.6, 6.4, f, M.Metal)
 		q(-9.8, 0, 4, 0.3, 2.2, 5.6, c(40, 52, 60), M.Glass, true)
@@ -307,6 +359,11 @@ function ZR.einrichten(B: any, Weg: any)
 	local function rohr(x0: number, z0: number, x1: number, z1: number, y: number, r: number, f: Color3)
 		-- Rohrleitung unter der Decke (hängt hoch, niemand stößt daran)
 		local laengs = math.abs(x1 - x0) > math.abs(z1 - z0)
+		stelle(x0, z0)
+		x0, z0 = x0 + DX, z0 + DZ
+		stelle(x1, z1)
+		x1, z1 = x1 + DX, z1 + DZ
+		DX, DZ = 0, 0
 		rolle((x0 + x1) / 2, (z0 + z1) / 2, y, r, if laengs then math.abs(x1 - x0) else math.abs(z1 - z0), laengs, f, M.Metal, false)
 	end
 	local function spinde(x: number, z: number, n: number, f: Color3)
@@ -321,10 +378,11 @@ function ZR.einrichten(B: any, Weg: any)
 		if not platz(x, z, 5.4, 5, 4) then return end
 		for i, o in { { -1.4, -1.2 }, { 1.4, -1 }, { 0, 1.3 } } do
 			walze(x + o[1], z + o[2], 0, 1.25, 3.8, if i == 2 and g then g else f, M.Metal, nil)
-			B.teil("Zmzier", V(0.3, 2.66, 2.66), CFrame.new(x + o[1], R.y + 2, z + o[2]) * CFrame.Angles(0, 0, math.pi / 2), DUNKEL, M.Metal, false, nil, "rohr")
+			bt("Zmzier", V(0.3, 2.66, 2.66), CFrame.new(x + o[1], R.y + 2, z + o[2]) * CFrame.Angles(0, 0, math.pi / 2), DUNKEL, M.Metal, false, nil, "rohr")
 		end
 	end
-	local function raum(id: string) R = ZK.RAEUME[id]; nummer = 0; B.schattenlos = not R.himmel end
+	local function raum(id: string) R, direkt, nummer, B.schattenlos = ZK.RAEUME[id], false, 0, not ZK.RAEUME[id].himmel end
+	local function neu(id: string) raum(id); direkt = true; stelle(0, 0) end
 
 	-- ---- Erdgeschoss ----
 	raum("halle")
@@ -397,7 +455,8 @@ function ZR.einrichten(B: any, Weg: any)
 	saeule(15, -42, c(92, 88, 84), 16)
 	saeule(39, -39, c(92, 88, 84), 16)
 	kisten(-39, -57, 1)
-	zier(0, -58, 30, 88, 1.6, 2, c(196, 150, 50), M.Metal) -- Kranbahn
+	stelle(0, -58)
+	zier(0, -58, 30, 126, 1.6, 2, c(196, 150, 50), M.Metal) -- Kranbahn
 	zier(12, -58, 27, 5, 3, 4, c(196, 150, 50), M.Metal)
 	zier(12, -58, 14, 0.4, 13, 0.4, DUNKEL, M.Metal)
 	raum("kraft")
@@ -418,7 +477,7 @@ function ZR.einrichten(B: any, Weg: any)
 	raum("kohle")
 	if platz(134, -60, 15, 15, 7) then -- Kohlehaufen
 		for i, o in { { 0, 0, 13, 3.4, 13, 0.1 }, { -1, 1, 9, 6, 9, 0.7 }, { 3, -2, 7, 5.2, 7, 0.3 }, { -4, -3, 5, 4.4, 6, 1.1 } } do
-			B.teil("Moebel", V(o[3], o[4], o[5]), CFrame.new(134 + o[1], R.y + o[4] / 2 - 0.4, -60 + o[2]) * CFrame.Angles(0.06 * i, o[6], 0.05), c(66 + i * 7, 66 + i * 7, 74 + i * 7), M.Slate, true)
+			bt("Moebel", V(o[3], o[4], o[5]), CFrame.new(134 + o[1], R.y + o[4] / 2 - 0.4, -60 + o[2]) * CFrame.Angles(0.06 * i, o[6], 0.05), c(66 + i * 7, 66 + i * 7, 74 + i * 7), M.Slate, true)
 		end
 	end
 	if platz(117, -69, 9, 6, 9) then
@@ -469,7 +528,7 @@ function ZR.einrichten(B: any, Weg: any)
 		if platz(x, 51, 5, 5, 11) then
 			walze(x, 51, 0, 2.3, 1.6, DUNKEL, M.Metal)
 			k(x, 51, 1.6, 1.8, 6, 1.8, c(206, 128, 42), M.Metal)
-			B.teil("Moebel", V(1.4, 1.4, 6.4), CFrame.new(x, R.y + 8.2, 48.6) * CFrame.Angles(0.25, 0, 0), c(206, 128, 42), M.Metal, true)
+			bt("Moebel", V(1.4, 1.4, 6.4), CFrame.new(x, R.y + 8.2, 48.6) * CFrame.Angles(0.25, 0, 0), c(206, 128, 42), M.Metal, true)
 			zier(x, 45.6, 5.6, 1.6, 2, 1.6, DUNKEL, M.Metal)
 		end
 	end
@@ -502,7 +561,10 @@ function ZR.einrichten(B: any, Weg: any)
 		k(97, 48, 0, 2.4, 6.4, 1.8, c(196, 66, 48), M.Metal)
 		zier(97, 47, 4, 1.6, 1.4, 0.2, c(230, 236, 220), M.Neon)
 	end
-	for _, z in { 36.4, 47.6, 55.4, 66.6 } do zier(80, z, 0.02, 24, 0.05, 0.5, c(214, 178, 70), M.SmoothPlastic) end
+	for _, z in { 42, 61 } do
+		stelle(80, z)
+		for _, q in { -5.6, 5.6 } do zier(80, z + q, 0.02, 24, 0.05, 0.5, c(214, 178, 70), M.SmoothPlastic) end
+	end
 	raum("lade")
 	kisten(112, -3, 1)
 	kisten(127, -8, 2)
@@ -543,6 +605,7 @@ function ZR.einrichten(B: any, Weg: any)
 		walze(81.5, -52, 0, 1.4, 3.4, c(70, 84, 100), M.Metal)
 		zier(81.5, -52, 3.4, 2.4, 0.3, 2.4, c(120, 230, 255), M.Neon)
 	end
+	stelle(107, -63)
 	for i = 0, 2 do zier(107, -68 + i * 4.6, 7, 0.3, 4, 4.2, c(70 + i * 20, 140 + i * 20, 210), M.Neon) end
 	raum("server")
 	for i, x in { 118.5, 124.8, 131.1 } do
@@ -603,9 +666,9 @@ function ZR.einrichten(B: any, Weg: any)
 		for _, e in { -1, 1 } do k(20 + e * 3.6, -9, 0, 0.4, 2.6, 4, EISEN, M.Metal) end
 	end
 	tisch(24, 14.5, 7, 3.4, HOLZ, true)
-	if platz(-30, 17, 3, 3, 6) then
-		walze(-30, 17, 0, 1.3, 2, c(150, 86, 60), M.Concrete)
-		B.teil("Zmzier", V(4, 4, 4), CFrame.new(-30, R.y + 4.4, 17), c(74, 112, 58), M.Grass, false, nil, "kugel")
+	if platz(-26, -12, 3, 3, 6) then
+		walze(-26, -12, 0, 1.3, 2, c(150, 86, 60), M.Concrete)
+		bt("Zmzier", V(4, 4, 4), CFrame.new(-26, R.y + 4.4, -12), c(74, 112, 58), M.Grass, false, nil, "kugel")
 	end
 	raum("buero")
 	for _, o in { { 45, -11 }, { 45, 10 }, { 71, -11 }, { 67.5, 8 } } do -- Schreibtische zu zweit
@@ -702,9 +765,10 @@ function ZR.einrichten(B: any, Weg: any)
 	kisten(114, -80, 3)
 	-- ---- Dach ----
 	raum("dachw")
+	stelle(-112, 0)
 	for _, i in { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 } do -- Ring des Landeplatzes
 		local w = i / 12 * 2 * math.pi
-		B.teil("Zmzier", V(5.4, 0.06, 1), CFrame.new(-112 + math.sin(w) * 13, R.y + 0.04, math.cos(w) * 13) * CFrame.Angles(0, w, 0), c(226, 190, 80), M.SmoothPlastic, false)
+		bt("Zmzier", V(5.4, 0.06, 1), CFrame.new(-112 + math.sin(w) * 13, R.y + 0.04, math.cos(w) * 13) * CFrame.Angles(0, w, 0), c(226, 190, 80), M.SmoothPlastic, false)
 	end
 	for _, o in { { -88, -15, 9, 6, 5 }, { -48, 12, 11, 7, 6 }, { -36, -12, 7, 7, 5 }, { -14, 9, 6, 9, 5 } } do -- Lüfter
 		if platz(o[1], o[2], o[3], o[4], o[5]) then
@@ -785,8 +849,9 @@ function ZR.einrichten(B: any, Weg: any)
 	kisten(134, 13, 2)
 	raum("bahn")
 	-- Gleise im Boden, darauf zwei Wagen
-	for _, z in { 48.6, 53.4 } do zier(-72, z, 0.02, 142, 0.22, 0.5, c(130, 126, 122), M.Metal) end
-	for i = 0, 23 do zier(-141 + i * 6, 51, 0.01, 1.6, 0.1, 7.6, c(84, 70, 58), M.WoodPlanks) end
+	stelle(-72, 51)
+	for _, z in { 48.6, 53.4 } do zier(-72, z, 0.02, 196, 0.22, 0.5, c(130, 126, 122), M.Metal) end
+	for i = 0, 31 do zier(-165 + i * 6, 51, 0.01, 1.6, 0.1, 7.6, c(84, 70, 58), M.WoodPlanks) end
 	for _, o in { { -93, 36 }, { -42, 24 } } do
 		local x, l = o[1], o[2]
 		if platz(x, 51, l, 9, 10) then
@@ -803,7 +868,8 @@ function ZR.einrichten(B: any, Weg: any)
 		end
 	end
 	for _, x in { -126, -102, -57, -27 } do saeule(x, 39) end
-	for _, z in { 44.4, 57.6 } do zier(-72, z, 0.03, 142, 0.05, 0.8, c(214, 178, 70), M.SmoothPlastic) end
+	stelle(-72, 51)
+	for _, z in { 44.4, 57.6 } do zier(-72, z, 0.03, 196, 0.05, 0.8, c(214, 178, 70), M.SmoothPlastic) end
 	for _, x in { -104, -45 } do
 		if platz(x, 66, 9, 2, 3) then
 			k(x, 66, 1.3, 9, 0.4, 1.8, c(150, 92, 58), M.WoodPlanks)
@@ -811,12 +877,13 @@ function ZR.einrichten(B: any, Weg: any)
 		end
 	end
 	raum("tunnel")
-	for _, z in { 48.6, 53.4 } do zier(72, z, 0.02, 142, 0.22, 0.5, c(130, 126, 122), M.Metal) end
-	for i = 0, 23 do zier(3 + i * 6, 51, 0.01, 1.6, 0.1, 7.6, c(84, 70, 58), M.WoodPlanks) end
+	stelle(72, 51)
+	for _, z in { 48.6, 53.4 } do zier(72, z, 0.02, 205, 0.22, 0.5, c(130, 126, 122), M.Metal) end
+	for i = 0, 33 do zier(-27 + i * 6, 51, 0.01, 1.6, 0.1, 7.6, c(84, 70, 58), M.WoodPlanks) end
 	if platz(60, 51, 26, 8, 8) then -- offener Güterwagen mit Schotter
 		k(60, 51, 0.6, 25, 1, 6, DUNKEL, M.Metal)
 		k(60, 51, 1.6, 26, 3.6, 8, c(120, 84, 66), M.Metal, "BD_Rostblech")
-		B.teil("Moebel", V(23, 2.4, 6.4), CFrame.new(60, R.y + 5.6, 51) * CFrame.Angles(0.04, 0.02, 0.05), c(112, 106, 98), M.Slate, true)
+		bt("Moebel", V(23, 2.4, 6.4), CFrame.new(60, R.y + 5.6, 51) * CFrame.Angles(0.04, 0.02, 0.05), c(112, 106, 98), M.Slate, true)
 		for i = -4, 4 do zier(60 + i * 3, 51, 1.6, 0.5, 3.6, 8.2, c(92, 66, 54), M.Metal) end
 	end
 	container(112, 58, true, c(120, 112, 66))
@@ -825,8 +892,9 @@ function ZR.einrichten(B: any, Weg: any)
 	kisten(97, 41, 2)
 	for i = 0, 5 do -- Tragbögen
 		local x = 12 + i * 24
-		zier(x, 51, 14.6, 1.4, 1.4, 49, c(92, 84, 76), M.Metal)
-		for _, z in { 27, 75 } do zier(x, z, 0, 1.4, 16, 1, c(92, 84, 76), M.Metal) end
+		stelle(x, 57)
+		zier(x, 57, 14.6, 1.4, 1.4, 75, c(92, 84, 76), M.Metal)
+		for _, z in { 19.5, 94.5 } do zier(x, z, 0, 1.4, 16, 1, c(92, 84, 76), M.Metal) end
 	end
 	raum("heiz")
 	for _, o in { { -45, -57 }, { -10, -57 } } do -- Kessel
@@ -844,6 +912,739 @@ function ZR.einrichten(B: any, Weg: any)
 	rohr(-68, -46, 20, -46, 14, 1, c(150, 92, 58))
 	rohr(-68, -68, 20, -68, 13.6, 0.7, EISEN)
 
+	-- ---- Neue Räume ----
+	local function kugel(x: number, z: number, y: number, r: number, f: Color3, st: Enum.Material, fest: boolean?): BasePart
+		return bt(if fest then "Moebel" else "Zmzier", V(r * 2, r * 2, r * 2), CFrame.new(x, R.y + y, z), f, st, fest == true, nil, "kugel")
+	end
+	local function schraeg(x: number, z: number, y: number, g: Vector3, w: CFrame, f: Color3, st: Enum.Material, fest: boolean?): BasePart
+		return bt(if fest then "Moebel" else "Zmzier", g, CFrame.new(x, R.y + y, z) * w, f, st, fest == true)
+	end
+	local function leuchte(x: number, z: number, y: number, f: Color3, weit: number) -- Mast mit Lampe (nur auf den Dächern)
+		if not platz(x, z, 1.6, 1.6, y) then return end
+		walze(x, z, 0, 0.4, y, DUNKEL, M.Metal)
+		local l = zier(x, z, y, 3, 0.6, 3, f, M.Neon)
+		l.Name = "Zmlampe"
+		local p = Instance.new("PointLight")
+		p.Range, p.Brightness, p.Color, p.Shadows = weit, 0.7, f, false
+		p.Parent = l
+	end
+	local function staemme(x: number, z: number, l: number) -- Holzstapel: drei unten, zwei darauf
+		if not platz(x, z, l, 8, 5) then return end
+		for i, o in { { -2.6, 1.3 }, { 0, 1.3 }, { 2.6, 1.3 }, { -1.3, 3.5 }, { 1.3, 3.5 } } do
+			rolle(x, z + o[1], o[2], 1.3, l, true, c(128 + i * 5, 92 + i * 3, 60), M.Wood, true)
+			for _, e in { -1, 1 } do rolle(x + e * l / 2, z + o[1], o[2], 1.1, 0.12, true, c(214, 178, 124), M.WoodPlanks, false) end
+		end
+	end
+	local function bett(x: number, z: number, f: Color3) -- Stockbett, Kopf nach -x
+		if not platz(x, z, 9, 4.4, 7) then return end
+		for _, y in { 1.2, 5 } do
+			k(x, z, y, 9, 0.5, 4.2, EISEN, M.Metal)
+			k(x, z, y + 0.5, 8.6, 0.7, 3.9, c(224, 222, 212), M.Fabric)
+			k(x + 1.4, z, y + 1.2, 5.8, 0.25, 4, f, M.Fabric)
+			k(x - 3.2, z, y + 1.2, 1.8, 0.5, 3, c(240, 240, 236), M.Fabric)
+		end
+		for _, a in { -4.4, 4.4 } do for _, b in { -2, 2 } do k(x + a, z + b, 0, 0.35, 7.4, 0.35, EISEN, M.Metal) end end
+	end
+	local function buecher(x: number, z: number, l: number, saat: number) -- hohes Bücherregal in x-Richtung, von beiden Seiten voll
+		if not platz(x, z, l, 3.4, 12) then return end
+		k(x, z, 0, l, 12, 0.4, c(92, 62, 40), M.WoodPlanks)
+		for _, e in { -1, 1 } do k(x + e * (l / 2 - 0.25), z, 0, 0.5, 12.2, 3.4, c(82, 54, 34), M.WoodPlanks) end
+		for y = 0, 4 do k(x, z, y * 2.95, l - 1, 0.3, 3.2, c(92, 62, 40), M.WoodPlanks) end
+		local FARBEN = { c(142, 48, 44), c(46, 84, 74), c(56, 74, 122), c(176, 136, 62), c(96, 60, 92) }
+		for y = 0, 3 do
+			for _, e in { -1, 1 } do
+				local q = -l / 2 + 0.7
+				local i = 0
+				while q < l / 2 - 2.6 do
+					i += 1
+					local w = 1.6 + ((i * 7 + y * 3 + saat) % 4) * 0.5
+					zier(x + q + w / 2, z + e * 0.85, y * 2.95 + 0.3, w - 0.12, 1.7 + ((i + y + saat) % 3) * 0.3, 1.2, FARBEN[(i + y * 2 + saat + e) % 5 + 1], M.SmoothPlastic)
+					q += w
+				end
+			end
+		end
+	end
+
+	neu("saege") -- Kreissäge mit Stamm auf dem Schlitten
+	if platz(-2, 0, 12, 30, 8) then
+		k(-2, 0, 0, 7, 2.6, 30, c(74, 104, 86), M.Metal, BL)
+		for _, x in { -4.4, 0.4 } do zier(x, 0, 2.6, 0.5, 0.35, 30, HELL, M.Metal) end
+		rolle(-2, 7, 4.4, 1.7, 14, false, c(136, 98, 64), M.Wood, true)
+		rolle(-2, 0, 4.4, 1.5, 0.15, false, c(216, 180, 126), M.WoodPlanks, false)
+		bt("Zmzier", V(0.25, 9, 9), CFrame.new(-2, R.y + 4, -4), c(204, 208, 212), M.Metal, false, nil, "rohr")
+		for i = 0, 11 do schraeg(-2, -4, 4, V(0.3, 1.2, 1.2), CFrame.Angles(i * math.pi / 6, 0, 0) * CFrame.new(0, 4.5, 0) * CFrame.Angles(math.pi / 4, 0, 0), c(188, 192, 196), M.Metal) end
+		k(2.6, -4, 0, 3, 5.4, 6, c(206, 128, 42), M.Metal)
+		k(-2, -4, 8.6, 1.4, 0.6, 9.4, c(206, 128, 42), M.Metal)
+	end
+	staemme(-14, 10, 14)
+	staemme(-14, -12, 14)
+	staemme(15, -8, 12)
+	for _, o in { { 16, 6 }, { -16, 25 } } do -- gestapelte Bretter
+		if platz(o[1], o[2], 10, 5, 5) then
+			for y = 0, 3 do
+				k(o[1], o[2], y * 1.15, 10 - y * 0.6, 0.8, 5 - y * 0.3, c(208 - y * 8, 168 - y * 6, 112), M.WoodPlanks)
+				for _, e in { -3, 3 } do zier(o[1] + e, o[2], y * 1.15 + 0.8, 0.6, 0.35, 5, HOLZ, M.WoodPlanks) end
+			end
+		end
+	end
+	if platz(5, -26, 8, 8, 3) then kugel(5, -26, -1.2, 4, c(222, 186, 124), M.Sand, true) end -- Sägemehl
+
+	neu("bowl") -- drei Bahnen, vorn die Kugeln, hinten die Kegel
+	for i = -1, 1 do
+		local x = -8 + i * 9
+		zier(x, -2, 0.02, 6, 0.14, 44, c(222, 180, 118), M.WoodPlanks)
+		for _, e in { -1, 1 } do zier(x + e * 3.6, -2, 0.02, 1, 0.08, 44, c(44, 42, 58), M.SmoothPlastic) end
+		zier(x, 12, 0.17, 5.8, 0.03, 0.3, c(255, 92, 160), M.Neon)
+		if platz(x, -27, 7.6, 5, 9) then
+			k(x, -29, 0, 7.6, 9, 1, c(52, 46, 74), M.Metal)
+			k(x, -27, 6, 7.6, 3, 5, c(214, 92, 140), M.SmoothPlastic)
+			zier(x, -24.45, 6.4, 6.6, 2.2, 0.1, if i == 0 then c(90, 220, 255) else c(255, 190, 90), M.Neon)
+			for r2 = 0, 3 do
+				for q = 0, r2 do
+					local px, pz = x + (q - r2 / 2) * 1.5, -25 - r2 * 0.9
+					walze(px, pz, 0.1, 0.42, 1.9, c(244, 242, 236), M.SmoothPlastic)
+					zier(px, pz, 1.35, 0.6, 0.18, 0.6, c(206, 52, 48), M.SmoothPlastic)
+				end
+			end
+		end
+	end
+	if platz(-8, 25, 14, 4, 3) then -- Kugelrücklauf
+		k(-8, 25, 0, 14, 1.8, 3.6, c(66, 58, 92), M.Metal)
+		for i = 0, 5 do kugel(-13 + i * 2, 25, 2.5, 0.85, ({ c(206, 52, 60), c(60, 120, 220), c(80, 190, 110), c(240, 170, 60), c(150, 80, 200), c(44, 48, 60) })[i + 1], M.SmoothPlastic) end
+	end
+	if platz(14.5, 2, 5, 5, 13) then -- der große Kegel
+		walze(14.5, 2, 0, 1.9, 2.2, c(244, 242, 236), M.SmoothPlastic)
+		walze(14.5, 2, 2.2, 2.4, 4, c(244, 242, 236), M.SmoothPlastic)
+		walze(14.5, 2, 6.2, 1.5, 3.4, c(244, 242, 236), M.SmoothPlastic)
+		walze(14.5, 2, 7, 1.55, 0.5, c(206, 52, 48), M.SmoothPlastic)
+		walze(14.5, 2, 8, 1.55, 0.5, c(206, 52, 48), M.SmoothPlastic)
+		kugel(14.5, 2, 10.6, 1.8, c(244, 242, 236), M.SmoothPlastic, true)
+	end
+	for _, z in { -12 } do tisch(16, z, 8, 3.4, c(214, 92, 140), true) end
+
+	neu("feuer") -- Löschfahrzeug, Schläuche, Rutschstange
+	if platz(-6, 2, 11, 30, 11) then
+		k(-6, 4, 1.6, 8, 6, 17, c(204, 44, 38), M.Metal)
+		k(-6, -9, 1.6, 8, 6.6, 7, c(214, 50, 42), M.Metal)
+		zier(-6, -12.6, 4.8, 7.4, 2.8, 0.2, c(38, 50, 60), M.Glass)
+		for _, e in { -1, 1 } do
+			zier(-6 + e * 4.05, -9, 4.8, 0.1, 2.6, 5, c(38, 50, 60), M.Glass)
+			zier(-6 + e * 4.05, 4, 4.2, 0.12, 0.7, 17, c(240, 236, 224), M.SmoothPlastic)
+			for i = -1, 1 do zier(-6 + e * 4.06, 4 + i * 5.4, 2, 0.1, 1.9, 4.6, c(176, 180, 184), M.Metal) end
+			for _, z in { -8, 3, 9 } do rolle(-6 + e * 3.7, z, 1.6, 1.6, 1.2, true, GUMMI, M.SmoothPlastic, true) end
+			zier(-6 + e * 2.4, -9, 8.2, 1.6, 0.8, 1.2, c(70, 150, 255), M.Neon)
+			zier(-6 + e * 1.4, 2, 9.2, 0.35, 0.35, 24, HELL, M.Metal)
+		end
+		for i = 0, 11 do zier(-6, -9 + i * 2, 9.2, 2.8, 0.25, 0.25, HELL, M.Metal) end
+		k(-6, 4, 0.9, 6, 0.8, 26, DUNKEL, M.Metal)
+	end
+	spinde(17, -8, 7, c(204, 60, 48))
+	for i = -1, 1 do zier(14.9, -8 + i * 4.6, 2.6, 0.4, 3.6, 2, c(214, 176, 72), M.Fabric) end
+	if platz(14, 14, 5, 5, 16) then -- Rutschstange
+		walze(14, 14, 0, 2.4, 0.5, c(60, 62, 66), M.Rubber)
+		walze(14, 14, 0.5, 0.35, 15.5, c(222, 180, 84), M.Metal)
+	end
+	for _, x in { -20, -14 } do -- aufgerollte Schläuche
+		if platz(x, 23, 4.4, 3, 5) then
+			k(x, 23, 0, 4, 0.6, 2.6, DUNKEL, M.Metal)
+			rolle(x, 23, 2.6, 2, 1.4, false, c(222, 214, 190), M.Fabric, true)
+			rolle(x, 23, 2.6, 0.7, 1.7, false, c(204, 44, 38), M.Metal, false)
+		end
+	end
+
+	neu("waesch") -- Waschmaschinen in zwei Reihen, Leinen mit Tüchern
+	for _, z in { -14, 6 } do
+		for i = 0, 4 do
+			local x = -17 + i * 6
+			if platz(x, z, 6, 5, 5.2) then -- lückenlos: In einem Spalt rutschten Zombies ab
+				k(x, z, 0, 6, 5.2, 4.8, c(232, 238, 240), M.SmoothPlastic)
+				rolle(x, z + 2.4, 2.5, 1.7, 0.4, false, c(150, 160, 168), M.Metal, false)
+				rolle(x, z + 2.5, 2.5, 1.3, 0.5, false, c(74, 150, 196), M.Glass, false)
+				zier(x + 1.2, z + 2.42, 4.4, 1.6, 0.6, 0.1, if (i + z) % 3 == 0 then c(255, 140, 80) else c(110, 240, 190), M.Neon)
+			end
+		end
+	end
+	for _, z in { -4, 16 } do
+		zier(-5, z, 12, 40, 0.15, 0.15, DUNKEL, M.SmoothPlastic)
+		for i = 0, 6 do zier(-20 + i * 5, z, 6.6 + (i % 3) * 0.6, 3.6, 5.4 - (i % 3) * 0.6, 0.14, ({ c(240, 240, 236), c(150, 200, 226), c(240, 206, 120), c(226, 130, 120) })[i % 4 + 1], M.Fabric) end
+	end
+	for _, o in { { -16, 21 }, { -6, 22 } } do -- Wäschewagen
+		if platz(o[1], o[2], 6, 4, 4) then
+			k(o[1], o[2], 0.8, 6, 2.6, 4, c(72, 132, 170), M.Fabric)
+			kugel(o[1] - 1, o[2], 3.4, 1.6, c(240, 240, 236), M.Fabric)
+			kugel(o[1] + 1.4, o[2], 3.2, 1.4, c(226, 130, 120), M.Fabric)
+		end
+	end
+	if platz(17, -17, 7, 7, 11) then -- Trockner: eine große Trommel
+		k(17, -17, 0, 7, 2, 7, DUNKEL, M.Metal)
+		rolle(17, -17, 6, 4.2, 6, true, c(176, 184, 190), M.Metal, true)
+		rolle(13.8, -17, 6, 3.2, 0.4, true, c(255, 170, 90), M.Neon, false)
+	end
+
+	neu("kino") -- Leinwand, davor steigen die Reihen an
+	if platz(0, -21, 30, 3, 14) then
+		k(0, -21.6, 0, 30, 14, 1.4, c(48, 36, 42), M.Fabric)
+		zier(0, -20.8, 2.4, 26, 10.4, 0.15, c(206, 214, 226), M.Neon).Transparency = 0.25
+		zier(-5, -20.7, 3, 8, 5, 0.06, c(96, 116, 150), M.SmoothPlastic)
+		schraeg(6, -20.7, 6.5, V(7, 7, 0.06), CFrame.Angles(0, 0, math.pi / 4), c(214, 128, 92), M.SmoothPlastic)
+		for _, e in { -1, 1 } do zier(e * 14, -20.4, 0, 2.6, 14, 0.6, c(150, 34, 44), M.Fabric) end
+	end
+	for r2 = 0, 2 do
+		for _, e in { -1, 1 } do
+			local z = -7 + r2 * 11
+			if platz(e * 10.5, z, 14, 4.4, 5) then
+				k(e * 10.5, z, 0, 14, 0.4 + r2 * 0.4, 4.4, c(66, 40, 46), M.Fabric)
+				for i = 0, 4 do
+					local x = e * 10.5 - 5.6 + i * 2.8
+					k(x, z - 0.4, 0.4 + r2 * 0.4, 2.2, 1.4, 2.4, c(172, 38, 46), M.Fabric)
+					k(x, z + 1.1, 0.4 + r2 * 0.4, 2.2, 3.4, 0.7, c(152, 30, 40), M.Fabric)
+				end
+			end
+		end
+	end
+	if platz(17, 27, 5, 4, 8) then -- Popcorn
+		k(17, 27, 0, 5, 3, 4, c(204, 44, 48), M.Metal)
+		k(17, 27, 3, 4.4, 3.4, 3.4, c(236, 226, 190), M.Glass).Transparency = 0.4
+		for i = 0, 5 do kugel(15.8 + i % 3 * 1.2, 26.4 + i // 3 * 1.2, 3.8 + i % 2 * 0.4, 0.8, c(250, 232, 170), M.Sand) end
+		k(17, 27, 6.4, 5.2, 1, 4.2, c(204, 44, 48), M.Metal)
+	end
+	zier(0, 34, 11, 3, 2, 2.4, DUNKEL, M.Metal)
+	schraeg(0, 6, 9.6, V(0.5, 0.5, 52), CFrame.Angles(0.06, 0, 0), c(210, 224, 255), M.Neon).Transparency = 0.9
+
+	neu("schlaf") -- Stockbetten in Reihen
+	for _, x in { -13, 3 } do for i = 0, 4 do bett(x, -21 + i * 10, ({ c(84, 116, 164), c(150, 84, 78), c(92, 134, 104) })[(i + (if x > 0 then 1 else 0)) % 3 + 1]) end end
+	spinde(19, -12, 5, c(110, 130, 160))
+	if platz(17, 8, 5, 5, 16) then -- Kanonenofen
+		walze(17, 8, 0.6, 2, 5, c(52, 50, 54), M.Metal)
+		walze(17, 8, 5.6, 0.7, 10.4, c(60, 58, 62), M.Metal)
+		zier(17, 10, 2, 1.6, 1.4, 0.2, c(255, 140, 60), M.Neon)
+	end
+	tisch(16, 27, 8, 3.4, HOLZ, true)
+
+	neu("biblio") -- hohe Regale, Lesetisch, Globus, Kamin
+	for i, z in { -26, -17, 11, 20 } do buecher(-8, z, 22, i * 3) end
+	if platz(-6, -3, 18, 6, 3) then
+		k(-6, -3, 2.6, 18, 0.5, 6, c(106, 70, 44), M.WoodPlanks)
+		for _, e in { -7, 7 } do k(-6 + e, -3, 0, 1, 2.6, 4.6, c(82, 54, 34), M.WoodPlanks) end
+		for i = -1, 1 do
+			walze(-6 + i * 5.4, -3, 3.1, 0.18, 1.6, c(206, 168, 84), M.Metal)
+			zier(-6 + i * 5.4, -3, 4.7, 2.2, 0.6, 1.2, c(90, 220, 140), M.Neon)
+			zier(-6 + i * 5.4 + 1.6, -4.4, 3.1, 1.6, 0.3, 1.2, c(224, 214, 186), M.SmoothPlastic)
+		end
+	end
+	if platz(14, -20, 7, 7, 9) then -- Globus
+		walze(14, -20, 0, 2.6, 0.8, c(82, 54, 34), M.WoodPlanks)
+		walze(14, -20, 0.8, 0.5, 2, c(206, 168, 84), M.Metal)
+		kugel(14, -20, 5.6, 3, c(66, 122, 156), M.SmoothPlastic, true)
+		for i, o in { { 1.2, 1.4, 1.9 }, { -1.6, 0.6, -1.7 }, { 0.4, -1.6, -2 }, { -1, -0.8, 2.1 } } do kugel(14 + o[1], -20 + o[3], 5.6 + o[2], 1.05 + i % 2 * 0.3, c(124, 150, 86), M.Grass) end
+		schraeg(14, -20, 5.6, V(0.35, 7.6, 0.35), CFrame.Angles(0, 0, 0.4), c(206, 168, 84), M.Metal)
+	end
+	if platz(18, 3, 4, 10, 14) then -- Kamin
+		k(18, 3, 0, 4, 14, 3, c(134, 96, 78), M.Brick, ZI)
+		for _, e in { -1, 1 } do k(18, 3 + e * 3.4, 0, 4, 6, 3, c(134, 96, 78), M.Brick, ZI) end
+		k(18, 3, 6, 4.4, 1, 10.6, c(96, 64, 42), M.WoodPlanks)
+		zier(16.2, 3, 0.4, 0.8, 1.6, 2.4, c(255, 140, 50), M.Neon)
+	end
+	for _, z in { 14, 23 } do -- Sessel
+		if platz(16, z, 5, 5, 5) then
+			k(16, z, 0, 4.6, 1.8, 4.6, c(120, 48, 46), M.Fabric)
+			k(17.9, z, 1.8, 0.9, 2.8, 4.6, c(106, 40, 40), M.Fabric)
+			for _, e in { -1, 1 } do k(16, z + e * 2, 1.8, 4, 1, 0.7, c(106, 40, 40), M.Fabric) end
+		end
+	end
+
+	neu("musik") -- Bühne mit Schlagzeug und Verstärkern, davor ein Flügel
+	if platz(-1, -14, 28, 15, 7) then
+		k(-1, -14, 0, 28, 1.4, 15, c(104, 70, 46), M.WoodPlanks)
+		zier(-1, -6.4, 1, 28, 0.3, 0.15, c(255, 190, 90), M.Neon)
+		rolle(-1, -15, 3.6, 2, 2.2, false, c(190, 40, 46), M.SmoothPlastic, true)
+		rolle(-1, -13.8, 3.6, 1.8, 0.1, false, c(240, 236, 224), M.SmoothPlastic, false)
+		for _, o in { { -3.4, -15.6, 3.4, 1 }, { 1.6, -15.6, 3.4, 1 }, { -4.6, -13.4, 2.6, 1.2 } } do
+			walze(o[1], o[2], 1.4 + o[3] - 1.4, o[4], 1.4, c(190, 40, 46), M.SmoothPlastic)
+			walze(o[1], o[2], 1.4 + o[3], o[4], 0.1, c(240, 236, 224), M.SmoothPlastic)
+		end
+		for _, e in { -1, 1 } do
+			walze(-1 + e * 4.6, -17, 1.4, 0.12, 5, HELL, M.Metal)
+			schraeg(-1 + e * 4.6, -17, 6.4, V(3.2, 0.12, 3.2), CFrame.Angles(0.2, 0, e * 0.2), c(226, 184, 84), M.Metal)
+			k(-1 + e * 11, -17, 1.4, 5, 5, 3, c(48, 46, 50), M.Fabric)
+			k(-1 + e * 11, -17, 6.4, 4.6, 1.6, 2.6, c(62, 58, 62), M.Metal)
+			rolle(-1 + e * 11, -15.45, 4, 1.7, 0.1, false, c(92, 88, 90), M.SmoothPlastic, false)
+		end
+		walze(-1, -9, 1.4, 0.12, 4.6, HELL, M.Metal)
+		kugel(-1, -9, 6.3, 0.5, DUNKEL, M.Metal)
+	end
+	if platz(-9, 10, 11, 9, 9) then -- Flügel
+		k(-9, 9, 2.6, 10, 1.4, 7, c(30, 28, 32), M.SmoothPlastic)
+		k(-9, 13, 2.6, 10, 0.7, 1.4, c(30, 28, 32), M.SmoothPlastic)
+		zier(-9, 13, 3.3, 9.2, 0.16, 1.2, c(244, 242, 234), M.SmoothPlastic)
+		for i = 0, 10 do if i % 4 ~= 3 then zier(-13 + i * 0.8, 12.7, 3.46, 0.36, 0.14, 0.7, c(24, 24, 28), M.SmoothPlastic) end end
+		for _, o in { { -4.4, 12 }, { 4.4, 12 }, { 0, 6.4 } } do walze(-9 + o[1], o[2], 0, 0.4, 2.6, c(30, 28, 32), M.SmoothPlastic) end
+		schraeg(-9, 6.6, 6.2, V(9.8, 0.25, 6.4), CFrame.Angles(0.9, 0, 0), c(36, 34, 38), M.SmoothPlastic)
+	end
+	if platz(-9, 18, 5, 2.4, 2) then k(-9, 18, 0, 4.6, 1.8, 2, c(116, 58, 48), M.Fabric) end
+	for i = 0, 2 do -- Stuhlreihe
+		if platz(12, 6 + i * 6, 9, 3, 4) then
+			for e = -1, 1 do
+				k(12 + e * 3, 6 + i * 6, 0, 2.2, 1.6, 2.2, c(116, 58, 48), M.Fabric)
+				k(12 + e * 3, 7 + i * 6, 1.6, 2.2, 2.2, 0.4, c(96, 46, 40), M.Fabric)
+			end
+		end
+	end
+
+	neu("dachn") -- Reihen von Solarfeldern
+	for _, x in { -45, -22, 22, 45 } do
+		for _, z in { -19, 0, 19 } do
+			if platz(x, z, 17, 9, 7) then
+				schraeg(x, z, 3.8, V(16.6, 0.4, 9), CFrame.Angles(0.5, 0, 0), c(36, 58, 116), M.Glass, true)
+				for i = -2, 2 do schraeg(x + i * 3.3, z, 3.85, V(0.2, 0.44, 9), CFrame.Angles(0.5, 0, 0), c(196, 204, 212), M.Metal) end
+				schraeg(x, z, 3.85, V(16.8, 0.46, 0.2), CFrame.Angles(0.5, 0, 0), c(196, 204, 212), M.Metal)
+				for _, e in { -7, 7 } do zier(x + e, z + 3, 0, 0.6, 2, 0.6, EISEN, M.Metal); zier(x + e, z - 3, 0, 0.6, 5.2, 0.6, EISEN, M.Metal) end
+			end
+		end
+	end
+	for _, z in { -24, 24 } do maschine(0, z, 7, 5, 8, c(168, 176, 182), c(120, 255, 150)) end
+	leuchte(-33.5, 9, 11, c(226, 236, 255), 40)
+	leuchte(33.5, -9, 11, c(226, 236, 255), 40)
+
+	neu("dachno") -- Glashaus über Beeten, eine Palme in der Mitte
+	for i = -3, 3 do
+		if i ~= 0 then
+			for _, z in { -14, 14 } do
+				local x = i * 13
+				if x > 39 then continue end -- dort steht die Schnellbahn
+				if platz(x, z, 8, 16, 4) then
+					k(x, z, 0, 8, 1.8, 16, c(126, 88, 60), M.WoodPlanks)
+					k(x, z, 1.8, 7.2, 0.3, 15.2, c(74, 54, 40), M.Ground)
+					for e = -2, 2 do
+						local art = (i + e + (if z > 0 then 3 else 0)) % 3
+						if art == 0 then
+							kugel(x - 1.6, z + e * 3, 3, 1.4, c(72, 134, 62), M.Grass)
+							kugel(x + 1.8, z + e * 3, 2.8, 1.2, c(88, 150, 70), M.Grass)
+							for q = -1, 1 do kugel(x + q * 1.8, z + e * 3 + 0.8, 3.6, 0.35, c(214, 52, 44), M.SmoothPlastic) end
+						elseif art == 1 then
+							for q = -1, 1 do schraeg(x + q * 2, z + e * 3, 3.8, V(0.7, 3.6, 0.2), CFrame.Angles(0.2 * q, q, 0.25 * q), c(96, 168, 82), M.Grass) end
+						else
+							kugel(x, z + e * 3, 2.9, 1.5, c(232, 138, 48), M.SmoothPlastic)
+							schraeg(x, z + e * 3, 4.4, V(0.4, 1, 0.4), CFrame.Angles(0.2, 0, 0.2), c(84, 122, 60), M.Wood)
+						end
+					end
+				end
+			end
+		end
+	end
+	if platz(0, 0, 10, 10, 16) then
+		walze(0, 0, 0, 4.6, 2, c(150, 86, 60), M.Concrete)
+		walze(0, 0, 2, 4, 0.2, c(74, 54, 40), M.Ground)
+		for i = 0, 5 do schraeg(i * 0.3, 0, 3.2 + i * 2, V(1.5 - i * 0.1, 2.3, 1.5 - i * 0.1), CFrame.Angles(0, i, -0.14), c(140, 106, 70), M.Wood) end
+		for i = 0, 7 do schraeg(1.8, 0, 14.4, V(1.6, 0.25, 8), CFrame.Angles(0, i * math.pi / 4, 0) * CFrame.Angles(0.42, 0, 0) * CFrame.new(0, 0.6, -3.6), c(74, 146, 66), M.Grass) end
+	end
+	for i = -3, 3 do -- Gerippe und Glasdach
+		zier(i * 15, 0, 12.4, 0.5, 0.5, 56, c(226, 232, 228), M.Metal)
+	end
+	for _, z in { -28, 0, 28 } do zier(0, z, 12.4, 90.5, 0.5, 0.5, c(226, 232, 228), M.Metal) end
+	for _, o in { { -45, -28 }, { -15, -28 }, { 15, -28 }, { -45, 28 }, { 15, 28 }, { 45, 28 } } do if platz(o[1], o[2], 1.4, 1.4, 12.4) then k(o[1], o[2], 0, 0.7, 12.4, 0.7, c(226, 232, 228), M.Metal) end end
+	for i = -3, 2 do
+		if i ~= 0 then zier(i * 15 + 7.5, 0, 12.9, 14.5, 0.15, 55, c(186, 226, 216), M.Glass).Transparency = 0.72 end
+	end
+	tank(-58, -8, 4, 11, c(86, 140, 120))
+	leuchte(-58, 14, 11, c(236, 255, 226), 40)
+	leuchte(58, 10, 11, c(236, 255, 226), 40)
+
+	neu("dachs") -- Spielfeld mit zwei Körben und einer Tribüne
+	for _, e in { -1, 1 } do
+		zier(e * 40, 0, 0.02, 0.6, 0.06, 46, c(240, 236, 224), M.SmoothPlastic)
+		zier(0, e * 23, 0.02, 80.6, 0.06, 0.6, c(240, 236, 224), M.SmoothPlastic)
+		zier(e * 33, 0, 0.02, 14, 0.05, 15, c(58, 104, 132), M.Concrete)
+		if platz(e * 42, 0, 4, 4, 15) then
+			k(e * 43, 0, 0, 1, 13, 1, DUNKEL, M.Metal)
+			zier(e * 41, 0, 12, 4.6, 0.6, 0.6, DUNKEL, M.Metal)
+			zier(e * 38.6, 0, 9.6, 0.4, 5.4, 8.4, c(240, 240, 240), M.SmoothPlastic)
+			zier(e * 38.35, 0, 10.4, 0.1, 2.4, 3.2, c(206, 60, 46), M.SmoothPlastic)
+			for i = 0, 7 do schraeg(e * 36.8, 0, 10.2, V(0.25, 0.25, 1.3), CFrame.Angles(0, i * math.pi / 4, 0) * CFrame.new(1.5, 0, 0), c(236, 104, 44), M.Metal) end
+		end
+	end
+	zier(0, 0, 0.02, 0.6, 0.06, 46, c(240, 236, 224), M.SmoothPlastic)
+	for i = 0, 11 do schraeg(0, 0, 0.05, V(0.6, 0.06, 3.3), CFrame.Angles(0, i * math.pi / 6, 0) * CFrame.new(6, 0, 0), c(240, 236, 224), M.SmoothPlastic) end
+	for _, x in { 66, 90 } do -- Tribüne
+		if platz(x, 6, 18, 9, 5) then
+			for i = 0, 2 do k(x, 9 - i * 3 - 0, 0, 18, 1.5 * (3 - i), 3, if i % 2 == 0 then c(66, 96, 142) else c(222, 218, 206), M.Metal) end
+		end
+	end
+	for _, o in { { -52, 28 }, { 52, 28 }, { -52, -26 }, { 52, -26 } } do leuchte(o[1], o[2], 16, c(255, 244, 214), 48) end
+	for _, o in { { -70, -8 }, { -88, 12 }, { -74, 16 } } do -- Trainingsreifen und Lüfter
+		if platz(o[1], o[2], 8, 8, 6) then
+			k(o[1], o[2], 0, 8, 5, 7.4, c(158, 164, 166), M.Metal, BL)
+			walze(o[1], o[2], 5, 2.6, 0.5, DUNKEL, M.Metal)
+		end
+	end
+	if platz(17, 9, 2.4, 2.4, 2) then kugel(17, 9, 1.2, 1.2, c(226, 112, 46), M.Rubber, true) end
+
+	neu("dachso") -- großes Fernrohr, Schüsseln
+	if platz(6, 0, 21, 21, 15) then
+		walze(6, 0, 0, 10, 2, c(150, 152, 160), M.Concrete, BW)
+		walze(6, 0, 2, 7.4, 1.2, c(74, 84, 116), M.Metal)
+		for _, e in { -1, 1 } do k(6 + e * 3.6, 0, 3.2, 1.2, 7, 3, c(214, 218, 226), M.Metal) end
+		bt("Moebel", V(18, 5, 5), CFrame.new(6, R.y + 10, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.6), c(232, 234, 240), M.Metal, true, nil, "rohr")
+		bt("Zmzier", V(1.2, 6, 6), CFrame.new(6, R.y + 10, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.6) * CFrame.new(8.6, 0, 0), c(196, 156, 62), M.Metal, false, nil, "rohr")
+		bt("Zmzier", V(0.3, 4.4, 4.4), CFrame.new(6, R.y + 10, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.6) * CFrame.new(9.25, 0, 0), c(110, 170, 255), M.Neon, false, nil, "rohr")
+		bt("Zmzier", V(5, 2, 2), CFrame.new(6, R.y + 10, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.6) * CFrame.new(-11, 0, 0), DUNKEL, M.Metal, false, nil, "rohr")
+	end
+	for _, o in { { -26, -10, 0.6 }, { -26, 22, -0.4 }, { 32, 18, 0.9 } } do -- Schüsseln
+		if platz(o[1], o[2], 7, 7, 9) then
+			k(o[1], o[2], 0, 5, 1, 5, c(120, 124, 130), M.Concrete)
+			walze(o[1], o[2], 1, 0.6, 5, EISEN, M.Metal)
+			bt("Zmzier", V(0.8, 8, 8), CFrame.new(o[1], R.y + 7.6, o[2]) * CFrame.Angles(0, o[3] :: number, 0.7), c(232, 234, 238), M.Metal, false, nil, "rohr")
+			bt("Zmzier", V(3.4, 0.3, 0.3), CFrame.new(o[1], R.y + 7.6, o[2]) * CFrame.Angles(0, o[3] :: number, 0.7) * CFrame.new(1.8, 0, 0), c(206, 70, 56), M.Metal, false)
+		end
+	end
+	leuchte(-10, 26, 11, c(200, 216, 255), 40)
+	leuchte(32, -20, 11, c(200, 216, 255), 40)
+
+	neu("kanal") -- Wasserrinne mit Stegen, große Rohre
+	for _, z in { -24, 4, 27 } do
+		local l = if z == 27 then 14 else 22
+		local wasser = zier(-2, z, 0.02, 11, 0.12, l, c(76, 128, 88), M.Glass)
+		wasser.Transparency = 0.15
+		for _, e in { -1, 1 } do zier(-2 + e * 5.8, z, 0, 0.8, 0.35, l, c(128, 132, 120), M.Concrete) end
+	end
+	for _, o in { { 18, -18 }, { 18, 14 } } do -- offene Rohrenden
+		if platz(o[1], o[2], 10, 11, 11) then
+			rolle(o[1], o[2], 5.2, 5, 9, true, c(124, 128, 116), M.Concrete, true)
+			rolle(o[1] - 4.55, o[2], 5.2, 4.1, 0.2, true, c(22, 26, 24), M.SmoothPlastic, false)
+			for i = -2, 2 do zier(o[1] - 4.8, o[2] + i * 1.6, 1.4 + math.abs(i) * 0.5, 0.25, 7.6 - math.abs(i), 0.25, c(120, 92, 66), M.Metal) end
+			zier(o[1] - 4.9, o[2], 0, 0.6, 1.2, 3, c(70, 116, 80), M.Grass)
+		end
+	end
+	if platz(-19, 6, 6, 9, 9) then -- Schieber mit Handrad
+		k(-19, 6, 0, 5, 5, 8, c(62, 104, 92), M.Metal)
+		rolle(-16, 6, 6, 2.2, 0.5, true, c(206, 60, 46), M.Metal, false)
+		walze(-19, 6, 5, 1, 9, c(62, 104, 92), M.Metal)
+	end
+	faesser(14, 30, c(96, 116, 70), c(150, 96, 56))
+
+	neu("tresor") -- die runde Panzertür steht offen, dahinter liegt das Gold
+	if platz(0, 2, 20, 6, 15) then
+		for _, e in { -1, 1 } do k(e * 8.4, 2, 0, 3.4, 14, 4, c(120, 126, 134), M.Metal, BL) end
+		k(0, 2, 12.4, 13.4, 1.8, 4, c(120, 126, 134), M.Metal, BL)
+		for i = 0, 15 do schraeg(0, 2, 6.8, V(2.7, 1.2, 4.4), CFrame.Angles(0, 0, i * math.pi / 8) * CFrame.new(0, 6.3, 0), c(196, 156, 62), M.Metal) end
+	end
+	if platz(13.5, -9, 5, 13, 13) then
+		bt("Moebel", V(2, 12, 12), CFrame.new(13.5, R.y + 6.4, -9), c(170, 176, 184), M.Metal, true, nil, "rohr")
+		bt("Zmzier", V(2.6, 8, 8), CFrame.new(13.5, R.y + 6.4, -9), c(196, 156, 62), M.Metal, false, nil, "rohr")
+		for i = 0, 3 do schraeg(11.7, -9, 6.4, V(0.5, 0.6, 7), CFrame.Angles(i * math.pi / 4, 0, 0), c(226, 230, 236), M.Metal) end
+		for i = 0, 7 do schraeg(13.5, -9, 6.4, V(1.2, 1.6, 1.6), CFrame.Angles(i * math.pi / 4, 0, 0) * CFrame.new(0, 6.2, 0), c(226, 230, 236), M.Metal) end
+	end
+	for _, o in { { -10, -16 }, { 1, -20 }, { -12, 20 }, { 6, 22 } } do -- Goldbarren auf Paletten
+		if platz(o[1], o[2], 6, 5, 4) then
+			k(o[1], o[2], 0, 6, 0.6, 5, HOLZ, M.WoodPlanks)
+			for y = 0, 2 do for i = 0, 2 - y do k(o[1] - (2 - y) * 0.95 + i * 1.9, o[2], 0.6 + y * 0.95, 1.7, 0.9, 4.4, c(240, 190, 60), M.Metal) end end
+			zier(o[1], o[2], 0.6, 5.6, 0.12, 4.8, c(255, 214, 110), M.Neon)
+		end
+	end
+	regal(16, 16, 15, false, c(170, 176, 184), 4)
+
+	neu("mine") -- Holzstempel, Gleis mit Loren, Kristalle im Fels
+	for _, z in { -26, -8, 10, 28 } do -- Türstöcke
+		for _, e in { -1, 1 } do
+			if platz(e * 13, z, 2, 2, 15) then k(e * 13, z, 0, 1.6, 14.6, 1.6, c(130, 94, 60), M.Wood) end
+			schraeg(e * 10.4, z, 12.4, V(0.9, 7, 0.9), CFrame.Angles(0, 0, e * 0.8), c(116, 82, 52), M.Wood)
+		end
+		zier(0, z, 14.4, 30, 1.5, 1.8, c(130, 94, 60), M.Wood)
+		zier(0, z, 11.6, 1, 1.4, 1, c(255, 190, 96), M.Neon)
+		zier(0, z, 13, 0.15, 1.4, 0.15, DUNKEL, M.Metal)
+	end
+	for _, x in { -2.4, 2.4 } do zier(x, 0, 0.02, 0.5, 0.25, 74, c(130, 112, 96), M.Metal) end
+	for i = 0, 14 do zier(0, -35 + i * 5, 0.01, 7.4, 0.12, 1.4, c(92, 68, 46), M.WoodPlanks) end
+	for i, z in { -18, 18 } do -- Loren
+		if platz(0, z, 6, 9, 6) then
+			k(0, z, 1.2, 5.6, 3.4, 8.4, c(118, 84, 66), M.Metal, "BD_Rostblech")
+			for _, a in { -1, 1 } do for _, b in { -1, 1 } do rolle(a * 2.6, z + b * 2.6, 0.95, 0.95, 0.5, true, DUNKEL, M.Metal, false) end end
+			for q = 0, 5 do schraeg(-1.6 + q % 3 * 1.6, z - 2 + q // 3 * 4, 4.8, V(1.6, 2.2, 1.6), CFrame.Angles(q, q * 2, 0.4), if i == 1 then c(84, 200, 235) else c(110, 100, 92), if i == 1 then M.Neon else M.Slate) end
+		end
+	end
+	for i, o in { { -22, -16 }, { 23, 2 }, { -20, 15.8 }, { 22, -22 } } do -- Felsen mit Kristallen
+		if platz(o[1], o[2], 10, 10, 9) then
+			for q = 0, 2 do bt("Moebel", V(7.4 - q * 1.6, 3.4, 7.2 - q * 1.4), CFrame.new(o[1] + q * 0.6 - 0.4, R.y + 1.4 + q * 2.4, o[2] - q * 0.5) * CFrame.Angles(0, q * 0.5 + i, 0), c(116 - q * 6, 98 - q * 5, 82 - q * 4), M.Slate, true) end
+			for q = 0, 4 do schraeg(o[1] - 2.4 + q * 1.3, o[2] + (q % 2) * 2 - 1, 6.4 + (q % 3) * 0.8, V(0.9, 3.6 + q % 3, 0.9), CFrame.Angles((q - 2) * 0.2, q, (q % 2 - 0.5) * 0.7), if i % 2 == 0 then c(170, 110, 255) else c(84, 210, 235), M.Neon) end
+		end
+	end
+
+	neu("pilz") -- leuchtende Riesenpilze um einen Teich
+	local function pilzRiese(x: number, z: number, h: number, r2: number, f: Color3)
+		if not platz(x, z, 4, 4, h) then return end
+		walze(x, z, 0, 1.5, h, c(214, 206, 190), M.SmoothPlastic)
+		walze(x, z, h, r2, 0.9, f:Lerp(Color3.new(1, 1, 1), 0.35), M.Neon)
+		walze(x, z, h + 0.9, r2 * 0.94, 1.1, f, M.SmoothPlastic)
+		walze(x, z, h + 2, r2 * 0.66, 1, f, M.SmoothPlastic)
+		for i = 0, 5 do
+			local w = i / 6 * 2 * math.pi
+			kugel(x + math.cos(w) * r2 * 0.72, z + math.sin(w) * r2 * 0.72, h + 2, 0.7, c(236, 240, 232), M.SmoothPlastic)
+		end
+	end
+	pilzRiese(-15, -20, 9, 7, c(196, 62, 84))
+	pilzRiese(14, -22, 7, 5.6, c(74, 128, 214))
+	pilzRiese(-18, 6, 7.4, 6, c(126, 80, 196))
+	pilzRiese(16, 2, 10, 7.4, c(48, 162, 150))
+	pilzRiese(-8, 25, 8, 6, c(206, 110, 56))
+	pilzRiese(20, 25, 6.4, 5, c(196, 62, 84))
+	for i = 0, 26 do -- kleine
+		local x, z = -24 + (i * 17 % 49), -35 + (i * 29 % 71)
+		if math.abs(x) < 9 and math.abs(z) < 12 then continue end
+		local f = ({ c(90, 220, 255), c(180, 120, 255), c(110, 255, 170) })[i % 3 + 1]
+		zier(x, z, 0, 0.35, 1 + i % 3 * 0.4, 0.35, c(214, 206, 190), M.SmoothPlastic)
+		zier(x, z, 1 + i % 3 * 0.4, 1.3, 0.45, 1.3, f, M.Neon)
+	end
+	local teich = zier(0, 12, 0.02, 13, 0.1, 10, c(70, 150, 190), M.Glass)
+	teich.Transparency = 0.1
+	for i = 0, 9 do
+		local w = i / 10 * 2 * math.pi
+		schraeg(math.cos(w) * 7.6, 12 + math.sin(w) * 6.2, 0.3, V(2.6, 0.9, 2), CFrame.Angles(0, -w, 0), c(104 + i % 3 * 8, 96 + i % 3 * 6, 112), M.Slate)
+	end
+
+	neu("spiel") -- Automatenreihen, Greifer, Lufthockey
+	for r2 = 0, 2 do
+		for i = 0, 5 do
+			local x, z = -17 + r2 * 12, -22 + i * 5.2
+			if r2 == 1 and i > 3 then continue end
+			local f = ({ c(196, 48, 60), c(48, 96, 190), c(222, 154, 44), c(62, 150, 96), c(136, 66, 176) })[(i * 2 + r2) % 5 + 1]
+			if platz(x, z, 4, 3.6, 8) then
+				k(x + 1.1, z, 0, 1.4, 3.6, 3.4, f, M.SmoothPlastic)
+				k(x - 0.7, z, 0, 2.2, 7.6, 3.4, f, M.SmoothPlastic)
+				zier(x + 0.45, z, 4, 0.2, 2.3, 2.7, ({ c(90, 220, 255), c(255, 120, 190), c(150, 255, 130) })[(i + r2) % 3 + 1], M.Neon)
+				zier(x + 0.5, z, 6.7, 0.3, 0.8, 3, c(255, 226, 120), M.Neon)
+				zier(x + 1.1, z, 3.6, 1, 0.3, 3, DUNKEL, M.SmoothPlastic)
+				kugel(x + 1.1, z - 0.8, 4.5, 0.3, c(230, 50, 50), M.SmoothPlastic)
+			end
+		end
+	end
+	if platz(17, 14, 8, 14, 4) then -- Lufthockey
+		k(17, 14, 2.2, 8, 0.8, 14, c(232, 238, 244), M.SmoothPlastic)
+		k(17, 14, 0, 5, 2.2, 10, c(48, 96, 190), M.SmoothPlastic)
+		for _, e in { -1, 1 } do zier(17 + e * 3.8, 14, 3, 0.4, 0.5, 14, c(236, 92, 72), M.SmoothPlastic); walze(17, 14 + e * 4.6, 3, 0.7, 0.6, c(236, 92, 72), M.SmoothPlastic) end
+		zier(17, 14, 3.01, 7.4, 0.04, 0.3, c(90, 220, 255), M.Neon)
+	end
+	if platz(-6, 24, 8, 8, 13) then -- Greifer-Automat voller Plüschkugeln
+		k(-6, 24, 0, 7.6, 4, 7.6, c(236, 92, 140), M.SmoothPlastic)
+		k(-6, 24, 4, 7, 6.6, 7, c(196, 226, 240), M.Glass).Transparency = 0.7
+		k(-6, 24, 10.6, 7.8, 1.6, 7.8, c(236, 92, 140), M.SmoothPlastic)
+		zier(-6, 24, 12.2, 8, 0.4, 8, c(255, 226, 120), M.Neon)
+		for i = 0, 8 do kugel(-8 + i % 3 * 2, 22 + i // 3 * 2, 4.9 + (i * 5 % 3) * 0.3, 1.05, ({ c(255, 170, 80), c(120, 200, 255), c(170, 230, 120), c(240, 110, 130) })[i % 4 + 1], M.Fabric) end
+		zier(-6, 24, 8, 0.2, 2.6, 0.2, HELL, M.Metal)
+		for i = 0, 2 do schraeg(-6, 24, 7.7, V(0.3, 1.6, 0.3), CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0.6, 0, 0) * CFrame.Angles(0, 0, 0.4), HELL, M.Metal) end
+	end
+	if platz(19, -20, 7, 7, 11) then -- der Riesenhebel
+		walze(19, -20, 0, 3.4, 2, c(52, 52, 74), M.SmoothPlastic)
+		walze(19, -20, 2, 0.7, 5.4, HELL, M.Metal)
+		kugel(19, -20, 9, 2.3, c(230, 46, 50), M.SmoothPlastic, true)
+	end
+
+	-- ---- Ein großer Blickfang für jeden vergrößerten Raum ----
+	neu("halle") -- der alte Wächter: ein riesiger, stillgelegter Roboter auf einem Sockel
+	if platz(3, -9, 11, 10, 16) then
+		k(3, -9, 0, 11, 1.6, 10, c(118, 116, 112), M.Concrete, BW)
+		for _, e in { -1, 1 } do
+			k(3 + e * 2.2, -9, 1.6, 2.6, 4.2, 3.4, c(92, 98, 106), M.Metal, BL)
+			k(3 + e * 4.4, -9, 6.6, 2, 4.8, 2.6, c(176, 74, 48), M.Metal)
+			zier(3 + e * 4.4, -9.6, 4.8, 1.7, 1.9, 2.2, DUNKEL, M.Metal)
+		end
+		k(3, -9, 5.8, 6.4, 5.8, 4.6, c(176, 74, 48), M.Metal, BL)
+		zier(3, -6.6, 7.4, 2.6, 2.6, 0.3, c(255, 176, 76), M.Neon)
+		k(3, -9, 11.6, 4, 3, 3.6, c(92, 98, 106), M.Metal)
+		zier(3, -7.1, 12.8, 3.2, 0.9, 0.3, c(255, 176, 76), M.Neon)
+	end
+	neu("kantine") -- Ausgabe mit Töpfen
+	if platz(-2, 5.5, 18, 4, 4) then
+		k(-2, 5.5, 0, 18, 3, 4, c(178, 184, 188), M.Metal)
+		for i = -2, 2 do
+			walze(-2 + i * 3.4, 5.5, 3, 1.3, 1.5, HELL, M.Metal)
+			zier(-2 + i * 3.4, 5.5, 4.5, 1.7, 0.1, 1.7, ({ c(196, 84, 50), c(120, 156, 72), c(226, 178, 84), c(160, 92, 60), c(214, 120, 70) })[i + 3], M.SmoothPlastic)
+		end
+		zier(-2, 5.5, 8.4, 18, 0.5, 2.4, c(255, 206, 140), M.Neon)
+		for _, e in { -8, 8 } do zier(-2 + e, 5.5, 8.9, 0.2, 7, 0.2, DUNKEL, M.Metal) end
+	end
+	neu("lade") -- Sattelzug an der Rampe, gestapelte Container
+	laster(-3, -14, true, c(46, 92, 148), c(214, 206, 186))
+	container(15, 12, false, c(186, 92, 52))
+	if platz(-14, 14, 9, 9, 7) then -- Waage mit Ladung
+		k(-14, 14, 0, 9, 0.5, 9, c(204, 164, 54), M.Metal)
+		k(-14, 14, 0.5, 6, 5, 6, KARTON, M.WoodPlanks, "BD_Kistenholz", "Kiste")
+	end
+	neu("kohle") -- Förderband hebt die Kohle in den Trichter
+	if platz(-6, 16, 9, 22, 12) then
+		schraeg(-6, 16, 5, V(4.4, 0.8, 23), CFrame.Angles(-0.4, 0, 0), c(54, 54, 58), M.Rubber, true)
+		for _, e in { -1, 1 } do schraeg(-6 + e * 2.4, 16, 5.3, V(0.4, 1.2, 23), CFrame.Angles(-0.4, 0, 0), c(196, 144, 48), M.Metal) end
+		for i = -3, 3 do schraeg(-6 + i % 2, 16 + i * 2.8, 6 - i * -1.18, V(1.8, 1.3, 1.6), CFrame.Angles(-0.4, i, 0.3), c(40, 40, 46), M.Slate) end
+		k(-6, 23, 0, 1, 7.2, 1, EISEN, M.Metal)
+		k(-6, 12, 0, 1, 2.6, 1, EISEN, M.Metal)
+	end
+	neu("hof") -- Schrottpresse mit fertigen Würfeln
+	if platz(30, 8, 15, 11, 12) then
+		k(30, 8, 0, 15, 2, 11, c(74, 78, 84), M.Metal)
+		for _, e in { -1, 1 } do k(30 + e * 6.6, 8, 2, 1.8, 9, 9, c(206, 142, 46), M.Metal, BL) end
+		k(30, 8, 10, 15, 2, 9, c(206, 142, 46), M.Metal)
+		for _, e in { -1, 1 } do zier(30 + e * 2.6, 8, 7.4, 1.4, 2.6, 1.4, HELL, M.Metal) end
+		k(30, 8, 6.2, 10.6, 1.2, 8, c(98, 104, 112), M.Metal)
+		k(30, 8, 2, 7, 3, 6, c(140, 82, 62), M.Metal, "BD_Rostblech")
+	end
+	for i, o in { { 10, 4 }, { -8, 12 } } do
+		if platz(o[1], o[2], 5, 10, 10) then
+			for y = 0, 1 do for e = -1, 1, 2 do if y == 0 or e == 1 then schraeg(o[1], o[2] + e * 2.4, 2.2 + y * 4.2, V(4.4, 4.2, 4.4), CFrame.Angles(0, (i + y + e) * 0.08, 0), ({ c(150, 60, 52), c(62, 96, 124), c(166, 138, 70), c(92, 116, 84) })[(i * 2 + y + e) % 4 + 1], M.Metal, true).Material = M.CorrodedMetal end end end
+		end
+	end
+	neu("lager") -- Regalbahn: Der Greifer fährt durch die Gasse
+	if platz(-2, 1, 6, 6, 15) then
+		k(-2, 1, 0, 5.4, 1.4, 5.4, c(226, 150, 44), M.Metal)
+		k(-2, -0.8, 1.4, 1.2, 13, 1.2, EISEN, M.Metal)
+		k(-2, 1.4, 7, 4.4, 0.5, 4, HELL, M.Metal)
+		k(-2, 1.4, 7.5, 3.6, 3, 3.4, KARTON, M.WoodPlanks, "BD_Kistenholz", "Kiste")
+		zier(-2, 3.7, 0.4, 3, 0.5, 0.2, c(120, 220, 255), M.Neon)
+	end
+	zier(-2, 1, 0.02, 0.6, 0.1, 60, c(226, 150, 44), M.Metal)
+	neu("band") -- halb fertiger Riesenroboter im Gerüst
+	if platz(26, 2, 13, 8, 15) then
+		for _, a in { -6, 6 } do for _, b in { -3.4, 3.4 } do k(26 + a, 2 + b, 0, 0.7, 15, 0.7, c(206, 156, 48), M.Metal) end end
+		for _, y in { 7, 14.3 } do for _, b in { -3.4, 3.4 } do zier(26, 2 + b, y, 12.6, 0.6, 0.6, c(206, 156, 48), M.Metal) end end
+		k(26, 2, 4.4, 6, 5.4, 4, c(198, 204, 208), M.Metal, BL)
+		for i = 0, 2 do zier(24.6 + i * 1.4, 4.1, 6 + i % 2, 0.7, 1.6, 0.4, ({ c(90, 220, 255), c(255, 160, 60), c(120, 230, 120) })[i + 1], M.Neon) end
+		k(26, 2, 10, 3.6, 2.8, 3.2, c(198, 204, 208), M.Metal)
+		zier(26.8, 3.7, 11.2, 1, 0.8, 0.2, c(90, 220, 255), M.Neon)
+		k(23.8, 2, 0.4, 2, 4, 2.4, c(120, 126, 132), M.Metal)
+		schraeg(29.6, 2, 8, V(1.6, 4.6, 1.6), CFrame.Angles(0, 0, 0.5), c(120, 126, 132), M.Metal)
+	end
+	neu("werk") -- Auto auf der Hebebühne
+	if platz(-12, 4, 11, 19, 12) then
+		for _, e in { -1, 1 } do k(-12 + e * 4.8, 4, 0, 1.2, 11, 1.8, c(206, 60, 46), M.Metal) end
+		for _, e in { -1, 1 } do for _, z in { -5, 5 } do zier(-12 + e * 2.8, 4 + z * 0.6, 5.2, 4, 0.5, 0.8, DUNKEL, M.Metal) end end
+		k(-12, 4, 5.8, 6.6, 2.4, 16, c(72, 128, 156), M.Metal)
+		k(-12, 5, 8.2, 5.8, 2.2, 8, c(72, 128, 156), M.Metal)
+		zier(-12, 5, 8.5, 5.95, 1.4, 7, c(40, 52, 62), M.Glass)
+		for _, e in { -1, 1 } do for _, z in { -5, 5 } do rolle(-12 + e * 3, 4 + z, 5.8, 1.5, 1, true, GUMMI, M.SmoothPlastic, false) end; zier(-12 + e * 2.2, -4.05, 6.8, 1.2, 0.7, 0.2, c(255, 240, 200), M.Neon) end
+	end
+	neu("fuhr") -- Tankwagen und Zapfsäulen
+	if platz(6, 8, 8, 22, 9) then
+		rolle(6, 11, 5, 3.4, 14, false, c(226, 226, 220), M.Metal, true)
+		for _, z in { 5.5, 11, 16.5 } do rolle(6, z, 5, 3.5, 0.6, false, c(206, 84, 44), M.Metal, false) end
+		k(6, 0, 1.4, 6.6, 6, 5, c(206, 84, 44), M.Metal)
+		zier(6, -2.6, 4.4, 5.8, 2.4, 0.2, c(40, 52, 62), M.Glass)
+		k(6, 8, 0.9, 5, 1, 20, DUNKEL, M.Metal)
+		for _, e in { -1, 1 } do for _, z in { 0, 11, 16 } do rolle(6 + e * 2.9, z, 1.4, 1.4, 1.1, true, GUMMI, M.SmoothPlastic, false) end end
+	end
+	for _, x in { -14, -20 } do
+		if platz(x, 4, 3, 2.6, 7) then
+			k(x, 4, 0, 2.8, 6.4, 2.4, c(206, 60, 46), M.Metal)
+			for _, e in { -1, 1 } do zier(x, 4 + e * 1.25, 3.8, 2, 1.6, 0.1, c(150, 240, 200), M.Neon) end
+		end
+	end
+	neu("kraft") -- Spule, an der es leuchtet
+	if platz(0, 4, 10, 10, 13) then
+		walze(0, 4, 0, 5, 2, c(80, 84, 92), M.Metal)
+		for i = 0, 4 do walze(0, 4, 2 + i * 1.3, 2.4 - i * 0.12, 1, c(196, 118, 62), M.Metal) end
+		walze(0, 4, 2, 1.5, 7.4, DUNKEL, M.Metal)
+		kugel(0, 4, 10.6, 2.2, c(150, 214, 255), M.Neon)
+		for i = 0, 5 do schraeg(0, 4, 2.6, V(0.6, 3, 0.6), CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.new(4.2, 0, 0) * CFrame.Angles(0, 0, 0.25), c(206, 156, 48), M.Metal) end
+	end
+	neu("leit") -- schwebende Weltkugel über dem Kartentisch
+	if platz(-8, 12, 10, 10, 13) then
+		walze(-8, 12, 0, 5, 3, c(70, 84, 100), M.Metal)
+		walze(-8, 12, 3, 4.4, 0.2, c(90, 200, 255), M.Neon)
+		kugel(-8, 12, 9, 3.2, c(70, 170, 235), M.ForceField)
+		kugel(-8, 12, 9, 2.6, c(40, 90, 140), M.Glass)
+		for i = 0, 2 do bt("Zmzier", V(0.15, 8 + i, 8 + i), CFrame.new(-8, R.y + 9, 12) * CFrame.Angles(0, i * 1.1, 1.2 - i * 0.5), c(110, 220, 255), M.Neon, false, nil, "rohr").Transparency = 0.88 end
+	end
+	neu("archiv") -- Aktengebirge und Rollleiter
+	if platz(8, -6, 13, 11, 9) then
+		for i = 0, 8 do
+			local x, z = 8 + (i % 3 - 1) * 3.8, -6 + (i // 3 - 1) * 3.2
+			local n = 2 + (i * 5 % 4)
+			for y = 0, n - 1 do schraeg(x, z, 0.8 + y * 1.6, V(3.4, 1.55, 2.6), CFrame.Angles(0, ((i + y * 3) % 5 - 2) * 0.09, 0), ({ c(196, 160, 108), c(176, 140, 92), c(150, 60, 52), c(74, 98, 130) })[(i + y) % 4 + 1], M.Cardboard, true) end
+		end
+	end
+	neu("lack") -- Karosserie hängt in der Kabine, frisch gespritzt
+	if platz(2, -1, 10, 17, 3) then
+		k(2, -1, 0, 10, 0.4, 17, c(210, 214, 216), M.Metal)
+		zier(2, -1, 6, 6.6, 2.4, 14, c(226, 60, 120), M.SmoothPlastic)
+		zier(2, 0, 8.4, 5.6, 2, 7, c(226, 60, 120), M.SmoothPlastic)
+		for _, e in { -1, 1 } do for _, z in { -5, 5 } do zier(2 + e * 2.4, z - 1, 10, 0.15, 6, 0.15, DUNKEL, M.Metal) end end
+		for i = 0, 6 do zier(2 + (i * 5 % 9) - 4, -1 + (i * 7 % 15) - 7, 0.4, 1.4, 0.04, 1.4, ({ c(226, 60, 120), c(70, 190, 230), c(250, 200, 70) })[i % 3 + 1], M.SmoothPlastic) end
+	end
+	neu("pruef") -- Schleuder: ein Sitz an einem langen Arm
+	if platz(4, 0, 8, 8, 4) then
+		walze(4, 0, 0, 4, 3.6, c(88, 94, 104), M.Metal)
+		schraeg(4, 0, 10, V(26, 1.4, 1.8), CFrame.Angles(0, 0.5, 0), c(226, 150, 44), M.Metal)
+		zier(4, 0, 3.6, 1.6, 6.4, 1.6, HELL, M.Metal)
+		for _, e in { -1, 1 } do schraeg(4, 0, 10, V(4, 4, 4), CFrame.Angles(0, 0.5, 0) * CFrame.new(e * 12.6, 0, 0), if e > 0 then c(206, 60, 46) else c(88, 94, 104), M.Metal) end
+	end
+	neu("labor") -- großer Tank mit einem schlafenden Roboter
+	if platz(6, -8, 9, 9, 15) then
+		walze(6, -8, 0, 4.4, 2.4, c(70, 80, 90), M.Metal)
+		walze(6, -8, 2.4, 3.8, 9.6, c(110, 235, 190), M.Glass).Transparency = 0.55
+		walze(6, -8, 12, 4.4, 2.4, c(70, 80, 90), M.Metal)
+		zier(6, -8, 5, 2.2, 3, 1.6, c(120, 128, 134), M.Metal)
+		zier(6, -8, 8.2, 1.8, 1.6, 1.5, c(120, 128, 134), M.Metal)
+		zier(6, -7.2, 8.8, 1.3, 0.4, 0.2, c(255, 90, 80), M.Neon)
+		for i = 0, 5 do kugel(6 + (i % 3 - 1) * 1.8, -8 + (i % 2) * 2 - 1, 3.6 + i * 1.3, 0.25, c(220, 255, 240), M.Neon) end
+	end
+	neu("training") -- Kletterwand
+	if platz(26, 4, 3, 20, 14) then
+		k(26, 4, 0, 2.4, 13.6, 20, c(96, 112, 128), M.Concrete)
+		for i = 0, 23 do for _, e in { -1, 1 } do zier(26 + e * 1.35, -5 + (i * 7 % 19), 1 + (i * 5 % 12), 0.5, 0.7, 0.9, ({ c(226, 70, 60), c(250, 190, 60), c(80, 190, 110), c(80, 150, 230) })[(i + e) % 4 + 1], M.SmoothPlastic) end end
+	end
+	neu("modell") -- Modellstadt auf einem riesigen Tisch
+	if platz(8, 2, 20, 14, 9) then
+		k(8, 2, 0, 18, 2.8, 12, c(92, 62, 40), M.WoodPlanks)
+		k(8, 2, 2.8, 20, 0.4, 14, c(92, 128, 76), M.Grass)
+		zier(8, 2, 3.2, 20, 0.06, 1.6, c(70, 72, 78), M.Asphalt)
+		zier(4, 2, 3.2, 1.6, 0.07, 14, c(70, 72, 78), M.Asphalt)
+		for i = 0, 11 do
+			local x, z = 8 + ({ -7.6, -5, 0, 3, 5.6, 8.2 })[i % 6 + 1], 2 + (if i < 6 then -4 else 4)
+			local h = 1.4 + (i * 7 % 5) * 0.8
+			zier(x, z, 3.2, 1.9, h, 2.2 + i % 3 * 0.6, ({ c(206, 196, 178), c(166, 92, 74), c(120, 136, 156), c(220, 178, 96) })[i % 4 + 1], M.SmoothPlastic)
+			zier(x, z + 1.45 + i % 3 * 0.3, 3.7, 1.2, h * 0.5, 0.1, c(255, 224, 150), M.Neon)
+		end
+	end
+	neu("kuehl") -- Eisblock, in dem ein Roboter steckt
+	if platz(8, -4, 11, 9, 13) then
+		k(8, -4, 0, 10, 11, 8, c(170, 220, 244), M.Glass).Transparency = 0.45
+		schraeg(5, -5.5, 6, V(4, 13, 4), CFrame.Angles(0.1, 0.6, 0.1), c(190, 230, 248), M.Ice)
+		schraeg(12, -2, 3.4, V(3.6, 7, 4), CFrame.Angles(0, 0.4, -0.12), c(190, 230, 248), M.Ice)
+		zier(8.6, -4, 2.6, 3, 4, 2.4, c(160, 84, 60), M.Metal)
+		zier(8.6, -4, 7, 2.4, 2.2, 2.2, c(160, 84, 60), M.Metal)
+		zier(8.6, -2.8, 7.9, 1.8, 0.5, 0.2, c(255, 80, 70), M.Neon)
+	end
+	neu("vorrat") -- Turm aus Konservendosen
+	if platz(-14, 12, 12, 12, 13) then
+		for y = 0, 3 do
+			local n = 4 - y
+			for a = 0, n - 1 do for b = 0, n - 1 do
+				if a == 0 or b == 0 or a == n - 1 or b == n - 1 then
+					local x, z = -14 + (a - (n - 1) / 2) * 2.9, 12 + (b - (n - 1) / 2) * 2.9
+					walze(x, z, y * 3, 1.4, 3, HELL, M.Metal)
+					bt("Zmzier", V(1.9, 2.86, 2.86), CFrame.new(x, R.y + y * 3 + 1.5, z) * CFrame.Angles(0, 0, math.pi / 2), ({ c(206, 70, 54), c(90, 150, 80), c(232, 176, 70) })[(a + b + y) % 3 + 1], M.SmoothPlastic, false, nil, "rohr")
+				end
+			end end
+		end
+	end
+	neu("teile") -- Riesenzahnräder
+	for i, o in { { 4, -10, 6.4 }, { -9, 10, 4.6 } } do
+		if platz(o[1], o[2], o[3] * 2, 3, o[3] * 2) then
+			local r2 = o[3] :: number
+			bt("Moebel", V(2, r2 * 1.8, r2 * 1.8), CFrame.new(o[1], R.y + r2, o[2]) * CFrame.Angles(0, math.pi / 2, 0), if i == 1 then c(150, 96, 62) else c(130, 138, 146), M.Metal, true, nil, "rohr")
+			bt("Zmzier", V(2.4, r2 * 0.7, r2 * 0.7), CFrame.new(o[1], R.y + r2, o[2]) * CFrame.Angles(0, math.pi / 2, 0), DUNKEL, M.Metal, false, nil, "rohr")
+			for q = 0, 11 do schraeg(o[1], o[2], r2, V(1.6, 1.6, 2), CFrame.Angles(0, 0, q * math.pi / 6) * CFrame.new(0, r2 * 0.94, 0), if i == 1 then c(150, 96, 62) else c(130, 138, 146), M.Metal) end
+		end
+	end
+	neu("heiz") -- glühender Kessel mit großem Druckmesser
+	if platz(22, 4, 12, 12, 15) then
+		walze(22, 4, 0, 5.6, 12, c(150, 82, 58), M.Metal, "BD_Rostblech")
+		for _, y in { 2, 6, 10 } do walze(22, 4, y, 5.8, 0.7, DUNKEL, M.Metal) end
+		for _, e in { -1, 1 } do
+			zier(22, 4 + e * 5.6, 2.8, 4, 2.6, 0.5, c(255, 120, 40), M.Neon)
+			for i = -1, 1 do zier(22 + i * 1.2, 4 + e * 5.9, 2.8, 0.3, 2.6, 0.2, DUNKEL, M.Metal) end
+			rolle(22, 4 + e * 5.6, 8.4, 1.7, 0.4, false, c(236, 232, 220), M.SmoothPlastic, false)
+			schraeg(22, 4 + e * 5.85, 8.7, V(0.25, 1.6, 0.1), CFrame.Angles(0, 0, 0.8), c(206, 40, 36), M.SmoothPlastic)
+		end
+		walze(22, 4, 12, 1.4, 4, DUNKEL, M.Metal)
+	end
 	-- ---- Einstiege ----
 	for _, e in ZK.EINSTIEGE do ZR.einstieg(B, e) end
 end
@@ -881,12 +1682,15 @@ end
 function ZR.ferne(B: any)
 	local M = Enum.Material
 	local V = Vector3.new
+	-- Die Karte ist breiter und tiefer geworden: alles rückt um so viel nach außen, dass es vor ihren Mauern steht
+	local function w(x: number): number return x * 1.55 end
+	local function t2(z: number): number return if math.abs(z) > 100 then z + math.sign(z) * 26 else z end
 	local function k(x: number, z: number, y: number, b: number, h: number, t: number, f: Color3, m: Enum.Material) return B.teil("Fern", V(b, h, t), CFrame.new(x, y + h / 2, z), f, m, false) end
 	local function rund(x: number, z: number, y: number, r: number, h: number, f: Color3, m: Enum.Material) return B.teil("Fern", V(h, r * 2, r * 2), CFrame.new(x, y + h / 2, z) * CFrame.Angles(0, 0, math.pi / 2), f, m, false, nil, "rohr") end
 	local LICHT, ROT = c(255, 206, 130), c(255, 70, 60)
 	-- Hallen mit Sägezahndach: x, z, Breite, Höhe, Tiefe, schaut nach (1 = +z, -1 = -z)
 	for i, h in { { -120, -190, 96, 26, 44, 1 }, { 4, -214, 120, 34, 50, 1 }, { 132, -186, 88, 22, 40, 1 }, { -150, 192, 90, 24, 44, -1 }, { -20, 204, 110, 30, 46, -1 }, { 118, 190, 100, 26, 44, -1 } } do
-		local x, z, b, hh, t, s = h[1], h[2], h[3], h[4], h[5], h[6]
+		local x, z, b, hh, t, s = w(h[1]), t2(h[2]), h[3] * 1.4, h[4], h[5], h[6]
 		local f = c(70 + i * 5, 66 + i * 3, 72 + (i % 3) * 8)
 		k(x, z, -1, b, hh + 1, t, f, M.Brick)
 		local n = math.floor(b / 24)
@@ -898,16 +1702,19 @@ function ZR.ferne(B: any)
 		end
 	end
 	for _, o in { { -226, -40, 30, 15 }, { -230, 40, 24, 13 }, { 228, -46, 36, 14 }, { 232, 34, 26, 15 } } do -- Silos und Speicher links und rechts
+		o[1] = w(o[1])
 		for i = -1, 1 do rund(o[1], o[2] + i * o[4] * 1.9, -1, o[4] * 0.9, o[3] + (i + 1) * 3, c(104, 108, 112), M.Metal) end
 		k(o[1], o[2], o[3] + 6, 8, 5, o[4] * 5, c(66, 70, 78), M.Metal)
 	end
 	for i, o in { { -66, -226, 92, 5 }, { -48, -232, 78, 4.4 }, { 82, -236, 104, 5.6 }, { 60, 232, 84, 4.8 }, { -92, 238, 96, 5.2 }, { 246, -4, 88, 5 } } do -- Schlote mit rotem Licht an der Spitze
+		o[1], o[2] = w(o[1]), t2(o[2])
 		rund(o[1], o[2], -1, o[4], o[3], c(122, 84, 72), M.Brick)
 		rund(o[1], o[2], o[3] - 14, o[4] + 0.15, 6, c(196, 190, 180), M.Concrete)
 		rund(o[1], o[2], o[3] - 1, o[4] + 0.5, 1.6, c(62, 58, 60), M.Concrete)
 		if i % 2 == 1 then k(o[1], o[2], o[3] + 0.6, 1.6, 1.6, 1.6, ROT, M.Neon) end
 	end
 	for _, o in { { 196, 118 }, { -204, -112 } } do -- Wassertürme
+		o[1], o[2] = w(o[1]), t2(o[2])
 		for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do k(o[1] + e[1] * 7, o[2] + e[2] * 7, -1, 1.4, 45, 1.4, c(72, 76, 84), M.Metal) end
 		for _, y in { 14, 29 } do
 			for _, e in { -1, 1 } do
@@ -920,9 +1727,9 @@ function ZR.ferne(B: any)
 		k(o[1], o[2], 63, 1.4, 1.4, 1.4, ROT, M.Neon)
 	end
 	-- Baumreihen zwischen Werk und Nachbarn
-	for i = 0, 33 do
-		local x = -196 + i * 12 + (i * 7 % 5)
-		for _, z in { -128 - (i * 13 % 17), 126 + (i * 11 % 19) } do
+	for i = 0, 49 do
+		local x = -300 + i * 12 + (i * 7 % 5)
+		for _, z in { -146 - (i * 13 % 17), 144 + (i * 11 % 19) } do
 			if (i + (if z > 0 then 2 else 0)) % 4 == 3 then continue end
 			local h = 13 + (i * 5 % 7)
 			k(x, z, -1, 1.3, h * 0.6, 1.3, c(72, 56, 44), M.Wood)
@@ -1034,6 +1841,12 @@ end
 function ZR.bodenbild(B: any)
 	local function flach(id: string, x: number, z: number, b: number, t: number, f: Color3, st: Enum.Material, hoch: number?)
 		local y = hoch or 0.05
+		local r = ZK.RAEUME[id]
+		local nx, nz = dehnen(ZK.DEHNX, x, r.x0, r.x1), dehnen(ZK.DEHNZ, z, r.z0, r.z1)
+		B.teil("Zmzier", Vector3.new(b, y, t), CFrame.new(nx, r.y + y / 2, nz), f, st, false)
+	end
+	local function hier(id: string, x: number, z: number, b: number, t: number, f: Color3, st: Enum.Material, hoch: number?): () -- ohne Umrechnen
+		local y = hoch or 0.05
 		B.teil("Zmzier", Vector3.new(b, y, t), CFrame.new(x, ZK.RAEUME[id].y + y / 2, z), f, st, false)
 	end
 	-- Teppich mit Rand
@@ -1046,8 +1859,8 @@ function ZR.bodenbild(B: any)
 		local r = ZK.RAEUME[id]
 		local x, z, b, t = (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0 - 2 * ab, r.z1 - r.z0 - 2 * ab
 		for _, e in { -1, 1 } do
-			flach(id, x, z + e * t / 2, b, 0.4, f, M.Concrete)
-			flach(id, x + e * b / 2, z, 0.4, t, f, M.Concrete)
+			hier(id, x, z + e * t / 2, b, 0.4, f, M.Concrete)
+			hier(id, x + e * b / 2, z, 0.4, t, f, M.Concrete)
 		end
 	end
 	local GELB, WEISS = c(206, 164, 52), c(196, 200, 200)
@@ -1062,14 +1875,14 @@ function ZR.bodenbild(B: any)
 	for i = -1, 1 do flach("training", -55 + i * 9, 72, 8, 9, if i == 0 then c(60, 96, 140) else c(156, 58, 48), M.Rubber, 0.12) end
 	-- Tunnel und Bahnsteig: heller Rand am Gleis entlang, Abläufe
 	for _, z in { 33, 80 } do
-		flach("tunnel", 72, z, 138, 0.5, WEISS, M.Concrete)
-		flach("bahn", -72, z, 138, 0.5, WEISS, M.Concrete)
+		flach("tunnel", 72, z, 200, 0.5, WEISS, M.Concrete)
+		flach("bahn", -72, z, 190, 0.5, WEISS, M.Concrete)
 	end
 	-- Dach: Nähte der Dachbahnen, Laufroste
 	for _, id in { "dachw", "dacho" } do
 		local r = ZK.RAEUME[id]
-		for i = 1, 8 do flach(id, r.x0 + (r.x1 - r.x0) * i / 9, 0, 0.5, r.z1 - r.z0 - 2, c(58, 62, 70), M.Slate) end
-		flach(id, (r.x0 + r.x1) / 2, 18, r.x1 - r.x0 - 4, 3, c(112, 118, 124), M.DiamondPlate, 0.1)
+		for i = 1, 8 do hier(id, r.x0 + (r.x1 - r.x0) * i / 9, 0, 0.5, r.z1 - r.z0 - 2, c(58, 62, 70), M.Slate) end
+		hier(id, (r.x0 + r.x1) / 2, 25.5, r.x1 - r.x0 - 4, 3, c(112, 118, 124), M.DiamondPlate, 0.1)
 	end
 end
 

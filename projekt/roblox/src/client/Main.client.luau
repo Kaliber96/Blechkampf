@@ -129,17 +129,26 @@ end)
 Boss.start()
 Zmbild.start() -- Zombies: Zündkreise, Karte zwischen den Wellen, Meilensteine
 Zmbild.eingabe = Gui.eingabe
-Zmbild.bereitDruck = function() Netz.holen("Aktion"):FireServer("zmKauf", "bereit") end
-Zmbild.ladenDruck = function()
-	Gui.menu(true, "zmshop")
-	Waffe.feuert = false
-end
+Zmbild.bereitDruck = function() Netz.holen("Aktion"):FireServer("zmBereit") end
 Zmbild.verdeckt = function(): boolean return Gui.menuOffen == true end
 ZmOrte.start() -- [B] Kaufhinweise, Stationen, Granaten
 ZmOrte.eingabe, ZmOrte.verdeckt, ZmOrte.nutzen, ZmOrte.ansage = Gui.eingabe, Zmbild.verdeckt, Gui.zmNutzen, Gui.banner
 Wurf.start()
 Wurf.explosion = Waffe.explosion
 Wurf.feuer = Waffe.brandfeld
+local wurfHinweise = 0
+Wurf.hinweis = function() -- wie man es sich anders überlegt, steht bei den ersten beiden Malen da
+	if wurfHinweise >= 2 then return end
+	wurfHinweise += 1
+	local e = Gui.eingabe()
+	Gui.meldung(if e == "touch" then "Doch nicht werfen: Finger weit vom Knopf wegziehen" elseif e == "pad" then "Doch nicht werfen: L2 drücken" else "Doch nicht werfen: rechte Maustaste", true)
+end
+Wurf.werfer = function(id: any): Model? -- jemand hat geworfen: Sein Roboter schwingt den Arm
+	local sp = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
+	local figur = sp and sp.Character
+	if figur then Regung.wurf(figur) end
+	return figur
+end
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
 Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
@@ -273,7 +282,7 @@ end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any, wo: any)
 	if string.match(tostring(t), "^Welle %d+") then return end -- steht schon groß als Ansage da
 	-- Gelungener Kauf bei offenem Zombie-Shop: Die Zeile dort leuchtet auf (Gui.luau), eine Meldung läge nur auf den Reitern
-	if not (wo == "laden" and Gui.menuOffen and Gui.reiter == "zmshop") then Gui.meldung(tostring(t), gut ~= false) end
+	Gui.meldung(tostring(t), gut ~= false)
 	Waffe.ton(if gut ~= false then "knopf" else "leer", 1, 0.4)
 end)
 Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
@@ -503,6 +512,10 @@ end
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
 	-- Fenster „Sprache wählen“: B oder Esc schließt nur dieses Fenster, das Menü dahinter bleibt
+	if Gui.modusmenue and Gui.modusmenue.offen then -- Fenster nach der Modus-Wahl: B oder Esc schließt es, alles andere gehört ihm (auch das M eines Codes)
+		if k == Enum.KeyCode.ButtonB or k == Enum.KeyCode.Escape then Gui.modusmenue.zu() end
+		return
+	end
 	if Gui.sprachwahl.offen and (k == Enum.KeyCode.ButtonB or k == Enum.KeyCode.Escape) then
 		Gui.sprachwahl.zu()
 		return
@@ -545,10 +558,7 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
 	if not Gui.menuOffen and Mehr.taste(k) then return end
 	if k == Enum.KeyCode.B or k == Enum.KeyCode.DPadDown then
-		if Gui.stand and Gui.stand.modus == "zm" and Gui.stand.phase == "spiel" then
-			Gui.menu(not (Gui.menuOffen and Gui.reiter == "zmshop"), "zmshop") -- dieselbe Taste schließt den Shop auch wieder
-			Waffe.feuert = false
-		elseif Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
+		if Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
 			-- Raketenkrieg: Basis-Menü auf und zu
 			Basismenue.zeigen(not Basismenue.offen)
 			Waffe.feuert = false
@@ -578,10 +588,11 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = true
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
-		Waffe.zielt = not Waffe.laedt
+		if Wurf.zielt then Wurf.abbrechen() else Waffe.zielt = not Waffe.laedt and not Wurf.wirft() end -- [B] mit der Granate in der Hand heißt Zielen: doch nicht werfen
 	elseif (k == Enum.KeyCode.G or k == Enum.KeyCode.ButtonR1) and Gui.stand.modus == "zm" then -- [B] halten zielt, loslassen wirft
 		Wurf.halten()
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonX then
+		Wurf.abbrechen() -- [B]
 		Waffe.nachladen()
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckenAn(true)
@@ -667,8 +678,13 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 			ziehX += dx
 			ziehY += dy
 		end,
-		zielen = function() Waffe.zielt = not Waffe.zielt and imSpiel() end,
-		laden = function() Waffe.nachladen() end,
+		zielen = function()
+			if Wurf.zielt then Wurf.abbrechen() else Waffe.zielt = not Waffe.zielt and imSpiel() and not Wurf.wirft() end -- [B]
+		end,
+		laden = function()
+			Wurf.abbrechen() -- [B]
+			Waffe.nachladen()
+		end,
 		ducken = function() duckenAn(not ducken) end,
 		sprint = function(): boolean
 			sprint = not sprint
@@ -680,11 +696,7 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		end,
 		menue = menueUmschalten,
 		basis = function()
-			if Gui.stand and Gui.stand.modus == "zm" then
-				Gui.menu(not (Gui.menuOffen and Gui.reiter == "zmshop"), "zmshop") -- Zombies: Waffen kaufen
-			else
-				Basismenue.zeigen(not Basismenue.offen)
-			end
+			Basismenue.zeigen(not Basismenue.offen)
 			Waffe.feuert = false
 		end,
 		nutzen = function()
@@ -694,6 +706,7 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		granate = function(an: boolean, abbruch: boolean?) -- [B]
 			if an then Wurf.halten() elseif abbruch then Wurf.abbrechen() else Wurf.lassen() end
 		end,
+		granateWeg = function(fort: boolean) Wurf.wegziehen(fort) end, -- [B] Finger weit vom Knopf: Loslassen bricht ab
 	})
 	ZmOrte.granatenKnopf = Hud.teile.granate
 end
@@ -817,7 +830,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
 			local rutscht = jetzt < rutschBis
-			if aktiv and zielTaste and not Waffe.laedt then Waffe.zielt = true end -- nach dem Nachladen und dem Waffenwechsel zielt er weiter
+			if aktiv and zielTaste and not Waffe.laedt and not Wurf.wirft() then Waffe.zielt = true end -- nach dem Nachladen und dem Waffenwechsel zielt er weiter
 			if aktiv and duckTaste then ducken = true end
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
@@ -857,7 +870,6 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			if Gui.touch then Gui.touchStand(Waffe.zielt, geduckt) end
 			Gui.ladezeit = w.reload
-			Gui.waffeWi = Waffe.wi -- Zombie-Shop: Diese Waffe hat man schon
 			Hud.ruestung(w.ruestung, w.kopf)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz, art and art.m)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 14) -- springt bei jedem Schuss auf und zieht sich gleich wieder zusammen
@@ -881,6 +893,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame *= CFrame.Angles((math.sin(zeit * 1.7) * 0.0018 + math.sin(zeit * 0.73) * 0.0009) * ruhig, (math.sin(zeit * 1.1) * 0.0022 + math.sin(zeit * 0.47) * 0.0011) * ruhig, 0)
 		end
 		local schussBlick = cam.CFrame -- dorthin fliegt die Kugel: mit dem Schwanken des Fernrohrs, aber ohne Rückstoß und Rütteln
+		Wurf.blick = schussBlick.LookVector -- [B]
 		cam.CFrame *= Waffe.kameraZusatz(dt) -- Ruck beim Schuss, Rütteln, Nicken bei der Landung (Waffe.luau)
 		blickEnde = cam.CFrame
 		-- Erst jetzt die Waffe: Sie hängt an der Kamera, wie sie in diesem Bild wirklich steht (das Visier bleibt so in der Bildmitte)

@@ -778,9 +778,10 @@ local WEG: { [string]: boolean } = { -- fallen auf „Niedrig“ weg
 }
 local HELLER: { [string]: boolean } = { Plattenkante = true, Schalenrand = true } -- Skinfarbe, ein Viertel heller
 -- Die Hände sind die Gruppen „HandL“ (greift beim Nachladen zum Magazin) und „HandR“ (zieht den Verschluss durch). haut = Farbe des eigenen Skins.
-function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: Color3, ak: Color3, einfach: boolean?)
+-- Ein einzelner Arm (seite: 1 rechts, −1 links) · hand = Mitte der Hand gegen den Griff, rueck = von dort zum Ellbogen. Den linken allein braucht der Granatenwurf (Wurfhand.luau)
+function WB.arm(m: Model, griff: BasePart, seite: number, hand: Vector3, rueck: Vector3, haut: Color3, gelenk: Color3, ak: Color3, einfach: boolean?)
 	local hell = haut:Lerp(Color3.new(1, 1, 1), 0.25)
-	local function arm(seite: number, hand: Vector3, rueck: Vector3)
+	do
 		local basis: BasePart? = nil
 		local function teil(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, form: Enum.PartType?, ei: boolean?)
 			if einfach and WEG[name] then return end
@@ -867,8 +868,10 @@ function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: C
 		teil("Kolbenstange", Vector3.new(L * 0.3, 0.05, 0.05), richt * CFrame.new(-0.2 * seite, -0.1, -L * 0.24) * QUER, HELL, METALL, ZYL)
 		teil("Kolben", Vector3.new(L * 0.3, 0.1, 0.1), richt * CFrame.new(-0.2 * seite, -0.1, -L * 0.52) * QUER, gelenk, METALL, ZYL)
 	end
-	arm(1, Vector3.new(0, -0.03, 0.05), Vector3.new(0.45, -0.85, 1.5))
-	arm(-1, LINKS[art] or LINKS.blaster, Vector3.new(-0.62, -0.95, 1.55))
+end
+function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: Color3, ak: Color3, einfach: boolean?)
+	WB.arm(m, griff, 1, Vector3.new(0, -0.03, 0.05), Vector3.new(0.45, -0.85, 1.5), haut, gelenk, ak, einfach)
+	WB.arm(m, griff, -1, LINKS[art] or LINKS.blaster, Vector3.new(-0.62, -0.95, 1.55), haut, gelenk, ak, einfach)
 end
 
 return WB

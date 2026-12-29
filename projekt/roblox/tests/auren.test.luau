@@ -429,6 +429,61 @@ do
 	Regung.von = von
 	M.lauf(0.4)
 	pruefe("Ducken: Die Aura steigt am Körper mit, ihre Kreise bleiben auf dem Boden", y ~= nil and math.abs(y - (0.8 - AB.FUSS)) < 0.02 and math.abs(w.C0.Position.Y + AB.FUSS) < 0.1, y and string.format("%.2f statt %.2f", y, 0.8 - AB.FUSS))
+	-- Springen: Der Körper geht hoch, der Kreis bleibt am Boden liegen und wird blasser; nach der Landung ist er wieder voll da
+	do
+		local function lage(): (number?, number?)
+			local koerper, grund = nil, nil
+			for _, k in hat(f):GetDescendants() do
+				if not k:IsA("Weld") or not k.Part1 then continue end
+				if k.Part1.Name == "AuraTraeger" and k.Part1.Size.X < 0.3 then koerper = k.C0.Position.Y elseif k.Part1.Name == "AuraGrund" then grund = k.C0.Position.Y end
+			end
+			return koerper, grund
+		end
+		M.lauf(1.5) -- fertig gezeichnet
+		local striche: { [any]: number } = {}
+		for _, k in hat(f):GetDescendants() do
+			if k:IsA("UIStroke") and k:FindFirstAncestor("AuraKreis") and k.Transparency < 1 then striche[k] = k.Transparency end
+		end
+		-- Mittel über die Striche des Bodenkreises: die, die weit oben ganz verschwinden (schwebende Zeichen bleiben)
+		local function durch(): number
+			local d, n = 0, 0
+			for k in striche do d, n = d + k.Transparency, n + 1 end
+			return d / math.max(1, n)
+		end
+		local k0, g0 = lage()
+		local mitteWerte: { [any]: number } = {}
+		Regung.von = function() return { tief = 0, inLuft = true, boden = AB.FUSS + 5 } end
+		M.lauf(0.5)
+		local k1, g1 = lage()
+		for k in striche do mitteWerte[k] = k.Transparency end
+		-- Die letzte Messung ist alt (2 Studs), er ist aber schon 5 hoch: Es zählt, wo er jetzt ist
+		local wurzelY = f.PrimaryPart.Position.Y
+		Regung.von = function() return { tief = 0, inLuft = true, boden = AB.FUSS + 2, bodenY = wurzelY - AB.FUSS - 5 } end
+		M.lauf(0.2)
+		local _, gAlt = lage()
+		pruefe("Springen: Auch zwischen zwei Messungen bleibt der Kreis genau auf dem Boden", g0 ~= nil and gAlt ~= nil and math.abs(gAlt - g0 + 5) < 0.05, tostring(g0) .. " → " .. tostring(gAlt))
+		Regung.von = function() return { tief = 0, inLuft = true, boden = nil } end
+		M.lauf(0.6)
+		local n, d0, d1 = 0, 0, 0
+		for k, v in striche do
+			if k.Transparency < 0.99 then
+				striche[k] = nil
+			else
+				n, d0, d1 = n + 1, d0 + v, d1 + mitteWerte[k]
+			end
+		end
+		d0, d1 = d0 / math.max(1, n), d1 / math.max(1, n)
+		local d2 = durch()
+		Regung.von = function() return { tief = 0, inLuft = false, boden = AB.FUSS } end
+		M.lauf(0.2)
+		local _, g3 = lage()
+		local d3 = durch()
+		M.lauf(0.8)
+		local d4 = durch()
+		Regung.von = von
+		pruefe("Springen: Der Kreis bleibt am Boden liegen, die Aura am Körper geht mit hoch", k0 ~= nil and g0 ~= nil and math.abs(k1 - k0) < 0.05 and math.abs(g1 - g0 + 5) < 0.05 and math.abs(g3 - g0) < 0.05, string.format("Körper %.2f, Boden %.2f", k1 or 0, g1 or 0))
+		pruefe("Springen: Er blendet leicht aus, weit oben ganz, und kommt nach der Landung weich zurück", n >= 3 and d1 > d0 + 0.2 and d1 < 0.85 and d2 > 0.99 and d3 > d0 + 0.15 and math.abs(d4 - d0) < 0.01, string.format("%d Striche: %.2f, im Sprung %.2f, hoch oben %.2f, gelandet %.2f, danach %.2f", n, d0, d1, d2, d3, d4))
+	end
 	-- Tod: sofort weg
 	f:FindFirstChildOfClass("Humanoid").Health = 0
 	M.lauf(0.2)

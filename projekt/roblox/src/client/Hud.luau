@@ -539,6 +539,8 @@ end
 function Hud.bandBild(s: any, uid: number): (BandSeite?, BandSeite?, string)
 	if s.phase == "pause" then
 		local stand = Hud.wahlZeile(s, if Hud.klein then 2 else 3)
+		if s.serie then return nil, nil, "Runde " .. s.serie.nr + 1 .. " von " .. s.serie.von end
+		if s.privat then return nil, nil, if s.privat.gast then "Starte die Runde im Menü" else "Der Gastgeber startet die Runde" end
 		return nil, nil, if stand == "" then "Tritt auf ein Portal und stimm ab" else stand
 	end
 	local tafel = s.tafel or {}
@@ -1025,7 +1027,7 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 	setzen("eHinweis", UDim2.new(0.5, mx, 1, if klein then (if touch then -56 else -64) else -120), UDim2.fromOffset(textB, if klein then 20 else 26))
 	-- Schrott und eigene Fähigkeiten: über dem Leben; am Handy auf halber Höhe links (unten liegt der Daumen)
 	local links = if touch then UDim2.new(0, 18, 0.5, 24) else UDim2.new(0, 18, 1, if klein then -84 else -72)
-	setzen("schrott", links, UDim2.fromOffset(if klein then 240 else 420, if klein then 22 else 26))
+	setzen("schrott", links, UDim2.fromOffset(if klein then 220 else 420, if klein then 22 else 26))
 	-- Fähigkeiten in Klassik: große Bilder, höchstens zwei Reihen (Gui.eigeneBilder), darüber ihre Namen
 	Hud.perkB = if klein then 38 else 48
 	setzen("eigene", links, UDim2.new(0.3, 0, 0, if klein then 126 else 160))

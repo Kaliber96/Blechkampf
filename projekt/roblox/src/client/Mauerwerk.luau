@@ -10,6 +10,8 @@ local Zierwerk = require(script.Parent.Zierwerk)
 local Wandbau = require(script.Parent.Wandbau)
 local Wandpolar, Wandneon = require(script.Parent.Wandpolar), require(script.Parent.Wandneon)
 local Wandrost, Wandstadt = require(script.Parent.Wandrost), require(script.Parent.Wandstadt)
+local Wandhoehe = require(script.Parent.Wandhoehe)
+local Wandtempel = require(script.Parent.Wandtempel)
 local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 
 local MW = {}
@@ -1140,7 +1142,7 @@ local WERKZEUG: Wandbau.Werkzeug = {
 }
 local BAU = Wandbau.neu(WERKZEUG)
 MW.BILD = {} :: { [string]: Wandbau.Aussehen }
-for _, gruppe in { Wandpolar, Wandneon, Wandrost, Wandstadt } do
+for _, gruppe in { Wandpolar, Wandneon, Wandrost, Wandstadt, Wandhoehe, Wandtempel } do
 	for name, a in gruppe(WERKZEUG, BAU) do MW.BILD[name] = a end
 end
 local aussehen: Wandbau.Aussehen? = nil -- gilt gerade

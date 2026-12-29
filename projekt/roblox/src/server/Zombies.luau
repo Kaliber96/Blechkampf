@@ -280,7 +280,8 @@ function Zm.schritt(): string?
 	end
 	if Z.zmOffen <= 0 and lebend == 0 then
 		welleAus()
-		return nil
+		local letzte: number = Regelwerk.wert("wellen")
+		return if letzte > 0 and Z.runde >= letzte then "ende" else nil
 	end
 	local platz = st.werte.zugleich - lebend
 	if Z.zmOffen > 0 and platz > 0 then
@@ -516,62 +517,13 @@ Kampf.beiRuf = function(boss: any, anzahl: number, wo: Vector3?) -- wo: nur dort
 	end
 end
 
--- ---------- Laden ----------
--- Verstärken, Panzerung, Munition, Reparatur und „bereit“ (Waffen: Kampf.zmKauf)
-function Zm.kaufen(sp: Player, was: any)
-	local k = Kampf.von(sp)
-	if not k or not an() or type(was) ~= "string" then return end
-	if was == "bereit" then
-		if not st.laeuft and Z.runde > 0 then st.bereit[sp] = true end
-		return
-	end
-	if not k.lebt then return end
-	local stufen: { [string]: number } = k.zmStufen or {}
-	k.zmStufen = stufen
-	local preis: number?
-	if was == "repar" then
-		if k.hp >= k.maxHp then
-			Meldung:FireClient(sp, "Du bist schon ganz heil", false)
-			return
-		end
-		preis = L.reparatur(Z.runde)
-	elseif L.VON[was] then
-		preis = L.preis(was, (stufen[was] or 0) + 1)
-		if not preis then
-			Meldung:FireClient(sp, "Du hast schon die höchste Stufe.", false)
-			return
-		end
-	else
-		return
-	end
-	local p: number = preis :: number
-	if k.punkte < p then
-		Meldung:FireClient(sp, "Zu wenig Punkte (" .. p .. " nötig).", false)
-		return
-	end
-	k.punkte -= p
-	k.ausgegeben = (k.ausgegeben or 0) + p
-	if was == "repar" then
-		heilen(k)
-		Meldung:FireClient(sp, "Repariert", true, "laden")
-		return
-	end
-	stufen[was] = (stufen[was] or 0) + 1
-	if was == "panzer" then
-		local mehr = Regelwerk.leben(L.leben(stufen.panzer) - L.leben(stufen.panzer - 1))
-		k.maxHp += mehr
-		k.hp += mehr
-		if k.hum then
-			k.hum.MaxHealth = k.maxHp
-			k.hum.Health = k.hp
-		end
-	elseif was == "magazin" then
-		Kampf.ausruestung(k) -- dieselbe Waffe noch einmal, mit dem größeren Magazin
-	end
-	Meldung:FireClient(sp, L.VON[was].n .. " (Stufe " .. stufen[was] .. ")", true, "laden")
+-- ---------- Bereit und Stand ----------
+-- „Bereit“: Zwischen den Wellen gleich weiter. Gekauft wird nur an den Orten auf der Karte (ZmKauf.luau)
+function Zm.bereit(sp: Player)
+	if Kampf.von(sp) and an() and not st.laeuft and Z.runde > 0 then st.bereit[sp] = true end
 end
 
--- Was das Menü und die Anzeige dieses Spielers brauchen (im Stand, jede Sekunde)
+-- Was die Anzeige dieses Spielers braucht (im Stand, jede Sekunde)
 function Zm.stand(sp: Player): any
 	local k = Kampf.von(sp)
 	local p = Spielstand.von(sp)

@@ -144,10 +144,10 @@ do
 	local dr = platz("automat", "druck") steh(A, vor(dr)) kaufen(A, pid(dr)) warte() kaufen(A, pid(dr)) warte()
 	local wk = platz("automat", "werk") steh(A, vor(wk)) local g2 = k.punkte kaufen(A, pid(wk)) warte()
 	pruefe("Mehr als sechs Plätze gibt es nicht", k.zm.plaetze == 6 and k.zm.perks.druck and not k.zm.perks.werk and k.punkte == g2)
-	-- Panzerung im Menü nimmt die Stahlhaut nicht weg
+	-- Panzerung nimmt die Stahlhaut nicht weg
 	local mh = k.maxHp
-	tun(A, "zmKauf", "panzer") warte()
-	pruefe("Panzerung aus dem Menü: +20, die Stahlhaut bleibt", k.maxHp == mh + 20, k.maxHp - mh)
+	local pz = platz("ruestung", "panzer") steh(A, vor(pz)) kaufen(A, pid(pz)) warte()
+	pruefe("Panzerung vom Rüstungsplatz: +20, die Stahlhaut bleibt", k.maxHp == mh + 20, k.maxHp - mh)
 end
 
 -- ---------- 5) Wirkung der Perks ----------
@@ -288,7 +288,7 @@ do
 	steh(A, g.pos + V3.new(3.4, 0, 0)) kaufen(A, pid(g)) M.lauf(3.5) ruhe()
 	pruefe("Geschütz: trifft, was es sieht, und nichts hinter Wänden", not vorn.lebt and hinterWand.hp == hinterWand.maxHp, tostring(vorn.hp))
 	weg()
-	local b = platz("bahn")
+	local b = nil for _, p in S.plaetze do if p.art == "bahn" and p.raum == "halle" then b = p end end -- (die erste der Liste liegt auf dem Dach)
 	steh(A, b.pos) local v = k.punkte kaufen(A, pid(b)) warte()
 	pruefe("Schnellbahn: Solange keine andere Station offen ist, fährt sie nicht", k.punkte == v, letzte(A))
 	for _, id in { "treppe", "bahn", "keller" } do ZB.oeffnen(id) end
@@ -366,13 +366,38 @@ do
 	local k = kampf(C)
 	k.punkte, S.halbBis = 9000, 0
 	Zm.zustand.laeuft, ZZ.zmOffen = true, 5
-	tun(C, "zmKauf", "kraft") tun(C, "zmKauf", W.nummer("ak47"))
-	pruefe("Während der Welle verkauft das Menü nichts", k.punkte == 9000 and string.find(letzte(C), "Karte") ~= nil, letzte(C))
+	k.zmStufen = {}
+	for _, x in { "kraft", "magazin", "panzer", "repar", W.nummer("ak47") } :: { any } do tun(C, "zmKauf", x) end
+	pruefe("Ein Menü zum Kaufen gibt es nicht mehr: Der alte Weg bewirkt nichts", k.punkte == 9000 and next(k.zmStufen) == nil)
 	local w = platz("waffe", "ak47") steh(C, vor(w)) kaufen(C, pid(w))
 	pruefe("… an der Wand geht es auch mitten in der Welle", k.wi == W.nummer("ak47") and k.punkte == 9000 - R.ZM_PREIS.ak47)
 	ruhe() weg()
-	tun(C, "zmKauf", "kraft")
-	pruefe("In der Pause verkauft es wie immer", k.punkte < 9000 - R.ZM_PREIS.ak47)
+	-- Alles aus dem alten Menü steht auf der Karte: Verstärken, Munition, Panzerung, Reparatur und jede Waffe. Die ersten beiden schon dort, wo keine Tür zu ist, und ohne Strom
+	do
+		local L, fehlt = holen("shared/ZmLaden"), {}
+		for _, w in L.WAREN do if not platz("werkbank", w.id) and not platz("ruestung", w.id) then table.insert(fehlt, w.id) end end
+		if not platz("ruestung", "repar") then table.insert(fehlt, "repar") end
+		for id in R.ZM_PREIS do if not platz("waffe", id) then table.insert(fehlt, id) end end
+		local offen: { [string]: boolean } = {}
+		for id, r in ZK.RAEUME do if r.start then offen[id] = true end end
+		local frei: { [string]: boolean } = {}
+		for _, p in S.plaetze do if p.art == "werkbank" and offen[p.raum] then frei[p.ware] = true end end
+		pruefe("Jede Ware des alten Menüs steht auf der Karte, beide Werkbänke schon in den Räumen vom Start", #fehlt == 0 and frei.kraft and frei.magazin, table.concat(fehlt, " ") .. " / " .. tostring(frei.kraft) .. " " .. tostring(frei.magazin))
+		local strom = S.strom
+		S.strom = false
+		warte()
+		k.punkte = 9000
+		local b1, b2 = platz("werkbank", "kraft"), platz("werkbank", "magazin")
+		steh(C, vor(b1)) kaufen(C, pid(b1)) warte() kaufen(C, pid(b1)) warte()
+		local mag = k.werte.mag
+		steh(C, vor(b2)) kaufen(C, pid(b2)) warte()
+		S.strom = strom
+		pruefe("Werkbank ohne Strom: zwei Stufen Kraft und eine Munition zum vollen Preis, das Magazin wächst", k.zmStufen.kraft == 2 and k.zmStufen.magazin == 1 and k.werte.mag > mag and 9000 - k.punkte == L.preis("kraft", 1) + L.preis("kraft", 2) + L.preis("magazin", 1), 9000 - k.punkte)
+		-- Die Waffe in der Hand kostet nicht noch einmal Punkte und behält ihre Aufsätze
+		local g, auf = k.punkte, k.werte.inacc
+		steh(C, vor(w)) kaufen(C, pid(w)) warte()
+		pruefe("Die Waffe, die man schon trägt, kostet nicht noch einmal Punkte und bleibt, wie sie ist", k.punkte == g and k.werte.inacc == auf and k.wi == W.nummer("ak47"), g - k.punkte)
+	end
 	M.lauf(1.2) ruhe()
 	local s = stand[A].zm.kauf
 	pruefe("Der Stand nennt Strom, Türen, Perks, Granaten, Kiste und Lagen", s and s.strom and #s.offen >= 1 and s.perks.haut and s.art and s.n and s.kiste and s.lagen ~= nil)

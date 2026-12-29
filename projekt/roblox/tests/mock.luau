@@ -1555,6 +1555,22 @@ function METH.GenerateGUID(_, klammern: any): string
 	local s = string.format("%08X-%04X-4%03X-A%03X-%012X", math.random(0, 2 ^ 31 - 1), math.random(0, 65535), math.random(0, 4095), math.random(0, 4095), M.guid)
 	return if klammern == false then s else "{" .. s .. "}"
 end
+function METH.JSONEncode(_, x: any): string
+	local function aus(v: any): string
+		if type(v) == "string" then return string.format("%q", v) end
+		if type(v) == "number" or type(v) == "boolean" then return tostring(v) end
+		if type(v) ~= "table" then return "null" end -- (Roblox schreibt für alles andere null)
+		local t = {}
+		if #v > 0 then
+			for i, y in ipairs(v) do t[i] = aus(y) end
+			return "[" .. table.concat(t, ",") .. "]"
+		end
+		for k, y in v do table.insert(t, string.format("%q", tostring(k)) .. ":" .. aus(y)) end
+		table.sort(t)
+		return "{" .. table.concat(t, ",") .. "}"
+	end
+	return aus(x)
+end
 -- Ein Spieler verlässt den Server (Wechsel, Rauswurf, selbst gegangen)
 function M.gehen(sp: any)
 	if sp.Parent == nil then return end
