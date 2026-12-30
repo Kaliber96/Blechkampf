@@ -8,6 +8,8 @@ local GuiService = game:GetService("GuiService")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Spielwahl = require(RS.Shared.Spielwahl)
+local Felder = require(RS.Shared.Regelfelder)
+local Namen = require(RS.Shared.Regelnamen)
 local Netz = require(RS.Shared.Netz)
 local W: any = require(script.Parent.Werk)
 local Glas: any = require(script.Parent.Glas)
@@ -20,6 +22,7 @@ M.offen = nil :: string? -- „wahl“, „code“ oder nil
 M.privat = false -- zuletzt gewählt: private Runde
 M.gemerkt = {} :: { [string]: Spielwahl.Wahl } -- je Spielart die letzte Einstellung dieser Sitzung
 M.nr = 1
+M.seite = 1 -- 1: die Runde selbst, danach die Regeln der Spielart
 M.code = ""
 
 local G: any = nil
@@ -78,6 +81,10 @@ end
 -- Eine Zeile unter den Knöpfen: was die Einstellung für ihn bedeutet
 function M.hinweis(m: string, w: Spielwahl.Wahl): string
 	local allein = #Players:GetPlayers() == 1
+	if Spielwahl.spass(m, w) then
+		if raum() or M.privat or allein then return "Geänderte Regeln: Diese Runde ist nur zum Spaß, ohne Coins und XP." end
+		return "Geänderte Regeln gelten nur, wenn alle hier dasselbe einstellen. Coins und XP gibt es dann nicht."
+	end
 	if raum() then return if w.bots or m == "zm" then "Deine Freunde sehen sofort, was du änderst." else "Ohne Bots brauchst du mindestens einen Mitspieler. Bist du allein, kommt ein Bot dazu." end
 	if M.privat then return "Eigener Server mit Code für deine Freunde. Ab zwei Spielern gibt es die Hälfte der Coins und XP." end
 	if not w.bots and m ~= "zm" and allein then return "Bist du beim Start noch allein, kommt trotzdem ein Bot dazu." end
@@ -109,8 +116,22 @@ local function einstellen(m: string)
 	local privat = M.privat or r ~= nil
 	titel.Text = G.stand.wahl[M.nr].modusName
 	titel.TextColor3 = Wahlfeld.farbe(m):Lerp(W.WEISS, 0.35)
+	-- Oben rechts die Seiten: „Runde“ und die Regeln dieser Spielart, am kleinen Handy auf zwei Seiten verteilt
+	local alle = Spielwahl.MEHR[m]
+	local jeSeite = if Hud.klein then 3 else 6
+	local seiten = 1 + math.ceil(#alle / jeSeite)
+	M.seite = math.clamp(M.seite, 1, seiten)
+	local rechts = math.floor(breit * 0.4)
+	local tb = (breit - rechts - 82) / seiten
+	titel.Size = UDim2.fromOffset(rechts - 24, 32)
+	for i = 1, seiten do
+		taste("Seite_" .. i, if i == 1 then "Runde" elseif seiten == 2 then "Regeln" elseif i == 2 then "Regeln 1" else "Regeln 2", M.seite == i, UDim2.fromOffset(rechts + (i - 1) * tb, 6), UDim2.fromOffset(tb - LUFT, 36), function()
+			M.seite = i
+			malen()
+		end)
+	end
 	local zeilen: { any } = {}
-	if not r then
+	if not r and M.seite == 1 then
 		table.insert(zeilen, { "Wer", "Mitspieler", { { "Öffentlich", not privat, function() M.privat = false end }, { "Privat", privat, function() M.privat = true end } } })
 	end
 	local function setzen(feld: string, v: any)
@@ -124,17 +145,40 @@ local function einstellen(m: string)
 		for i, v in werte do l[i] = { text(v), (w :: any)[feld] == v, function() setzen(feld, v) end } end
 		table.insert(zeilen, { name, kopf, l })
 	end
-	reihe("Runden", Spielwahl.rundenKopf(m), "runden", Spielwahl.runden(m, privat), Spielwahl.rundenText)
-	reihe("Zeit", "Rundenlänge", "zeit", Spielwahl.zeiten(m), function(v) return Spielwahl.zeitText(m, v) end)
-	reihe("Leute", "Spielerzahl", "leute", Spielwahl.leute(m, privat), tostring)
-	if Spielwahl.botsWaehlbar(m) then reihe("Bots", "Bots", "bots", { true, false }, function(v) return if v then "Mit Bots" else "Ohne Bots" end) end
+	if M.seite == 1 then
+		reihe("Runden", Spielwahl.rundenKopf(m), "runden", Spielwahl.runden(m, privat), Spielwahl.rundenText)
+		reihe("Zeit", "Rundenlänge", "zeit", Spielwahl.zeiten(m), function(v) return Spielwahl.zeitText(m, v) end)
+		reihe("Leute", "Spielerzahl", "leute", Spielwahl.leute(m, privat), tostring)
+		if Spielwahl.botsWaehlbar(m) then reihe("Bots", "Bots", "bots", { true, false }, function(v) return if v then "Mit Bots" else "Ohne Bots" end) end
+	else
+		for i = (M.seite - 2) * jeSeite + 1, math.min(#alle, (M.seite - 1) * jeSeite) do
+			local q = alle[i]
+			local werte, jetzt = Spielwahl.mehrWerte(m, q), Spielwahl.mehrWert(w, q.id)
+			local function stellen(v: any)
+				local n: any = table.clone(w)
+				n.mehr = table.clone(w.mehr or {})
+				n.mehr[q.id] = if v == Felder.VON[q.id].vorgabe then nil else v
+				M.gemerkt[m] = n
+			end
+			local l = {}
+			if q.werte then
+				for j, v in werte do l[j] = { Namen.wertName(q.id, v), v == jetzt, function() stellen(v) end } end
+			else -- die Karten: zu viele für Knöpfe nebeneinander, also blättern (werte[1] ist der Zufall)
+				local stelle = table.find(werte, jetzt) or 1
+				local function gehen(um: number) return function() stellen(werte[(math.max(stelle, if um > 0 then 1 else 2) - 2 + um) % (#werte - 1) + 2]) end end
+				l = { { Namen.wertName(q.id, 0), jetzt == 0, function() stellen(0) end }, { "Vorige", false, gehen(-1) },
+					{ if jetzt == 0 then "Karte wählen" else Namen.wertName(q.id, jetzt), jetzt ~= 0, gehen(1) }, { "Nächste", false, gehen(1) } }
+			end
+			table.insert(zeilen, { q.id, Namen.NAMEN[q.id], l })
+		end
+	end
 
 	local fuss, text = if Hud.klein then 42 else 50, if Hud.klein then 28 else 40
 	local platz = hoch - KOPF - fuss - text - 20
 	-- Kleines Handy: „Öffentlich/Privat“ und „Mit/Ohne Bots“ teilen sich eine Zeile, sonst wären die Knöpfe zu niedrig für einen Finger
 	local neben: any = nil
 	if Hud.klein and #zeilen == 5 then neben = table.remove(zeilen) end
-	local h = math.clamp(math.floor(platz / (if Hud.klein then 4 else 5)) - LUFT, 34, 52)
+	local h = math.clamp(math.floor(platz / (if Hud.klein then 4 elseif M.seite > 1 then 6 else 5)) - LUFT, 34, 52)
 	local y = KOPF
 	local links = math.floor(breit * 0.24)
 	for _, z in zeilen do
@@ -187,6 +231,7 @@ function M.beitreten()
 end
 local function eingeben()
 	titel.Text = "Mit Code beitreten"
+	titel.Size = UDim2.new(1, -96, 0, 32)
 	titel.TextColor3 = W.WEISS
 	local fuss = if Hud.klein then 42 else 50
 	local feldH = if Hud.klein then 44 else 64
@@ -276,7 +321,8 @@ function M.auf(nr: number, privat: boolean?)
 	if r and r.start then return end
 	M.nr = nr
 	if privat then M.privat = true end
-	if r and r.regeln.modus == s.wahl[nr].modus then M.gemerkt[r.regeln.modus] = Spielwahl.vonSatz(require(RS.Shared.Regelfelder).sauber(r.regeln)) end
+	M.seite = 1
+	if r and r.regeln.modus == s.wahl[nr].modus then M.gemerkt[r.regeln.modus] = Spielwahl.vonSatz(Felder.sauber(r.regeln)) end
 	zeigen("wahl")
 end
 function M.codeAuf(code: string?)

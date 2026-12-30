@@ -38,7 +38,7 @@ local function bestand(): { [string]: any }
 	local z = { teile = 0, gui = 0, figuren = 0, namen = {} :: { [string]: number } }
 	-- Karte und Lobby wechseln von selbst; gezählt wird, was sonst in der Welt liegt
 	-- (auch die Vorführ-Roboter „Besucher“: Sie tauschen alle elf Sekunden den Skin, dann haben sie mehr oder weniger Teile)
-	for _, o in workspace:GetChildren() do if o.Name ~= "Karte" and o.Name ~= "Lobby" and o.Name ~= "Besucher" and not o:FindFirstChildOfClass("Humanoid") then
+	for _, o in workspace:GetChildren() do if o.Name ~= "Karte" and o.Name ~= "Vorkarte" and o.Name ~= "Lobby" and o.Name ~= "Besucher" and not o:FindFirstChildOfClass("Humanoid") then
 		local n = 1 + #o:GetDescendants()
 		-- Einschläge der Roboter im Hintergrund: ein Vorrat, den das Spiel immer wieder benutzt (Effekte.luau), kein Rest der Truhe
 		if o.Name == "Effekte" then for _, x in o:GetChildren() do if x.Name == "Einschlag" then n -= 1 + #x:GetDescendants() end end end

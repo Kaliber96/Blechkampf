@@ -3,6 +3,7 @@
 -- liegt weit weg von den Karten. Fest sind Boden, Wand und Stufen und – seit Huelle.luau – alles, was man in der Halle sieht und erreicht.
 -- Entworfen und in Blender angesehen (Nachbildung der Teile), nicht in Roblox Studio.
 local RS = game:GetService("ReplicatedStorage")
+local Takt = require(RS.Shared.Takt)
 local Bau = require(RS.Shared.Bau)
 local D = require(RS.Shared.Daten)
 local F = require(RS.Shared.Fortschritt)
@@ -297,9 +298,21 @@ end
 local kleid: { [Player]: { any } } = {} -- Farben, Hut, Skin und Aura der Lobby-Figur
 local steht: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any -- in diesem Portal steht er gerade (0 = in keinem)
 local HAPPEN, DINGE = 60, 200 -- Zierteile je Bild; Modelle (Waffen, Denkmäler) zählen mit allem, was darin steckt
+L.WEG = 40 -- so viele Teile verschwinden je Bild, wenn die Halle geht
 L.sofort = false -- nur für Tests: alles in einem Rutsch
+local alt: Instance? = nil -- die Halle von eben, während sie Stück für Stück verschwindet
+local fertig = false
+-- Steht die ganze Halle? (Vorher baut niemand die nächste Karte: Beide rechnen Hüllen, das ginge durcheinander)
+function L.steht(): boolean return ordner ~= nil and fertig end
+local function altWeg()
+	local a = alt
+	alt = nil
+	if a then a:Destroy() end
+end
 function L.bauen()
 	if ordner then return end
+	altWeg()
+	fertig = false
 	local o = Instance.new("Model")
 	o.Name = "Lobby"
 	portale = {}
@@ -343,6 +356,7 @@ function L.bauen()
 		end
 		lager:Destroy()
 		Spielereien.halle(o, mi, true)
+		fertig = true
 		return
 	end
 	task.spawn(function()
@@ -370,14 +384,25 @@ function L.bauen()
 			end
 		end
 		lager:Destroy()
-		if ordner == o then Spielereien.halle(o, mi) end -- zuletzt: Erst jetzt steht fest, wo an der Wand noch Platz ist
+		if ordner == o then
+			Spielereien.halle(o, mi) -- zuletzt: Erst jetzt steht fest, wo an der Wand noch Platz ist
+			fertig = true
+		end
 	end)
 end
 
 function L.abbauen()
-	if ordner then
-		ordner:Destroy()
+	local o = ordner
+	if o then
 		ordner = nil
+		if L.sofort then
+			o:Destroy()
+		else
+			-- 13.000 Teile auf einen Schlag wegzuräumen, hielt das Bild 0,2 Sekunden an: Sie gehen in Häppchen. Unter dem neuen Namen gilt sie nicht mehr als Halle
+			o.Name = "HalleAlt"
+			alt = o
+			Takt.abreissen(o, L.WEG, function() return alt == o end)
+		end
 	end
 	portale = {}
 	anzeige = { zeit = {}, hinweis = {} }

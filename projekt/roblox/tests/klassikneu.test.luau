@@ -674,6 +674,14 @@ abschnitt("Anzeige", function()
 			local hell0, grund0 = Li.Brightness, Li:GetAttribute("Grundlicht") -- der Server läuft weiter: Baut er mittendrin eine andere Karte, gilt danach deren Licht
 			KB3.stand(nil, st({ nr = stufe * 100 + #so.id + string.byte(so.id), sonder = so.id }))
 			bild(2.6)
+			if Li:GetAttribute("Grundlicht") ~= grund0 and so.licht then -- genau jetzt kam eine andere Karte: noch einmal, mit deren Licht
+				KB3.stand(nil, st({ nr = 0 }, { klPhase = "vorbei" }))
+				bild(1.4)
+				geladen["client/Kartenlicht"].pruefen()
+				hell0, grund0 = Li.Brightness, Li:GetAttribute("Grundlicht")
+				KB3.stand(nil, st({ nr = stufe * 1000 + #so.id + string.byte(so.id), sonder = so.id }))
+				bild(2.6)
+			end
 			if stufe == 3 then
 				pruefe("Tafel " .. so.n .. ": groß im Bild, daneben das Schild an der Uhr", KB3.tafel.Visible and KB3.tafelTitel.Text == so.n and KB3.tafelSatz.Text == so.d and KB3.schild.Visible, KB3.tafelTitel.Text)
 			end
@@ -702,6 +710,20 @@ abschnitt("Anzeige", function()
 		KB3.stand(nil, { modus = "kl", phase = "ende" })
 		bild(0.2)
 		pruefe("Nach dem Match ist alles weg (Stufe " .. stufe .. ")", da:FindFirstChild("Schrottring") == nil and not KB3.tafel.Visible and not KB3.schild.Visible and not KB3.weg.Visible)
+	end
+	-- Endet die Runde, während „Schrottring“ über dem Fadenkreuz steht, blieb das Zeichen bis in die Lobby stehen (gemeldet am 30.12.)
+	do
+		KB3.stand(nil, st({ nr = 8801 }))
+		KB3.effekt("kl_ring", { x = 5, z = -3, r0 = 60, r1 = 14, vor = 3, dauer = 5 })
+		KB3.effekt("kl_reserve", { u = 4009 })
+		bild(0.5)
+		local da = KB3.zeichen.r_ring ~= nil
+		KB3.stand(nil, st({ nr = 8801 }, { klPhase = "vorbei" }))
+		bild(0.2)
+		local gleich = KB3.zeichen.r_ring ~= nil
+		bild(5)
+		pruefe("Schrottring: Nach der Runde steht er nicht mehr über mir, auch die übrigen Zeichen laufen ab", da and not gleich and next(KB3.zeichen) == nil, tostring(da) .. " / " .. tostring(gleich) .. " / " .. tostring(next(KB3.zeichen)))
+		KB3.stand(nil, { modus = "kl", phase = "ende" })
 	end
 	-- Dickschädel: sichtbarer Kopf genau so viel größer
 	do

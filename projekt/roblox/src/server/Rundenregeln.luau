@@ -32,10 +32,11 @@ end
 -- Beim Start eines Matches: wunsch = nil im normalen Spiel, sonst die Einstellungen der privaten Runde
 function G.beginn(modus: string, wunsch: any?, privat: boolean?)
 	G.auflage = nil
-	G.privat = privat == true
 	local w: any = if type(wunsch) == "table" then table.clone(wunsch) else {}
 	w.modus = modus
 	G.satz = Felder.sauber(w)
+	-- Öffentlich mit geänderten Kampfregeln (am Portal eingestellt): gewertet wie eine private Runde, also ohne Coins, XP, Erfolge und Lernen
+	G.privat = privat == true or Felder.veraendert(G.satz)
 	anwenden()
 end
 -- Nach dem Match: Lobby und Abstimmung laufen immer mit den normalen Werten

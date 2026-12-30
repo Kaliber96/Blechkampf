@@ -401,7 +401,7 @@ if MIT_CLIENT then
 			end
 		end
 	end
-	pruefe("Menü: 16 Raketen, 7 Verteidigungen, 9 zur Luftabwehr, 6 Versorgungen, 10 Verbesserungen und Kommandos, jede mit Bild", z[1] == 16 and z[2] == 7 and z[3] == 9 and z[4] == 6 and z[5] == 10, table.concat(z, " / "))
+	pruefe("Menü: 16 Raketen, 7 Verteidigungen, 9 zur Luftabwehr, 6 Versorgungen, 11 Verbesserungen und Kommandos, jede mit Bild", z[1] == 16 and z[2] == 7 and z[3] == 9 and z[4] == 6 and z[5] == 11, table.concat(z, " / "))
 	-- Kaufen mit der Zifferntaste
 	BM.zeigen(true, 2)
 	local vorher = ichK.schrott

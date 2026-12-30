@@ -480,13 +480,50 @@ abschnitt("Eingabe und Tafel", function()
 	local bots, menschen, falsch = 0, 0, 0
 	for _, e in stand[ich].tafel do
 		if e.bot then bots += 1 else menschen += 1 end
-		for _, z in Gui.tafel:GetChildren() do
-			if z.ClassName == "TextLabel" and string.find(z:GetAttribute("TextDe") or z.Text, ">" .. e.name .. "</font>", 1, true) then
-				if hat(z:GetAttribute("TextDe") or z.Text, ">Bot</font>") ~= (e.bot == true) then falsch += 1 end
+		local da = false
+		for _, z in geladen["client/Punktetafel"].zeilen() do
+			if string.find(z.name.Text, ">" .. e.name .. "</font>", 1, true) then
+				da = true
+				if ((z.marke:GetAttribute("TextDe") or z.marke.Text) == "Bot") ~= (e.bot == true) then falsch += 1 end
 			end
 		end
+		if not da then falsch += 1 end
 	end
 	pruefe("Punktetafel: Hinter jedem Bot steht „Bot“, hinter keinem Menschen", bots > 0 and menschen > 0 and falsch == 0, bots .. " Bots, " .. menschen .. " Menschen, " .. falsch .. " falsch")
+	-- Offen läuft sie mit; wer zerstört ist, dessen Gesicht ist kaputt; in Team-Spielarten stehen Rot und Blau getrennt; das Fadenkreuz weicht
+	do
+		local P = geladen["client/Punktetafel"]
+		local s = table.clone(stand[ich])
+		s.phase, s.modus, s.tafel = "spiel", "dm", {}
+		for i, n in { "Alpha", "Beta", "Gamma", "Delta" } do
+			table.insert(s.tafel, { id = i, name = n, k = 10 - i, t = i, team = i % 2, farbe = M.Color3.fromRGB(90 + i * 30, 120, 200), bot = i > 1, stufe = 1, punkte = 0, lebt = true, uid = if i == 1 then ich.UserId else nil })
+		end
+		Gui.standNeu(s)
+		Gui.tafelZeigen(true)
+		Gui.tafelNeu()
+		local z = P.zeilen()
+		local vorher = z[2].werte[1]
+		local s2 = table.clone(s)
+		s2.tafel = table.clone(s.tafel)
+		s2.tafel[2] = table.clone(s.tafel[2])
+		s2.tafel[2].k, s2.tafel[2].lebt = 9, false
+		local teile0 = #Gui.tafel:GetDescendants()
+		Gui.standNeu(s2)
+		z = P.zeilen()
+		pruefe("Punktetafel: Offen zählt sie mit, ohne neue Teile anzulegen, und zeigt den Zerstörten matt", vorher == "8" and z[2].werte[1] == "9" and z[2].name.TextTransparency > 0 and z[1].name.TextTransparency == 0 and #Gui.tafel:GetDescendants() <= teile0 + 40, vorher .. " / " .. z[2].werte[1])
+		pruefe("Punktetafel: Nur die eigene Zeile ist hervorgehoben", z[1].kante.Visible and not z[2].kante.Visible and not z[3].kante.Visible)
+		s2.modus = "tdm"
+		Gui.standNeu(s2)
+		local links, rechts, falsch = 0, 0, 0
+		for _, q in P.zeilen() do
+			local spalte = if q.rahmen.Parent.Name == "Liste1" then 0 else 1
+			if spalte == 0 then links += 1 else rechts += 1 end
+			if q.e.team ~= spalte then falsch += 1 end
+		end
+		pruefe("Punktetafel: Im Team-Spiel steht Rot links und Blau rechts", links == 2 and rechts == 2 and falsch == 0, links .. " / " .. rechts)
+		Gui.tafelZeigen(false)
+		Gui.standNeu(stand[ich])
+	end
 	-- d) PC: Fenster gewechselt, während die Maustaste unten ist – danach schießt und zielt nichts von allein
 	local W = geladen["client/Waffe"]
 	bis(function() return W.figur() ~= nil and W.w ~= nil end, 10)

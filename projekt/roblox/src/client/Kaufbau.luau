@@ -704,6 +704,30 @@ BAU.hoflager = function(b: any)
 	end
 end
 
+-- Langes Fernrohr auf einem Drehkranz: mit jeder Stufe ein Auszug länger, vorn die Linse in der Teamfarbe
+BAU.reichweite = function(b: any)
+	local z, n = b.z, b.stufe
+	kasten(b, b.team)
+	z.w(1.1, 0.24, 0, 1.4, 0, STAHL, METALL)
+	for _, s in BEIDE do z.k(0.16, 1.1, 0.4, s * 0.46, 1.95, 0.1, DUNKEL, METALL) end
+	local kipp = CFrame.new(0, 2.35, 0) * CFrame.Angles(0.2, 0, 0)
+	local function rohr(dick: number, lang: number, vorn: number, farbe: Color3, stoff: Enum.Material?)
+		local o = kipp * CFrame.new(0, 0, -vorn)
+		z.k(dick, dick, lang, o.X, o.Y, o.Z, farbe, stoff or METALL, { r = kipp.Rotation, g = 0.12 })
+	end
+	rohr(0.74, 1.2, -0.3, OLIV)
+	rohr(0.5, 0.24, -0.98, SCHWARZ)
+	local ende = 0.3
+	for i = 1, n do
+		local dick = 0.68 - i * 0.09
+		rohr(dick, 0.42, ende + 0.21, if i % 2 == 1 then STAHL else OLIV)
+		rohr(dick + 0.1, 0.1, ende + 0.42, KUPFER)
+		ende += 0.44
+	end
+	rohr(0.72 - n * 0.06, 0.14, ende + 0.05, SCHWARZ)
+	rohr(0.5 - n * 0.06, 0.08, ende + 0.13, b.team, NEON)
+end
+
 for _, q in W.LISTE do
 	if q.art == "rakete" then continue end
 	Basenbild.PLAN[q.id] = { bauen = BAU[q.id], nah = if q.gr.Y > 1 then 130 else 80, luft = q.luft ~= nil }

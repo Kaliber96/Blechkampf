@@ -85,10 +85,27 @@ function L.mauer(von: Vector3, weg: Vector3, params: RaycastParams): RaycastResu
 end
 
 -- Gehört das Teil zu Karte, Lobby oder einem Roboter? (Die eigene Waffe in der Kamera und Effekte bleiben unangetastet.)
+-- Die Karte, auch wenn sie erst vorgebaut wird (Karten.vorbereiten): Landschaft und Zierde entstehen schon, während der Start herunterläuft
+function L.karte(): Instance?
+	return workspace:FindFirstChild("Karte") or workspace:FindFirstChild("Vorkarte")
+end
+-- f(k), sobald eine Karte gilt: neu dazugekommen oder aus der Vorkarte geworden
+function L.beiKarte(f: (Instance) -> ())
+	workspace.ChildAdded:Connect(function(k: Instance)
+		if k.Name == "Karte" then
+			f(k)
+		elseif k.Name == "Vorkarte" then
+			k:GetPropertyChangedSignal("Name"):Connect(function()
+				local n: string = k.Name
+				if n == "Karte" then f(k) end
+			end)
+		end
+	end)
+end
 local function imRevier(t: Instance): boolean
 	local cam = workspace.CurrentCamera
 	if cam and t:IsDescendantOf(cam) then return false end
-	local karte, lobby = workspace:FindFirstChild("Karte"), workspace:FindFirstChild("Lobby")
+	local karte, lobby = L.karte(), workspace:FindFirstChild("Lobby")
 	if karte and t:IsDescendantOf(karte) then return true end
 	if lobby and t:IsDescendantOf(lobby) then return true end
 	local m = t:FindFirstAncestorOfClass("Model")
@@ -122,7 +139,7 @@ local function pruefen(t: Instance)
 end
 
 local function allesPruefen()
-	for _, name in { "Karte", "Lobby" } do
+	for _, name in { "Karte", "Vorkarte", "Lobby" } do
 		local o = workspace:FindFirstChild(name)
 		if o then
 			for _, t in o:GetDescendants() do pruefen(t) end
@@ -169,7 +186,7 @@ local function setzen(stufe: number)
 	else
 		table.clear(wartend) -- was noch nicht weg ist, darf bleiben
 		if stufe >= 3 then
-			for _, name in { "Karte", "Lobby" } do
+			for _, name in { "Karte", "Vorkarte", "Lobby" } do
 				local o = workspace:FindFirstChild(name)
 				for _, t in if o then o:GetDescendants() else {} do
 					if (t.Name == "Treiben" or t.Name == "Dampf") and t:IsA("ParticleEmitter") then t.Enabled = true end
@@ -391,9 +408,7 @@ end
 function L.start()
 	decke = anfang()
 	setzen(decke)
-	workspace.ChildAdded:Connect(function(k: Instance)
-		if k.Name == "Karte" then neueKarte() end
-	end)
+	L.beiKarte(neueKarte)
 	UIS.WindowFocusReleased:Connect(function() imHintergrund = true end)
 	UIS.WindowFocused:Connect(function()
 		imHintergrund = false

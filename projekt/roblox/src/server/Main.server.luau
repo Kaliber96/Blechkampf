@@ -34,7 +34,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.10 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.11 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -825,12 +825,13 @@ local function freundeNachsehen()
 	end)
 end
 -- ---------- Mehrere Runden hintereinander ----------
-local Serie = {}
+local Serie: any = {}
 Serie.PAUSE = 6 -- so lange steht man zwischen zwei Runden in der Lobby
 function Serie.beginn(wahl: any)
 	local von = Regelwerk.wert("runden")
 	if wahl.serie then
 		Z.serie.nr += 1
+		Z.serie.folgt = nil
 	else
 		Z.serie = if von > 1 then { nr = 1, von = von, wahl = wahl, siege = {} } else nil
 	end
@@ -865,6 +866,7 @@ function Serie.weiter(): boolean
 end
 -- Dieselben Einstellungen, eine andere Karte (außer der Gastgeber hat eine feste gewählt)
 function Serie.naechste(): any
+	if Z.serie.folgt then return Z.serie.folgt end -- einmal ausgewählt, bleibt es dabei: Die Karte entsteht schon vor dem Start
 	local w = table.clone(Z.serie.wahl)
 	w.serie = true
 	if w.modus ~= "rk" and w.modus ~= "zm" and not (w.regeln and w.regeln.karte and w.regeln.karte > 0) then
@@ -874,10 +876,11 @@ function Serie.naechste(): any
 		end
 		w.karte = l[math.random(1, #l)]
 	end
+	Z.serie.folgt = w
 	return w
 end
 -- Aus den Stimmen am Sieger-Portal: Spielart, Karte und was die meisten dort eingestellt haben
-function Serie.ausStimmen(nr: number): any
+function Serie.ausStimmen(nr: number, still: boolean?): any
 	local w, l = Z.wahl[nr], {}
 	for sp, i in Z.stimmen do
 		if i == nr and Z.wunsch[sp] then table.insert(l, Z.wunsch[sp]) end
@@ -885,11 +888,38 @@ function Serie.ausStimmen(nr: number): any
 	if #l == 0 then return w end
 	table.sort(l, function(a: any, b: any) return a.nr < b.nr end)
 	for i, x in l do l[i] = x.wahl end
-	local best = Spielwahl.mehrheit(w.modus, l)
+	local da = 0
+	for _, sp in Players:GetPlayers() do
+		if Spielstand.von(sp) and not Z.untaetig[sp] then da += 1 end
+	end
+	local best = Spielwahl.mehrheit(w.modus, l, da)
 	local text = Spielwahl.kurzText(w.modus, best)
 	if not text then return w end
-	for _, sp in Players:GetPlayers() do Meldung:FireClient(sp, text, true) end
-	return { modus = w.modus, karte = w.karte, regeln = Spielwahl.satz(w.modus, best, false) }
+	if not still then for _, sp in Players:GetPlayers() do Meldung:FireClient(sp, text, true) end end
+	local satz = Spielwahl.satz(w.modus, best, false)
+	if not still and Spielwahl.spass(w.modus, best) then
+		for _, sp in Players:GetPlayers() do Meldung:FireClient(sp, "Geänderte Regeln: Diese Runde ist nur zum Spaß, ohne Coins und XP.", true) end
+	end
+	return { modus = w.modus, karte = if satz.karte > 0 then satz.karte else w.karte, regeln = satz }
+end
+
+-- Welche fertige Karte gehört zur Spielart? (nil: die aus der Liste mit der Nummer)
+function Serie.plan(modus: string): any
+	return if modus == "rk" then D.RAKETENKARTE elseif modus == "zm" then ZmKarte.PLAN else nil
+end
+-- Während der Start herunterläuft: die Karte, die jetzt vorn liegt, schon bauen (Karten.vorbereiten; in Häppchen, damit nichts stockt)
+function Serie.vorbauen()
+	if not Lobby.steht() then return end
+	local w: any = nil
+	if Z.serie then
+		if Z.serie.nr < Z.serie.von then w = Serie.naechste() end
+	elseif Privat.an then
+		w = Privat.naechste()
+	elseif not Z.wartet and #Players:GetPlayers() > 0 then
+		Serie.vorn = R.wahlSieger(stimmenZahl(), gespielt, Serie.vorn)
+		w = Serie.ausStimmen(Serie.vorn, true)
+	end
+	if w then Karten.vorbereiten(w.karte, Serie.plan(w.modus)) end
 end
 
 local function matchStart(wahl: any)
@@ -903,6 +933,7 @@ local function matchStart(wahl: any)
 		end
 	end
 	Z.wartet = false
+	Serie.vorn = nil -- die nächste Abstimmung beginnt frisch: Sonst gewänne bei Gleichstand immer dieselbe Spielart
 	matchNr += 1
 	gespielt[wahl.modus] = matchNr
 	karteVorher = if wahl.modus == "rk" or wahl.modus == "zm" then nil else wahl.karte -- (die beiden haben ihre eigene Karte)
@@ -920,7 +951,7 @@ local function matchStart(wahl: any)
 	Kampf.modus = Z.modus
 	Raketen.abbauen()
 	Z.phase = "spiel"
-	Karten.bauen(Z.karte, if Z.modus == "rk" then D.RAKETENKARTE elseif Z.modus == "zm" then ZmKarte.PLAN else nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler beim Matchstart)
+	Karten.bauen(Z.karte, Serie.plan(Z.modus), true) -- Zierde kommt in Häppchen nach (kein Ruckler beim Matchstart)
 	Kampf.ggFolge = {}
 	if Z.modus == "gg" then
 		-- Reihenfolge je Match gewürfelt, der Blaster ist die letzte Stufe (wie im Browser-Spiel)
@@ -1371,6 +1402,7 @@ task.spawn(function()
 		local jetzt = os.clock()
 		local ok, f = pcall(function()
 			untaetigePruefen()
+			if Z.phase == "pause" and not filmStart then Serie.vorbauen() end
 			if Z.phase == "pause" and filmStart then
 				local m = filmStart
 				filmStart = nil
@@ -1380,7 +1412,7 @@ task.spawn(function()
 			elseif Z.phase == "pause" and Z.serie then
 				Z.stimmen, Z.wunsch = {}, {}
 				Lobby.pruefen(0) -- (hält nur alle in der Halle)
-				if jetzt >= Z.bis then
+				if jetzt >= Z.bis and not (Karten.baut() and jetzt < Z.bis + 4) then
 					if Serie.weiter() then
 						matchStart(Serie.naechste())
 					else
@@ -1436,8 +1468,8 @@ task.spawn(function()
 						Z.wartet = true
 						Z.bis = jetzt + 1e6
 					end
-				elseif jetzt >= Z.bis then
-					matchStart(Serie.ausStimmen(R.wahlSieger(stimmenZahl(), gespielt)))
+				elseif jetzt >= Z.bis and not (Karten.baut() and jetzt < Z.bis + 4) then -- (fehlt der Karte noch ein Stück, wartet der Start kurz darauf, statt alles anzuhalten)
+					matchStart(Serie.ausStimmen(R.wahlSieger(stimmenZahl(), gespielt, Serie.vorn)))
 				end
 			elseif Z.phase == "spiel" then
 				local aus = false
@@ -1483,7 +1515,7 @@ task.spawn(function()
 					Kampf.alleWeg()
 					Raketen.abbauen()
 					Regelwerk.ende() -- die Lobby läuft immer mit den normalen Werten
-					Karten.abbauen()
+					Karten.abbauen(true)
 					wahlBauen()
 					Z.phase = "pause"
 					Z.bis = jetzt + PAUSE_SEK

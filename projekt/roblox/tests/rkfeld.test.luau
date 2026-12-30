@@ -274,6 +274,7 @@ if not OHNE_MATCH then
 	M.karte = function() return Ka.ordner end
 	local Sp = game:GetService("Players")
 	for i = 1, 2 do Sp.PlayerAdded:Fire(M.spieler("Tester" .. i, 1000 + i, i == 1)) end -- je Team ein Mensch, der nur zusieht
+	RKs.botDarf = function() return true end -- die Zuschauer kaufen nichts: Hier geht es um das Feld, darum dürfen die Bots (sonst nicht mit einem Menschen im Team)
 	local stand: any = nil
 	Netz.holen("Stand").OnClientEvent:Connect(function(s) stand = s end)
 	local los, traf, abgefangen = 0, 0, 0

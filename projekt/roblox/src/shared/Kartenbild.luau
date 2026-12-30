@@ -8,6 +8,7 @@
 -- Schritte sind so laut wie vorher (Schnee statt Eis unter den Füßen darf das Spiel nicht verändern).
 local Lighting = game:GetService("Lighting")
 local MaterialService = game:GetService("MaterialService")
+local Takt = require(game:GetService("ReplicatedStorage").Shared.Takt)
 local StoffDaten = require(script.Parent.StoffDaten)
 local Bildart = require(script.Parent.Bildart)
 local BildPolar, BildNeon = require(script.Parent.BildPolar), require(script.Parent.BildNeon)
@@ -238,6 +239,7 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 	end
 	for _, t in alle do
 		if t:IsA("BasePart") then
+			Takt.punkt()
 			if table.find(traeger, t) then continue end
 			local a = finden(nachName[t.Name], t) or finden(nachStoff, t)
 			if not a then continue end
@@ -314,6 +316,13 @@ end
 -- Name der Karte → ihr neues Bild (nil = wie bisher)
 function KB.fuer(name: string?): Bild?
 	return if name then KB.BILD[name] else nil
+end
+
+-- Welche Uhrzeit gilt auf dieser Karte, wenn sie dran ist? (Beim Vorausbauen leuchtet noch das Licht der Halle)
+function KB.uhr(k: Instance, stufe: number): number
+	local bild = KB.fuer(k:GetAttribute("Bild") :: string?)
+	local w: any = if not bild then nil elseif stufe >= 3 then bild.licht.hoch else bild.licht.flach
+	return if w and w["Lighting.ClockTime"] then w["Lighting.ClockTime"] elseif k:GetAttribute("Nacht") then 3 else 14
 end
 
 return KB

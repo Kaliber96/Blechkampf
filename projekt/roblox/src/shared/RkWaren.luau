@@ -62,6 +62,8 @@ W.LISTE = {
 	{ id = "bunker", n = "Bunkerbrecher", d = "Zerschlägt den stärksten Bau, am Kern nur halb so stark", gruppe = 1, art = "rakete", p = { 400, 200, 300 }, max = 1, mal = { 1, 1.2, 1.4 }, z = { { "Schaden {1}", { 700, 840, 980 } } } },
 	{ id = "stoerung", n = "Störrakete", d = "Schaltet Radar, Kuppel, Täuschziele und Stationen aus", gruppe = 1, art = "rakete", p = { 200, 150, 200 }, max = 1, mal = { 1, 1.25, 1.5 }, z = { { "Wirkt {1} s", { 16, 20, 24 } } } },
 	{ id = "koloss", n = "Koloss", d = "Die größte Rakete von allen. Jeder hört sie kommen", gruppe = 1, art = "rakete", p = { 1800, 400, 600 }, max = 1, mal = { 1, 1.1, 1.2 }, z = { { "Schaden {1}", { 3200, 3520, 3840 } } } },
+	-- steht am Ende, damit die Kauf-Nummern darüber bleiben (im Menü bei den Verbesserungen)
+	{ id = "reichweite", n = "Größere Reichweite", d = "Die Waffen deines Teams schießen weiter", gruppe = 5, art = "hof", p = { 200, 300, 450 }, max = 1, gr = V(2.6, 3, 2.6), mal = { 1.5, 2, 2.5 }, z = { { "Schüsse fliegen {1} % weiter", { 50, 100, 150 } } } },
 } :: { any }
 
 local RAKETEN: { [string]: any } = {
@@ -133,8 +135,8 @@ function W.ort(q: any, j: number, seite: number): (Vector3?, boolean)
 	end
 	return nil, false
 end
--- Die vier Kästen am Kern (Verbesserungen): dicht an seinen Seitenwänden, so bleibt kein Spalt
-W.HOF = { mauer = { -3.6, -1 }, nachladen = { 3.6, -1 }, schrott = { -3.6, 1 }, hoflager = { 3.6, 1 } } :: { [string]: { number } }
+-- Die fünf Kästen am Kern (Verbesserungen): dicht an seinen Seitenwänden, so bleibt kein Spalt
+W.HOF = { mauer = { -3.6, -1 }, nachladen = { 3.6, -1 }, schrott = { -3.6, 1 }, hoflager = { 3.6, 1 }, reichweite = { 0, 1 } } :: { [string]: { number } }
 function W.hofOrt(q: any, kern: Vector3): Vector3
 	local o = W.HOF[q.id]
 	local halb = RD.KERNBREITE / D.MASS / 2

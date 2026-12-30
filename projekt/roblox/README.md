@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.10)
+# Blechduell für Roblox (Fassung R-4.11)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.10, 29.12.): alle 71 Reihen grün. Dazu acht lange Testspiele (Startwerte 1522 bis 1529): alle grün. Ein Bot galt als hängend, weil ihn eine Prüfung vorher selbst in die Luft gehoben hatte (1528, Höhe 75). In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Aus R-4.7 bis R-4.10 ist dort noch nichts angesehen und kein Ton angehört. Nur in der Nachbildung geprüft: Raketenfeld samt Aussehen, Käufe und Effekte, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen dreizehn Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.11, 30.12.): alle 72 Reihen grün. Dazu acht lange Testspiele (Startwerte 1530 bis 1537): alle grün. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,17 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.11: Start ohne langen Hänger, mehr Regeln am Portal, mehr Reichweite, neue Punktetafel (30.12.)
+
+- **Start des Matches:** Die Karte entstand in einem Rutsch, die Halle mit 13.000 Teilen verschwand auf einen Schlag. In echtem Studio stand das Bild dabei 922 ms still, danach noch bis zu 217 ms für die Oberflächen. Jetzt baut `Karten.vorbereiten` die nächste Karte in Häppchen, während der Start herunterläuft (`shared/Takt`), die Oberflächen laden vorab, und Halle und alte Karte verschwinden stückweise. Längstes Bild rund um den Start jetzt 39 bis 82 ms (sechs Karten und Spielarten, Studio, Hoch). Fehlt beim Start noch ein Stück, wartet er bis zu 4 Sekunden.
+- **Menü am Portal:** neue Seiten „Regeln“ mit sechs Einstellungen je Spielart (Karte, Leben, Tempo, Munition, nur Kopftreffer, Startkarten, Startschrott, Startwelle …). Was den Kampf ändert, gilt in öffentlichen Runden nur, wenn alle Anwesenden dasselbe wählen, und bringt keine Coins und keine XP.
+- **Raketenkrieg, „Größere Reichweite“:** neue Ware im Basis-Menü (Abteil fünf) in drei Stufen für 200, 300 und 450 Schrott. Alle Waffen des eigenen Teams reichen 50, 100 und 150 % weiter (Blaster 74, 99 und 124 statt 49,5 Studs). Schaden und Feuerrate bleiben gleich; die Schrotflinte wird auf die alten Entfernungen nicht stärker. Am Kern steht dafür ein Kasten mit Fernrohr.
+- **Raketenkrieg, Bots:** Ist ein echter Spieler im Team, kaufen, bauen und starten die Bots dieses Teams nichts mehr. Ein Team nur aus Bots kauft weiter.
+- **Punktetafel (Tab):** neu gebaut in `Punktetafel.luau`: Kopf mit Spielart, Karte und Ziel, beschriftete Spalten, je Spieler eine Zeile mit Platz und Robotergesicht, das kaputt ist, solange er zerstört ist. Die eigene Zeile ist rot, Rot und Blau stehen nebeneinander, und offen zählt sie mit.
+- **Schüsse:** Der Strich war blassgelb, auf weite Entfernung unter einem Bildpunkt breit und auf Sand kaum zu sehen. Jetzt hat er einen kräftigen Schein (eigene orange, fremde rot), ist überall mindestens zwei Bildpunkte breit und etwas länger zu sehen.
+- **Klassik:** Endete die Runde früh, blieb das Zeichen „Schrottring“ über dem Fadenkreuz bis in die Lobby stehen. Jetzt verschwindet es mit der Runde.
+- **Aus der Durchsicht in Studio:** Berge in warmen Ländern waren blau, der Sandsturm grün, und am kleinen Bildschirm lag der Hinweis zur Taste E unter dem Knopf für das Kommando.
 
 ## Neu in R-4.10: Saubere Böden in den Häusern, Bots fliehen auch aus zwei Warnkreisen (29.12.)
 
@@ -1358,7 +1369,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.10.** `tools/pruefen.sh` lässt 71 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.11.** `tools/pruefen.sh` lässt 72 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -1375,6 +1386,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `raketenneu`, `klassikneu`, `teamsneu` | alle Extras der drei Spielarten am echten Server: Wirkung, Grenzen, Unsinn vom Rechner des Spielers, Bots, Anzeige, Aufräumen |
 | `anzeige` | kleine Handys (568×320, 667×375, 844×390): Meldungen, Ansagen, Tafeln und Knöpfe liegen nie übereinander |
 | `extras` | private Runden: jedes der 22 Extras einzeln abgestellt, alles andere läuft weiter; danach sind normale Runden wieder wie vorher |
+| `vorbau` | die Karte in Häppchen vorgebaut ist dieselbe wie in einem Rutsch, auch nach Umentscheiden; Halle und alte Karte verschwinden stückweise |
 | `rundenregeln`, `privatfelder`, `privatneu`, `regelwahl` | private Runden: Grenzen aller Felder, Wirkung je Spielart, Tor und Wechsel, Seite „Eigene Regeln“ |
 | `zombies` | Zombies: Kurven, wie weit Anfänger, normale und gute Spieler kommen, Laden, Ersatz-Akkus, neue Arten, Boss, Beitreten und Gehen, lange Matches, Lohn |
 | `zmkarte` | Karte „Sperrwerk“: jeder Raum erreichbar, keine Sackgasse, geschlossene Türen halten Spieler, Schüsse, Blicke und Zombies auf, Einstiege, Wege über alle Stockwerke, Bosse, Lampen und Teile je Stufe |

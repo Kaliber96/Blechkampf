@@ -283,7 +283,7 @@ function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: bo
 		local weg = ende - von
 		local t = math.clamp((auge - von):Dot(weg) / math.max(0.01, weg:Dot(weg)), 0, 1)
 		local dicht = (auge - von - weg * t).Magnitude < 5
-		if art == "rpg" then Effekte.geschoss(von, ende) else Effekte.spur(von, ende, Color3.fromRGB(255, 150, 110), nr, i > FARBKUGELN or dicht) end
+		if art == "rpg" then Effekte.geschoss(von, ende) else Effekte.spur(von, ende, Color3.fromRGB(255, 124, 98), nr, i > FARBKUGELN or dicht) end
 	end
 	local erstes = nach[1]
 	if not erstes then return end

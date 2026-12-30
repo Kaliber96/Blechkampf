@@ -4,11 +4,13 @@
 -- Der Server prüft jede Wahl mit S.sauber: Etwas anderes als die Knöpfe im Menü kommt nie an.
 local RS = game:GetService("ReplicatedStorage")
 local Felder = require(RS.Shared.Regelfelder)
+local Namen = require(RS.Shared.Regelnamen)
 
 local S = {}
 -- runden: hintereinander gespielte Runden; in Klassik Rundensiege zum Gewinnen, bei Zombies die letzte Welle (0 = ohne Ende)
 -- zeit: Sekunden je Runde, 0 = wie immer. leute: Kämpfer auf dem Feld, Menschen und Bots zusammen
-export type Wahl = { runden: number, zeit: number, leute: number, bots: boolean }
+-- mehr: was auf den Seiten „Regeln“ anders ist als sonst (Kennung aus Regelfelder → Wert); fehlt etwas, gilt es wie immer
+export type Wahl = { runden: number, zeit: number, leute: number, bots: boolean, mehr: { [string]: any }? }
 
 S.RUNDEN = { kl = { 3, 5, 7, 10 }, zm = { 0, 10, 20, 30, 50 } } :: { [string]: { number } }
 local RUNDEN = { 1, 2, 3, 5 }
@@ -16,6 +18,34 @@ S.OFFEN_RUNDEN = 3 -- öffentlich höchstens so viele hintereinander: Wer dazuko
 -- Nie kürzer als die halbe gewohnte Zeit: Sonst ließen sich Siege und Kisten im Minutentakt abholen
 S.ZEITEN = { dm = { 180, 0, 600, 900 }, tdm = { 240, 0, 600, 900 }, gg = { 240, 0, 600, 900 }, bz = { 90, 0, 300, 600 }, kl = { 90, 0, 240, 300 }, rk = { 180, 0, 600, 900 } } :: { [string]: { number } }
 local LEUTE, PAARE, GRUPPE = { 2, 3, 4, 5, 6, 7, 8 }, { 2, 4, 6, 8 }, { 1, 2, 3, 4, 6, 8 }
+
+-- ---------- Seiten „Regeln“: je Spielart das, was dort am meisten ändert ----------
+-- Werte ohne Liste: die Karte (alle, die in der Spielart erlaubt sind)
+local BOTS, LEBEN, TEMPO, MAGAZIN, NEIN = { 0, 1, 2, 3 }, { 50, 100, 150, 200, 300 }, { 75, 100, 115, 130, 150 }, { "normal", "halb", "doppelt", "endlos" }, { false, true }
+type Reihe = { id: string, werte: { any }? }
+local function r(id: string, werte: { any }?): Reihe return { id = id, werte = werte } end
+S.MEHR = {
+	dm = { r("karte"), r("botStaerke", BOTS), r("leben", LEBEN), r("tempo", TEMPO), r("munition", MAGAZIN), r("nurKopf", NEIN) },
+	tdm = { r("karte"), r("botStaerke", BOTS), r("leben", LEBEN), r("extras", { true, false }), r("teamTreffbar", NEIN), r("nurKopf", NEIN) },
+	gg = { r("karte"), r("botStaerke", BOTS), r("leben", LEBEN), r("tempo", TEMPO), r("nachladen", { 50, 100, 150, 200 }), r("nurKopf", NEIN) },
+	bz = { r("karte"), r("botStaerke", BOTS), r("tempo", TEMPO), r("sprung", { 100, 150, 200, 300 }), r("schwerkraft", { 35, 50, 75, 100 }), r("nurKopf", NEIN) },
+	kl = { r("karte"), r("botStaerke", BOTS), r("startKarten", { 0, 1, 2, 3, 5 }), r("karten", { 0, 2, 3, 4 }), r("besonders", { "nie", "manchmal", "immer" }), r("ring", { true, false }) },
+	rk = { r("botStaerke", BOTS), r("startSchrott", { 300, 600, 1000, 2000, 4000 }), r("einkommen", { 50, 100, 150, 200, 300 }), r("kern", { 50, 100, 150, 200 }), r("leben", LEBEN), r("extras", { true, false }) },
+	zm = { r("startWelle", { 1, 10, 20, 30, 50 }), r("haerte", { 50, 75, 100, 150, 200 }), r("bosse", { "normal", "keine", "oft" }), r("leben", LEBEN), r("tempo", TEMPO), r("munition", MAGAZIN) },
+} :: { [string]: { Reihe } }
+function S.mehrWerte(modus: string, reihe: Reihe): { any }
+	if reihe.werte then return reihe.werte end
+	local l = {}
+	for _, v in Felder.VON[reihe.id].liste :: { any } do
+		if v <= 0 or Felder.karteErlaubt(modus, v) then table.insert(l, v) end
+	end
+	return l
+end
+function S.mehrWert(w: Wahl, id: string): any
+	local v = if w.mehr then w.mehr[id] else nil
+	if v == nil then return Felder.VON[id].vorgabe end
+	return v
+end
 
 function S.teams(modus: string): boolean return modus == "tdm" or modus == "rk" end
 function S.runden(modus: string, privat: boolean): { number }
@@ -38,7 +68,7 @@ local function immer(modus: string): number
 	return if modus == "zm" then 4 elseif modus == "bz" then Felder.PLAETZE else Felder.FUELLEN
 end
 function S.normal(modus: string): Wahl
-	return { runden = if modus == "kl" then Felder.IMMER.kl.ziel elseif modus == "zm" then 0 else 1, zeit = 0, leute = immer(modus), bots = modus ~= "zm" }
+	return { runden = if modus == "kl" then Felder.IMMER.kl.ziel elseif modus == "zm" then 0 else 1, zeit = 0, leute = immer(modus), bots = modus ~= "zm", mehr = {} }
 end
 -- Aus Unsinn wird die normale Runde, Feld für Feld
 function S.sauber(modus: string, roh: any, privat: boolean): Wahl
@@ -51,9 +81,22 @@ function S.sauber(modus: string, roh: any, privat: boolean): Wahl
 	w.zeit = aus(S.zeiten(modus), roh.zeit, w.zeit)
 	w.leute = aus(S.leute(modus, privat), roh.leute, w.leute)
 	if S.botsWaehlbar(modus) and type(roh.bots) == "boolean" then w.bots = roh.bots end
+	if type(roh.mehr) == "table" then
+		local mehr = {}
+		for _, reihe in S.MEHR[modus] or {} do
+			local v = roh.mehr[reihe.id]
+			if v ~= nil and v ~= Felder.VON[reihe.id].vorgabe and table.find(S.mehrWerte(modus, reihe), v) then mehr[reihe.id] = v end
+		end
+		w.mehr = mehr
+	end
 	return w
 end
 function S.gleich(a: Wahl, b: Wahl): boolean
+	for _, w in { a, b } do
+		for id in w.mehr or {} do
+			if S.mehrWert(a, id) ~= S.mehrWert(b, id) then return false end
+		end
+	end
 	return a.runden == b.runden and a.zeit == b.zeit and a.leute == b.leute and a.bots == b.bots
 end
 
@@ -79,18 +122,28 @@ function S.satz(modus: string, w: Wahl, privat: boolean): Felder.Regeln
 		if w.leute ~= immer(modus) or privat then r.kaempfer = w.leute end
 		if not w.bots then r.bots = 0 end
 	end
+	for id, v in w.mehr or {} do r[id] = v end
 	return Felder.sauber(r)
+end
+-- Ändert die Wahl etwas am Kampf? Dann gibt es für die Runde keine Coins und XP (sonst ließen sie sich mit 300 % Leben im Schlaf verdienen)
+function S.spass(modus: string, w: Wahl): boolean
+	return Felder.veraendert(S.satz(modus, w, false))
 end
 -- Zurück: Was zeigt das Menü zu einem Satz? (Der Gastgeber kann dort mehr drehen, als es hier Knöpfe gibt: Dann steht die normale Wahl da)
 function S.vonSatz(r: Felder.Regeln): Wahl
+	local mehr = {}
+	for _, reihe in S.MEHR[r.modus] or {} do mehr[reihe.id] = r[reihe.id] end
 	return S.sauber(r.modus, {
+		mehr = mehr,
 		runden = if r.modus == "kl" then (if r.ziel == 0 then Felder.IMMER.kl.ziel else r.ziel) elseif r.modus == "zm" then r.wellen else r.runden,
 		zeit = r.zeit, leute = if r.modus == "zm" or r.kaempfer == 0 then r.spieler else r.kaempfer, bots = r.bots ~= 0,
 	}, true)
 end
 
--- Mehrere haben dieselbe Spielart gewählt: Bei jeder Einstellung gilt, was die meisten wollen; bei Gleichstand, wer zuerst gewählt hat
-function S.mehrheit(modus: string, l: { Wahl }): Wahl
+-- Mehrere haben dieselbe Spielart gewählt: Bei jeder Einstellung gilt, was die meisten wollen; bei Gleichstand, wer zuerst gewählt hat.
+-- Was am Kampf etwas ändert (und damit Coins und XP kostet), gilt nur, wenn alle auf dem Server es genauso eingestellt haben: Niemand verliert
+-- seinen Lohn, weil ein anderer es so wollte. menschen = so viele spielen mit (nil: nur die, die gewählt haben)
+function S.mehrheit(modus: string, l: { Wahl }, menschen: number?): Wahl
 	if #l == 0 then return S.normal(modus) end
 	local aus: any = {}
 	for _, feld in { "runden", "zeit", "leute", "bots" } do
@@ -104,6 +157,19 @@ function S.mehrheit(modus: string, l: { Wahl }): Wahl
 			local v = (w :: any)[feld]
 			if zahl[v] > best then best, aus[feld] = zahl[v], v end
 		end
+	end
+	aus.mehr = {}
+	for _, reihe in S.MEHR[modus] or {} do
+		local id, zahl, best, wert = reihe.id, {} :: { [any]: number }, 0, nil :: any
+		for _, w in l do
+			local v = S.mehrWert(w, id)
+			zahl[v] = (zahl[v] or 0) + 1
+		end
+		for _, w in l do
+			local v = S.mehrWert(w, id)
+			if zahl[v] > best then best, wert = zahl[v], v end
+		end
+		if wert ~= Felder.VON[id].vorgabe and (Felder.VON[id].frei or best >= math.max(#l, menschen or 0)) then aus.mehr[id] = wert end
 	end
 	return aus
 end
@@ -124,6 +190,10 @@ function S.kurzText(modus: string, w: Wahl): string?
 	if w.zeit ~= 0 then table.insert(t, "Rundenlänge: " .. S.zeitText(modus, w.zeit)) end
 	if w.leute ~= n.leute then table.insert(t, "Spielerzahl: " .. w.leute) end
 	if w.bots ~= n.bots then table.insert(t, "Ohne Bots") end
+	for _, reihe in S.MEHR[modus] or {} do
+		local v = S.mehrWert(w, reihe.id)
+		if v ~= Felder.VON[reihe.id].vorgabe then table.insert(t, Namen.NAMEN[reihe.id] .. ": " .. Namen.wertName(reihe.id, v)) end
+	end
 	return if #t > 0 then table.concat(t, " · ") else nil
 end
 

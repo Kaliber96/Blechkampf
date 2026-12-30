@@ -37,6 +37,29 @@ do
 	local a, b = { runden = 1, zeit = 180, leute = 4, bots = true }, { runden = 3, zeit = 600, leute = 8, bots = false }
 	local w = SW.mehrheit("dm", { a, b, { runden = 3, zeit = 180, leute = 2, bots = true } })
 	local g = SW.mehrheit("dm", { b, a })
+	-- Seiten „Regeln“: jeder Wert jeder Spielart kommt an und zurück
+	local zahl, weg, felder = 0, "", {}
+	for _, m in ALLE do
+		felder[m] = #(SW.MEHR and SW.MEHR[m] or {})
+		for _, q in SW.MEHR and SW.MEHR[m] or {} do
+			if not Fe.gilt(Fe.VON[q.id], m) then weg ..= m .. "/" .. q.id .. " gilt dort nicht; " end
+			for _, v in SW.mehrWerte(m, q) do
+				zahl += 1
+				local x = SW.sauber(m, { mehr = { [q.id] = v } }, false)
+				local satz = SW.satz(m, x, false)
+				if satz[q.id] ~= v or SW.mehrWert(x, q.id) ~= v or not SW.gleich(SW.vonSatz(SW.satz(m, x, true)), SW.sauber(m, { mehr = { [q.id] = v } }, true)) then weg ..= m .. "/" .. q.id .. "=" .. tostring(v) .. "; " end
+				if (v ~= Fe.VON[q.id].vorgabe and not Fe.VON[q.id].frei) ~= SW.spass(m, x) then weg ..= m .. "/" .. q.id .. "=" .. tostring(v) .. " Lohn; " end
+			end
+		end
+	end
+	local wenig = false
+	for _, m in ALLE do if felder[m] < 6 then wenig = true end end
+	pruefe("Regeln: sechs Einstellungen je Spielart, jeder Wert kommt im Match an; was den Kampf ändert, kostet Coins und XP", not wenig and zahl > 200 and weg == "", zahl .. " Werte; " .. string.sub(weg, 1, 300))
+	local falsch = SW.sauber("dm", { mehr = { leben = 9999, tempo = "schnell", karte = 999, haerte = 50, unsinn = {}, nurKopf = 1 } }, false)
+	pruefe("Regeln: Gefälschte Werte und Regeln anderer Spielarten fallen weg", next(falsch.mehr) == nil)
+	local stark, normal = SW.sauber("dm", { mehr = { leben = 300, karte = 4 } }, false), SW.normal("dm")
+	local e1, e2, e3 = SW.mehrheit("dm", { stark, stark, normal }, 3), SW.mehrheit("dm", { stark, stark }, 3), SW.mehrheit("dm", { stark, stark }, 2)
+	pruefe("Regeln: Was Coins kostet, gilt nur, wenn alle hier es wollen; die Karte entscheidet die Mehrheit", e1.mehr.leben == nil and e1.mehr.karte == 4 and e2.mehr.leben == nil and e3.mehr.leben == 300)
 	pruefe("Wählen mehrere, gilt je Zeile die Mehrheit, bei Gleichstand wer zuerst da war", w.runden == 3 and w.zeit == 180 and w.leute == 4 and w.bots == true and SW.gleich(g, b))
 end
 
@@ -136,6 +159,11 @@ abschnitt("Aussehen", function()
 				MM.privat = privat
 				MM.auf(nr)
 				lauf(0.3)
+				for seite = 1, 3 do
+				local reiter = knopf("Seite_" .. seite)
+				if not reiter then continue end
+				reiter.Activated:Fire()
+				lauf(0.1)
 				local f = fensterDa()
 				if not f then mist ..= bild[1] .. " " .. m .. " geht nicht auf; " continue end
 				geprueft += 1
@@ -152,6 +180,7 @@ abschnitt("Aussehen", function()
 					end
 					table.insert(alle, { x.Name, p, g })
 				end
+				end
 			end
 		end
 		-- die Eingabe des Codes, Zeichen für Zeichen
@@ -167,7 +196,7 @@ abschnitt("Aussehen", function()
 	end
 	MM.zu()
 	MM.privat = false
-	pruefe("Fünf Bildgrößen, sieben Spielarten, öffentlich und privat: Alles liegt im Fenster, nichts übereinander", geprueft == 70 and mist == "", geprueft .. " Fenster; " .. string.sub(mist, 1, 400))
+	pruefe("Fünf Bildgrößen, sieben Spielarten, öffentlich und privat: Alles liegt im Fenster, nichts übereinander", geprueft == 3 * 14 * 3 + 2 * 14 * 2 and mist == "", geprueft .. " Fenster; " .. string.sub(mist, 1, 400))
 	pruefe("Jeder Knopf ist mindestens 34 Punkte groß", klein >= 34, klein)
 end)
 
@@ -213,6 +242,23 @@ abschnitt("Öffentlich", function()
 	assert(bis(spielt, 40), "das normale Match beginnt nicht")
 	pruefe("Das nächste Match ohne Einstellungen ist wieder ganz normal", stand[ich].serie == nil and Z.bis - Z.start > 200 and #Kampf.liste == Fe.FUELLEN, #Kampf.liste)
 	zurLobby()
+	-- Regeln: Karte und doppeltes Leben am Portal einstellen
+	MM.auf(1)
+	lauf(0.1)
+	knopf("Seite_2").Activated:Fire()
+	lauf(0.05)
+	for _, name in { "Wahl_karte_4", "Wahl_karte_4", "Wahl_leben_4", "Wahl_botStaerke_4" } do
+		knopf(name).Activated:Fire()
+		lauf(0.05)
+	end
+	local gm = MM.gemerkt.dm.mehr
+	pruefe("Auf der Seite „Regeln“ lassen sich Karte, Leben und Bots einstellen, der Hinweis nennt den Preis", gm.karte == 2 and gm.leben == 200 and gm.botStaerke == 3 and string.find(knopf("Hinweis").Text, "ohne Coins und XP", 1, true) ~= nil, knopf("Hinweis").Text)
+	MM.gemerkt.dm.runden, MM.gemerkt.dm.zeit, MM.gemerkt.dm.leute, MM.gemerkt.dm.bots = 1, 0, 6, true
+	knopf("Los").Activated:Fire()
+	assert(bis(spielt, 40), "das Match mit Regeln beginnt nicht")
+	pruefe("Das Match läuft auf dieser Karte mit doppeltem Leben und zählt nicht für Coins und XP", Privat.welt.Z.karte == 2 and Kampf.von(ich).maxHp >= 190 and G.privat == true and G.lohn(true) == 0 and G.lohn(false) == 0, string.format("Karte %s, Leben %d", tostring(Privat.welt.Z.karte), Kampf.von(ich).maxHp))
+	zurLobby()
+	pruefe("Danach ist alles wieder normal", G.privat == false and G.lohn(false) == 1)
 	-- Unsinn vom Spieler
 	for _, x in { "viel", 9, { runden = 1e9, zeit = 1, leute = 99, bots = "nein" }, { runden = 0 / 0 } } :: { any } do tun(ich, "stimme", 1, x) end
 	assert(bis(spielt, 40), "Match nach Unsinn beginnt nicht")

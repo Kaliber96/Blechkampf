@@ -1549,7 +1549,7 @@ end
 
 -- Nachsehen, ob sich Karte oder Grafikstufe geändert haben
 function MW.pruefen()
-	local kt, s = workspace:FindFirstChild("Karte"), Leistung.stufe
+	local kt, s = Leistung.karte(), Leistung.stufe
 	if kt == karte and s == stufe then return end
 	local welt = kt and kt:GetAttribute("Welt")
 	if kt and type(welt) ~= "string" then return end -- die Angabe kommt gleich

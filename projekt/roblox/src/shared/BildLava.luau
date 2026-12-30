@@ -122,7 +122,7 @@ B.Lavagrube = {
 	}, MANNSCHAFT }),
 	nurHoch = { "BD_Traeger" },
 	schatten = { Flachdach = true },
-	land = { [M.Rock] = c(134, 104, 86), [M.CrackedLava] = c(232, 156, 74) },
+	land = { [M.Sandstone] = c(134, 104, 86), [M.CrackedLava] = c(232, 156, 74) },
 	schritt = { [M.DiamondPlate] = { 1.1, 1.1 } },
 	lampenAus = { Pfeilerlicht = true, Turmlicht = true },
 	treiben = { Rate = 10, LightInfluence = 0, LightEmission = 0.6 }, -- einzelne Funken aus den Tiegeln
@@ -256,7 +256,7 @@ B.Vulkankrater = {
 	}, MANNSCHAFT }),
 	nurHoch = { "BD_Schlacke" },
 	schatten = { Flachdach = true },
-	land = { [M.Rock] = c(116, 102, 94), [M.CrackedLava] = c(232, 156, 74) },
+	land = { [M.Sandstone] = c(116, 102, 94), [M.CrackedLava] = c(232, 156, 74) },
 	schritt = { [M.Pebble] = { 1, 1.1 }, [M.Metal] = { 1.1, 1 } },
 	lampenAus = { Pfeilerlicht = true, Turmlicht = true },
 	treiben = { Rate = 22, LightInfluence = 1, LightEmission = 0, Color = ColorSequence.new(c(128, 120, 114)) }, -- Ascheflocken statt Funken

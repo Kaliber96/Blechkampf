@@ -27,6 +27,7 @@ local Kiste = require(script.Parent.Kiste)
 local Truhen = require(RS.Shared.Truhen)
 local Truhenfilm = require(script.Parent.Truhenfilm)
 local Rang = require(script.Parent.Rang)
+local Punktetafel = require(script.Parent.Punktetafel)
 local PerkBild = require(script.Parent.PerkBild)
 local FD: any = F.D
 
@@ -347,10 +348,6 @@ function G.keineWaffe()
 	hinweis.Text = ""
 	todZeigen("")
 	G.zustand(false, false)
-end
-
-local function hex(c: Color3?): string
-	return "#" .. Hud.lesbar(c):ToHex()
 end
 
 function G.abschuss(e: any, ich: number?)
@@ -951,50 +948,17 @@ end
 -- Zielbild.luau) zeigt das Ziel. bereit = false: Man kann gerade nicht schießen (Lobby, Menü, zerstört) – dann gibt es keins.
 G.kreuz = kreuz
 function G.zielen(t: number, fernrohr: boolean, bereit: boolean?)
-	local da = bereit ~= false and not fernrohr and t < 0.3
+	local da = bereit ~= false and not fernrohr and t < 0.3 and not (G.tafel and G.tafel.Visible) -- unter der Punktetafel steht keins
 	if kreuz.Visible ~= da then kreuz.Visible = da end -- läuft jedes Bild
 end
 function G.zielfernrohr(an: boolean)
 	G.zielen(if an then 1 else 0, an, false)
 end
 
--- Punktetafel (Tab)
-local tafel: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.8), Visible = false, ZIndex = 8 }, gui)
-neu("UISizeConstraint", { MaxSize = Vector2.new(460, 360) }, tafel)
-Glas.tafel(tafel, 18, AKZENT, 0.3)
-neu("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, tafel)
-neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3) }, tafel)
-
-local function tafelFuellen(ziel: Frame, s: any)
-	for _, k in ziel:GetChildren() do
-		if k:IsA("TextLabel") then k:Destroy() end
-	end
-	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, AKZENT)
-	kopf.LayoutOrder = 0
-	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "rk" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
-		local z = text(ziel, string.format('%d.  %s%s', i, Rang.name(e, hex(e.farbe), s.modus == "tdm" or s.modus == "rk"), Rang.zusatz(e.uid) .. (if e.uid == spieler.UserId then "  (du)" elseif e.bot then '  <font color="' .. hex(GRAU) .. '">Bot</font>' else "")), 16, WEISS)
-		z.RichText = true
-		z.LayoutOrder = i
-		z.ZIndex = 9
-		z.TextStrokeColor3, z.TextStrokeTransparency = BG, 0.55 -- hinter dem Glas kann eine helle Wand liegen
-		if e.uid == spieler.UserId then -- die eigene Zeile fällt auf
-			z.BackgroundColor3, z.BackgroundTransparency = AKZENT, 0.84
-			rund(z, 5)
-		end
-		Rang.gold.unterlegen(z, e.uid)
-		local r: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = rechts, TextSize = 16, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 9 }, z)
-		r.TextTransparency = if e.lebt or s.phase ~= "spiel" then 0 else 0.5
-		-- Langer Name und langer Wert (Zombies, Klassik) in einer Zeile: kleinere Schrift, sonst laufen sie ineinander
-		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 elseif e.bot then 5 else 0) + (if Rang.gold.nrVon(e.uid) then 5 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
-		-- Volles Match mit Bots für Neulinge (bis zu 11 Zeilen): am Handy niedrigere Zeilen, sonst ragte die Tafel unten hinaus
-		if Hud.klein and #s.tafel > 8 then z.TextSize, r.TextSize, z.Size = 12, 12, UDim2.new(1, 0, 0, 15) end
-	end
-end
-
-G.tafel = tafel
+-- Punktetafel (Tab): Aufbau und Aussehen in Punktetafel.luau
+G.tafel = Punktetafel.bauen(gui)
 function G.tafelZeigen(an: boolean)
-	tafel.Visible = an and G.stand ~= nil and not G.menuOffen
+	Punktetafel.zeigen(an and G.stand ~= nil and not G.menuOffen)
 end
 
 -- ---------- Menü ----------
@@ -2104,13 +2068,13 @@ function G.standNeu(s: any)
 		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (i == 2 and (G.spielNah or (s.modus == "zm" and G.zmNah == true)))) -- [B]
 	end
 	if Hud.teile.granate then Hud.teile.granate.Visible = s.phase == "spiel" and s.modus == "zm" and not s.untaetig end -- [B]
-	if tafel.Visible then tafelFuellen(tafel, s) end
+	if G.tafel.Visible then Punktetafel.fuellen(s) end
 	saisonMelden()
 	shopMelden()
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
 		if Hud.teile.leben then Hud.teile.leben.Visible = s.phase ~= "pause" and not Hud.wahlDeckt end -- in der Lobby gibt es nichts zu verlieren (beim Zuschauen blendet Zuschauen.luau es aus)
-		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
+		G.tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
 		if s.phase == "ende" then filmZu() end -- die Belohnung kommt gleich
 		if s.phase == "spiel" then
 			G.menu(false)
@@ -2237,7 +2201,7 @@ G.wahlKarten = function(): { TextButton }
 end
 
 function G.tafelNeu()
-	if G.stand then tafelFuellen(tafel, G.stand) end
+	if G.stand then Punktetafel.fuellen(G.stand) end
 end
 
 -- Knöpfe für Handy und Tablet (Orte und Größen: Hud.anordnen)

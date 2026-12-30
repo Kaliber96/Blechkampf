@@ -21,11 +21,13 @@ KS.VERSUCHE = 3 -- … aber höchstens so oft je Karte
 KS.orte = {} :: { [string]: () -> { Instance } }
 
 local karte: Instance? = nil
+local naechste: Instance? = nil -- die Karte, die gerade vorgebaut wird, während man noch in der Halle steht: Sie zieht sich schon an
 local bild: KB.Bild? = nil
 local stufe = 0
 local neues = false -- Es kamen Teile oder Bilder dazu: noch einmal durchgehen
 local laeuft = false
 local verbindung: RBXScriptConnection? = nil
+local verbindungVor: RBXScriptConnection? = nil
 local laedt: { [string]: boolean } = {}
 local runde = 0 -- vergessen() zählt hoch: Was dann noch unterwegs ist, zählt nicht mehr
 local versucht: { [string]: { zahl: number, wann: number } } = {}
@@ -43,6 +45,7 @@ local function umstellen()
 				neues = false
 				local kt = karte
 				local orte = { kt }
+				if naechste then table.insert(orte, naechste) end
 				for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
 				for _, f in KS.orte do for _, o in f() do table.insert(orte, o) end end
 				for _, o in orte do
@@ -117,7 +120,14 @@ local function gezeigt(): Instance?
 end
 function KS.pruefen()
 	local kt, s = gezeigt(), Leistung.stufe
-	if kt ~= karte or s ~= stufe then
+	-- Ihre Bilder kamen sonst erst nach dem Start: vier Hänger von 0,1 bis 0,2 Sekunden, mitten in den ersten Schritten (in Studio gemessen, 30.12.)
+	local vor = if kt and kt.Name == "Lobby" then Leistung.karte() else nil
+	if kt ~= karte or s ~= stufe or vor ~= naechste then
+		if vor ~= naechste then
+			if verbindungVor then verbindungVor:Disconnect() end
+			verbindungVor = if vor then vor.DescendantAdded:Connect(function() neues = true end) else nil
+			naechste = vor
+		end
 		if kt ~= karte then
 			table.clear(versucht)
 			local v = verbindung
@@ -133,7 +143,10 @@ function KS.pruefen()
 		bild = if kt and kt.Name == "Lobby" then BildLobby.Lobby else KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
 		for n in gilt do KB.erlauben(n, false) end
 		table.clear(gilt)
-		for _, n in if bild then KB.stoffe(bild, s) else {} do
+		local alle = if bild then table.clone(KB.stoffe(bild, s)) else {}
+		local bildVor = KB.fuer(if vor then vor:GetAttribute("Bild") :: string? else nil)
+		if bildVor then table.move(KB.stoffe(bildVor, s), 1, #KB.stoffe(bildVor, s), #alle + 1, alle) end
+		for _, n in alle do
 			gilt[n] = true
 			if KS.geladen[n] then KB.erlauben(n, true) end
 		end
@@ -159,7 +172,7 @@ function KS.vergessen()
 	runde += 1
 	for n in gilt do KB.erlauben(n, false) end
 	table.clear(gilt)
-	karte, stufe = nil, 0
+	karte, stufe, naechste = nil, 0, nil
 end
 
 function KS.start()
@@ -170,9 +183,7 @@ function KS.start()
 		zeit = 0
 		KS.pruefen()
 	end)
-	workspace.ChildAdded:Connect(function(k: Instance)
-		if k.Name == "Karte" then task.defer(KS.pruefen) end
-	end)
+	Leistung.beiKarte(function() task.defer(KS.pruefen) end)
 	KS.pruefen()
 end
 

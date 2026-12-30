@@ -1,6 +1,7 @@
 -- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
+local Takt = require(RS.Shared.Takt)
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
 local Ku = require(script.Parent.Kulisse)
@@ -42,6 +43,7 @@ local STOFF: { [string]: { Enum.Material } } = {
 local FUGEN = { hall = true, neon = true, port = true, roof = true, zmb = true }
 
 local function block(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
+	Takt.punkt()
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
@@ -81,7 +83,93 @@ end
 -- Mauer mitten in der Luft ein, mit Funken und schwebendem Loch. Alle Strahlen im Spiel übergehen die Effekte.
 local sperren: { BasePart } = {}
 
-function K.abbauen()
+-- ---------- Vorausbauen ----------
+-- Eine Karte zu bauen dauert rund 0,8 Sekunden. Beim Start des Matches in einem Rutsch hieß das: Alles steht so lange still. Darum entsteht sie schon,
+-- während der Start herunterläuft (die Halle steht 4000 Studs daneben): K.vorbereiten baut in Häppchen und stellt sie als „Vorkarte“ hin, auch das in
+-- Häppchen; K.bauen schaltet sie dann nur noch um. Kommt es anders (andere Spielart gewinnt), wird sie verworfen.
+K.JE_BILD = 0.006 -- so viele Sekunden je Bild
+type Vorab = { nr: number, karte: any, los: boolean, bereit: boolean, ord: Instance?, m: any }
+local vorab: Vorab? = nil
+local misslungen = "" -- diese Karte ging voraus nicht: nicht viermal je Sekunde noch einmal versuchen, sie entsteht dann beim Start
+local rohbau: (nr: number, karte: any?, sanft: boolean?) -> any
+local raeumen: () -> ()
+local function imVorbau(): boolean return vorab ~= nil and Takt.drin() end
+function K.verwerfen()
+	local v = vorab
+	if not v then return end
+	vorab = nil
+	Takt.weg()
+	if v.ord then v.ord:Destroy() end
+	raeumen()
+end
+-- Wird gerade eine gebaut, die noch nicht steht?
+function K.baut(): boolean
+	return vorab ~= nil and not vorab.bereit
+end
+function K.vorbereiten(nr: number, karte: any?)
+	if K.ordner or misslungen == nr .. tostring(karte) then return end -- es wird noch gespielt
+	local alt = vorab
+	if alt and alt.nr == nr and alt.karte == karte then return end
+	K.verwerfen()
+	local v: Vorab = { nr = nr, karte = karte, los = false, bereit = false, ord = nil, m = nil }
+	vorab = v
+	Takt.neu(function() v.m = rohbau(nr, karte, true) end)
+	task.spawn(function()
+		while vorab == v and not v.bereit do
+			local _, fehler = Takt.weiter(K.JE_BILD)
+			if fehler then
+				warn("[Blechduell] Vorausbauen:", fehler)
+				misslungen = nr .. tostring(karte)
+				K.verwerfen()
+				return
+			end
+			task.wait()
+		end
+	end)
+end
+-- Steht die nächste Karte schon bereit? (nr, karte wie bei K.bauen)
+function K.bereit(nr: number, karte: any?): boolean
+	return vorab ~= nil and vorab.nr == nr and vorab.karte == karte and vorab.bereit
+end
+-- Im Vorausbau: das Fertige Stück für Stück in die Welt stellen, dann auf den Start warten
+local HAPPEN = 60 -- Teile je Bild
+local function hinstellen(ord: Instance, deko: Instance): boolean
+	local v = vorab
+	if not v then return false end
+	v.ord = ord
+	ord.Name = "Vorkarte"
+	local lager = Instance.new("Model")
+	local teile: { { Instance } } = {}
+	for _, o in { ord, deko } do
+		for _, k in o:GetChildren() do
+			if k == deko then continue end
+			table.insert(teile, { k, o })
+			k.Parent = lager
+		end
+	end
+	ord.Parent = workspace
+	local n = 0
+	for _, q in teile do
+		q[1].Parent = q[2]
+		n += 1 + #q[1]:GetDescendants()
+		if n >= HAPPEN then
+			n = 0
+			Takt.bild()
+		end
+	end
+	lager:Destroy()
+	v.bereit = true
+	while not v.los do coroutine.yield() end
+	ord.Name = "Karte"
+	return true
+end
+
+local alt: Instance? = nil -- die Karte von eben, während sie Stück für Stück verschwindet
+raeumen = function()
+	if alt then
+		alt:Destroy()
+		alt = nil
+	end
 	for _, sp in sperren do sp:Destroy() end
 	table.clear(sperren)
 	if ZmWege.an then ZmBau.aus() end
@@ -91,6 +179,21 @@ function K.abbauen()
 		K.ordner = nil
 	end
 	K.aktuell = nil
+end
+K.WEG = 40 -- so viele Teile verschwinden je Bild
+-- sanft: in Häppchen (nach dem Match, wenn alle in die Halle gehen); sonst sofort
+function K.abbauen(sanft: boolean?)
+	K.verwerfen()
+	local o = K.ordner
+	if sanft and o then
+		K.ordner = nil
+		raeumen()
+		o.Name = "KarteAlt"
+		alt = o
+		Takt.abreissen(o, K.WEG, function() return alt == o end)
+	else
+		raeumen()
+	end
 end
 
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
@@ -704,13 +807,13 @@ end
 
 -- sanft (Klassik, zwischen zwei Runden): Boden, Mauern und Wände stehen sofort, die Zierde (der größte Teil der Karte)
 -- kommt danach in Häppchen ins Spiel – so müssen die Geräte der Spieler nicht alles in einem Augenblick laden.
-local HAPPEN = 60 -- Zierteile je Bild
 -- Die Zombie-Karte „Sperrwerk“ (mehrere Ebenen) baut ZmBau.luau; hier kommen nur Licht und die Übergabe an die Spieler dazu
 local function bauenEbenen(m: any, sanft: boolean?)
 	local th = D.WELTEN[m.th] or D.WELTEN.hall
 	local ord = Instance.new("Model")
 	ord.Name = "Karte"
 	ord:SetAttribute("Welt", m.th)
+	ord:SetAttribute("Nacht", th.night == true)
 	ord:SetAttribute("Breite", m.w)
 	ord:SetAttribute("Tiefe", m.h)
 	ord:SetAttribute("Ebenen", true) -- mehrere Stockwerke: Was die Rechner der Spieler sonst an Wände und Böden hängen, bleibt hier weg
@@ -718,12 +821,12 @@ local function bauenEbenen(m: any, sanft: boolean?)
 	deko.Name = "Zierde"
 	deko.Parent = ord
 	ZmBau.bauen(ord)
-	licht(th, m.th)
 	if KB.fuer(m.n) then ord:SetAttribute("Bild", m.n) end
 	local rest = deko:GetChildren()
 	deko:SetAttribute("Zahl", #rest)
 	local alle = ord:GetDescendants()
-	if sanft then
+	local steht = imVorbau() and hinstellen(ord, deko)
+	if sanft and not steht then
 		local l = Instance.new("Model")
 		for _, t in rest do t.Parent = l end
 		task.spawn(function()
@@ -737,7 +840,8 @@ local function bauenEbenen(m: any, sanft: boolean?)
 			l:Destroy()
 		end)
 	end
-	ord.Parent = workspace
+	licht(th, m.th)
+	if not steht then ord.Parent = workspace end
 	K.ordner, K.aktuell, K.netz = ord, m, nil
 	table.clear(offen)
 	SP.karte(K, ord, m, alle, sanft)
@@ -751,6 +855,7 @@ local function bauenFeld(m: any, sanft: boolean?)
 	local ord = Instance.new("Model")
 	ord.Name = "Karte"
 	ord:SetAttribute("Welt", m.th)
+	ord:SetAttribute("Nacht", th.night == true)
 	ord:SetAttribute("Breite", W)
 	ord:SetAttribute("Tiefe", H)
 	ord:SetAttribute("Ebenen", true) -- Gräben und Tunnel: Was die Rechner der Spieler sonst an Wände und Böden hängen, bleibt hier weg
@@ -803,7 +908,6 @@ local function bauenFeld(m: any, sanft: boolean?)
 	pe.EmissionDirection = Enum.NormalId.Bottom
 	pe.SpreadAngle = Vector2.new(25, 25)
 	pe.Parent = luft
-	licht(th, m.th, true)
 	local bild = KB.fuer(m.n) -- neues Aussehen (shared/BildFeld.luau): erst ganz am Ende, wie auf den anderen Karten
 	if bild then
 		KB.anstreichen(ord, bild)
@@ -812,7 +916,8 @@ local function bauenFeld(m: any, sanft: boolean?)
 	local rest = deko:GetChildren()
 	deko:SetAttribute("Zahl", #rest)
 	local alle = ord:GetDescendants()
-	if sanft then
+	local steht = imVorbau() and hinstellen(ord, deko)
+	if sanft and not steht then
 		local l = Instance.new("Model")
 		for _, t in rest do t.Parent = l end
 		task.spawn(function()
@@ -827,7 +932,8 @@ local function bauenFeld(m: any, sanft: boolean?)
 		end)
 	end
 	RkWege.beginn(m.parts, RkBau.fest, m.formen, m.huellen)
-	ord.Parent = workspace
+	licht(th, m.th, true)
+	if not steht then ord.Parent = workspace end
 	K.ordner, K.aktuell, K.netz = ord, m, RkWege.netz
 	table.clear(offen)
 	SP.karte(K, ord, m, alle, sanft)
@@ -835,7 +941,29 @@ local function bauenFeld(m: any, sanft: boolean?)
 end
 
 function K.bauen(nr: number, karte: any?, sanft: boolean?)
-	K.abbauen()
+	local v = vorab
+	if v and v.nr == nr and v.karte == karte then
+		-- schon da, oder das letzte Stück jetzt gleich
+		v.los = true
+		local fehler: string? = nil
+		repeat
+			local fertig
+			fertig, fehler = Takt.weiter(math.huge)
+		until fertig
+		if not fehler then
+			vorab = nil
+			return v.m
+		end
+		warn("[Blechduell] Vorausbauen:", fehler)
+	end
+	return rohbau(nr, karte, sanft)
+end
+rohbau = function(nr: number, karte: any?, sanft: boolean?): any
+	if not imVorbau() then
+		K.verwerfen()
+		misslungen = ""
+	end
+	raeumen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
 	if m.zm then return bauenEbenen(m, sanft) end
 	if m.feld then return bauenFeld(m, sanft) end
@@ -848,6 +976,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	local W, H = m.w, m.h
 	-- daraus baut sich jeder Rechner die Landschaft hinter den Mauern (client/Ferne.luau)
 	ord:SetAttribute("Welt", m.th)
+	ord:SetAttribute("Nacht", th.night == true)
 	ord:SetAttribute("Breite", W)
 	ord:SetAttribute("Tiefe", H)
 	local fc, wc = th.fc, th.wc
@@ -1001,7 +1130,6 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	pe.RotSpeed = NumberRange.new(-40, 40)
 	pe.Parent = luft
 	if th.night and sm.glut then horizont(deko, sm.glut) end
-	licht(th, m.th)
 	-- Karten mit neuem Aussehen (shared/Kartenbild.luau): erst ganz am Ende anstreichen, damit Zufall, Körper und Plätze für Wandbilder dieselben bleiben
 	innen.raus() -- die begehbaren Häuser haben ihre eigenen Farben
 	if bild then
@@ -1012,16 +1140,18 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	if m.wurf then ord:SetAttribute("Wurf", m.wurf[4]) end -- für den Wandschmuck (client/Mauerwerk.luau)
 	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
 	local alle = ord:GetDescendants()
+	netzBauen(m)
+	local steht = imVorbau() and hinstellen(ord, deko)
 	local lager: Model? = nil
-	if sanft then
+	if sanft and not steht then
 		local l = Instance.new("Model")
 		for _, t in deko:GetChildren() do t.Parent = l end
 		lager = l
 	end
-	ord.Parent = workspace
+	licht(th, m.th)
+	if not steht then ord.Parent = workspace end
 	K.ordner = ord
 	K.aktuell = m
-	netzBauen(m)
 	table.clear(offen) -- Wege, auf die am Ende der alten Karte noch jemand wartete, passen nicht zum neuen Netz
 	if lager then
 		local l = lager

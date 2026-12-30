@@ -119,7 +119,7 @@ B["Wüstenfort"] = {
 	nurHoch = { "BD_Kistenholz", "BD_Balken" },
 	schatten = { Mauerkrone = true, Flachdach = true, Zinne = true },
 	ferne = true,
-	land = { [M.Sand] = c(212, 180, 130), [M.Sandstone] = c(178, 128, 94), [M.Limestone] = c(206, 168, 124) },
+	land = { [M.Sand] = c(212, 180, 130), [M.Sandstone] = c(178, 128, 94), [M.Limestone] = c(196, 154, 120) },
 	lampenAus = { Attachment = true, Turmlicht = true, Tuerlampe = true, Pfeilerlicht = true },
 	treiben = { Rate = 8, LightInfluence = 1, LightEmission = 0, Color = ColorSequence.new(c(226, 202, 156)) }, -- Sandstaub
 	sonne = { richtung = V(-0.561, 0.801, -0.208), uhr = 14.333, breiten = { 35.4, 11.4, -35.4, -11.4 } },

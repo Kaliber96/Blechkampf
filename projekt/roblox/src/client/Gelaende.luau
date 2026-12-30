@@ -153,7 +153,7 @@ function WELT.desert(W, H)
 			if st ~= M.Sandstone then return st end
 			return if (y + 3 * noise(x / 40, z / 40, 5)) % 26 < 6 then M.Limestone else M.Sandstone
 		end,
-		farben = { [M.Sand] = c(214, 178, 124), [M.Sandstone] = c(168, 104, 74), [M.Limestone] = c(208, 158, 116) },
+		farben = { [M.Sand] = c(214, 178, 124), [M.Sandstone] = c(168, 104, 74), [M.Limestone] = c(196, 150, 116) },
 		frei = frei,
 		verdeckt = { Berg = true, Bergkappe = true, Duene = true, Duenenhang = true, Tafelberg = true, Felsband = true, Deckschicht = true, Schutthang = true, Felsbogen = true },
 	}
@@ -190,11 +190,11 @@ function WELT.lava(W, H)
 				if e < 26 then return M.CrackedLava end
 				local w = math.atan2(z - vz, x - vx)
 				local rinne = noise(math.cos(w) * 2.6, math.sin(w) * 2.6, 3 + e / 160)
-				return if abs(rinne) < 0.05 + 0.03 * (1 - e / R) then M.CrackedLava else M.Rock
+				return if abs(rinne) < 0.05 + 0.03 * (1 - e / R) then M.CrackedLava else M.Sandstone
 			end
-			return if fluss(x, z) < 0.045 and steil < 0.9 then M.CrackedLava else M.Rock
+			return if fluss(x, z) < 0.045 and steil < 0.9 then M.CrackedLava else M.Sandstone
 		end,
-		farben = { [M.Rock] = c(116, 88, 80), [M.CrackedLava] = c(232, 156, 74) }, -- Lava fast in ihrer eigenen Farbe: stärker getönt bekommt sie grüne Ränder
+		farben = { [M.Sandstone] = c(116, 88, 80), [M.CrackedLava] = c(232, 156, 74) }, -- Lava fast in ihrer eigenen Farbe: stärker getönt bekommt sie grüne Ränder
 		frei = {},
 		verdeckt = { Berg = true, Bergkappe = true, Vulkanhang = true, Lavastrom = true, Kraterglut = true, Schlackenhuegel = true, Glutriss = true, Rauchquelle = true },
 	}
@@ -382,7 +382,8 @@ function WELT.hall() return hinterland(150, true, { [M.Rock] = c(84, 88, 106), [
 function WELT.zmb() return hinterland(140, true, { [M.Rock] = c(70, 72, 76), [M.LeafyGrass] = c(54, 60, 48), [M.Grass] = c(58, 62, 50) }, 0.9) end
 
 -- Fels in Schichten: dunklere und hellere Bänder ziehen leicht schräg durch die Berge, statt einer Farbe vom Fuß bis zum Gipfel. Kostet kein einziges Teil,
--- nur eine andere Wahl des Materials. Welche Welt welche Bänder hat: { dunkles Band, helles Band }; Wüste und Höhle haben ihre eigenen (schicht oben)
+-- nur eine andere Wahl des Materials. Farben: Rock, Basalt und Limestone nehmen in echtem Roblox warme Töne falsch an (blau, rosa, gelb; am 30.12.2026 im
+-- Studio nebeneinander angesehen), Ground, Sand und Sandstone richtig. Darum sind die Bänder aus Ground und Sand. Welche Welt welche Bänder hat: { dunkles Band, helles Band }; Wüste und Höhle haben ihre eigenen (schicht oben)
 local BAENDER: { [string]: { Color3 } } = {
 	ice = { c(84, 96, 118), c(120, 132, 150) },
 	temple = { c(96, 100, 92), c(132, 130, 118) },
@@ -393,10 +394,10 @@ local BAENDER: { [string]: { Color3 } } = {
 	hall = { c(74, 78, 96), c(98, 100, 114) },
 	zmb = { c(60, 62, 68), c(84, 84, 84) },
 }
-local function geschichtet(st: Enum.Material, y: number, x: number, z: number): Enum.Material
-	if st ~= M.Rock then return st end
+local function geschichtet(st: Enum.Material, y: number, x: number, z: number, hell: boolean): Enum.Material
+	if st ~= M.Rock and st ~= M.Sandstone then return st end
 	local b = (y + 0.12 * x + 5 * noise(x / 46, z / 46, 5)) % 34
-	return if b < 7 then M.Basalt elseif b > 18 and b < 25 then M.Limestone else st
+	return if b < 7 then M.Ground elseif hell and b > 18 and b < 25 then M.Sand else st
 end
 
 G.WELT = WELT
@@ -407,8 +408,10 @@ function G.land(welt: string, W: number, H: number): Land?
 	local L = if bau then bau(W, H) else nil
 	local f = BAENDER[welt]
 	if L and f and not L.schicht then
-		L.farben[M.Basalt], L.farben[M.Limestone] = f[1], f[2]
-		L.schicht = function(y: number, st: Enum.Material, x: number, z: number): Enum.Material return geschichtet(st, y, x, z) end
+		local hell = L.farben[M.Sand] == nil -- Hafen und Kirschgarten haben Strand: Der behält seine Farbe, dort gibt es nur die dunklen Bänder
+		L.farben[M.Ground] = f[1]
+		if hell then L.farben[M.Sand] = f[2] end
+		L.schicht = function(y: number, st: Enum.Material, x: number, z: number): Enum.Material return geschichtet(st, y, x, z, hell) end
 	end
 	return L
 end

@@ -3,6 +3,7 @@
 -- Jede Wand besteht aus zwei halben Wänden, jede gehört zu einem Raum: So hat jeder Raum sein eigenes Gesicht, und die Wände sind trotzdem dick.
 -- Alles Feste meldet sich bei ZmWege an (B.fest), damit Zombies darum herumlaufen und niemand darin steckt.
 local RS = game:GetService("ReplicatedStorage")
+local Takt = require(RS.Shared.Takt)
 local TweenService = game:GetService("TweenService")
 local ZK = require(RS.Shared.ZmKarte)
 local KB = require(RS.Shared.Kartenbild)
@@ -25,6 +26,7 @@ local HOCH = ZK.ETAGE - 0.1 -- Wände enden knapp unter dem nächsten Boden, son
 -- ein Teil. fest: man stößt daran (und Schüsse auch)
 local function teil(name: string, groesse: Vector3, ort: CFrame, farbe: Color3, stoff: Enum.Material, fest: boolean, bild: string?, art: string?): BasePart
 	local p: BasePart
+	Takt.punkt()
 	if art == "keil" then
 		p = Instance.new("WedgePart")
 	else

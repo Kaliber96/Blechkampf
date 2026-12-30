@@ -11,6 +11,7 @@
 -- Höchstens gleichzeitig über alle Portale: 450 Teilchen („Hoch“), 200 („Mittel“), 60 („Niedrig“, dort steht alles andere still) · 10 Lichter · zwei summen.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Takt = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Takt"))
 local Leistung = require(script.Parent.Leistung)
 local ST = require(script.Parent.Portalstoff)
 local Riss = require(script.Parent.Portalriss)
@@ -799,7 +800,13 @@ function P.pruefen(stueckweise: boolean?)
 	end
 	if l ~= lobby or #anker == 0 and #P.portale > 0 then
 		lobby, stufe = l, -1
-		if ordner then ordner:Destroy() end
+		local o = ordner
+		if o and not l then
+			o.Name = "PortalbildAlt"
+			Takt.abreissen(o, 60, function() return true end) -- die Halle ist fort: in Häppchen, sonst stockt der Start
+		elseif o then
+			o:Destroy()
+		end
 		table.clear(lampen)
 		ordner = nil
 		table.clear(P.portale)

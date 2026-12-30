@@ -11,6 +11,7 @@ workspace:SetAttribute("TestModus", MODUS)
 workspace:SetAttribute("TestKarte", 2)
 workspace:SetAttribute("PauseStart", 4)
 local stand: any = nil
+local standSeit = -9
 local aendern: ((any) -> any)? = nil -- Zombies: So sähe der Stand in einer engen Lage aus
 do
 	local alt = M.meta.METH.FireClient
@@ -18,6 +19,7 @@ do
 		if self.Name == "Stand" and sp.UserId == 1001 then
 			if aendern then a = aendern(a) end
 			stand = a
+			standSeit = M.jetzt()
 		end
 		return alt(self, sp, a, ...)
 	end
@@ -30,6 +32,7 @@ local Kampf, Karten = geladen["server/Kampf"], geladen["server/Karten"]
 M.karte = function() return Karten.ordner end
 for _, s in geladen["shared/Fortschritt"].SCHRITTE do geladen["server/Spielstand"].von(ich).ew[s.id] = true end
 skript("client/Main", cl)
+geladen["client/Leistung"].setze(1) -- die Nachbildung läuft mit 20 bis 33 Bildern: Die Automatik schaltete sonst mitten in der Prüfung herunter und baute alles um
 if FINGER then -- der Sprungknopf von Roblox
 	local tg = M.inst("ScreenGui", "TouchGui")
 	local j = M.inst("ImageButton", "JumpButton")
@@ -84,6 +87,7 @@ local function lage(name: string, stellen: () -> (), halten: (() -> ())?, sek: n
 		-- mehrmals hinsehen: Ansagen und Meldungen kommen und gehen
 		for i = 1, 4 do
 			lauf((sek or 1.2) / 4, halten)
+			while M.jetzt() - standSeit < 0.2 do lauf(0.05, halten) end -- kam eben ein echter Stand vom Server, wird die gestellte Lage gerade neu gelegt
 			woerter()
 			-- nichts darf dadurch frei sein, dass die Meldung gar nicht zu sehen oder winzig ist
 			local da = Hud.teile.meldungen

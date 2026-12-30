@@ -10,7 +10,7 @@ local weich, rausch, grat = Gelaende.weich, Gelaende.rausch, Gelaende.grat
 local M = Enum.Material
 local c = Color3.fromRGB
 
-L.FARBEN = { [M.Sand] = c(196, 164, 118), [M.Sandstone] = c(160, 112, 82), [M.Limestone] = c(196, 158, 120), [M.Rock] = c(112, 88, 72), [M.Ground] = c(158, 126, 92) } :: { [Enum.Material]: Color3 }
+L.FARBEN = { [M.Sand] = c(196, 164, 118), [M.Sandstone] = c(160, 112, 82), [M.Limestone] = c(186, 142, 112), [M.Ground] = c(134, 100, 76) } :: { [Enum.Material]: Color3 }
 
 function L.machen(land: Gelaende.Land)
 	land.frei = {} -- keine Pyramiden, also keine Plätze davor
@@ -34,13 +34,13 @@ function L.machen(land: Gelaende.Land)
 		local w = noise(x / 15, z / 15, 1) * 0.35
 		if steil > 0.95 + w then return M.Sandstone end
 		if steil > 0.42 + w and h > 5 and d > 60 then return M.Ground end -- Geröll
-		if h > 30 then return if noise(x / 23, z / 23, 9) > 0 then M.Ground else M.Rock end -- oben kahl
+		if h > 30 then return M.Ground end -- oben kahl
 		return if noise(x / 37, z / 37, 12) > 0.22 then M.Ground else M.Sand
 	end
 	land.schicht = function(y: number, st: Enum.Material, x: number, z: number): Enum.Material
 		if st ~= M.Sandstone then return st end
 		local b = (y + 0.06 * x + 4 * noise(x / 46, z / 46, 5)) % 34
-		return if b < 6 then M.Limestone elseif b > 16 and b < 21 then M.Rock elseif b > 27 and b < 31 then M.Limestone else M.Sandstone
+		return if b < 6 then M.Limestone elseif b > 16 and b < 21 then M.Ground elseif b > 27 and b < 31 then M.Limestone else M.Sandstone
 	end
 end
 

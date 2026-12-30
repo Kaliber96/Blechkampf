@@ -3,6 +3,7 @@
 -- Alles andere ist Zierde. Was davon in den Raum ragt (Laternen, Bänke, Rohre), bekommt am Ende von Huelle.luau unsichtbare feste Körper.
 -- Wie Deckungen, Häuser, Wände und Boden je Welt aussehen, steht in Weltding.luau, die Landschaft hinter der Mauer in Horizont.luau.
 local RS = game:GetService("ReplicatedStorage")
+local Takt = require(RS.Shared.Takt)
 local Bau = require(RS.Shared.Bau)
 local WD = require(script.Parent.Weltding)
 local Ho = require(script.Parent.Horizont)
@@ -43,6 +44,7 @@ local function saatVon(name: string): number
 end
 
 local function zier(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
+	Takt.punkt()
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true

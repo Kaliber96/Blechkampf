@@ -247,7 +247,7 @@ end
 -- ---------- Kurze Zeichen über dem Fadenkreuz: Was wirkt gerade bei mir? ----------
 type Zeichen = { f: Frame, balken: Frame, ab: number, bis: number }
 local zeichen: { [string]: Zeichen } = {}
-local reihe: Frame = neu("Frame", { Name = "Zeichen", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 34) }, gui)
+local reihe: Frame = neu("Frame", { Name = "Zeichen", BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 34) }, gui)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 6) }, reihe)
 M.zeichen = zeichen
 Hud.imWeg.klZeichen = { rang = 4, o = function(): (number?, number, number, number)
@@ -1081,7 +1081,7 @@ function M.stand(_vor: any, s: any)
 	local m = type(s) == "table" and s.modus == "kl" and s.phase == "spiel" and not s.untaetig and s.mehr or nil -- (wer untätig in der Lobby wartet, sieht nichts davon)
 	wahl.stand = m
 	if not m then
-		if runde or ring then aufraeumen() end
+		if runde or ring or next(zeichen) ~= nil then aufraeumen() end
 		return
 	end
 	if s.klWahl then
@@ -1103,6 +1103,7 @@ function M.stand(_vor: any, s: any)
 			runde = nil
 			licht.art = nil
 			ringWeg()
+			zeichenAus("r_ring")
 			schildSetzen(nil)
 			musik(false)
 		end
@@ -1190,10 +1191,14 @@ local figurenAb = 0
 function M.bild(dt: number, cam: Camera, wurzel: BasePart?)
 	tafelSchritt(dt)
 	lichtSchritt(dt, cam)
-	if not runde and #wirkungen == 0 and not (G and G.wahlFenster.Visible) then return end
-	zeichenSchritt()
+	if not runde and #wirkungen == 0 and not (G and G.wahlFenster.Visible) then
+		-- Die Zeichen laufen auch nach der Runde ab: Sonst bliebe „Schrottring“ bis in die Lobby über dem Fadenkreuz stehen
+		if next(zeichen) ~= nil or (G and G.lohn and G.lohn.wenig) then zeichenSchritt() end
+		return
+	end
 	ringSchritt(cam, wurzel)
 	wirkungenSchritt()
+	zeichenSchritt()
 	racheSchritt(cam)
 	wahlSchritt()
 	if os.clock() >= figurenAb then

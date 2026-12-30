@@ -1102,6 +1102,14 @@ local function botKauf(k: any)
 	kauf(Wa.nummer(g))
 end
 RK.botKauf = botKauf
+-- Spielt ein echter Spieler im Team, entscheiden allein die Menschen über den Schrott: Die Bots dieses Teams kaufen, bauen und starten dann nichts.
+-- Wer untätig in der Lobby wartet, zählt nicht (dort vertritt ihn ein Bot).
+function RK.botDarf(k: any): boolean
+	for _, q in Kampf.liste do
+		if q.spieler and q.team == k.team then return false end
+	end
+	return true
+end
 
 -- Liegt ein Ort in einem Brandfeld des Gegners (rand: so weit über den Rand hinaus zählt es mit; 2,5 = Grenze, ab der ein Bot flieht)?
 local function imFeuer(p: Vector3, my: any, rand: number): boolean
@@ -1722,7 +1730,7 @@ function RK.schritt(dt: number)
 	if kaufAb <= 0 then
 		kaufAb = 0.5
 		for _, k in table.clone(Kampf.liste) do
-			if k.bot and k.rk and not k.zombie then
+			if k.bot and k.rk and not k.zombie and RK.botDarf(k) then
 				local ok, f = pcall(botKauf, k)
 				if not ok then warn("[Blechduell] Raketenkrieg-Bot:", f) end
 				if RK.vorbei then return end

@@ -1332,7 +1332,8 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 	PO.stand({ phase = "spiel" }) -- Matchstart
 	local gleichWeg = bild() == nil
 	bilder60()
-	pruefe("Portale: Mit dem Matchstart ist im selben Augenblick alles abgeräumt", gleichWeg)
+	M.lauf(2)
+	pruefe("Portale: Mit dem Matchstart gilt im selben Augenblick keines mehr, und die Teile sind kurz danach in Häppchen abgeräumt", gleichWeg and workspace:FindFirstChild("PortalbildAlt", true) == nil)
 	pruefe("Portale: Auf „Niedrig“ bewegt sich nichts, auf „Hoch“ jedes Bild, aber sieben machen nie mehr Arbeit als früher drei (180 Schritte je Sekunde); ohne Lobby bleibt nichts liegen", still == 0 and laeuft >= 60 and laeuft <= 180 and bild() == nil and #PO.portale == 0, still .. " / " .. laeuft .. " Schritte, danach " .. #PO.portale .. " Portale")
 end
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")

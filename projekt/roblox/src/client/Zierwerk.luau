@@ -4,7 +4,6 @@
 -- Fensterbänke an den gemalten Fenstern, die gesprühten Wandbilder (Graffiti.luau) und die bewegten Leuchttafeln der Neonstadt (Leuchttafel.luau).
 -- Der Server weiß davon nichts und muss nichts davon verschicken (nur wo ein Wandbild hinpasst, sagt er: Spruehwand.luau). Alles ist flach (höchstens 0,4 Studs vor der Wand), niemand stößt daran und kein Schuss trifft es.
 -- „Mittel“ bekommt weniger, „Niedrig“ nichts.
-local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
 local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
@@ -463,7 +462,8 @@ local function bauen(k: Instance, welt: string)
 	end
 	if boden then
 		Bodenlicht.farbe((Kartenbild.roh(boden)))
-		Bodenlicht.bauen(boden, grund, Lighting.ClockTime < 6 or Lighting.ClockTime > 18, stufe, f, weiter)
+		local uhr = Kartenbild.uhr(k, stufe)
+		Bodenlicht.bauen(boden, grund, uhr < 6 or uhr > 18, stufe, f, weiter)
 		if lauf ~= meiner then return end
 	end
 	if mitte then
@@ -502,7 +502,7 @@ end
 
 -- Nachsehen, ob sich Karte oder Grafikstufe geändert haben
 function Z.pruefen()
-	local k, s = workspace:FindFirstChild("Karte"), Leistung.stufe
+	local k, s = Leistung.karte(), Leistung.stufe
 	if k == karte and s == stufe then return end
 	local welt = k and k:GetAttribute("Welt")
 	if k and type(welt) ~= "string" then return end -- die Angabe kommt gleich

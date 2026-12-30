@@ -124,6 +124,7 @@ export type Werte = {
 	spread: number, inacc: number, acc: number, adsI: number, sg: boolean, ex: number, spd: number, sil: boolean,
 	rec: number, reichweite: number, ruestung: number, kopf: number,
 	maxHp: number, mass: number, sprung: number, spruenge: number, faecher: number, p: any?, zoom: number?,
+	abfall: number?, -- Raketenkrieg mit gekaufter Reichweite: Bis hierhin wird Schrot schwächer (die Reichweite von vorher)
 	endlos: boolean?, -- private Runde: Das Magazin wird nie leer
 }
 
@@ -225,7 +226,7 @@ end
 function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number, ruestung: number): number
 	local dm = s.dmg
 	if s.sg then
-		local f = math.clamp(abstand / math.max(1, s.reichweite), 0, 1)
+		local f = math.clamp(abstand / math.max(1, s.abfall or s.reichweite), 0, 1)
 		dm *= 1 - 0.65 * f
 	end
 	if kopf then dm *= kopfFaktor end
@@ -355,7 +356,7 @@ end
 
 -- Welches Portal gewinnt? zaehl: Stimmen je Portal, gespielt: in welchem Match jede Spielart zuletzt dran war. Die meisten Stimmen; bei Gleichstand der Zufall
 -- unter den besten. Hat niemand gestimmt, kommt dran, was am längsten nicht gespielt wurde.
-function R.wahlSieger(zaehl: { number }, gespielt: { [string]: number }): number
+function R.wahlSieger(zaehl: { number }, gespielt: { [string]: number }, bisher: number?): number
 	local stimmt = false
 	for i in R.PORTALE do
 		if (zaehl[i] or 0) > 0 then stimmt = true end
@@ -365,6 +366,7 @@ function R.wahlSieger(zaehl: { number }, gespielt: { [string]: number }): number
 		local wert = if stimmt then zaehl[i] or 0 else -(gespielt[m] or 0)
 		if wert > best then best, l = wert, { i } elseif wert == best then table.insert(l, i) end
 	end
+	if bisher and table.find(l, bisher) then return bisher end -- bei Gleichstand bleibt es bei der Karte, die schon vorgebaut wird
 	return l[math.random(1, #l)]
 end
 

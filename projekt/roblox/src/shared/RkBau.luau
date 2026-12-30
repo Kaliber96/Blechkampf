@@ -7,6 +7,7 @@
 -- Regeln: Was mehr als 0,6 Studs vorsteht, ist fest (f = true) – sonst liefe man hindurch. Kleinkram heißt „Feinheit“ (nur auf „Hoch“).
 -- Höchstens neun Stoffe: Sand, Holz, Beton, Ziegel, Rost, Metall, Stoff (Säcke, Planen), glatt, Neon. Welches echte Bild darauf kommt, sagt BildFeldstoff.luau.
 local RS = game:GetService("ReplicatedStorage")
+local Takt = require(RS.Shared.Takt)
 local F = require(RS:WaitForChild("Shared"):WaitForChild("RkFeld"))
 local Kartenbild = require(RS:WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local BildFeldstoff = require(RS:WaitForChild("Shared"):WaitForChild("BildFeldstoff"))
@@ -32,6 +33,7 @@ B.F = { SAND = SAND, HOLZ = HOLZ, BETON = BETON, ZIEGEL = ZIEGEL, ROST = ROST, M
 local karte: Instance = nil :: any
 local zierStufe = 0 -- 0 = Server (nur Festes), sonst baut ein Rechner die Zierde für diese Stufe
 local weiter: () -> boolean = function() return true end
+local pause: () -> () = function() end -- nach jedem Teil, auch nach denen, die gerade ein anderer baut
 local ablage: ((p: BasePart, lang: number) -> Instance)? = nil -- wohin ein Teil der Zierde kommt (client/RkZier.luau sortiert nach Ort)
 B.moebel = false -- true: feste Teile heißen „Moebel“ (stehen in einem Raum; weit weg blendet „Niedrig“ sie aus)
 local ABBRUCH = "RkBau: abgebrochen"
@@ -77,6 +79,8 @@ local function k(b: number, h: number, t: number, x: number, y: number, z: numbe
 	local lang = math.max(b, h, t)
 	local n = B.zahl[abschnitt] or { 0, 0, 0, 0 }
 	B.zahl[abschnitt] = n
+	Takt.punkt() -- (auch vor den Attrappen: Im Raketenfeld sind es Zehntausende)
+	pause()
 	if o.f then n[1] += 1 else
 		for st = 1, 3 do if B.sichtbar(o.n, lang, stoff, st) then n[st + 1] += 1 end end
 	end
@@ -89,6 +93,7 @@ local function k(b: number, h: number, t: number, x: number, y: number, z: numbe
 	if o.r then cf *= o.r end
 	if spiegel then cf = spiegeln(cf) end
 	local p: BasePart
+	Takt.punkt()
 	if o.art == "keil" then
 		p = Instance.new("WedgePart")
 	else
@@ -1128,12 +1133,12 @@ local function alles(raeume: () -> ())
 end
 -- Server: alles Feste. raeume = Einrichtung (RkRaum.einrichten). Danach stehen in B.fest alle festen Kästen
 function B.bauen(ord: Instance, raeume: () -> ())
-	karte, zierStufe, weiter, ablage = ord, 0, function() return true end, nil
+	karte, zierStufe, weiter, ablage, pause = ord, 0, function() return true end, nil, function() end
 	alles(raeume)
 end
 -- Rechner eines Spielers: die Zierde für diese Stufe. nach: nach jedem Teil gefragt – darf warten; false = aufhören
-function B.zierde(ord: Instance, st: number, raeume: () -> (), nach: () -> boolean, wohin: ((p: BasePart, lang: number) -> Instance)?)
-	karte, zierStufe, weiter, ablage = ord, st, nach, wohin
+function B.zierde(ord: Instance, st: number, raeume: () -> (), nach: () -> boolean, wohin: ((p: BasePart, lang: number) -> Instance)?, jedesmal: (() -> ())?)
+	karte, zierStufe, weiter, ablage, pause = ord, st, nach, wohin, jedesmal or function() end
 	local ok, f = pcall(alles, raeume)
 	if not ok and f ~= ABBRUCH then warn("[Blechduell] Raketenfeld, Zierde:", f) end
 end

@@ -66,6 +66,7 @@ local function bauen(s: number, k: Instance)
 	ordner = o
 	Z.fertig = false
 	local n = 0
+	local zeit = Leistung.bauzeit(function(): boolean return lauf == meiner end)
 	local gross = Z.GROSS[4 - s]
 	RkBau.zierde(o, s, RkRaum.einrichten, function(): boolean
 		n += 1
@@ -82,6 +83,9 @@ local function bauen(s: number, k: Instance)
 			e.o = m
 		end
 		return m :: Model
+	end, function()
+		-- Der Bauplan nennt auch alles, was der Server hinstellt: Ohne diese Pause stand das Bild 0,3 Sekunden, bis die erste Zierde kam (in Studio gemessen, 30.12.)
+		if lauf == meiner then zeit.weiter() end
 	end)
 	if lauf ~= meiner then return end
 	if s <= 1 then
@@ -120,7 +124,7 @@ function Z.nah(alles: boolean?)
 	end
 end
 function Z.pruefen()
-	local k = workspace:FindFirstChild("Karte")
+	local k = Leistung.karte()
 	local s = Leistung.stufe
 	if k == karte and s == stufe then return Z.nah() end
 	karte, stufe = k, s

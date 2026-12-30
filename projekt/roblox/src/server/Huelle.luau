@@ -11,6 +11,7 @@
 --   * Auf „Niedrig“ und „Mittel“ lässt Leistung.luau kleine Zierde weg. Damit niemand an Unsichtbares stößt, bekommen je Hülle so viele Teile das
 --     Attribut „Huelle“ (= bleibt immer stehen), dass überall an ihr etwas zu sehen ist – und kein Teil mehr.
 -- Gleiche Karte = gleiche Hüllen (kein Zufall).
+local Takt = require(game:GetService("ReplicatedStorage").Shared.Takt)
 local Netzform = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Form"))
 local HU = {}
 
@@ -429,6 +430,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 	end
 	local nummer: { [BasePart]: number } = {}
 	for i, t in teile do
+		Takt.punkt()
 		nummer[t] = i
 		local name = t.Name
 		if name ~= "Boden" and not (LICHT[name] and name ~= "Sperre") then
@@ -460,6 +462,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 	local offen: { Form } = {}
 	local stellen: { { number } } = {}
 	for _, f in zier do
+		Takt.punkt()
 		local nah = nachbarn(fest, f, GESUCHT)
 		local drin = false
 		for _, g in nah do
@@ -506,6 +509,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 	local huellen: { Huelle } = {}
 	local zu: { [Form]: Huelle } = {}
 	for _, i in ordnung do
+		Takt.punkt()
 		local f, l = offen[i], stellen[i]
 		local nah = nachbarn(gewaehlt, f, GEDECKT)
 		local treffer: { [Form]: number } = {}
@@ -772,6 +776,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 			for _, q in nachbarn(gewaehlt, p, 0.4) do
 				local g = zu[q]
 				if q ~= p and not g.weg and not (h.nie and h.nie[q]) then
+					Takt.punkt()
 					local quellen, deckt = table.clone(h.quellen), table.clone(h.deckt)
 					for _, f in g.quellen do table.insert(quellen, f) end
 					for _, f in g.deckt do table.insert(deckt, f) end
@@ -802,6 +807,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 	-- 5. Nachsehen: Jede offene Stelle muss gedeckt sein. Wo das Zusammenfassen etwas freigelegt hat, bekommt das Teil doch seine eigene Hülle.
 	local nachtrag = 0
 	for _, i in ordnung do
+		Takt.punkt()
 		local f, l = offen[i], stellen[i]
 		local nah = nachbarn(gewaehlt, f, GEDECKT)
 		for k = 1, #l, 3 do
@@ -831,6 +837,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 	local zeichen = 0
 	local merk: Gemerkt = { summe = summe, koerper = {}, zeichen = {}, stand = nil }
 	for _, h in huellen do
+		Takt.punkt()
 		if not h.weg then
 			local groesstes = h.quellen[1]
 			for _, q in h.quellen do

@@ -416,13 +416,21 @@ abschnitt("Schutz", function()
 	pruefe("Schutzkuppel: am Kern hilft sie nicht", RK.zustand()[A.i + 1].kuppel > 0 and A.hp == hp)
 	-- Hof: unzerstörbar und eng am Kern
 	leer()
-	for _, id in { "mauer", "nachladen", "schrott", "hoflager" } do kauf(id) end
+	for _, id in { "mauer", "nachladen", "schrott", "hoflager", "reichweite" } do kauf(id) end
 	local spalt = {}
 	for id, h in RK.zustand()[A.i + 1].hof do
 		local s = math.abs(h.modell.Position.Z - A.pos.Z) - h.modell.Size.Z / 2 - RD.KERNBREITE / D.MASS / 2
 		if math.abs(s) > 0.2 then table.insert(spalt, id .. " " .. s) end
 	end
-	pruefe("Die vier Kästen stehen ohne Spalt am Kern", #spalt == 0, table.concat(spalt, ", "))
+	pruefe("Die fünf Kästen stehen ohne Spalt am Kern", #spalt == 0, table.concat(spalt, ", "))
+	local eng = {}
+	for a, h in RK.zustand()[A.i + 1].hof do
+		for c, g in RK.zustand()[A.i + 1].hof do
+			local d = h.modell.Position - g.modell.Position
+			if a < c and math.abs(d.X) < 2.6 and math.abs(d.Z) < 2.6 then table.insert(eng, a .. "/" .. c) end
+		end
+	end
+	pruefe("… und keiner steckt im anderen", #eng == 0, table.concat(eng, ", "))
 	pruefe("Mehr Schrott: +1 je Sekunde für jeden", RK.plus(ki) == 1 and RK.plus(kg) == 0)
 	pruefe("Größeres Lager: Haufen bringen 25 % mehr", RK.haufen(ki) == 1.25 and RK.haufen(kg) == nil)
 end)
@@ -441,6 +449,36 @@ abschnitt("Nachladen", function()
 	end
 	pruefe("Schnelleres Nachladen: sofort und auch nach dem nächsten Ausrüsten 8 % kürzer", math.abs(w1.reload / w.reload - 0.92) < 1e-6 and math.abs(w2.reload / w.reload - 0.92) < 1e-6, w1.reload / w.reload)
 	pruefe("… Schaden, Feuerrate und alles andere an der Waffe bleibt", #anders == 0, table.concat(anders, ", "))
+end)
+
+abschnitt("Reichweite", function()
+	leer()
+	Kampf.ausruestung(ki)
+	local R = holen("shared/Regeln")
+	local w, fremd = table.clone(ki.werte), kg.werte.reichweite
+	local soll, ist, anders = { 1.5, 2, 2.5 }, {}, {}
+	kauf("reichweite")
+	for n = 1, 3 do
+		if n > 1 then
+			ki.schrott, ki.rkKaufAb = 9000, 0
+			RKs.kaufen(ki, Wa.AUSBAU + Wa.VON.reichweite.nr)
+		end
+		ist[n] = ki.werte.reichweite / w.reichweite
+		for f, v in w do if f ~= "reichweite" and type(v) == "number" and ki.werte[f] ~= v then table.insert(anders, f) end end
+	end
+	pruefe("Größere Reichweite: Stufe 1 bis 3 geben +50, +100 und +150 %, sofort in der Hand", math.abs(ist[1] - soll[1]) < 1e-6 and math.abs(ist[2] - soll[2]) < 1e-6 and math.abs(ist[3] - soll[3]) < 1e-6, table.concat(ist, " / "))
+	pruefe("… Schaden, Feuerrate und alles andere bleibt, die Gegner bekommen nichts davon", #anders == 0 and kg.werte.reichweite == fremd, table.concat(anders, ", "))
+	Kampf.ausruestung(ki)
+	pruefe("… auch nach dem nächsten Ausrüsten (Tod, Waffe gekauft) genau einmal gerechnet", math.abs(ki.werte.reichweite / w.reichweite - 2.5) < 1e-6, ki.werte.reichweite / w.reichweite)
+	ki.schrott, ki.rkKaufAb = 9000, 0
+	pruefe("… nach Stufe 3 ist Schluss", RKs.kaufen(ki, Wa.AUSBAU + Wa.VON.reichweite.nr) ~= "")
+	-- Schrotflinte: auf jede alte Entfernung derselbe Schaden wie ohne die Verbesserung
+	local vorher, nachher = R.waffe(4), R.waffe(4)
+	RK.werte(ki, nachher)
+	local mehr = 0
+	for d = 0, vorher.reichweite, 2 do mehr = math.max(mehr, math.abs(R.schaden(nachher, d, false, 1, 1) - R.schaden(vorher, d, false, 1, 1))) end
+	pruefe("… Schrot trifft auf die alten Entfernungen nicht härter", vorher.sg == true and nachher.reichweite > vorher.reichweite * 2.4 and mehr < 1e-6, mehr)
+	leer()
 end)
 
 -- ---------- Raketen ----------
@@ -567,6 +605,33 @@ abschnitt("EMP-Gewitter", function()
 	leer()
 end)
 
+abschnitt("Bots und echte Spieler", function()
+	leer()
+	-- Im Team eines echten Spielers kaufen die Bots nichts, auch reich und mit leerer Basis; ein Team nur aus Bots kauft weiter
+	local mein, fremd = nil :: any, nil :: any
+	for _, q in Kampf.liste do
+		if q.bot and q.team == A.i then mein = q elseif q.bot and q.team == B.i then fremd = q end
+	end
+	local menschB = {}
+	for _, q in Kampf.liste do if q.spieler and q.team == B.i then menschB[q] = q.team end end
+	for q in menschB do q.team = A.i end -- dort spielen jetzt nur noch Bots
+	local ausgabe = { [A.i] = 0, [B.i] = 0 }
+	local alt = RKs.kaufen
+	RKs.kaufen = function(k: any, was: number): string
+		local g = alt(k, was)
+		if g == "" and k.bot then ausgabe[k.team] += 1 end
+		return g
+	end
+	for _ = 1, 24 do
+		for _, q in Kampf.liste do if q.bot and q.rk then q.schrott, q.rk.kaufAb, q.rk.danach = 1500, 0, nil end end
+		lauf(0.5)
+	end
+	RKs.kaufen = alt
+	for q, team in menschB do q.team = team end
+	pruefe("Ist ein echter Spieler im Team, kaufen dessen Bots nichts; ein reines Bot-Team kauft weiter", mein ~= nil and fremd ~= nil and ausgabe[A.i] == 0 and ausgabe[B.i] > 0, ausgabe[A.i] .. " / " .. ausgabe[B.i])
+	leer()
+end)
+
 abschnitt("Bots", function()
 	leer()
 	local k: any = nil
@@ -574,7 +639,7 @@ abschnitt("Bots", function()
 	k = k or gast
 	-- Mehrmals mit leerer Basis: Eine Basis hat nicht Platz für alles, was dort zuerst steht, entscheidet der Zufall
 	local gekauft, arten = 0, {}
-	for _ = 1, 30 do
+	for _ = 1, 70 do
 		leer()
 		RKs.werkzeug.hinstellen(A, 1, 1, k)
 		RKs.werkzeug.hinstellen(A, 3, 2, k)

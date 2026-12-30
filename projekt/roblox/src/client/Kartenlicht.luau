@@ -242,7 +242,7 @@ function KL.start()
 	local function karte(k: Instance)
 		if k.Name == "Karte" then task.defer(KL.pruefen) end
 	end
-	workspace.ChildAdded:Connect(karte)
+	Leistung.beiKarte(function() task.defer(KL.pruefen) end)
 	workspace.ChildRemoved:Connect(karte)
 	Lighting:GetAttributeChangedSignal("Grundlicht"):Connect(KL.pruefen)
 	KL.pruefen()

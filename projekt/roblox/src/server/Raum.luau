@@ -4,6 +4,7 @@
 -- merken nichts. Zu sehen ist statt dessen eine Hülle aus Platten (Name „RaumHuelle“: Wände mit Fensteröffnungen, Rahmen, Scheiben) und dahinter
 -- der Raum mit seinen Möbeln (Name „Raum“). Alles davon ist Zierde: kein Stoß, keine Kugel, keine Berührung.
 -- Reihenfolge beim Bauen (Karten.luau): beginn (Plan) → mauer/koerper (Hülle und Räume) → übrige Zierde (fragt imWeg) → freiraeumen.
+local Takt = require(game:GetService("ReplicatedStorage").Shared.Takt)
 local Ra = {}
 
 local PI = math.pi
@@ -139,6 +140,7 @@ local function planen(m: any, w: string, tribuenen: { number }, lang: number): P
 	type Wahl = { p: any, k: Koerper, seite: number, s: Stelle, nr: number }
 	local wahl: { Wahl } = {}
 	for i, p in m.parts :: { { any } } do
+		Takt.punkt()
 		local haus = p[7] == "haus"
 		if (haus or not p[7]) and p[5] < 0.1 and p[6] >= 7 and math.min(p[3], p[4]) >= 8 then
 			local L, B, h = math.max(p[3], p[4]), math.min(p[3], p[4]), p[6] :: number
@@ -174,6 +176,7 @@ local function planen(m: any, w: string, tribuenen: { number }, lang: number): P
 	end
 	table.sort(wahl, besser)
 	for _, v in wahl do
+		Takt.punkt()
 		if #neu.alle >= ziel - 2 then break end
 		neu.koerper[v.p] = v.k
 		v.k.seiten[v.seite] = v.s
@@ -200,6 +203,7 @@ local function planen(m: any, w: string, tribuenen: { number }, lang: number): P
 	end
 	table.sort(mauer, besser)
 	for _, v in mauer do
+		Takt.punkt()
 		if #neu.alle >= ziel then break end
 		local weit = true
 		for _, s in neu.alle do
@@ -235,6 +239,7 @@ local function drinnen(f: Color3, tags: number, nachts: number, satt: number): C
 	return Color3.fromHSV(h, if nacht then math.min(1, s * satt) else s, v * (if nacht then nachts else tags))
 end
 local function neu(form: Enum.PartType?, size: Vector3, cf: CFrame, f: Color3, m: Enum.Material): Part
+	Takt.punkt()
 	local p = Instance.new("Part")
 	p.Name = stueck
 	p.Anchored = true
@@ -2079,6 +2084,7 @@ function Ra.freiraeumen(deko: Instance)
 		innen[i] = { Vector3.new(0, (s.boden + s.decke) / 2 + 0.03, (-s.tief - WAND) / 2), Vector3.new(s.breit / 2, (s.decke - s.boden) / 2 - 0.03, (s.tief - WAND) / 2 - 0.02) }
 	end
 	for _, k in deko:GetDescendants() do
+		Takt.punkt()
 		if k:IsA("BasePart") and k.Name ~= "Raum" then
 			local t = k :: Part
 			local p, h = t.Position, t.Size / 2

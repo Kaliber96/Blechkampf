@@ -9,6 +9,7 @@
 -- Darum fragt jedes Ding am Boden erst HU.gasse, ob davor noch 3,4 Studs Platz bleiben. Am Boden ragt nichts weiter als 1,4 Studs aus der Wand,
 -- frei über dem Spielfeld hängt nichts tiefer als 8 Studs. Was sich bewegt (Attribut „Leben“), bewegt nur der eigene Rechner (client/Leben.luau).
 -- Gleiche Karte = gleiche Details (der Zufall kommt aus Ku.zufallFuer).
+local Takt = require(game:GetService("ReplicatedStorage").Shared.Takt)
 local Ho = require(script.Parent.Horizont)
 local Ra = require(script.Parent.Raum)
 local FA = require(script.Parent.Fassade)
@@ -35,6 +36,7 @@ local akzent = WEISS
 local dampfZahl = 0
 
 local function neu(name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, eltern: Instance?): Part
+	Takt.punkt()
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true

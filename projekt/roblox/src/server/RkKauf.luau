@@ -127,11 +127,18 @@ local function hofBauen(s: any, m: Seite, q: any)
 	end
 	Effekt:FireAllClients("rkBau", { pos = p.Position, team = s.i, id = q.id })
 end
-local function waffenNeu(i: number, vor: number) -- schneller nachladen: gleich für alle im Team, auch für die Waffe in der Hand
-	local mal = K.ladenMal(i)
+-- Größere Reichweite: Schaden und Feuerrate bleiben. Schrot wird weiter nach der alten Entfernung schwächer, sonst träfe er auf halbem Weg härter
+local function strecken(w: any, mal: number)
+	if mal == 1 then return end
+	w.abfall = w.abfall or w.reichweite
+	w.reichweite *= mal
+end
+local function waffenNeu(i: number, vor: number, weitVor: number) -- schneller nachladen, weiter schießen: gleich für alle im Team, auch für die Waffe in der Hand
+	local mal, weit = K.ladenMal(i), K.weitMal(i)
 	for _, k in Kampf.liste do
 		if k.team == i and k.werte and not k.zombie then
 			k.werte.reload *= mal / vor
+			strecken(k.werte, weit / weitVor)
 			if k.lebt then Kampf.waffeSenden(k) end
 		end
 	end
@@ -139,6 +146,10 @@ end
 function K.ladenMal(i: any): number
 	local n = hof(i, "nachladen")
 	return if n > 0 then VON.nachladen.mal[n] else 1
+end
+function K.weitMal(i: any): number
+	local n = hof(i, "reichweite")
+	return if n > 0 then VON.reichweite.mal[n] else 1
 end
 function K.kaufen(k: any, nr: number): string
 	local jetzt = os.clock()
@@ -154,7 +165,7 @@ function K.kaufen(k: any, nr: number): string
 	if not WZ.zahlen(k, preis) then return "geld" end
 	H.zaehle((if aus then "ausbau " else "ware ") .. q.id)
 	if q.art == "hof" then
-		local vor = K.ladenMal(s.i)
+		local vor, weitVor = K.ladenMal(s.i), K.weitMal(s.i)
 		if aus then
 			setzeStufe(s, q, stufe(s, q) + 1)
 			WZ.merken(m.hof[q.id].modell, "Stufe", stufe(s, q))
@@ -162,7 +173,7 @@ function K.kaufen(k: any, nr: number): string
 			setzeStufe(s, q, 1)
 			hofBauen(s, m, q)
 		end
-		if q.id == "nachladen" then waffenNeu(s.i, vor) end
+		if q.id == "nachladen" or q.id == "reichweite" then waffenNeu(s.i, vor, weitVor) end
 	elseif aus then
 		local n = stufe(s, q) + 1
 		setzeStufe(s, q, n)
@@ -280,10 +291,11 @@ function K.plus(k: any): number
 	local n = hof(k.team, "schrott")
 	return if n > 0 then VON.schrott.plus[n] else 0
 end
--- Waffenwerte beim Austeilen: nur das Nachladen, Schaden und Feuerrate bleiben
+-- Waffenwerte beim Austeilen: nur Nachladen und Reichweite, Schaden und Feuerrate bleiben
 function K.werte(k: any, w: any)
 	local mal = K.ladenMal(k.team)
 	if mal ~= 1 then w.reload *= mal end
+	strecken(w, K.weitMal(k.team))
 end
 function K.treffer(ziel: any): nil
 	ziel.rkWund = os.clock() -- die Heilstation wartet nach einem Treffer
@@ -588,6 +600,7 @@ local function wert(s: any, g: any, q: any, lage: any): number
 	if id == "drohne" then return if T > 40 then 0.6 else 0 end
 	if id == "mauer" then return if lage.bauten >= 5 then 0.8 else 0.1 end
 	if id == "nachladen" then return 0.6 end
+	if id == "reichweite" then return 0.8 end -- auf dem großen Feld hilft das jedem
 	if id == "schrott" then return if Raketen.rest() > 150 then 1.8 else 0 end
 	if id == "hoflager" then return if Raketen.rest() > 120 then 0.7 else 0 end
 	return 0

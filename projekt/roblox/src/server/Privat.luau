@@ -30,6 +30,8 @@ local gast = 0 -- UserId des Gastgebers
 local gastWeg: number? = nil -- seit wann er fehlt
 local folge: { Player } = {} -- wer da ist, in der Reihenfolge der Ankunft
 local karteVor = 0
+local karteNeu: number? = nil -- schon ausgewählt, weil die Karte während des Countdowns gebaut wird
+local karteFuer = "" -- für diese Einstellungen
 local beschaeftigt: { [Player]: boolean } = {} -- eine Bitte ist noch unterwegs
 local letzte: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 local schreibAb: number? = nil
@@ -180,13 +182,23 @@ local function karteWaehlen(): number
 	return l[math.random(1, #l)]
 end
 -- Alle 0,25 s, solange der Warteraum offen ist (Phase „pause“ und P.an). Ergebnis: nil = weiter warten, sonst der Start { modus, karte, regeln }
+local function naechsteKarte(): number
+	local fuer = regeln.modus .. "/" .. tostring(regeln.karte)
+	if not karteNeu or karteFuer ~= fuer then karteNeu, karteFuer = karteWaehlen(), fuer end
+	return karteNeu :: number
+end
+-- Der Start läuft herunter: Was kommt gleich? (nil: noch nichts)
+function P.naechste(): any
+	return if P.startAb then { modus = regeln.modus, karte = naechsteKarte() } else nil
+end
 function P.warten(): any
 	local jetzt = os.clock()
 	erben(jetzt)
 	if P.startAb and (not bereit or #folge == 0) then P.startAb = nil end
 	if not P.startAb or jetzt < P.startAb then return nil end
 	P.startAb = nil
-	karteVor = karteWaehlen()
+	karteVor = naechsteKarte()
+	karteNeu = nil
 	return { modus = regeln.modus, karte = karteVor, regeln = table.clone(regeln) }
 end
 -- Die Halle steht: das Tor dazustellen (in jeder Lobby, auch der öffentlichen)

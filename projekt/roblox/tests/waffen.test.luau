@@ -481,7 +481,42 @@ do
 		end
 		E.bild(1 / 120)
 	end
-	pruefe("Leuchtspur: ragt nie hinter die Mündung oder durch das Ziel, ist danach weg", raus < 0.05 and laenge > 15 and laenge < 20.1 and E.spurZahl() == 0, string.format("%.2f über, %.1f lang, %d fliegen", raus, laenge, E.spurZahl()))
+	pruefe("Leuchtspur: ragt nie hinter die Mündung oder durch das Ziel, ist danach weg", raus < 0.05 and laenge > 15 and laenge < 21.1 and E.spurZahl() == 0, string.format("%.2f über, %.1f lang, %d fliegen", raus, laenge, E.spurZahl()))
+	-- Sichtbar im Kampf: überall mindestens zwei Bildpunkte breit (Bild 600 hoch, 70 Grad), mit kräftigem Schein, lange genug für vier Bilder
+	do
+		local stufe0 = L.stufe
+		L.stufe = 3
+		local auge = workspace.CurrentCamera.CFrame.Position
+		local schmal, zuKurz, blass = "", "", ""
+		for _, weg in { 12, 30, 60, 124 } do
+			for _, f in { false, M.Color3.fromRGB(255, 124, 98) } do
+				E.spur(auge + V3(1, -1, 0), auge + V3(1, -1, -weg), if f then f else nil)
+				local bilder, schein, punkte = 0, false, 0
+				for _ = 1, 40 do
+					local da = false
+					for _, name in { "Spur", "SpurZusatz" } do
+						for _, t in teilVon(name) do
+							if t.Transparency < 0.95 then
+								da = true
+								if name == "Spur" then
+									punkte = (t.Size.X / ((t.Position - auge).Magnitude * 2 * math.tan(math.rad(35)) / 600)) -- es zählt das letzte Bild, ganz am Ziel
+								elseif math.min(t.Color.R, t.Color.G, t.Color.B) < 0.15 then
+									schein = true
+								end
+							end
+						end
+					end
+					if da then bilder += 1 end
+					E.bild(1 / 60)
+				end
+				if punkte < 2 then schmal ..= string.format("%d: %.1f ", weg, punkte) end
+				if bilder < 4 then zuKurz ..= weg .. ": " .. bilder .. " " end
+				if not schein then blass ..= weg .. " " end
+			end
+		end
+		L.stufe = stufe0
+		pruefe("Schüsse sind zu sehen: nah und quer über das Raketenfeld mindestens zwei Bildpunkte breit, vier Bilder lang, mit kräftigem Schein (eigene und fremde)", schmal == "" and zuKurz == "" and blass == "", "zu schmal " .. schmal .. " | zu kurz " .. zuKurz .. " | ohne Schein " .. blass)
+	end
 	-- Dicke: weit weg dicker als vor der Nase, sonst wäre sie dort schmaler als ein Bildpunkt
 	local function dicke(weg: number): number
 		local von = cam.CFrame.Position + V3(0, 0, -weg)
@@ -492,7 +527,7 @@ do
 		return d
 	end
 	local nahD, fernD = dicke(2), dicke(60)
-	pruefe("Leuchtspur: in 60 Studs Abstand mindestens dreimal so dick wie in 2 Studs", nahD < 0.08 and fernD > nahD * 3 and fernD < 0.26, string.format("%.3f / %.3f", nahD, fernD))
+	pruefe("Leuchtspur: in 60 Studs Abstand mindestens dreimal so dick wie in 2 Studs", nahD < 0.08 and fernD > nahD * 3 and fernD < 0.5, string.format("%.3f / %.3f", nahD, fernD))
 	-- Der Getroffene leuchtet kurz auf, danach kostet es nichts mehr
 	local ziel = M.Instance.new("Model")
 	ziel.Parent = M.workspace
@@ -523,7 +558,7 @@ end
 do
 	local Zi = holen("shared/Zier")
 	holen("shared/Neuheiten").einraeumen(4e9) -- auch die Farben, die erst später kommen
-	local AKZENT, ORANGE = "ffe28c", "ff966e" -- eigener und fremder Schuss ohne Schussfarbe
+	local AKZENT, ORANGE = "ffd668", "ff7c62" -- eigener und fremder Schuss ohne Schussfarbe
 	local VON, NACH = V3(0, 2, -4), V3(0, 2, -64)
 	local function ruhe(sek: number) for _ = 1, math.ceil(sek * 60) do E.bild(1 / 60) end end
 	local function sichtbar(name: string?): { any }
@@ -538,7 +573,7 @@ do
 		for _, t in eff:GetChildren() do if t.Name == name then z += 1 end end
 		return z
 	end
-	local function normal(ort: any): number return 0.045 + math.min(0.2, (cam.CFrame.Position - ort).Magnitude * 0.0045) end -- Strichdicke ohne Schussfarbe
+	local function normal(ort: any): number return E.strichDicke((cam.CFrame.Position - ort).Magnitude) end -- Strichdicke ohne Schussfarbe
 	local function mit(art: string): number
 		for i, st in Zi.SCHUESSE do if st.art == art then return i end end
 		return 0
@@ -591,7 +626,7 @@ do
 			ruhe(0.05)
 			local l = sichtbar()
 			local t = l[1]
-			local text = if #l == 1 then string.format("%s %s %.5f %.3f %.3f %.4f", t.Color:ToHex(), t.Material.Name, t.Size.X, t.Size.Z, t.Position.Z, t.Transparency) else #l .. " Teile"
+			local text = if #l == 2 and l[2].Name == "SpurZusatz" then string.format("%s %s %.5f %.3f %.3f %.4f", t.Color:ToHex(), t.Material.Name, t.Size.X, t.Size.Z, t.Position.Z, t.Transparency) else #l .. " Teile"
 			ruhe(1)
 			return text
 		end
@@ -601,7 +636,7 @@ do
 			if erstes(x) ~= ohne then anders ..= tostring(x) .. ": " .. erstes(x) .. " " end
 		end
 		local rot = erstes(1)
-		pruefe("Schussfarbe: ohne Nummer und bei Unsinn (−1, 999, NaN, Text) genau der alte gelbe Strich, mit Nummer 1 derselbe in Rot",
+		pruefe("Schussfarbe: ohne Nummer und bei Unsinn (−1, 999, NaN, Text) genau der gewöhnliche Strich (gelber Kern mit Schein), mit Nummer 1 derselbe in Rot",
 			anders == "" and string.sub(ohne, 1, 11) == AKZENT .. " Neon" and rot == Zi.SCHUESSE[1].f[1]:ToHex() .. string.sub(ohne, 7), ohne .. " / " .. rot .. " / " .. anders)
 	end
 
@@ -854,7 +889,7 @@ do
 			for _, t in eff:GetChildren() do if t.Name == "FernFeuer" then t.CFrame = CF(0, 500, 0) end end
 			local gut = pcall(W.fremderSchuss, V3(-20, 2, -10), { V3(20, 2, -24) }, wi or 1, false, sf)
 			local text = if gut then "" else "Fehler "
-			for _, t in sichtbar() do text ..= t.Color:ToHex() .. " " end
+			for _, t in sichtbar("Spur") do text ..= t.Color:ToHex() .. " " end
 			for _, t in eff:GetChildren() do if t.Name == "FernFeuer" and t.Position.Y < 400 then text ..= "Feuer " .. t.Glut.Color.a[1]:ToHex() end end
 			return text
 		end

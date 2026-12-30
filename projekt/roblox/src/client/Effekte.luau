@@ -331,7 +331,10 @@ type Spur = {
 	teil: Part, bahn: CFrame, l: number, weg: number, v: number, fliegt: boolean, lang: number, alter: number,
 	art: string?, f: { Color3 }, zus: { Part }, takt: number, matt: boolean, streu: Part?, gestreut: number,
 }
-local SPUR_KURZ, SPUR_LANG = 7, 20
+local SPUR_KURZ, SPUR_LANG = 7, 34
+-- Ohne Schussfarbe: heller Kern in kräftigem Schein, eigene Schüsse orange, fremde rot (Waffe.fremderSchuss). Ein blasser Strich allein ging auf hellem Sand unter.
+local KERN_EIGEN, SCHEIN_EIGEN = Color3.fromRGB(255, 214, 104), Color3.fromRGB(255, 112, 20)
+local function satt(c: Color3): Color3 return Color3.new(c.R ^ 2.4, c.G ^ 2.4, c.B ^ 2.4) end -- dieselbe Farbe, viel kräftiger
 local spuren: { Spur } = {}
 local unterwegs = 0
 local SPUREN = 40
@@ -398,9 +401,11 @@ local sprueherNehmen, sprueherZurueck = leihe(E.SPRUEHER, function(): Part
 	return p
 end)
 
+-- Dicke nach Abstand: ab etwa zehn Studs immer gut zwei Bildpunkte, auch quer über das Raketenfeld
+function E.strichDicke(abstand: number): number return 0.045 + math.min(0.56, abstand * 0.0048) end
 local function strichDicke(ort: Vector3): number
 	local cam = workspace.CurrentCamera
-	return 0.045 + math.min(0.2, (if cam then (cam.CFrame.Position - ort).Magnitude else 0) * 0.0045)
+	return E.strichDicke(if cam then (cam.CFrame.Position - ort).Magnitude else 0)
 end
 local function spurStellen(s: Spur)
 	local vorn, hinten = math.min(s.l, s.weg), math.max(0, s.weg - s.lang)
@@ -422,6 +427,7 @@ end
 -- Arten mit einem Schein um den Kern: Dicke von Kern und Schein (mal dem normalen Strich), Durchsichtigkeit des Scheins, wie stark er pulsiert.
 -- Nie dicker als mal zwei (Kern) und mal vier (Schein): Der Schuss darf keinen Gegner verdecken.
 local MANTEL: { [string]: { kern: number, dick: number, durch: number, puls: number } } = {
+	glut = { kern = 1, dick = 2.1, durch = 0.55, puls = 0 }, -- der gewöhnliche Schuss
 	schein = { kern = 1.1, dick = 3.2, durch = 0.68, puls = 0 },
 	wechsel = { kern = 1.3, dick = 3.2, durch = 0.72, puls = 0 },
 	funken = { kern = 1.3, dick = 3.2, durch = 0.72, puls = 0 },
@@ -659,7 +665,11 @@ local function einkleiden(s: Spur, st: Zier.Stueck, nr: number, eigen: boolean, 
 	end
 	s.f = f
 	s.teil.Color = haupt
-	if not art or einfach or Leistung.stufe <= 1 then return end
+	if einfach or Leistung.stufe <= 1 then return end
+	if not art then -- einfarbig: derselbe kräftige Schein wie ohne Schussfarbe, sonst wäre der gekaufte Schuss der blassere
+		if dazu(s, satt(haupt)) then s.art = "glut" end
+		return
+	end
 	local viel = Leistung.stufe >= 3
 	if art == "verlauf" then
 		if not dazu(s, f[2]) then return end
@@ -737,7 +747,7 @@ function E.spur(a: Vector3, b: Vector3, farbe: Color3?, nr: number?, einfach: bo
 	if s.fliegt then ablegen(s) else unterwegs += 1 end
 	s.bahn, s.l = CFrame.lookAt(a, b), l
 	s.lang = math.clamp(l * 0.35, SPUR_KURZ, SPUR_LANG)
-	s.v = l / math.clamp(l / 700, 0.05, 0.17)
+	s.v = l / math.clamp(l / 520, 0.08, 0.24)
 	s.weg = math.min(l, 3)
 	s.alter = 0
 	s.fliegt = true
@@ -746,7 +756,12 @@ function E.spur(a: Vector3, b: Vector3, farbe: Color3?, nr: number?, einfach: bo
 		s.matt = false
 	end
 	local st = if nr then Zier.stueck("s", nr) else nil
-	if st then einkleiden(s, st, nr :: number, farbe == nil, einfach) else s.teil.Color = farbe or rgb(255, 226, 140) end
+	if st then
+		einkleiden(s, st, nr :: number, farbe == nil, einfach)
+	else
+		s.teil.Color = farbe or KERN_EIGEN
+		if not einfach and Leistung.stufe >= 2 and dazu(s, if farbe then satt(farbe) else SCHEIN_EIGEN) then s.art = "glut" end
+	end
 	if s.art then farbigStellen(s) else spurStellen(s) end
 end
 function E.spurZahl(): number return unterwegs end -- fliegende Spuren, für die Prüfungen

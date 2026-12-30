@@ -426,7 +426,7 @@ end
 
 -- Nachsehen, ob sich Karte oder Grafikstufe geändert haben
 function A.pruefen()
-	local kt, s = workspace:FindFirstChild("Karte"), Leistung.stufe
+	local kt, s = Leistung.karte(), Leistung.stufe
 	if kt == karte and s == stufe then
 		-- Wird es eng, fallen die zusätzlichen Schatten als Erstes weg (und kommen mit der Entlastung zurück)
 		if A.fertig and #werfer > 0 and A.wirft ~= (Leistung.sparen < 1) then schatten(Leistung.sparen < 1) end

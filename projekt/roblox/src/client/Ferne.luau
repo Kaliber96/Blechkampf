@@ -847,7 +847,7 @@ end
 -- Nachsehen, ob sich Karte oder Grafikstufe geändert haben
 function F.pruefen()
 	lobbyPruefen()
-	local k = workspace:FindFirstChild("Karte")
+	local k = Leistung.karte()
 	local s = Leistung.stufe
 	if k == karte and s == stufe then return end
 	local welt = k and k:GetAttribute("Welt")

@@ -1762,7 +1762,7 @@ do
 		welten += 1
 		local arten, n = {}, 0
 		for y = 0, 120, 2 do
-			local grund = if welt == "desert" then M.Enum.Material.Sandstone else M.Enum.Material.Rock
+			local grund = if welt == "desert" or welt == "lava" then M.Enum.Material.Sandstone else M.Enum.Material.Rock
 			local st = if L.schicht then L.schicht(y, grund, 200, 90) else grund
 			if not arten[st] then arten[st] = true n += 1 end
 			if not L.farben[st] then table.insert(glatt, welt .. " ohne Farbe") end

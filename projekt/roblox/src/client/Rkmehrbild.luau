@@ -278,9 +278,10 @@ end
 -- ---------- Wetter: Licht und Luft ----------
 -- Licht und Dunst der Karte gehören Karten.luau und Kartenlicht.luau. Hier liegt nur etwas darüber: ein eigener Farbfilter, und beim Dunst wird auf den
 -- Wert der Karte addiert. Schreibt jemand anderes hinein, ist das der neue Grundwert – am Ende steht genau er wieder da.
-type Ansicht = { ton: Color3, hell: number, satt: number, kontrast: number, dicht: number, dunst: number, farbe: Color3, anteil: number }
+type Ansicht = { ton: Color3, hell: number, satt: number, kontrast: number, dicht: number, dunst: number, farbe: Color3, anteil: number, fern: Color3?, blende: number? }
 local ANSICHT: { [string]: Ansicht } = {
-	sturm = { ton = rgb(255, 224, 176), hell = -0.03, satt = -0.2, kontrast = -0.04, dicht = 0.2, dunst = 4.5, farbe = rgb(198, 152, 96), anteil = 0.85 },
+	-- Sandsturm: im Studio geeicht. Ohne „fern“ und „blende“ mischt sich der Dunst mit dem blauen Himmel zu Olivgrün
+	sturm = { ton = rgb(255, 232, 204), hell = 0, satt = -0.2, kontrast = -0.04, dicht = 0.2, dunst = 2, farbe = rgb(236, 190, 150), anteil = 1, fern = rgb(226, 166, 122), blende = 0.7 },
 	strom = { ton = rgb(196, 212, 255), hell = -0.08, satt = -0.24, kontrast = 0.08, dicht = 0.05, dunst = 1.4, farbe = rgb(74, 88, 126), anteil = 0.6 },
 	regen = { ton = rgb(255, 220, 200), hell = -0.05, satt = -0.12, kontrast = 0.05, dicht = 0.07, dunst = 1.8, farbe = rgb(150, 104, 78), anteil = 0.5 },
 	ueber = { ton = rgb(255, 200, 192), hell = -0.03, satt = 0.05, kontrast = 0.08, dicht = 0.02, dunst = 0.6, farbe = rgb(150, 50, 44), anteil = 0.35 },
@@ -293,13 +294,16 @@ local grund: { [string]: any }, gesetzt: { [string]: any } = {}, {}
 local function luft(a: Ansicht?, ist: number)
 	local at: any = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not at then return end
-	for _, name in { "Density", "Haze", "Color" } do
+	for _, name in { "Density", "Haze", "Color", "Decay", "Glare" } do
 		local da = at[name]
 		if gesetzt[name] == nil or da ~= gesetzt[name] then grund[name] = da end
 		local g = grund[name]
 		local neu: any = g
 		if a and ist > 0 then
-			if name == "Density" then neu = math.min(0.62, g + a.dicht * ist) elseif name == "Haze" then neu = math.min(10, g + a.dunst * ist) else neu = (g :: Color3):Lerp(a.farbe, a.anteil * ist) end
+			if name == "Density" then neu = math.min(0.62, g + a.dicht * ist) elseif name == "Haze" then neu = math.min(10, g + a.dunst * ist)
+			elseif name == "Decay" then neu = if a.fern then (g :: Color3):Lerp(a.fern, ist) else g
+			elseif name == "Glare" then neu = if a.blende then g + (a.blende - g) * ist else g
+			else neu = (g :: Color3):Lerp(a.farbe, a.anteil * ist) end
 		end
 		if da ~= neu then at[name] = neu end
 		gesetzt[name] = if a and ist > 0 then at[name] else nil

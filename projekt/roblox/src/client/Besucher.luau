@@ -8,6 +8,7 @@ local Bau = require(Shared:WaitForChild("Bau"))
 local D = require(Shared:WaitForChild("Daten"))
 local F = require(Shared:WaitForChild("Fortschritt"))
 local Zier = require(Shared:WaitForChild("Zier"))
+local Takt = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Takt"))
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
 
@@ -61,7 +62,15 @@ local function neuer(i: number)
 end
 
 local function alleWeg()
-	for _, g in G.liste do g.figur:Destroy() end
+	-- Alle auf einmal wegzuräumen, stockte beim Start (rund 2.600 Teile): einer nach dem anderen, die Halle ist da schon leer
+	local alle = {}
+	for _, g in G.liste do table.insert(alle, g.figur) end
+	task.spawn(function()
+		for i, f in alle do
+			f:Destroy()
+			if i < #alle then task.wait() end
+		end
+	end)
 	table.clear(G.liste)
 end
 
@@ -116,7 +125,7 @@ for i, s: any in D.SKINS do
 end
 local schauNr = math.random(100)
 local function schauWeg()
-	for _, s in G.schau do s.figur:Destroy() end
+	for _, s in G.schau do Takt.abreissen(s.figur, 60, function() return true end) end
 	table.clear(G.schau)
 end
 local function schauNeu(sockel: BasePart, dreh: number, versatz: number): Schau

@@ -515,8 +515,8 @@ do
 	for _, o in beschriftungen(Gui.tafel) do table.insert(zeilen, (string.gsub(o.Text, "<[^<>]*>", ""))) end
 	local tafelText = table.concat(zeilen, " | ")
 	pruefe("Namen: In der Abschuss-Liste, im Band oben und auf der Punktetafel stehen die Namen unverändert, alles andere ist übersetzt",
-		bandName ~= nil and feed ~= nil and string.find(feed.Text, ">Welle<", 1, true) ~= nil and string.find(feed.Text, ">Krone<", 1, true) ~= nil and string.find(tafelText, "1.  Welle", 1, true) ~= nil and string.find(tafelText, "3.  Krone", 1, true) ~= nil
-			and string.find(tafelText, P("Deathmatch") .. " · " .. P("Werkhalle"), 1, true) ~= nil and string.find(tafelText, P("(du)"), 1, true) ~= nil, tostring(bandName and bandName.Text) .. " | " .. tostring(feed and feed.Text) .. " | " .. tafelText)
+		bandName ~= nil and feed ~= nil and string.find(feed.Text, ">Welle<", 1, true) ~= nil and string.find(feed.Text, ">Krone<", 1, true) ~= nil and string.find(tafelText, "Welle", 1, true) ~= nil and string.find(tafelText, "Krone", 1, true) ~= nil
+			and string.find(tafelText, P("Deathmatch"), 1, true) ~= nil and string.find(tafelText, P("Werkhalle"), 1, true) ~= nil and string.find(tafelText, P("DU"), 1, true) ~= nil and string.find(tafelText, P("SPIELER"), 1, true) ~= nil and string.find(tafelText, P("TODE"), 1, true) ~= nil, tostring(bandName and bandName.Text) .. " | " .. tostring(feed and feed.Text) .. " | " .. tafelText)
 	-- Arabische Zombie-Namen drehen sonst die ganze Zeile um: Wer trifft, steht immer links, wer getroffen wird, rechts
 	do
 		Hud.abschuss({ opfer = "Krone" }, 0)
@@ -900,18 +900,27 @@ do
 		end
 		Gui.standNeu(s)
 		Gui.tafelZeigen(true)
-		local hoch = {}
-		for _, klein in { true, false } do
-			Hud.klein = klein
-			Gui.tafelNeu()
-			local summe = 12
-			for _, o in Gui.tafel:GetChildren() do
-				if o:IsA("TextLabel") then summe += math.max(o.Size.Y.Offset, o.TextSize * 1.2) + 3 end
+		-- jede Zeile liegt ganz in der Tafel und die Tafel ganz im Bild; gleich für zwei Teams
+		local flaeche, alt, falsch = Gui.tafel.Parent, Gui.tafel.Parent.AbsoluteSize, {}
+		for _, g in { { 568, 262 }, { 667, 317 }, { 844, 332 }, { 1280, 662 } } do
+			for _, art in { "dm", "rk" } do
+				s.modus = art
+				for i, e in s.tafel do e.team = if art == "rk" then i % 2 else nil end
+				rawset(flaeche, "AbsoluteSize", M.Vector2.new(g[1], g[2]))
+				Gui.tafelNeu()
+				local h, n = Gui.tafel.Size.Y.Offset, 0
+				for _, z in geladen["client/Punktetafel"].zeilen() do
+					n += 1
+					local r = z.rahmen
+					if r.Parent.Position.Y.Offset + r.Position.Y.Offset + r.Size.Y.Offset > h then table.insert(falsch, "Zeile ragt hinaus") end
+					if r.Size.Y.Offset < 12 or z.name.TextSize < 9 or z.name.Size.X.Offset < 40 then table.insert(falsch, g[1] .. " " .. art .. ": zu klein, Name " .. z.name.Size.X.Offset .. " breit") end
+				end
+				if n ~= 11 or h > g[2] * 0.9 or Gui.tafel.Size.X.Offset > g[1] then table.insert(falsch, g[1] .. "x" .. g[2] .. " " .. art .. ": " .. n .. " Zeilen, " .. h .. " hoch") end
 			end
-			table.insert(hoch, summe)
 		end
+		rawset(flaeche, "AbsoluteSize", alt)
 		Hud.klein = klein0
-		pruefe("Punktetafel: Elf Zeilen (acht Spieler, drei Bots) passen am Handy und am PC hinein", hoch[1] <= (375 - 58) * 0.8 and hoch[2] <= 360, string.format("Handy %.0f von 254, PC %.0f von 360", hoch[1], hoch[2]))
+		pruefe("Punktetafel: Elf Zeilen (acht Spieler, drei Bots) passen am Handy und am PC hinein, auch in zwei Teams", #falsch == 0, table.concat(falsch, " · "))
 		Gui.tafelZeigen(false)
 		Gui.standNeu(stand0)
 		Gui.menu(false)
@@ -929,7 +938,7 @@ do
 		for _, o in beschriftungen(Gui.tafel) do
 			if string.find(o.Text, "MaximilianDerGrosse1", 1, true) then lang = o elseif string.find(o.Text, "Rosti", 1, true) then kurz = o end
 		end
-		pruefe("Punktetafel: Langer Name und langer Wert in einer Zeile werden kleiner geschrieben, kurze Zeilen bleiben groß", lang ~= nil and kurz ~= nil and lang.TextSize == 13 and kurz.TextSize > 13, tostring(lang and lang.TextSize) .. " / " .. tostring(kurz and kurz.TextSize))
+		pruefe("Punktetafel: Ein langer Name endet vor den Zahlen (abgeschnitten mit Punkten), er läuft nie hinein", lang ~= nil and kurz ~= nil and lang.TextTruncate == M.Enum.TextTruncate.AtEnd and lang.Position.X.Offset + lang.Size.X.Offset <= geladen["client/Punktetafel"].zeilen()[1].zahlen[1].Position.X.Offset, tostring(lang and lang.Size.X.Offset))
 		Gui.tafelZeigen(false)
 		Gui.standNeu(stand0)
 		Gui.menu(false)

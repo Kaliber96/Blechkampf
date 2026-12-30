@@ -27,6 +27,7 @@ local stand: any = nil
 local Netz = geladen["shared/Netz"]
 Netz.holen("Stand").OnClientEvent:Connect(function(s) stand = s end)
 skript("client/Main", cl)
+geladen["client/Leistung"].setze(1) -- die Nachbildung läuft mit 20 bis 33 Bildern: Die Automatik schaltete sonst mitten in der Prüfung herunter und baute alles um
 local Bild, SP, Gui, Waffe, S = geladen["client/Spielereibild"], geladen["server/Spielereien"], geladen["client/Gui"], geladen["client/Waffe"], geladen["shared/Spielerei"]
 local bitten, meldungen = {}, {}
 do

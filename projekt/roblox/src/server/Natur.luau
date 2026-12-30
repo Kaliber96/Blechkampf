@@ -3,6 +3,7 @@
 -- Benutzt von Weltding.luau (im Spielfeld) und Horizont.luau (Landschaft hinter der Mauer).
 -- Die Teile selbst sind Zierde: kein Stoß, keine Kugel, kein Schatten. Nichts davon bewegt sich oder kostet Rechenzeit je Bild.
 -- Stämme, Kronen, Felsen und Kakteen im Spielfeld macht Huelle.luau danach fest; Gras, Blumen, Laub und einzelne Blätter bleiben durchlässig.
+local Takt = require(game:GetService("ReplicatedStorage").Shared.Takt)
 local Form = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Form"))
 
 local N = {}
@@ -54,6 +55,7 @@ function N.zwischen(a: Color3, b: Color3, z: Zufall): Color3
 end
 
 function N.teil(name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material): Part
+	Takt.punkt()
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true

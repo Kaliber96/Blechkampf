@@ -1024,7 +1024,7 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 		todText.TextSize = if klein then 15 else 18
 	end
 	setzen("banner", UDim2.new(0.5, mx, 0.5, if klein then 84 else 96), UDim2.fromOffset(textB, if klein then 26 else 34))
-	setzen("eHinweis", UDim2.new(0.5, mx, 1, if klein then (if touch then -56 else -64) else -120), UDim2.fromOffset(textB, if klein then 20 else 26))
+	setzen("eHinweis", UDim2.new(0.5, mx, 1, if klein then (if touch then -56 else -88) else -120), UDim2.fromOffset(if klein and not touch then 320 else textB, if klein then 20 else 26))
 	-- Schrott und eigene Fähigkeiten: über dem Leben; am Handy auf halber Höhe links (unten liegt der Daumen)
 	local links = if touch then UDim2.new(0, 18, 0.5, 24) else UDim2.new(0, 18, 1, if klein then -84 else -72)
 	setzen("schrott", links, UDim2.fromOffset(if klein then 220 else 420, if klein then 22 else 26))

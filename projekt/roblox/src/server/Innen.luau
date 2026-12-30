@@ -7,6 +7,7 @@
 --   2. IN.bauen (Karten.luau, nach den Wandbildern, vor den Hüllen): sichtbare Wände, Dach und Möbel.
 -- Kein Zufall: Der Zufallsstrom der Karte bleibt unberührt.
 local RS = game:GetService("ReplicatedStorage")
+local Takt = require(RS.Shared.Takt)
 local ID = require(RS.Shared.InnenDaten)
 local KB = require(RS.Shared.Kartenbild)
 local StoffDaten = require(RS.Shared.StoffDaten)
@@ -258,6 +259,7 @@ function IN.bauen(ord: Instance, deko: Instance, m: any, nacht: boolean, bild: a
 		local hell = if nacht then Zg.NACHT else 1
 		for _, p in m.parts :: { { any } } do
 			if p[7] ~= IN.ART then continue end
+			Takt.punkt()
 			local t = Instance.new("Part")
 			t.Name = "Innenwand"
 			t.Anchored = true

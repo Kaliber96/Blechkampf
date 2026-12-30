@@ -4,6 +4,7 @@
 -- Platz) an große, wirklich freie Wandflächen. Was darauf gesprüht wird, entscheidet und malt jeder Rechner selbst: client/Graffiti.luau.
 -- Gerufen ganz am Ende des Kartenbaus: Erst dann steht fest, wo noch Wand frei ist. Ein Platz ist frei, wenn auf seiner ganzen Fläche nichts an der Wand
 -- hängt und auch bis VORN Studs davor nichts steht – kein Fenster, keine Tür, kein Schild, keine Kiste. Gleiche Karte = gleiche Plätze.
+local Takt = require(game:GetService("ReplicatedStorage").Shared.Takt)
 local Raum = require(script.Parent.Raum)
 local SW = {}
 
@@ -65,6 +66,7 @@ function SW.bauen(ord: Instance, deko: Instance, m: any, welt: string, z: () -> 
 	local waende: { Ding } = {}
 	local n = 0
 	for _, t in ord:GetDescendants() do
+		Takt.punkt()
 		if not t:IsA("BasePart") or t.Transparency > 0.97 or LICHT[t.Name] or t.Name == "Boden" then continue end
 		local g, cf = t.Size / 2, t.CFrame
 		local p, r, u, l = cf.Position, cf.RightVector, cf.UpVector, cf.LookVector
@@ -92,6 +94,7 @@ function SW.bauen(ord: Instance, deko: Instance, m: any, welt: string, z: () -> 
 	-- Wie weit sieht man von dieser Stelle aus? (Blöcke des Plans, die höher sind als ein Roboter)
 	local hoch: { [number]: boolean } = {}
 	for _, p in m.parts :: { { any } } do
+		Takt.punkt()
 		if p[6] > 4.6 and p[5] < 3 then
 			for i = floor(p[1]), floor(p[1] + p[3]) do
 				for j = floor(p[2]), floor(p[2] + p[4]) do hoch[i * 1000 + j] = true end
@@ -154,6 +157,7 @@ function SW.bauen(ord: Instance, deko: Instance, m: any, welt: string, z: () -> 
 			bz = max(bz, e.Z)
 		end
 		for i = floor(ax / ZELLE), floor(bx / ZELLE) do
+			Takt.punkt()
 			for j = floor(az / ZELLE), floor(bz / ZELLE) do
 				for _, q in raster[i * 1000 + j] or {} do
 					if q.nr == marke or q == d then continue end
@@ -216,6 +220,7 @@ function SW.bauen(ord: Instance, deko: Instance, m: any, welt: string, z: () -> 
 		local ns = ny + 1
 		local summe: { number } = table.create((nx + 1) * ns, 0)
 		for i = 0, nx - 1 do
+			Takt.punkt()
 			local spalte = 0
 			for j = 0, ny - 1 do
 				spalte += zu[i * ny + j + 1]
@@ -228,6 +233,7 @@ function SW.bauen(ord: Instance, deko: Instance, m: any, welt: string, z: () -> 
 			local gx, gy = math.ceil(gr[1] / FEIN), math.ceil(gr[2] / STUFE)
 			if gx > nx or gy > ny then continue end
 			for i = 0, nx - gx, if nx > 60 then 2 else 1 do
+				Takt.punkt()
 				for j = 0, ny - gy, if ny > 24 then 2 else 1 do
 					if summe[(i + gx) * ns + j + gy + 1] - summe[i * ns + j + gy + 1] - summe[(i + gx) * ns + j + 1] + summe[i * ns + j + 1] > 0 then continue end
 					local mx, my = x0 + (i + gx / 2) * FEIN, y0 + (j + gy / 2) * STUFE
@@ -279,6 +285,7 @@ function SW.bauen(ord: Instance, deko: Instance, m: any, welt: string, z: () -> 
 		end
 	end
 	for _, d in waende do
+		Takt.punkt()
 		local unten, oben = d.y - d.b, d.y + d.b
 		for i = 1, 4 do
 			local lang, tief = if i < 3 then d.a * 2 else d.c * 2, if i < 3 then d.c else d.a

@@ -96,10 +96,10 @@ end
 -- Licht der Karte, bevor irgendein Wetter kommt
 local function licht(): { [string]: any }
 	local a = Licht:FindFirstChildOfClass("Atmosphere")
-	return { dicht = a and a.Density, dunst = a and a.Haze, farbe = a and a.Color, filter = Licht:FindFirstChild("RkWetter") ~= nil, g = workspace.Gravity, sicht = Kampf.sichtWeit }
+	return { dicht = a and a.Density, dunst = a and a.Haze, farbe = a and a.Color, fern = a and tostring(a.Decay), blende = a and a.Glare, filter = Licht:FindFirstChild("RkWetter") ~= nil, g = workspace.Gravity, sicht = Kampf.sichtWeit }
 end
 local function gleichesLicht(a: any, b: any): boolean
-	return (a.dicht == b.dicht or nah(a.dicht, b.dicht, 1e-4)) and (a.dunst == b.dunst or nah(a.dunst, b.dunst, 1e-3)) and tostring(a.farbe) == tostring(b.farbe) and not a.filter and not b.filter and a.g == b.g and a.sicht == b.sicht
+	return (a.dicht == b.dicht or nah(a.dicht, b.dicht, 1e-4)) and (a.dunst == b.dunst or nah(a.dunst, b.dunst, 1e-3)) and tostring(a.farbe) == tostring(b.farbe) and a.fern == b.fern and (a.blende == b.blende or nah(a.blende, b.blende, 1e-3)) and not a.filter and not b.filter and a.g == b.g and a.sicht == b.sicht
 end
 
 -- ---------- 0. Zahlen ----------
@@ -677,9 +677,12 @@ abschnitt("Kiste", function()
 	lauf(2)
 	pruefe("Allein im Kreis: nach zwei Sekunden halb offen", nah(q.p, 0.5, 0.12), q.p)
 	bis(function() return z().kiste == nil end, 4, function() hin(k1, am) end)
-	local jeder = true
-	for k, c in freund do if k.schrott < c + X.KISTE.schrott then jeder = false end end
-	pruefe("Nach vier Sekunden offen: 120 Schrott für jeden im Team", jeder and kam("rk_kiste", function(e) return e.zustand == "auf" and e.team == k1.team end) ~= nil)
+	local jeder, wer = true, ""
+	for k, c in freund do
+		if k.schrott < math.min(9999, c + X.KISTE.schrott) then jeder = false end -- (9999 ist das Höchste, was jemand haben kann)
+		wer ..= string.format("%s%s %d→%d ", if k.bot then "Bot" else "Mensch", tostring(table.find(Kampf.liste, k) ~= nil), c, k.schrott)
+	end
+	pruefe("Nach vier Sekunden offen: 120 Schrott für jeden im Team", jeder and kam("rk_kiste", function(e) return e.zustand == "auf" and e.team == k1.team end) ~= nil, wer)
 	lauf(1) -- das Hauptgebiet rechnet der Server über einige Takte verteilt neu
 	pruefe("… der Platz ist wieder frei", RM.platzFrei(q.pos.X, q.pos.Z, 1) and q.modell.Parent == nil, tostring(q.modell.Parent) .. " " .. tostring(RM.platzFrei(q.pos.X, q.pos.Z, 1)) .. " " .. tostring(Karten.frei(q.pos.X, q.pos.Z, 1)))
 	-- keiner holt sie

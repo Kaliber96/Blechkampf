@@ -296,11 +296,12 @@ do
 		Gui.stand = st
 		Gui.tafelNeu()
 		local l = {}
-		for _, z in Gui.tafel:GetChildren() do if z:IsA("TextLabel") and z.LayoutOrder >= 1 then l[z.LayoutOrder] = z end end
+		for i, z in geladen["client/Punktetafel"].zeilen() do l[i] = z end
 		local falsch = if #l == 4 then "" else #l .. " Zeilen "
 		for i, z in l do
-			local g = z:FindFirstChild("Goldkante") ~= nil and string.find(z.Text, "VIP", 1, true) ~= nil and string.find(z.Text, "#FFCE54", 1, true) ~= nil or z:FindFirstChild("Goldkante") ~= nil and string.find(z.Text, "#ffce54", 1, true) ~= nil and string.find(z.Text, "VIP", 1, true) ~= nil
-			if g ~= (i == 1) or (i > 1 and (gibtGold(z) > 0 or string.find(z.Text, "VIP", 1, true))) then falsch ..= i .. ": " .. z.Text .. " " end
+			local text = z.name.Text
+			local g = z.rahmen:FindFirstChild("Goldkante") ~= nil and string.find(string.lower(text), "#ffce54", 1, true) ~= nil and string.find(text, "VIP", 1, true) ~= nil
+			if g ~= (i == 1) or (i > 1 and (gibtGold(z.rahmen) > 0 or string.find(text, "VIP", 1, true))) then falsch ..= i .. ": " .. text .. " " end
 		end
 		return falsch
 	end, function()
@@ -313,7 +314,7 @@ do
 		Gui.stand = st2
 		Gui.tafelNeu()
 		local namen = {}
-		for _, z in Gui.tafel:GetChildren() do if z:IsA("TextLabel") and z.LayoutOrder >= 1 and z.LayoutOrder <= 2 then namen[z.LayoutOrder] = string.match(z.Text, '<font color="(#%x+)">') end end
+		for _, z in geladen["client/Punktetafel"].zeilen() do if z.e == st2.tafel[1] or z.e == st2.tafel[2] then namen[if z.e == st2.tafel[1] then 1 else 2] = string.match(z.name.Text, '<font color="(#%x+)">') end end
 		return if namen[1] and namen[1] == namen[2] then "" else tostring(namen[1]) .. " statt " .. tostring(namen[2])
 	end, function()
 		local echt = Rang.name
