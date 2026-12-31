@@ -19,10 +19,11 @@ local FETT, NORMAL = Enum.Font.GothamBold, Enum.Font.GothamMedium
 
 export type Inhalt = { id: string, art: string, ware: string, wi: number, n: string, d: string, grund: string?, preis: number, preisText: string, punkte: number, stufe: number?, taste: string }
 
+local Hubbau = require(script.Parent.Hubbau)
 local ORANGE, BLAU, GOLD = rgb(255, 120, 34), rgb(70, 170, 255), rgb(255, 200, 80)
 local ART: { [string]: string } = { automat = "Fähigkeit", waffe = "Waffe", granaten = "Granate", kiste = "Überraschung", werkbank = "Werkbank", schmiede = "Schmiede", ruestung = "Rüstung",
-	falle = "Falle", geschuetz = "Verteidigung", strom = "Strom", bahn = "Reise", tuer = "Neuer Raum", hilf = "Mitspieler" }
-local TUN: { [string]: string } = { tuer = "Öffnen", kiste = "Öffnen", werkbank = "Verbessern", schmiede = "Verbessern", strom = "Einschalten", hilf = "Aufhelfen", nehmen = "Nehmen" }
+	falle = "Falle", geschuetz = "Verteidigung", strom = "Strom", bahn = "Reise", tuer = "Neuer Raum", hilf = "Mitspieler", auftrag = "Auftrag", sicherung = "Suche", teil = "Suche", abwurf = "Versorgung", flucht = "Flucht" }
+local TUN: { [string]: string } = { tuer = "Öffnen", kiste = "Öffnen", werkbank = "Verbessern", schmiede = "Verbessern", strom = "Einschalten", hilf = "Aufhelfen", nehmen = "Nehmen", auftrag = "Annehmen", sicherung = "Einsetzen", teil = "Nehmen", abwurf = "Öffnen" }
 
 function K.farbe(art: string, ware: string): Color3
 	if art == "automat" then return W.PERK[ware].farbe end
@@ -32,6 +33,8 @@ function K.farbe(art: string, ware: string): Color3
 	if art == "bahn" then return rgb(80, 190, 255) end
 	if art == "hilf" then return rgb(80, 232, 160) end
 	if art == "falle" or art == "geschuetz" then return rgb(255, 92, 70) end
+	if art == "abwurf" then return rgb(80, 232, 160) end
+	if art == "flucht" then return ORANGE end
 	return GOLD
 end
 
@@ -129,6 +132,15 @@ end
 
 -- ---------- Bild der Ware ----------
 local function modell(i: Inhalt): Model
+	if i.art == "flucht" then
+		if i.ware == "funk" then return Hubbau.funk(1) end
+		local h = Hubbau.bauen(1)
+		for _, g in { h.fest, h.haupt, h.heck, h.lampe } do
+			for n, t in g.teile do t.CFrame = g.um * g.orte[n] end
+		end
+		for _, t in h.kegel do t:Destroy() end
+		return h.modell
+	end
 	if i.art == "automat" then return Mo.bild("perk", i.ware) end
 	if i.art == "granaten" then return Mo.bild("granate", i.ware) end
 	if i.art == "waffe" or i.art == "nehmen" or ((i.art == "werkbank" or i.art == "schmiede") and i.ware == "kraft") then
@@ -136,7 +148,7 @@ local function modell(i: Inhalt): Model
 		m:PivotTo(CFrame.Angles(0, math.rad(90), 0)) -- quer: Von der Seite erkennt man sie am besten
 		return m
 	end
-	return Mo.bild("ware", if i.art == "tuer" then i.ware elseif i.art == "werkbank" or i.art == "schmiede" then "munition" elseif i.art == "ruestung" then i.ware else i.art)
+	return Mo.bild("ware", if i.art == "tuer" then i.ware elseif i.art == "teil" then "sicherung" elseif i.art == "falle" or i.ware == "spule" then i.art .. ":" .. i.ware elseif i.art == "werkbank" or i.art == "schmiede" then "munition" elseif i.art == "ruestung" then i.ware else i.art)
 end
 local function kameraStellen()
 	local kam = kamera
@@ -201,7 +213,7 @@ function K.zeigen(i: Inhalt)
 	local zu = i.grund ~= nil
 	setz(preis, "Text", i.preisText)
 	setz(preis, "TextColor3", if fehlt then ROT elseif zu then GRAU else WEISS)
-	setz(tun, "Text", if zu then "Geht gerade nicht" elseif fehlt then "Zu wenig Punkte" elseif i.ware == "panzer" then "Verbessern" else TUN[i.art] or "Kaufen")
+	setz(tun, "Text", if i.art == "flucht" and not zu then (if i.ware == "funk" then "Flucht rufen" else "Einsteigen") elseif zu and i.art == "auftrag" then "Für alle" elseif zu then "Geht gerade nicht" elseif fehlt then "Zu wenig Punkte" elseif i.ware == "panzer" then "Verbessern" else TUN[i.art] or "Kaufen")
 	setz(tun, "TextColor3", if zu or fehlt then GRAU else WEISS)
 	setz(knopf, "BackgroundColor3", if zu or fehlt then STUMPF else GRUEN)
 	local rinne = spar.Parent :: Frame

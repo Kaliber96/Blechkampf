@@ -9,7 +9,7 @@
 --   bild(dt, cam, wurzel)          jedes Bild, nach Kamera und Waffe; wurzel = nil: kein eigener Roboter
 local M = {}
 M.fehler = 0
-local NAMEN = { "Rkmehrbild", "Klmehrbild", "Tdmmehrbild", "Modusmenue", "Privatmenue" }
+local NAMEN = { "Rkmehrbild", "Klmehrbild", "Tdmmehrbild", "Modusmenue", "Privatmenue", "Minikarte" }
 local module: { any } = {}
 local gewarnt = -math.huge
 

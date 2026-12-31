@@ -7,7 +7,7 @@ local Bau = require(script.Parent.Bau)
 
 local B = {}
 B.PLAENE = {} :: { [string]: W.Plan }
-for _, f in { require(script.Parent.Bossform1), require(script.Parent.Bossform2), require(script.Parent.Bossform3) } :: { { [string]: W.Plan } } do
+for _, f in { require(script.Parent.Bossform1), require(script.Parent.Bossform2), require(script.Parent.Bossform3), require(script.Parent.Bossform4) } :: { { [string]: W.Plan } } do
 	for id, p in f do B.PLAENE[id] = p end
 end
 B.drin = W.drin

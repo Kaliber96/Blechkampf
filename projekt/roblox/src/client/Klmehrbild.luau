@@ -2,6 +2,7 @@
 -- Klassik: alles, was man von Klmehr.luau sieht und hört – Sonderrunde (Tafel, Licht, Nebel, dicke Köpfe), Schrottring, Rache, Kombos, Zweikampf,
 -- neue Fähigkeiten und die Karten-Wahl (neu mischen, Goldkarte, Kombo-Hinweis). Welche Funktionen gerufen werden, steht oben in Mehr.luau.
 -- Hier wird nichts entschieden: Der Server sagt, was ist (s.mehr und Ereignisse „kl_…“). Gesendet wird nur „mischen“.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -868,7 +869,7 @@ local function beben(e: any)
 	local o = Instance.new("Folder")
 	o.Name = "Beben"
 	o.Parent = welt()
-	local l, risse = {}, {}
+	local l: { any }, risse: { any } = {}, {}
 	local rissZahl = jeStufe(4, 7, 9)
 	for i = 1, rissZahl do
 		local w = i / rissZahl * 2 * math.pi + 0.3 * math.sin(i * 2.7)
@@ -911,7 +912,7 @@ local function stoss(e: any)
 	local o = Instance.new("Folder")
 	o.Name = "Stoss"
 	o.Parent = welt()
-	local l = {}
+	local l: { any } = {}
 	for i = 1, jeStufe(4, 8, 10) do
 		local p = teil("Luftzug", V(0.12, 0.12, 2.4), C(170, 244, 255), Enum.Material.Neon, o)
 		table.insert(l, { p = p, cf = CFrame.lookAt(e.pos, e.pos + e.v) * CFrame.new(math.cos(i * 2.4) * 1.3, math.sin(i * 2.4) * 1.3, 0) })

@@ -466,7 +466,7 @@ do
 		M.lauf(0.6)
 		local n, d0, d1 = 0, 0, 0
 		for k, v in striche do
-			if k.Transparency < 0.99 then
+			if k.Transparency < v + 0.02 then
 				striche[k] = nil
 			else
 				n, d0, d1 = n + 1, d0 + v, d1 + mitteWerte[k]
@@ -482,7 +482,7 @@ do
 		local d4 = durch()
 		Regung.von = von
 		pruefe("Springen: Der Kreis bleibt am Boden liegen, die Aura am Körper geht mit hoch", k0 ~= nil and g0 ~= nil and math.abs(k1 - k0) < 0.05 and math.abs(g1 - g0 + 5) < 0.05 and math.abs(g3 - g0) < 0.05, string.format("Körper %.2f, Boden %.2f", k1 or 0, g1 or 0))
-		pruefe("Springen: Er blendet leicht aus, weit oben ganz, und kommt nach der Landung weich zurück", n >= 3 and d1 > d0 + 0.2 and d1 < 0.85 and d2 > 0.99 and d3 > d0 + 0.15 and math.abs(d4 - d0) < 0.01, string.format("%d Striche: %.2f, im Sprung %.2f, hoch oben %.2f, gelandet %.2f, danach %.2f", n, d0, d1, d2, d3, d4))
+		pruefe("Springen: Er blendet nur leicht aus, bleibt auch weit oben gut zu sehen und kommt nach der Landung weich zurück", n >= 2 and d1 > d0 + 0.08 and d2 > d0 + 0.08 and d2 < d0 + 0.4 and d2 < 0.75 and d3 > d0 + 0.05 and math.abs(d4 - d0) < 0.01, string.format("%d Striche: %.2f, im Sprung %.2f, hoch oben %.2f, gelandet %.2f, danach %.2f", n, d0, d1, d2, d3, d4))
 	end
 	-- Tod: sofort weg
 	f:FindFirstChildOfClass("Humanoid").Health = 0

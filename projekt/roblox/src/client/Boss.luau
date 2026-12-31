@@ -1,6 +1,7 @@
 --!strict
 -- Bosse der Zombies: Lebensbalken oben (zwei, wenn zwei da sind). Leben und Name liest er am Workspace ab (BossName, BossLeben, BossMax und Boss2…).
 -- „warnkreis“ ist die alte, einfache Warnung; die Bosse von heute malen ihre Flächen in Bossflaeche.luau. Setzt jemand B.balkenAn auf false, zeichnet die Anzeige den Balken selbst.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")

@@ -2,6 +2,7 @@
 -- Zombies, Orte zum Kaufen: der Hinweis, wenn man vor etwas steht (Name, Preis, ein Satz Wirkung), die eigenen Perks und laufenden Extras am Rand, und alles, was sich an den Stationen
 -- bewegt und leuchtet. Entschieden wird hier nichts: Ein Druck schickt nur die Kennung des Orts (Aktion „zmOrt“), gekauft wird auf dem Server (ZmKauf.luau).
 -- Name, Preis und Wirkung kommen aus shared/ZmWaren.luau – aus denselben Funktionen, mit denen der Server abrechnet.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -20,6 +21,8 @@ local Leistung = require(script.Parent.Leistung)
 local Hud = require(script.Parent.Hud)
 local Zmbild = require(script.Parent.Zmbild)
 local Warenkarte = require(script.Parent.Warenkarte)
+local Fahrplan = require(script.Parent.Fahrplan)
+local Ausbau = require(script.Parent.ZmAusbau)
 
 local O = {}
 local WEISS, TINTE = Color3.fromRGB(244, 248, 255), Color3.fromRGB(16, 20, 28)
@@ -28,6 +31,7 @@ local FETT = Enum.Font.GothamBold
 local spieler = Players.LocalPlayer
 
 O.eingabe = nil :: (() -> string)? -- "tastatur" | "pad" | "touch" (Gui.eingabe)
+O.mehr = nil :: ((Vector3) -> any)?
 O.verdeckt = nil :: (() -> boolean)? -- ist das Menü offen?
 O.nutzen = nil :: ((boolean) -> ())? -- Handy: Knopf NUTZEN zeigen oder nicht
 
@@ -86,7 +90,7 @@ local function zustand(): W.Zustand
 	local seit = os.clock() - empfangen
 	return {
 		strom = stand.strom == true, halb = (stand.halb or 0) - seit > 0, runde = ganz.runde or 1, wi = waffeWi, stufen = ganz.zm.stufen or {}, perks = stand.perks or {}, plaetze = stand.plaetze or 4,
-		chanceN = stand.chanceN or 0, art = stand.art or "", n = stand.n or 0, heil = h ~= nil and h.Health >= h.MaxHealth - 0.5, bahnWarte = math.max(0, (stand.bahn or 0) - seit),
+		chanceN = stand.chanceN or 0, art = stand.art or "", n = stand.n or 0, heil = h ~= nil and h.Health >= h.MaxHealth - 0.5, bahnWarte = math.max(0, (stand.bahn or 0) - seit), kaeufe = stand.kaeufe or {}, mal = stand.mal, ziele = stand.ziele,
 	}
 end
 export type Fund = { id: string, a: W.Angebot, frei: boolean, art: string, ware: string, wi: number?, stufe: number? }
@@ -118,6 +122,10 @@ function O.suchen(): Fund?
 			return { id = "hilf:" .. g.id, a = { n = g.name, d = "Hilf auf und bleib daneben stehen", preis = 0 }, frei = true, art = "hilf", ware = "" }
 		end
 	end
+	local liegt_ = Ausbau.suchen(pos, fuss, sieht) -- Versorgungskiste, Sicherung
+	if liegt_ then return liegt_ end
+	local flucht = if O.mehr then O.mehr(pos) else nil -- Funkgerät und Hubschrauber (Fluchtbild)
+	if flucht then return flucht end
 	local best: W.Platz? = nil
 	local bd = W.NAH
 	for _, p in plaetze do
@@ -455,6 +463,8 @@ local function schildText(g: SurfaceGui, n: string, gr: number, farbe: Color3, p
 	Text.fest(l, text)
 end
 local MITTIG = Enum.TextXAlignment.Center
+local preisSchilder: { [SurfaceGui]: number } = setmetatable({}, { __mode = "k" }) :: any
+local preisMal = 1 -- Regel „Preise“ der laufenden Runde (O.stand)
 local function beschriften(p: W.Platz, teil: BasePart)
 	local g = schildGui(teil, 90)
 	local name_, geld = "", 0
@@ -466,12 +476,17 @@ local function beschriften(p: W.Platz, teil: BasePart)
 		name_, geld = W.GRANATE[p.ware].n, W.GRANATE[p.ware].preis
 	elseif p.art == "strom" then
 		name_ = "Hauptschalter"
+	elseif p.art == "auftrag" or p.art == "sicherung" then
+		name_ = if p.art == "auftrag" then "Auftragstafel" else "Sicherungskasten"
 	else -- Werkbank, Schmiede, Rüstung: Der Preis steigt mit jeder Stufe, er steht im Kaufhinweis
 		name_ = if p.ware == "kraft" then "Waffe verstärken" elseif p.ware == "magazin" then "Mehr Munition" elseif p.ware == "panzer" then "Panzerung" else "Reparatur"
 	end
 	local zwei = geld > 0
 	schildText(g, "Name", if zwei then 30 else 38, WEISS, UDim2.new(0, 10, 0, 3), UDim2.new(1, -20, if zwei then 0.58 else 1, if zwei then -2 else -6), MITTIG, function() return Sprache.t(name_) end)
-	if zwei then schildText(g, "Preis", 21, GOLD, UDim2.new(0, 10, 0.58, 0), UDim2.new(1, -20, 0.42, -3), MITTIG, function() return Sprache.t(zahl(geld) .. " Punkte") end) end
+	if zwei then
+		schildText(g, "Preis", 21, GOLD, UDim2.new(0, 10, 0.58, 0), UDim2.new(1, -20, 0.42, -3), MITTIG, function() return Sprache.t(zahl(W.malPreis(geld, preisMal)) .. " Punkte") end)
+		preisSchilder[g] = geld
+	end
 end
 local function chancenTafel(teil: BasePart)
 	local g = schildGui(teil, 60)
@@ -493,6 +508,7 @@ local function moebelLesen()
 		gruppen, vonNr, deckel, kistenModell = {}, {}, nil, nil
 		for _, w in waffen do w:Destroy() end
 		waffen, laeuft, kiste = {}, {}, nil
+		Ausbau.lesen(m, plaetze)
 		if m then
 			for _, p in m:GetChildren() do
 				local nr = tonumber(p:GetAttribute("Nr")) or 0
@@ -632,12 +648,13 @@ end
 local quellen: { [number]: { Part } } = {}
 local function falleAn(nr: number, sek: number)
 	laeuft[nr] = os.clock() + sek
+	Ausbau.an(nr, sek)
 	local p = plaetze[nr]
 	if not p or p.art ~= "falle" then return end
 	local f = W.FALLE[p.ware]
 	local l: { Part } = {}
 	local ordner = workspace:FindFirstChild("Effekte") or workspace
-	local n = if Leistung.stufe <= 1 then 1 elseif Leistung.stufe == 2 then 2 else 3
+	local n = if p.ware == "schleuder" then 0 elseif Leistung.stufe <= 1 then 1 elseif Leistung.stufe == 2 then 2 else 3
 	for x = 1, n do
 		for y = 1, n do
 			local basis = CFrame.new(p.pos) * CFrame.Angles(0, math.rad(p.blick), 0)
@@ -658,10 +675,11 @@ local function falleAn(nr: number, sek: number)
 		end
 	end
 	quellen[nr] = l
-	Ton.ton(if p.ware == "gitter" then "rk_blitz" elseif p.ware == "saege" then "rk_luke" else "rk_dampf", 1, 0.7, p.pos, 80)
+	Ton.ton(if p.ware == "gitter" then "rk_blitz" elseif p.ware == "saege" or f.neu then "rk_luke" else "rk_dampf", 1, 0.7, p.pos, 80)
 end
 local function falleAus(nr: number)
 	laeuft[nr] = nil :: any
+	Ausbau.aus(nr)
 	for _, t in quellen[nr] or {} do t:Destroy() end
 	quellen[nr] = nil :: any
 end
@@ -723,6 +741,7 @@ function O.stand(s: any)
 	ganz = s
 	if type(z) ~= "table" or not karte then
 		stand, fund = nil, nil
+		Ausbau.stand(nil)
 		if gui then gui.Enabled = false end
 		if O.nutzen then O.nutzen(false) end
 		for nr in liegt do extraWeg(nr) end
@@ -735,6 +754,14 @@ function O.stand(s: any)
 		return
 	end
 	stand, empfangen = z, os.clock()
+	if (z.mal or 1) ~= preisMal then
+		preisMal = z.mal or 1
+		for g, geld in preisSchilder do
+			local l = g:FindFirstChild("Preis")
+			if l and l:IsA("TextLabel") then l.Text = Sprache.t(zahl(W.malPreis(geld, preisMal)) .. " Punkte") end
+		end
+	end
+	Ausbau.stand(z.ziele)
 	if not gui then
 		gui = aufbauen()
 		local v = if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize else Vector2.new(1280, 720)
@@ -757,11 +784,32 @@ function O.stand(s: any)
 	end
 end
 
+-- Vor einer Station: der Fahrplan mit allen Stationen, von oben (Dach) nach unten (Keller)
+function O.fahrplan(f: Fund)
+	local nr = tonumber(string.match(f.id, "%d+")) or 0
+	local auf: { [number]: boolean } = {}
+	for _, n in stand.halte or {} do auf[n] = true end
+	local l: { Fahrplan.Halt } = {}
+	for _, p in plaetze do
+		if p.art == "bahn" then
+			local r = karte.RAEUME[p.raum]
+			table.insert(l, { nr = p.nr, n = r.n, etage = r.ebene, auf = auf[p.nr] == true, hier = p.nr == nr })
+		end
+	end
+	table.sort(l, function(a: Fahrplan.Halt, b: Fahrplan.Halt): boolean return if a.etage == b.etage then a.nr < b.nr else a.etage > b.etage end)
+	Fahrplan.eingabe = O.eingabe
+	Fahrplan.zeigen(nr, l, zahl(f.a.preis) .. " Punkte", function(ziel: number) Netz.holen("Aktion"):FireServer("zmOrt", "fahrt:" .. nr .. "_" .. ziel) end)
+end
+
 -- E, Y oder NUTZEN gedrückt. Wahr: Hier gab es etwas zu kaufen, die Taste ist verbraucht
 function O.druck(): boolean
 	local f = O.suchen()
 	fund = f
 	if not f then return false end
+	if f.frei and f.art == "bahn" and f.a.preis <= punkte() then
+		O.fahrplan(f)
+		return true
+	end
 	if f.frei then
 		if f.a.preis > punkte() then Ton.ton("leer", 0.8, 0.5) end
 		Netz.holen("Aktion"):FireServer("zmOrt", f.id)
@@ -774,6 +822,7 @@ end
 -- ---------- Was der Server meldet ----------
 function O.effekt(art: string, e: any)
 	if type(e) ~= "table" then return end
+	Ausbau.effekt(art, e)
 	local ich = e.id == spieler.UserId
 	local p = if type(e.nr) == "number" then plaetze[e.nr] else nil
 	if art == "zmKauf" and p then
@@ -867,12 +916,16 @@ O.ansage = nil :: ((string, Color3) -> ())? -- Main.client: Schriftzug in der Mi
 local suchAb, langsamAb, bewegtAb = 0, 0, 0
 function O.takt(dt: number)
 	local jetzt = os.clock()
-	if not stand or not gui then return end
+	if not stand or not gui then
+		Fahrplan.zu()
+		return
+	end
 	local cam = workspace.CurrentCamera
 	local pos = if cam then cam.CFrame.Position else Vector3.zero
 	if jetzt >= suchAb then
 		suchAb = jetzt + 0.12
 		fund = O.suchen()
+		if Fahrplan.offen and (not fund or fund.id ~= W.platzId(Fahrplan.nr)) then Fahrplan.zu() end -- weggegangen, gefallen oder Match vorbei
 		hinweisBild(jetzt)
 	elseif hilfeBis > jetzt then
 		hinweisBild(jetzt)
@@ -912,6 +965,7 @@ function O.takt(dt: number)
 		end
 	end
 	kistenBild(jetzt, dt)
+	Ausbau.takt(pos)
 	for _, s in spuren do
 		if s.bis > 0 and jetzt > s.bis then
 			s.bis = 0
@@ -929,6 +983,7 @@ function O.takt(dt: number)
 end
 
 function O.start()
+	Ausbau.ansage = function(t: string, farbe: Color3) if O.ansage then O.ansage(t, farbe) end end
 	Netz.holen("Effekt").OnClientEvent:Connect(O.effekt)
 	RunService:BindToRenderStep("BlechduellZmOrte", Enum.RenderPriority.Last.Value, O.takt)
 end

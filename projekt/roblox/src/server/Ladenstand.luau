@@ -4,6 +4,7 @@
 -- Im Spielstand steht nie, dass ein Teil jemandem gehört. Dort steht nur der WUNSCH, es zu tragen (p.kw, je Art eine Nummer ab 1001; bei
 -- Schildern heißt 0 „nicht zeigen“). Ob er es wirklich trägt, entscheidet jedes Mal Kauf.hat. Kommt der Kauf zurück, ist das Teil weg und
 -- er trägt wieder, was er vorher anhatte: Die erspielten Sachen (p.skin, p.hut, p.aura, p.schuss) bleiben immer unberührt.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local Verkauf = require(RS.Shared.Verkauf)
 local Kaufteile = require(RS.Shared.Kaufteile)

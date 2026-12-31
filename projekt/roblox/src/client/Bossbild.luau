@@ -1,7 +1,8 @@
 --!strict
 -- Bosse zeigen: Jeder Spieler baut die Gestalt selbst (BossBau.bild) und rechnet die Bewegung selbst, weich und in jedem Bild. Der Server schickt nur, was der
 -- Boss gerade tut (Effekt „bosstat“: Name, Warnzeit, Dauer, Lücke) und wo seine Wurzel ist. Die Trefferflächen gehen mit dem Bild mit.
--- Wie sich ein Boss bewegt, steht in Bossregung1.luau bis Bossregung3.luau; hier ist das Gerüst: Federn, Gelenke, Teile, Umbau, Zerfall.
+-- Wie sich ein Boss bewegt, steht in Bossregung1.luau bis Bossregung4.luau; hier ist das Gerüst: Federn, Gelenke, Teile, Umbau, Zerfall.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -16,7 +17,7 @@ local Ton = require(script.Parent.Ton)
 
 local B = {}
 B.REGUNG = {} :: { [string]: (any, number) -> () }
-for _, r in { require(script.Parent.Bossregung1), require(script.Parent.Bossregung2), require(script.Parent.Bossregung3) } :: { { [string]: (any, number) -> () } } do
+for _, r in { require(script.Parent.Bossregung1), require(script.Parent.Bossregung2), require(script.Parent.Bossregung3), require(script.Parent.Bossregung4) } :: { { [string]: (any, number) -> () } } do
 	for id, f in r do B.REGUNG[id] = f end
 end
 local bosse: { [any]: any } = {}
@@ -190,7 +191,7 @@ end
 -- Welche Teile gerade zu sehen sind, und in welcher Farbe Kern, Augen und Glut leuchten
 local HEISS = Color3.fromRGB(255, 104, 40)
 local GLUT2: { [string]: Color3 } = { koenig = Color3.fromRGB(255, 196, 70), saege = Color3.fromRGB(255, 132, 46), magnet = Color3.fromRGB(214, 240, 255), hornisse = Color3.fromRGB(96, 214, 255),
-	ofen = Color3.fromRGB(255, 198, 84), drache = Color3.fromRGB(255, 214, 96), titan = Color3.fromRGB(255, 120, 220) }
+	ofen = Color3.fromRGB(255, 198, 84), drache = Color3.fromRGB(255, 214, 96), titan = Color3.fromRGB(255, 120, 220), waechter = Color3.fromRGB(255, 190, 96) }
 B.GLUT2 = GLUT2
 local function farben(b: any)
 	local zwei, drei = b.phase2 or 0, b.phase3 or 0

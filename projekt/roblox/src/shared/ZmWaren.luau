@@ -6,6 +6,7 @@ local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local L = require(RS.Shared.ZmLaden)
+local Plan = require(RS.Shared.ZmPlan)
 
 local W = {}
 
@@ -19,7 +20,8 @@ W.KAPUTT_PUNKTE = 400
 -- Sonst wäre die ganze Karte schon um Welle 15 offen. Treffer geben weiter 10
 W.ABSCHUSS = 0.5 -- „Alle kaputt“: so viele Punkte bekommt jeder
 
-export type Perk = { id: string, n: string, d: string, preis: number, farbe: Color3 }
+-- neu = kam mit dem Ausbau dazu und steht nur auf Plätzen, die ihre Ware selbst nennen (ZmKarte): So behält jeder ältere Platz, was er immer hatte
+export type Perk = { id: string, n: string, d: string, preis: number, farbe: Color3, neu: boolean? }
 -- ---------- Automaten ----------
 W.PERKS = {
 	{ id = "haut", n = "Stahlhaut", d = "60 Leben mehr", preis = 2500, farbe = Color3.fromRGB(58, 132, 240) },
@@ -32,10 +34,15 @@ W.PERKS = {
 	{ id = "frost", n = "Frosthülle", d = "Wer dich schlägt, friert kurz ein", preis = 2500, farbe = Color3.fromRGB(150, 226, 255) },
 	{ id = "spuer", n = "Spürnase", d = "Extras fallen doppelt so oft und liegen länger", preis = 2000, farbe = Color3.fromRGB(214, 150, 84) },
 	{ id = "chance", n = "Zweiter Kern", d = "Einmal stehst du sofort wieder auf, dann ist er verbraucht", preis = 3500, farbe = Color3.fromRGB(240, 246, 255) },
+	{ id = "feder", n = "Federpanzer", d = "Wer dich schlägt, fliegt zurück", preis = 2500, farbe = Color3.fromRGB(196, 232, 60), neu = true },
+	{ id = "trommel", n = "Großtrommel", d = "Ein Viertel mehr Schuss im Magazin", preis = 2500, farbe = Color3.fromRGB(214, 112, 60), neu = true },
+	{ id = "fresser", n = "Schrottfresser", d = "Jeder zerlegte Zombie repariert dich um 4 Leben", preis = 3000, farbe = Color3.fromRGB(220, 60, 130), neu = true },
+	{ id = "guertel", n = "Granatengürtel", d = "Du trägst 6 Granaten statt 4", preis = 1500, farbe = Color3.fromRGB(96, 132, 92), neu = true },
+	{ id = "rabatt", n = "Händlerausweis", d = "Alles kostet dich 15 % weniger", preis = 3000, farbe = Color3.fromRGB(64, 200, 208), neu = true },
 } :: { Perk }
 W.PERK = {} :: { [string]: Perk }
 for _, p in W.PERKS do W.PERK[p.id] = p end
-W.WIRKUNG = { haut = 60, geld = 1.25, lauf = 1.12, lader = 0.67, werk = 30, helfer = 9, druck = 0.25, druckBoss = 0.75, frost = 2, spuer = 2, chance = 0.5 }
+W.WIRKUNG = { haut = 60, geld = 1.25, lauf = 1.12, lader = 0.67, werk = 30, helfer = 9, druck = 0.25, druckBoss = 0.75, frost = 2, spuer = 2, chance = 0.5, feder = 62, federPause = 1, trommel = 1.25, fresser = 4, guertel = 6, rabatt = 0.85 }
 W.PLAETZE_START = 4 -- so viele Perks trägt man zu Beginn
 W.PLATZ_PREIS = { [5] = 4000, [6] = 6000 } :: { [number]: number } -- weitere Plätze (an jedem Automaten, sobald alle belegt sind)
 W.PLAETZE_MAX = 6
@@ -44,16 +51,20 @@ W.CHANCE_MAX = 3 -- so oft im Match kann man den Zweiten Kern kaufen
 -- ---------- Granaten ----------
 -- r = Radius · mitte, rand = Schaden als Anteil des Lebens eines Zombies (so taugt sie in Welle 3 und in Welle 60) · boss = Anteil des Lebens eines Bosses, einmal je Granate bzw. je Takt
 -- tempo, hoch = Wurf (Studs je Sekunde, nach vorn und dazu nach oben) · zuender = Sekunden bis zum Knall, „aufschlag“: geht beim ersten Aufprall hoch, „klebt“: bleibt am Boden liegen
-export type Granate = { id: string, n: string, d: string, preis: number, farbe: Color3, r: number, mitte: number, rand: number, boss: number, tempo: number, hoch: number, zuender: number, aufschlag: boolean?, klebt: boolean?, sek: number, takt: number? }
+export type Granate = { id: string, n: string, d: string, preis: number, farbe: Color3, r: number, mitte: number, rand: number, boss: number, tempo: number, hoch: number, zuender: number, aufschlag: boolean?, klebt: boolean?, sek: number, takt: number?, heil: number?, neu: boolean? }
 W.GRANATEN = {
 	{ id = "splitter", n = "Splittergranate", d = "Großer Knall, zerlegt alles in der Nähe", preis = 500, farbe = Color3.fromRGB(236, 74, 48), r = 14, mitte = 1.3, rand = 0.4, boss = 0.02, tempo = 56, hoch = 12, zuender = 1.7, sek = 0 },
 	{ id = "kaelte", n = "Kältegranate", d = "Friert Zombies 5 Sekunden ein", preis = 700, farbe = Color3.fromRGB(150, 226, 255), r = 15, mitte = 0.15, rand = 0.15, boss = 0.005, tempo = 56, hoch = 12, zuender = 3, aufschlag = true, sek = 5 },
 	{ id = "brand", n = "Brandgranate", d = "Der Boden brennt 8 Sekunden", preis = 900, farbe = Color3.fromRGB(255, 150, 40), r = 10, mitte = 0.14, rand = 0.14, boss = 0.0025, tempo = 52, hoch = 12, zuender = 3, aufschlag = true, sek = 8, takt = 0.5 },
 	{ id = "magnet", n = "Magnetgranate", d = "Lockt Zombies 6 Sekunden an, dann knallt es", preis = 1200, farbe = Color3.fromRGB(178, 92, 255), r = 9, mitte = 1.2, rand = 0.5, boss = 0.01, tempo = 50, hoch = 13, zuender = 3, klebt = true, sek = 6 },
+	-- Diese beiden schaden niemandem, geben also auch keine Punkte. heil = Anteil des vollen Lebens
+	{ id = "flick", n = "Reparaturgranate", d = "Repariert alle Spieler im Kreis um die Hälfte", preis = 800, farbe = Color3.fromRGB(80, 232, 160), r = 13, mitte = 0, rand = 0, boss = 0, tempo = 50, hoch = 12, zuender = 3, aufschlag = true, sek = 0, heil = 0.5, neu = true },
+	{ id = "stoss", n = "Stoßgranate", d = "Schleudert Zombies weg und bremst sie 6 Sekunden", preis = 600, farbe = Color3.fromRGB(110, 160, 255), r = 15, mitte = 0, rand = 0, boss = 0, tempo = 56, hoch = 12, zuender = 3, aufschlag = true, sek = 6, neu = true },
 } :: { Granate }
 W.GRANATE = {} :: { [string]: Granate }
 for _, g in W.GRANATEN do W.GRANATE[g.id] = g end
 W.VORRAT = 4 -- so viele Granaten trägt man höchstens (immer eine Sorte)
+function W.vorrat(perks: { [string]: boolean }?): number return if perks and perks.guertel then W.WIRKUNG.guertel else W.VORRAT end
 W.ANFANG = { art = "splitter", n = 2 }
 W.JE_WELLE = 2 -- so viele kommen mit jeder Welle dazu
 W.LOCKWEITE = 34 -- so weit zieht eine Magnetgranate Zombies an
@@ -136,18 +147,24 @@ end
 W.SCHMIEDE_MAL = 0.8 -- an der Schmiede kostet jede Stufe ein Fünftel weniger als an einer Werkbank, dafür braucht sie Strom. Die Stufen sind dieselben (ZmLaden „kraft“, „magazin“), es schaukelt sich nichts auf
 -- ---------- Fallen, Geschütz, Bahn, Strom ----------
 -- b × t = Fläche am Boden (Studs), je Takt so viel vom Leben eines Zombies bzw. eines Bosses; danach ruht sie `pause` Sekunden
-export type Falle = { id: string, n: string, d: string, preis: number, farbe: Color3, b: number, t: number, sek: number, pause: number, anteil: number, boss: number }
+export type Falle = { id: string, n: string, d: string, preis: number, farbe: Color3, b: number, t: number, sek: number, pause: number, anteil: number, boss: number, takt: number?, neu: boolean? }
 W.FALLEN = {
 	{ id = "gitter", n = "Stromgitter", d = "20 Sekunden Strom am Boden", preis = 1000, farbe = Color3.fromRGB(96, 214, 255), b = 12, t = 10, sek = 20, pause = 30, anteil = 0.34, boss = 0.002 },
 	{ id = "saege", n = "Sägewalze", d = "15 Sekunden Klingen, zerlegt sofort", preis = 1250, farbe = Color3.fromRGB(255, 142, 40), b = 12, t = 6, sek = 15, pause = 30, anteil = 0.75, boss = 0.003 },
 	{ id = "dampf", n = "Dampfsperre", d = "25 Sekunden heißer Dampf, bremst und schadet", preis = 750, farbe = Color3.fromRGB(226, 232, 240), b = 12, t = 12, sek = 25, pause = 25, anteil = 0.14, boss = 0.001 },
+	{ id = "schleuder", n = "Schleuderplatte", d = "20 Sekunden lang wirft sie Zombies durch den Raum", preis = 1000, farbe = Color3.fromRGB(196, 232, 60), b = 12, t = 9, sek = 20, pause = 30, anteil = 0.4, boss = 0.002, takt = 1.6, neu = true },
+	{ id = "kolben", n = "Stampfkolben", d = "18 Sekunden schlagen Kolben aus dem Boden", preis = 1250, farbe = Color3.fromRGB(255, 96, 60), b = 12, t = 9, sek = 18, pause = 30, anteil = 0.9, boss = 0.003, takt = 0.5, neu = true },
 } :: { Falle }
 W.FALLE = {} :: { [string]: Falle }
 for _, f in W.FALLEN do W.FALLE[f.id] = f end
 W.FALLEN_TAKT = 0.5
 W.FALLEN_PULT = Vector3.new(5.4, 0, 5.4) -- hier steht der Schalter einer Falle, von ihrer Mitte aus
 W.GESCHUETZ = { preis = 1500, sek = 45, pause = 30, weit = 55, takt = 0.25, anteil = 0.13, boss = 0.0005 }
-W.BAHN = { preis = 250, warte = 1.2, pause = 20, weit = 6 } -- pause: so lange kann derselbe Spieler danach nicht wieder fahren
+W.SPULE = { preis = 1750, sek = 40, pause = 30, weit = 26, takt = 0.8, anteil = 0.22, boss = 0.0008, ziele = 4, lahm = 0.8 } -- trifft mehrere zugleich und bremst sie, reicht aber nicht weit
+function W.geschuetz(ware: string): any return if ware == "spule" then W.SPULE else W.GESCHUETZ end
+W.KOLBEN_REIHEN = 3 -- die Kolben kommen Reihe für Reihe heraus: Takt n trifft Reihe (n − 1) % 3 + 1
+W.SCHLEUDER = { weit = 58, hoch = 34, lahm = 1.5 }
+W.BAHN = { preis = 250, warte = 1.2, pause = 12, weit = 6 } -- pause: so lange kann derselbe Spieler danach nicht wieder fahren
 W.HILFE = { sek = 4, schnell = 1, nah = 8, leben = 0.5, schutz = 3 } -- gefallenen Mitspielern aufhelfen (schnell: mit Rettungsfunk)
 
 -- ---------- Extras von gefallenen Zombies ----------
@@ -172,11 +189,15 @@ W.EXTRA_NAH = 5
 -- kauf = die Stelle am Boden, vor der man steht, wenn man kauft (von hier messen Server und Anzeige den Abstand); wand = es steht an der Wand, man kauft nur von vorn
 export type Platz = { nr: number, art: string, ware: string, raum: any, pos: Vector3, blick: number, wand: boolean, kauf: Vector3 }
 local REIHE: { [string]: { string } } = {
-	automat = {}, granaten = {}, falle = {}, werkbank = { "kraft", "magazin" }, schmiede = { "kraft", "magazin" }, ruestung = { "panzer", "repar" }, kiste = { "kiste" }, strom = { "strom" }, bahn = { "bahn" }, geschuetz = { "geschuetz" }, waffe = {},
+	automat = {}, granaten = {}, falle = {}, werkbank = { "kraft", "magazin" }, schmiede = { "kraft", "magazin" }, ruestung = { "panzer", "repar" }, kiste = { "kiste" }, strom = { "strom" }, bahn = { "bahn" }, geschuetz = { "geschuetz", "spule" }, waffe = {}, auftrag = { "auftrag" }, sicherung = { "sicherung" },
 }
-for _, p in W.PERKS do table.insert(REIHE.automat, p.id) end
-for _, g in W.GRANATEN do table.insert(REIHE.granaten, g.id) end
-for _, f in W.FALLEN do table.insert(REIHE.falle, f.id) end
+local NEU: { [string]: boolean } = { spule = true } -- steht nur, wo die Karte es ausdrücklich nennt
+for _, x in { { "automat", W.PERKS }, { "granaten", W.GRANATEN }, { "falle", W.FALLEN } } :: { { any } } do
+	for _, w in x[2] do
+		table.insert(REIHE[x[1]], w.id)
+		if w.neu then NEU[w.id] = true end
+	end
+end
 for id in R.ZM_PREIS do table.insert(REIHE.waffe, id) end
 table.sort(REIHE.waffe, function(a, b)
 	local x, y = R.ZM_PREIS[a], R.ZM_PREIS[b]
@@ -228,12 +249,19 @@ function W.verteilen(karte: any): { Platz }
 		end
 		local x: Platz = { nr = nr, art = p.art, ware = "", raum = p.raum, pos = p.pos, blick = blick, wand = p.wand ~= false and p.art ~= "falle" and p.art ~= "bahn" and p.art ~= "geschuetz", kauf = kauf }
 		liste[nr] = x
+		if p.ware then -- dieser Platz nennt seine Ware selbst und zählt in der Reihe nicht mit
+			x.ware = p.ware
+			continue
+		end
 		if not jeArt[p.art] then jeArt[p.art] = {} end
 		table.insert(jeArt[p.art], x)
 	end
 	for art, l in jeArt do
-		local reihe = REIHE[art]
-		if not reihe then continue end
+		local reihe: { string } = {}
+		for _, w in REIHE[art] or {} do
+			if not NEU[w] then table.insert(reihe, w) end
+		end
+		if #reihe == 0 then continue end
 		table.sort(l, function(a: Platz, b: Platz)
 			local x, y = tief[a.raum] or 99, tief[b.raum] or 99
 			return if x == y then a.nr < b.nr else x < y
@@ -251,10 +279,22 @@ function W.tuerId(id: any): string return "tuer:" .. tostring(id) end
 
 -- ---------- Angebot: Name, Preis, Wirkung – und warum es gerade nicht geht ----------
 -- z = was dieser Spieler hat und was gerade gilt (der Server baut es aus seinem Stand, der Spieler-Teil bekommt es im Stand geschickt)
-export type Zustand = { strom: boolean, halb: boolean, runde: number, wi: number, stufen: { [string]: number }, perks: { [string]: boolean }, plaetze: number, chanceN: number, art: string, n: number, heil: boolean, bahnWarte: number }
+export type Zustand = { strom: boolean, halb: boolean, runde: number, wi: number, stufen: { [string]: number }, perks: { [string]: boolean }, plaetze: number, chanceN: number, art: string, n: number, heil: boolean, bahnWarte: number, kaeufe: { [string]: number }?, mal: number?, ziele: any? } -- ziele: Aufträge und Suche (ZmZiele.stand)
 export type Angebot = { n: string, d: string, preis: number, grund: string?, was: string? }
+function W.malPreis(preis: number, mal: number): number return math.floor(preis * mal / 10 + 0.5) * 10 end
 local function halbiert(preis: number, z: Zustand): number
+	if z.mal and z.mal ~= 1 then preis = W.malPreis(preis, z.mal) end -- Regel „Preise“
+	if z.perks.rabatt then preis = math.floor(preis * W.WIRKUNG.rabatt / 10 + 0.5) * 10 end
 	return if z.halb then math.floor(preis / 20 + 0.5) * 10 else preis
+end
+-- ---------- Nach jedem Kauf etwas teurer ----------
+-- Jeder Kauf derselben Ware kostet diesen Spieler danach ein Zehntel des Grundpreises mehr, höchstens das Eineinhalbfache davon. Es zählt je Ware und Spieler, nur in diesem Match.
+-- Nicht dabei: Türen (für alle, einmal) und alles mit eigenen Stufen (Verstärken, Munition, Panzerung, Perk-Plätze), das wird schon mit jeder Stufe teurer.
+W.TEURER = { je = 0.1, max = 1.5 }
+W.STEIGT = { waffe = true, automat = true, granaten = true, kiste = true, falle = true, geschuetz = true, bahn = true, ruestung = true } :: { [string]: boolean }
+function W.zaehler(art: string, ware: string): string return art .. "_" .. ware end
+function W.teurer(preis: number, n: number): number
+	return math.floor(preis * math.min(W.TEURER.max, 1 + W.TEURER.je * n) / 10 + 0.5) * 10
 end
 local STROM = "Hier fehlt noch Strom. Der Schalter steht im Kraftwerk."
 W.STROM_FEHLT = STROM
@@ -289,7 +329,7 @@ function W.angebot(art: string, ware: string, z: Zustand, lage: string?): Angebo
 	elseif art == "granaten" then
 		local g = W.GRANATE[ware]
 		a.n, a.d, a.preis = g.n, g.d, g.preis
-		if z.art == ware and z.n >= W.VORRAT then a.grund = "Dein Vorrat ist voll" end
+		if z.art == ware and z.n >= W.vorrat(z.perks) then a.grund = "Dein Vorrat ist voll" end
 	elseif art == "kiste" then
 		a.n, a.d, a.preis = "Zufallskiste", "Eine zufällige Waffe", W.KISTE.preis
 		if lage == "besetzt" then a.grund = "Gerade ist jemand anderes dran" elseif lage == "leer" then a.grund = "Die Kiste steht gerade woanders" end
@@ -320,15 +360,46 @@ function W.angebot(art: string, ware: string, z: Zustand, lage: string?): Angebo
 		a.n, a.d, a.preis = f.n, f.d, f.preis
 		if not z.strom then a.grund = STROM elseif lage == "an" then a.grund = "Läuft schon" elseif lage == "ruht" then a.grund = "Muss erst abkühlen" end
 	elseif art == "geschuetz" then
-		a.n, a.d, a.preis = "Geschütz", "Schießt 45 Sekunden auf alle Zombies in Sicht", W.GESCHUETZ.preis
+		if ware == "spule" then
+			a.n, a.d, a.preis = "Funkenspule", "40 Sekunden: Funken treffen vier Zombies zugleich und bremsen sie", W.SPULE.preis
+		else
+			a.n, a.d, a.preis = "Geschütz", "Schießt 45 Sekunden auf alle Zombies in Sicht", W.GESCHUETZ.preis
+		end
 		if not z.strom then a.grund = STROM elseif lage == "an" then a.grund = "Läuft schon" elseif lage == "ruht" then a.grund = "Muss erst abkühlen" end
 	elseif art == "strom" then
 		a.n, a.d = "Hauptschalter", "Schaltet Automaten, Fallen, Schmiede und Schnellbahn ein"
 		if z.strom then a.grund = "Der Strom ist schon an" end
 	elseif art == "bahn" then
-		a.n, a.d, a.preis = "Schnellbahn", "Bringt dich zur nächsten offenen Station", W.BAHN.preis
+		a.n, a.d, a.preis = "Schnellbahn", "Du suchst dir aus, wohin die Fahrt geht", W.BAHN.preis
 		if not z.strom then a.grund = STROM elseif lage == "zu" then a.grund = "Alle anderen Stationen sind noch zugesperrt" elseif z.bahnWarte > 0 then a.grund = "Die Bahn ist gleich wieder bereit" end
 	end
+	if art == "auftrag" then
+		local x = z.ziele and z.ziele.auf
+		a.n = "Auftrag für alle"
+		if not x then
+			a.grund = "Gerade hängt hier kein Auftrag"
+		else
+			a.n = "Auftrag: +" .. x.lohn .. " Punkte für alle"
+			a.d = Plan.satz(x)
+			if x.phase == "laeuft" then
+				a.n = if x.art == "heil" then "Der Auftrag läuft" else "Auftrag: " .. x.hat .. " von " .. x.ziel
+				a.grund = a.d
+			elseif x.phase == "fertig" then
+				a.grund = "Geschafft! In der nächsten Pause hängt ein neuer Auftrag."
+			elseif x.phase == "vorbei" then
+				a.grund = "Zu spät für diese Welle. In der Pause hängt ein neuer Auftrag."
+			end
+		end
+	elseif art == "sicherung" then
+		local x = z.ziele and z.ziele.such
+		a.n, a.d = "Sicherungskasten", "Setz alle drei ein: ein Perk-Platz und 1.000 Punkte für alle"
+		if not x or x.fertig then
+			a.grund = "Alle Sicherungen stecken, der Zusatzstrom läuft"
+		elseif x.n < Plan.TEILE then
+			a.grund = "Sicherungen gefunden: " .. x.n .. " von 3. Such hier: " .. (Plan.ETAGE[x.wo] or "")
+		end
+	end
+	if W.STEIGT[art] and a.was == nil and ware ~= "panzer" then a.preis = W.teurer(a.preis, z.kaeufe and z.kaeufe[W.zaehler(art, ware)] or 0) end
 	a.preis = halbiert(a.preis, z)
 	return a
 end

@@ -1,6 +1,7 @@
 --!strict
 -- Granaten im Zombie-Modus: Wurf, Bahn und Wirkung. Der Spieler-Teil schickt nur die Richtung (Aktion „zmWurf“); von wo sie fliegt, wohin und was sie trifft, rechnet der Server.
 -- Bahn, Zahlen und Texte stehen in shared/ZmWaren.luau (dieselbe Rechnung zeigt vor dem Wurf die Linie). Mitspieler trifft keine Granate. Außerhalb von Zombies gibt es keine.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.ZmWaren)
 local Netz = require(RS.Shared.Netz)
@@ -11,11 +12,13 @@ local G = {}
 local Effekt = Netz.holen("Effekt")
 local an: () -> boolean = function() return false end
 local von: (any) -> any = function(k) return k.zm end
+local menschen: () -> { any } = function() return {} end
+G.wirkt = false -- wahr, solange gerade eine Granate Schaden austeilt (ZmZiele zählt damit Abschüsse durch Granaten)
 local st = { match = 0, felder = {} :: { any }, magnete = {} :: { any }, wurf = {} :: { [any]: number }, nr = 0 }
 G.zustand = st
 
 function G.einrichten(o: any)
-	an, von = o.an, o.von
+	an, von, menschen = o.an, o.von, o.menschen
 end
 -- Der Arm geht wieder herunter (Merkmal „Ausholen“, siehe G.halten)
 local function armWeg(k: any)
@@ -59,6 +62,15 @@ function G.frieren(z: any, sek: number)
 	z.zuendAb = nil -- ein eingefrorener Zünder zählt nicht weiter
 	if z.figur then z.figur:SetAttribute("Eis", true) end
 end
+-- Wegschleudern (Stoßgranate, Federpanzer, Schleuderplatte): waagerecht in diese Richtung, dazu nach oben; danach ist er kurz langsam. Bosse stehen fest
+function G.stossen(z: any, richtung: Vector3, weit: number, hoch: number, lahm: number)
+	if z.istBoss or not z.lebt or not z.wurzel then return end
+	local flach = Vector3.new(richtung.X, 0, richtung.Z)
+	z.wurzel.AssemblyLinearVelocity = (if flach.Magnitude > 0.1 then flach.Unit else Vector3.xAxis) * weit + Vector3.new(0, hoch, 0)
+	z.zmLahm = math.max(z.zmLahm or 0, os.clock() + lahm)
+	z.zuendAb = nil -- aus dem Tritt: Er muss neu zünden
+	if z.ki then z.ki.hieb = math.max(z.ki.hieb or 0, os.clock()) end -- frühestens in einer Sekunde schlägt er wieder zu
+end
 -- Vor jedem Denkschritt eines Zombies: wahr = er steht still, „selbst“ = er läuft schon woandershin, nil = er denkt wie immer
 function G.denken(z: any): any
 	local jetzt = os.clock()
@@ -89,7 +101,9 @@ end
 -- einmal: Punkte je Treffer wie bei einer Kugel. Bei Feuer (viele kleine Takte) zählt nur der letzte, der ihn zerlegt – sonst wäre jede Flamme zehn Punkte wert
 local function schaden(z: any, anteil: number, boss: number, wer: any, ort: Vector3, einmal: boolean)
 	local n = z.maxHp * (if z.istBoss then boss else anteil)
+	G.wirkt = true
 	Kampf.schaden(z, n, if wer and (einmal or n >= z.hp) then wer else nil, false, z.wurzel.Position, { quelle = ort, kette = true, neben = true })
+	G.wirkt = false
 end
 local function gueltig(k: any): any return if table.find(Kampf.liste, k) then k else nil end
 local function knall(g: W.Granate, pos: Vector3, k: any)
@@ -106,11 +120,20 @@ local function wirken(g: W.Granate, pos: Vector3, k: any)
 		end
 	elseif g.id == "brand" then
 		table.insert(st.felder, { g = g, pos = pos, bis = os.clock() + g.sek, takt = os.clock(), k = k })
+	elseif g.id == "flick" then
+		for _, m in menschen() do
+			if m.lebt and m.wurzel and abstand(pos, m) <= g.r and trifft(pos + Vector3.new(0, 0.5, 0), m) then
+				m.hp = math.min(m.maxHp, m.hp + m.maxHp * (g.heil or 0))
+				if m.hum then m.hum.Health = m.hp end
+			end
+		end
+	elseif g.id == "stoss" then
+		for _, z in zombies(pos + Vector3.new(0, 0.5, 0), g.r) do G.stossen(z, z.wurzel.Position - pos, 70, 26, g.sek) end
 	elseif g.id == "magnet" then
 		local m = { pos = pos, bis = os.clock() + g.sek }
 		table.insert(st.magnete, m)
 		local match = st.match
-		task.delay(g.sek, function()
+		os.spaeter(g.sek, function()
 			local i = table.find(st.magnete, m)
 			if i then table.remove(st.magnete, i) end
 			if match ~= st.match or not an() then return end
@@ -177,7 +200,7 @@ function G.werfen(sp: Player, richtung: any): boolean
 	Effekt:FireClient(sp, "zmVorrat", { art = z.art, n = z.n })
 	local match = st.match
 	local ende = punkte[#punkte]
-	task.delay((#punkte - 1) * W.BAHN_TAKT, function()
+	os.spaeter((#punkte - 1) * W.BAHN_TAKT, function()
 		if match == st.match and an() then wirken(g, ende, k) end
 	end)
 	return true

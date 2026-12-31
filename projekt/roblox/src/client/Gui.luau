@@ -61,6 +61,7 @@ G.kaufFrage = nil :: string? -- bei diesem teuren Kauf steht gerade „Wirklich?
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
+G.parcours = false -- Anzeige des Jump and Run steht (Parcoursbild.luau)
 G.gestenOffen = false -- Gesten-Leiste (GestenLeiste.luau)
 G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
@@ -495,6 +496,8 @@ function G.meldung(t: string, gut: boolean?)
 		AutomaticSize = Enum.AutomaticSize.X, Text = "    " .. t .. "    ", TextSize = 16, Font = FETT, TextColor3 = if gut == false then Color3.fromRGB(255, 190, 180) else WEISS, LayoutOrder = meldNr, ZIndex = 20, TextTruncate = Enum.TextTruncate.AtEnd }, meldungen)
 	z:SetAttribute("Satz", t)
 	if gut == false then z:SetAttribute("Warnung", true) end
+	local stapeln = Hud.beiMeldung
+	if stapeln then stapeln() end
 	Glas.tafel(z, 16, if gut == false then Color3.fromRGB(255, 120, 110) else AKZENT, 0.18)
 	if gut == false then z.BackgroundColor3 = Color3.fromRGB(96, 28, 32) end
 	-- nie breiter als der Bildschirm (lange Texte auf kleinen Handys)
@@ -896,6 +899,12 @@ local function kartenLegen()
 	wahlPlatz()
 	if Hud.wahlUnten ~= unten then
 		Hud.wahlUnten = unten
+		-- Meldungen, die eben noch zweizeilig im freien Bild standen, rutschen unter die Karten: Dort ist nur Platz für eine Zeile
+		if unten then
+			for _, x in meldungen:GetChildren() do
+				if x:IsA("TextLabel") and x.TextScaled and x.Size.Y.Offset > 26 then x.Size = UDim2.fromOffset(math.min(420, G.bildBreit - 16), 26) end
+			end
+		end
 		Hud.zeile("meldung", false)
 		eigene.Visible = unten == nil -- die schon gewählten Fähigkeiten lägen am Handy auf der ersten Karte (zusammengefaltet sind sie wieder da)
 		Hud.toasts()
@@ -1141,8 +1150,18 @@ function seiten.spielen()
 		local z = zeile(4, 46)
 		local b = knopf(z, "Zurück ins Match", AKZENT, function() G.menu(false) end)
 		b.Position = UDim2.fromOffset(8, 6)
-		b.Size = UDim2.fromOffset(220, 34)
+		b.Size = UDim2.new(0.5, -12, 0, 34)
 		b.ZIndex = 13
+		local pb = (G :: any).pausenbild
+		if pb and pb.kann() then
+			local q = knopf(z, if s.pause then "Pause schon angefragt" else "Pause anfragen", BG2, function()
+				G.menu(false)
+				if not (G.stand and G.stand.pause) then pb.druck() end
+			end)
+			q.Position = UDim2.new(0.5, 4, 0, 6)
+			q.Size = UDim2.new(0.5, -12, 0, 34)
+			q.ZIndex = 13
+		end
 		return
 	end
 	local e = s.ergebnis
@@ -1286,8 +1305,10 @@ function seiten.fortschritt()
 	eintrag(8, if mitEffekt then "Abschuss-Effekte: An" else "Abschuss-Effekte: Aus", "Eis, Blasen, Konfetti und mehr, wenn ein Roboter besiegt wird. Aus: immer nur die Blechteile.", "Ändern", BG2, function()
 		Aktion:FireServer("einstellung", "ae", if mitEffekt then 0 else 1) -- das neue Profil zeichnet die Seite neu
 	end)
-	bilderSeiten.spielarten(9) -- Meisterschaft je Spielart (belegt 9 bis 11)
-	bilderSeiten.erfolge(12) -- je Familie die nächste Stufe (belegt 12 bis 14)
+	local mk = (G :: any).minikarte
+	if mk then mk.zeilen(9) end -- Zombies: Minimap an/aus, Größe, Platz (belegt 9 bis 11)
+	bilderSeiten.spielarten(12) -- Meisterschaft je Spielart (belegt 12 bis 14)
+	bilderSeiten.erfolge(15) -- je Familie die nächste Stufe (belegt 15 bis 17)
 end
 
 -- Die laufende Kurz-Aufgabe, ganz oben im Reiter „Aufgaben“

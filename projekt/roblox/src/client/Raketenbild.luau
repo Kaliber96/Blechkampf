@@ -5,6 +5,7 @@
 -- Himmel, ein Zielkreis am Boden kurz vor dem Einschlag, das Pfeifen der kleinen Raketen und für jede Art ein eigener Einschlag.
 -- Alles nur auf dem eigenen Rechner. Wo eine Rakete fliegt und was sie trifft, entscheidet allein der Server (server/Raketen.luau).
 -- Vorn ist −Z. Von jeder Art gibt es eine Vorlage je Grafik-Stufe; eine Salve kopiert sie nur noch.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local RS = game:GetService("ReplicatedStorage")
@@ -1511,8 +1512,8 @@ function RB.abgefangen(e: any)
 end
 
 -- Ein Kern fällt: Er zerplatzt in mehreren Schlägen, zuletzt steht ein Atompilz über der Basis. Man hört es auf der ganzen Karte.
-function RB.kernFaellt(pos: Vector3)
-	RB.entschieden = true
+function RB.kernFaellt(pos: Vector3, weiter: boolean?) -- weiter: alle gegen alle, das Match geht weiter und die Raketen fliegen zu Ende
+	if not weiter then RB.entschieden = true end
 	for i = 0, 5 do
 		task.delay(i * 0.13, function()
 			local w = i * 2.3
@@ -1526,6 +1527,11 @@ function RB.kernFaellt(pos: Vector3)
 		fontaene(pos, 2.4, nil)
 		Effekte.blitzlicht(pos + Vector3.new(0, 8, 0), rgb(255, 214, 150), 60, 1.4)
 		for i = 1, 3 do Effekte.ring(pos + Vector3.new(0, 0.4 * i, 0), rgb(255, 234, 200), 30 + i * 22, 0.6 + i * 0.15) end
+		if weiter then
+			Ton.ton("rk_titan", 0.92, 1, pos, 320)
+			if RB.stoss then RB.stoss(pos, 14) end
+			return
+		end
 		Ton.ton("rk_titan", 0.92, 1.2)
 		Ton.ton("rk_druck", 0.8, 0.9)
 		Effekte.beben = math.min(1, Effekte.beben + 0.45)

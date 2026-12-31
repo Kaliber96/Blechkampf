@@ -2,6 +2,7 @@
 -- Team-Deathmatch: Bild, Ton, Anzeige und Bedienung zu server/Tdmmehr.luau (Serienlohn, Marken, Sendezone, Verstärker, Kopfgeld, Schlussphase, Spieler des Matches).
 -- Welche Funktionen gerufen werden, steht oben in Mehr.luau. Die Gestalten baut Tdmgestalt.luau, die Zahlen stehen in shared/TdmDaten.luau.
 -- Der Server stellt unsichtbare Teile in workspace.TdmDinge; hier bekommt jedes seine Gestalt im Ordner „Effekte“ (den übergehen alle Strahlen).
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")

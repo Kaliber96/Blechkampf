@@ -147,7 +147,7 @@ function M.fuellen(s: any)
 	local ich = (Players.LocalPlayer :: any).UserId
 	local schirm: Vector2 = f.Parent.AbsoluteSize
 	local bild = if schirm.X > 50 then schirm else Vector2.new(1280, 662)
-	local team = (s.modus == "tdm" or s.modus == "rk") and #s.tafel > 0
+	local team = Hud.zweiTeams(s) and #s.tafel > 0
 	local gruppen: { { any } } = if team then { {}, {} } else { {} }
 	for _, e in s.tafel do table.insert(gruppen[if team and e.team == 1 then 2 else 1], e) end
 	local n = math.max(1, #gruppen[1], if team then #gruppen[2] else 0)

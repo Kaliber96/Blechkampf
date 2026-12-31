@@ -19,6 +19,7 @@ local Hallenzier = require(script.Parent.Hallenzier)
 local Hallenzeug = require(script.Parent.Hallenzeug)
 local Huelle = require(script.Parent.Huelle)
 local Portalbau = require(script.Parent.Portalbau)
+local Parcoursbau = require(script.Parent.Parcoursbau)
 
 local L = {}
 
@@ -345,6 +346,7 @@ function L.bauen()
 		function(l) Hallenbau.dach(l, mi) end,
 		function(l) Hallenbau.draussen(l, mi) end,
 	}
+	for i = 1, Parcoursbau.TEILE do table.insert(schritte, function(l) Parcoursbau.bauen(l, mi, i) end) end -- Jump and Run: Was dort trägt, ist von selbst fest
 	local FEST = 9 -- bis zu diesem Schritt kommt man an die Dinge heran (die Banner hängen in Sprunghöhe über dem Laufgang); Dach und Stadt brauchen keine Hüllen
 	o.Parent = workspace
 	ordner = o

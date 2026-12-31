@@ -3,6 +3,7 @@
 -- und die Schrotthaufen zum Einsammeln.
 -- Wie bei den Basen stellt der Server nur einfache Klötze hin (Ordner „Basen“, Attribut „Basis“). Basenbild.luau macht sie auf diesem Rechner unsichtbar
 -- und ruft die Baupläne hier auf. Maße: vorn ist −Z, unten ist y = 0.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
@@ -34,7 +35,7 @@ local NEUTRAL = rgb(214, 222, 236) -- niemand hält den Funkturm
 local BEIDE = { -1, 1 }
 local NULL = CFrame.new()
 local function dreh(x: number, y: number, z: number): CFrame return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z)) end
-local function teamFarbe(i: number): Color3 return if i == 0 or i == 1 then Bau.farbe(D.TEAMFARBEN[i + 1][1]) else NEUTRAL end
+local function teamFarbe(i: number): Color3 return if D.TEAMFARBEN[(tonumber(i) or -9) + 1] then Bau.farbe(D.TEAMFARBEN[i + 1][1]) else NEUTRAL end
 
 -- Eine Stange von a nach b
 local function stange(z: any, dick: number, a: Vector3, b: Vector3, farbe: Color3, mat: Enum.Material?, o: any?): any

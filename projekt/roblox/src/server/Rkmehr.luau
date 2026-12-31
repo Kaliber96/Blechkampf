@@ -3,12 +3,14 @@
 -- Stufen der Basis, Kommando (F), Notstrom für den, der hinten liegt, und die Überstunde. Zahlen: shared/RkZusatz.luau.
 -- Welche Funktionen gerufen werden, steht oben in Zusatz.luau; dazu fragt Raketen.luau hier nach rkSicht, rkTreff, rkFlug, rkNetz, rkPreis, rkGestartet, rkGekauft.
 -- Zwei Regeln für alles hier: Vor jedem Schaden in einer Fläche steht ein Warnkreis, den man gehend verlassen kann, und jedes Ereignis trifft beide Teams gleich.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local RD: any = require(RS.Shared.RaketenDaten)
 local X = require(RS.Shared.RkZusatz)
 local Wa = require(RS.Shared.RkWaren)
 local F = require(RS.Shared.RkFeld)
+local A = require(RS.Shared.RkAlle)
 local RkWege = require(script.Parent.RkWege)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
@@ -54,6 +56,7 @@ local function sagen(team: number?, text: string, gut: boolean)
 end
 local function seite(i: number?): any return if i ~= nil then Raketen.seiten[i + 1] else nil end
 local function meine(i: number?): Seite? return if z and i ~= nil then z.seiten[i + 1] else nil end
+local function leer(): Seite return { aus = 0, stufe = 1, netz = nil, netzAb = 0, strom = false, sehen = 0 } end
 local function heilen(k: any, n: number)
 	if k.hp >= k.maxHp then return end
 	k.hp = math.min(k.maxHp, k.hp + n)
@@ -120,6 +123,11 @@ local function stromschlag(q: any)
 end
 local function stromOrt(): Vector3?
 	local a = seite(0)
+	if Raketen.alle then -- irgendeine besetzte Stellung
+		local da = {}
+		for _, s in Raketen.seiten do if not s.leer then table.insert(da, s) end end
+		a = da[math.random(1, math.max(1, #da))]
+	end
 	if not a then return nil end
 	local r = X.WETTER.strom.r
 	for _ = 1, 12 do
@@ -170,7 +178,7 @@ local function wetterBeginn(art: string)
 	if art == "sturm" then
 		Kampf.sichtWeit = W.sicht
 		-- Im Sturm sehen die Türme kaum: Je Team greift ein Verteidiger mehr an
-		for i = 0, 1 do
+		for i = 0, if Raketen.alle then -1 else 1 do
 			for _, k in WZ.leute(Raketen.seiten[i + 1]) do
 				if k.bot and k.rk and k.rk.rolle ~= "atk" then
 					k.rk.rolle, k.rk.rolleBis, k.rk.wp = "atk", os.clock() + W.sek, nil
@@ -315,6 +323,7 @@ function M.rkWarum(k: any, nr: number): string?
 	if nr > Wa.KAUF then return if z then RkKauf.warum(k, nr) else "aus" end
 	local s, my = seite(k.team), meine(k.team)
 	if not s or not my or (nr ~= X.KAUF.stoer and nr ~= X.KAUF.netz) then return nil end
+	if nr == X.KAUF.stoer and not s.sonder then return nil end -- (eine kleine Stellung hat dafür keinen Platz)
 	if not Regelwerk.neu(if nr == X.KAUF.stoer then "stoer" else "netz") then return nil end -- in dieser privaten Runde abgestellt
 	local preis
 	if nr == X.KAUF.stoer then
@@ -399,7 +408,7 @@ local function kisteAuf(q: any, team: number)
 		for _, k in WZ.leute(s) do Raketen.geben(k, X.KISTE.schrott, q.pos) end
 	end
 	if bester then bester.punkte += 3 end
-	for i = 0, 1 do sagen(i, "Team " .. Raketen.NAMEN[team + 1] .. " öffnet die Versorgungskiste", i == team) end
+	for i = 0, #Raketen.seiten - 1 do sagen(i, Raketen.seitenName(team) .. " öffnet die Versorgungskiste", i == team) end
 	kisteWeg(team)
 end
 local function kisteSchritt(dt: number)
@@ -430,12 +439,16 @@ local function kisteSchritt(dt: number)
 		end
 		return
 	end
-	local n = { 0, 0 }
+	local n: { number } = {}
+	for i = 1, #Raketen.seiten do n[i] = 0 end
 	for _, k in Kampf.liste do
 		if k.lebt and k.wurzel and not k.zombie and k.team ~= nil and k.wurzel.Position.Y < 9 and flach(k.wurzel.Position, q.pos) <= K.r then n[k.team + 1] += 1 end
 	end
-	local si = if n[1] > 0 and n[2] == 0 then 0 elseif n[2] > 0 and n[1] == 0 then 1 else -1
-	if n[1] > 0 and n[2] > 0 then
+	local drin, si = 0, -1
+	for i, v in n do
+		if v > 0 then drin, si = drin + 1, i - 1 end
+	end
+	if drin > 1 then
 		-- umkämpft: Es geht nicht weiter, aber auch nichts verloren
 	elseif si >= 0 and (q.c == si or q.p <= 0) then
 		q.c = si
@@ -446,7 +459,7 @@ local function kisteSchritt(dt: number)
 	end
 	WZ.merken(q.modell, "Nimmt", if q.p > 0 then q.c else -1)
 	WZ.merken(q.modell, "Stand", math.floor(q.p * 20 + 0.5) / 20)
-	WZ.merken(q.modell, "Streit", n[1] > 0 and n[2] > 0)
+	WZ.merken(q.modell, "Streit", drin > 1)
 	if q.p >= 1 then return kisteAuf(q, q.c) end
 	-- wer gerade öffnet, darf fertig werden
 	if Raketen.t >= q.bis and q.p <= 0 then kisteWeg(nil) end
@@ -598,7 +611,7 @@ local function anteil(s: any): number return s.hp / math.max(1, s.mhp) end
 local function vergleich()
 	local a, b = Raketen.seiten[1], Raketen.seiten[2]
 	local q = z
-	if not a or not b or not q or not Regelwerk.neu("not") then return end
+	if Raketen.alle or not a or not b or not q or not Regelwerk.neu("not") then return end
 	for i = 0, 1 do
 		local my, s, g = q.seiten[i + 1], Raketen.seiten[i + 1], Raketen.seiten[2 - i]
 		local fehlt = anteil(g) - anteil(s)
@@ -620,9 +633,17 @@ function M.wiederSek(opfer: any): number?
 end
 function M.nachspiel(): number?
 	local a, b = Raketen.seiten[1], Raketen.seiten[2]
-	if not z or z.ueberWar or not a or not b or a.raus or b.raus or Raketen.vorbei or not Regelwerk.neu("ueber") then return nil end
+	if not z or z.ueberWar or not a or not b or (not Raketen.alle and (a.raus or b.raus)) or Raketen.vorbei or not Regelwerk.neu("ueber") then return nil end
 	z.ueberWar = true
-	if math.abs(anteil(a) - anteil(b)) > X.UEBER.bis then return nil end
+	if Raketen.alle then
+		-- knapp ist es, wenn der Zweite dem Ersten dicht auf den Fersen ist
+		local p: { number } = {}
+		for _, k in Kampf.liste do table.insert(p, k.punkte) end
+		table.sort(p, function(m: number, n: number) return m > n end)
+		if #p < 2 or p[1] - p[2] > A.UEBER then return nil end
+	elseif math.abs(anteil(a) - anteil(b)) > X.UEBER.bis then
+		return nil
+	end
 	Raketen.ueber = true
 	wetterEnde()
 	if z.kiste then kisteWeg(nil) end
@@ -630,7 +651,7 @@ function M.nachspiel(): number?
 		s.sh, s.extra = 0, 0
 		if z.seiten[i].netz then
 			z.seiten[i].netz = nil
-			WZ.merken(s.modell, "Netz", false)
+			if s.modell then WZ.merken(s.modell, "Netz", false) end
 		end
 	end
 	for _, k in Kampf.liste do
@@ -652,7 +673,7 @@ local function botKommando(k: any)
 		-- unterwegs zum Gegner, freie Bahn voraus und noch ein gutes Stück zu laufen
 		local v = k.wurzel.AssemblyLinearVelocity
 		local tempo = Vector3.new(v.X, 0, v.Z)
-		local gs = seite(1 - my.i)
+		local gs = Raketen.gegenueber(k)
 		if b.rolle == "def" or tempo.Magnitude < 8 or not gs or flach(hier, gs.pos) < 45 then return end
 		local hin = tempo.Unit
 		local p = duesenZiel(hier, hin)
@@ -701,7 +722,7 @@ end
 function M.botPlan(k: any): any
 	local s = z
 	local my = seite(k.team)
-	if not s or not Raketen.an or Raketen.vorbei or not my or my.raus or not k.wurzel or not k.rk then return nil end
+	if not s or not Raketen.an or Raketen.vorbei or not my or (my.raus and not Raketen.alle) or not k.wurzel or not k.rk then return nil end
 	local hier: Vector3 = k.wurzel.Position
 	-- Raus aus jedem Warnkreis (die dümmsten merken es nicht immer)
 	local warten = false
@@ -741,7 +762,7 @@ function M.botPlan(k: any): any
 	local ware = RkKauf.botPlan(k, my, hier) -- Drohne abschießen, zur Heilstation, zur Munitionskiste, hinter die Sandsäcke
 	if ware then return ware end
 	-- Eindringlinge an der Basis gehen vor: Darum kümmert sich der gewöhnliche Plan
-	for _, g in Kampf.liste do
+	for _, g in if my.raus then {} :: { any } else Kampf.liste do
 		if g.lebt and g.wurzel and not g.zombie and g.team ~= my.i and flach(g.wurzel.Position, my.pos) < 60 and (k.rk.rolle == "def" or flach(hier, my.pos) < 94) then return nil end
 	end
 	-- Schrottregen: die zwei Nächsten holen die Haufen aus der Mitte
@@ -794,18 +815,37 @@ end
 function M.beginn()
 	z = { plan = {}, angesagt = false, jetzt = nil, kisteAb = if Regelwerk.neu("kiste") then X.KISTE.ab else math.huge, kiste = nil, seiten = {}, felder = {}, nebel = {}, kreise = {}, funkAb = 0, denkAb = 0, ueberWar = false, vergleichAb = 0 } :: Zustand
 	local s = z :: Zustand
-	for i = 1, 2 do s.seiten[i] = { aus = 0, stufe = 1, netz = nil, netzAb = 0, strom = false, sehen = 0 } end
+	for i = 1, #Raketen.seiten do s.seiten[i] = leer() end
 	local arten = { "sturm", "strom", "regen" }
 	for i = #arten, 2, -1 do
 		local j = math.random(1, i)
 		arten[i], arten[j] = arten[j], arten[i]
 	end
-	for i, ab in if Regelwerk.neu("wetter") then X.wetterZeiten(Raketen.zeit) else {} do table.insert(s.plan, { ab = ab, art = arten[i] }) end
+	for i, ab in if Regelwerk.neu("wetter") and Regelwerk.wert("wetter") then X.wetterZeiten(Raketen.zeit) else {} do table.insert(s.plan, { ab = ab, art = arten[i] }) end
 	for _, q in Raketen.seiten do
+		if q.leer then continue end
 		WZ.merken(q.modell, "Ausbau", 1)
 		WZ.merken(q.modell, "Netz", false)
 	end
 	RkKauf.beginn({ kreis = kreis, zeigen = zeigen, heilen = heilen, offen = offen, zaehle = zaehle, anAlle = anAlle, sicht = M.rkSicht })
+end
+-- Alle gegen alle: Jemand Neues hat diese Stellung (alles von vorn) · ihr Kern ist gefallen · er steht neu da
+function M.rkStellung(s: any)
+	if not z then return end
+	z.seiten[s.i + 1] = leer()
+	WZ.merken(s.modell, "Ausbau", 1)
+	WZ.merken(s.modell, "Netz", false)
+	RkKauf.neueSeite(s.i)
+end
+function M.rkKernWeg(s: any)
+	local my = meine(s.i)
+	if my then my.netz = nil end
+end
+function M.rkKernNeu(s: any)
+	local my = meine(s.i)
+	if not my then return end
+	WZ.merken(s.modell, "Ausbau", my.stufe)
+	WZ.merken(s.modell, "Netz", false)
 end
 function M.schritt(dt: number)
 	local s = z
@@ -874,18 +914,20 @@ function M.stand(k: any, _sp: Player): any
 	local preise = {}
 	if k and my then
 		for i, r in RD.RAKETEN do
-			local p = M.rkPreis(k, r.p)
+			local p = Raketen.preis(k, i)
 			if p and p ~= r.p then preise[tostring(Wa.nummer(i))] = p end
 		end
 	end
 	local n = s.plan[1]
 	local q = s.kiste
+	local stufen = {}
+	for i, v in s.seiten do stufen[i] = v.stufe end
 	return {
 		art = "rk",
 		wetter = if s.jetzt then { art = s.jetzt.art, rest = math.ceil(s.jetzt.bis - Raketen.t) } elseif n and s.angesagt then { art = n.art, in_ = math.max(0, math.ceil(n.ab - Raketen.t)) } else nil,
 		kiste = if q then { zustand = q.zustand, inhalt = q.inhalt, pos = q.pos, rest = math.max(0, math.ceil(q.bis - Raketen.t)) } else nil,
 		kom = if k and Regelwerk.neu("kom") then { nr = k.kommando or 1, laden = math.max(0, (k.komAb or 0) - os.clock()), wahl = M.darfWaehlen(k) } else nil,
-		stufen = { s.seiten[1].stufe, s.seiten[2].stufe },
+		stufen = stufen,
 		stufe = if my and Regelwerk.neu("stufen") then { n = my.stufe, aus = my.aus, ab = X.STUFE[my.stufe], von = X.STUFE[my.stufe - 1] or 0 } else nil,
 		netz = if my then { an = my.netz ~= nil, warte = math.max(0, math.ceil(my.netzAb - os.clock())) } else nil,
 		kauf = if k then RkKauf.stand(k) else nil, -- je Ware: Anzahl, Stufe, warum Kauf oder Ausbau gerade nicht geht

@@ -2,6 +2,7 @@
 -- Baut die Karte „Sperrwerk“ (shared/ZmKarte.luau): Böden, Decken, Wände mit Öffnungen, Treppen, Türen, Lampen. Die Einrichtung der Räume steht in server/ZmRaeume.luau.
 -- Jede Wand besteht aus zwei halben Wänden, jede gehört zu einem Raum: So hat jeder Raum sein eigenes Gesicht, und die Wände sind trotzdem dick.
 -- Alles Feste meldet sich bei ZmWege an (B.fest), damit Zombies darum herumlaufen und niemand darin steckt.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local Takt = require(RS.Shared.Takt)
 local TweenService = game:GetService("TweenService")
@@ -23,6 +24,8 @@ local V = Vector3.new
 local D = ZK.WAND
 local HOCH = ZK.ETAGE - 0.1 -- Wände enden knapp unter dem nächsten Boden, sonst flimmert die Schwelle
 
+local WINZIG: { [string]: boolean } = { Moebel = true, Zmzier = true, Zmwand = true, Einstieg = true }
+local winzig = 0
 -- ein Teil. fest: man stößt daran (und Schüsse auch)
 local function teil(name: string, groesse: Vector3, ort: CFrame, farbe: Color3, stoff: Enum.Material, fest: boolean, bild: string?, art: string?): BasePart
 	local p: BasePart
@@ -37,6 +40,11 @@ local function teil(name: string, groesse: Vector3, ort: CFrame, farbe: Color3, 
 	end
 	p.Name = name
 	p.Anchored = true
+	if WINZIG[name] then
+		-- Jedes Zierteil ist um ein Haar anders groß als seine Nachbarn: So liegen nie zwei Flächen genau aufeinander (sonst flimmern sie)
+		winzig = (winzig + 5) % 13
+		groesse += V(1, 1, 1) * (winzig * 0.006)
+	end
 	p.Size = groesse
 	p.CFrame = ort
 	p.Color = farbe
@@ -81,35 +89,82 @@ local function oeffnungen(id: string, r: any, seite: number, y: number): { ZK.Tu
 	table.sort(l, function(a: ZK.Tuer, b: ZK.Tuer): boolean return (if quer then a.pos.Z < b.pos.Z else a.pos.X < b.pos.X) end)
 	return l
 end
--- eine halbe Wand mit ihren Öffnungen, von y0 bis y1
-local function wand(id: string, r: any, seite: number, y0: number, y1: number, s: Stil, name: string?)
+-- Nischen in dieser Wand: Hier ist die halbe Wand wirklich ausgeschnitten, dahinter ist es schwarz. So sieht ein Loch wie ein Loch aus (bis R-4.11 hing nur eine schwarze Platte davor).
+-- Der Rand (Zarge, Bretter, Bruchsteine) kommt aus ZR.einstieg
+type Loch = { von: number, bis: number, u: number, o: number, nische: boolean }
+local function nischen(id: string, seite: number, y: number, hoehe: number): { Loch }
+	local l = {}
+	for _, e in ZK.EINSTIEGE do
+		local m = ZR.nische(e, hoehe)
+		if e.raum == id and m and math.abs(e.pos.Y - y) < 0.1 and seite == (if e.blick == -90 then 1 elseif e.blick == 90 then 2 elseif e.blick == 180 then 3 else 4) then
+			local w = if seite <= 2 then e.pos.Z else e.pos.X
+			table.insert(l, { von = w - m.b / 2, bis = w + m.b / 2, u = y + m.u, o = y + m.o, nische = true })
+		end
+	end
+	return l
+end
+local SPALT = 0.04 -- so weit steht die Außenseite einer Wand hinter der Kante von Boden und Decke zurück: Lägen beide auf einer Ebene, flimmerten sie
+-- eine halbe Wand mit ihren Öffnungen, von y0 bis y1. ecken: Wände im Norden und Süden (Seite 3, 4) enden an denen im Westen und Osten, sonst lägen in jeder Ecke zwei Flächen aufeinander (ohneW, ohneO: dort steht keine)
+local function wand(id: string, r: any, seite: number, y0: number, y1: number, s: Stil, name: string?, ohneW: boolean?, ohneO: boolean?)
 	local quer = seite <= 2
 	local wo = if seite == 1 then r.x0 elseif seite == 2 then r.x1 elseif seite == 3 then r.z0 else r.z1
 	local rein = if seite == 1 or seite == 3 then 1 else -1
-	local a, b = math.min(wo, wo + rein * D), math.max(wo, wo + rein * D)
-	local von, bis = if quer then r.z0 else r.x0, if quer then r.z1 else r.x1
-	local function stueck(p: number, q: number, u: number, o: number)
-		if q - p < 0.05 or o - u < 0.05 then return end
-		local x0, x1, z0, z1 = if quer then a else p, if quer then b else q, if quer then p else a, if quer then q else b
-		kasten(name or "Wand", x0, x1, z0, z1, u, o, s.wand, s.wandStoff, true, s.wandBild)
-		Weg.fest(x0, x1, z0, z1, u, o, true)
-		if s.sockel and u == y0 and o - u > 8 then
-			-- Sockel: ein dunkler Streifen am Fuß der Wand, flach davor
-			local d = rein * 0.12
-			local w = wo + rein * D
-			local p0, p1 = math.min(w, w + d), math.max(w, w + d)
-			local ab, ende = if p == von then p + D else p, if q == bis then q - D else q
-			if ende - ab > 1 then
-				if quer then kasten("Sockel", p0, p1, ab, ende, u, u + s.sockelHoch, s.sockel, s.sockelStoff, false) else kasten("Sockel", ab, ende, p0, p1, u, u + s.sockelHoch, s.sockel, s.sockelStoff, false) end
+	local a, b = math.min(wo + rein * SPALT, wo + rein * D), math.max(wo + rein * SPALT, wo + rein * D)
+	local von, bis = (if quer then r.z0 else r.x0) + (if quer or ohneW then SPALT else D), (if quer then r.z1 else r.x1) - (if quer or ohneO then SPALT else D)
+	-- hier steht etwas an der Wand, das man kaufen kann: Dahinter läuft kein Sockel, er steckte sonst darin
+	local belegt: { { number } } = {}
+	if s.sockel then
+		for _, p in ZK.PLAETZE do
+			if p.raum == id and p.wand and math.abs((if quer then p.pos.X else p.pos.Z) - (wo + rein * D)) < 0.1 and math.abs(p.pos.Y - y0) < 0.1 then
+				local m, h = if quer then p.pos.Z else p.pos.X, ZK.MASS[p.art].b / 2
+				table.insert(belegt, { m - h, m + h })
 			end
 		end
+		table.sort(belegt, function(p: { number }, q: { number }): boolean return p[1] < q[1] end)
 	end
-	local ab = von
+	local function flaeche(n: string, p: number, q: number, u: number, o: number, i0: number, i1: number, f: Color3, st: Enum.Material, bild: string?, fest: boolean)
+		if quer then kasten(n, i0, i1, p, q, u, o, f, st, fest, bild) else kasten(n, p, q, i0, i1, u, o, f, st, fest, bild) end
+	end
+	local function voll(p: number, q: number, u: number, o: number)
+		if quer then Weg.fest(math.min(wo, wo + rein * D), math.max(wo, wo + rein * D), p, q, u, o, true) else Weg.fest(p, q, math.min(wo, wo + rein * D), math.max(wo, wo + rein * D), u, o, true) end
+	end
+	local function stueck(p: number, q: number, u: number, o: number)
+		if q - p < 0.05 or o - u < 0.05 then return end
+		flaeche(name or "Wand", p, q, u, o, a, b, s.wand, s.wandStoff, s.wandBild, true)
+		voll(p, q, u, o)
+		if s.sockel and u == y0 and o - u > 8 then
+			-- Sockel: ein dunkler Streifen am Fuß der Wand, flach davor
+			local w = wo + rein * D
+			local p0, p1 = math.min(w, w + rein * 0.12), math.max(w, w + rein * 0.12)
+			local ab, ende = math.max(p, (if quer then r.z0 else r.x0) + D), math.min(q, (if quer then r.z1 else r.x1) - D)
+			local function streifen(i: number, j: number)
+				if j - i > 0.4 then flaeche("Sockel", i, j, u, u + s.sockelHoch, p0, p1, s.sockel :: Color3, s.sockelStoff, nil, false) end
+			end
+			for _, k in belegt do
+				if k[2] <= ab or k[1] >= ende then continue end
+				streifen(ab, k[1])
+				ab = math.max(ab, k[2])
+			end
+			streifen(ab, ende)
+		end
+	end
+	local auf: { Loch } = nischen(id, seite, y0, y1 - y0)
 	for _, t in oeffnungen(id, r, seite, y0) do
 		local m = if quer then t.pos.Z else t.pos.X
-		stueck(ab, m - t.breite / 2, y0, y1)
-		stueck(m - t.breite / 2, m + t.breite / 2, y0 + t.hoch, y1)
-		ab = m + t.breite / 2
+		table.insert(auf, { von = m - t.breite / 2, bis = m + t.breite / 2, u = y0, o = y0 + t.hoch, nische = false })
+	end
+	table.sort(auf, function(p: Loch, q: Loch): boolean return p.von < q.von end)
+	local ab = von
+	for _, l in auf do
+		stueck(ab, l.von, y0, y1)
+		stueck(l.von, l.bis, y0, l.u)
+		stueck(l.von, l.bis, l.o, y1)
+		if l.nische then
+			local i, j = wo + rein * SPALT, wo + rein * 0.25
+			flaeche(name or "Wand", l.von, l.bis, l.u, l.o, math.min(i, j), math.max(i, j), ZR.SCHWARZ, Enum.Material.SmoothPlastic, nil, true)
+			voll(l.von, l.bis, y0, y1)
+		end
+		ab = l.bis
 	end
 	stueck(ab, bis, y0, y1)
 end
@@ -141,12 +196,17 @@ local function lampen(r: any, y: number, s: Stil)
 end
 
 -- ---------- Räume und Treppen ----------
--- Liegt über dieser Stelle ein Raum, dessen Boden auf der Höhe y ist? Dann endet die Decke einen Stud tiefer, sonst flimmern beide Flächen
-local function gedeckt(x: number, z: number, y: number): boolean
+-- Liegt irgendwo über dieser Fläche ein Raum, dessen Boden auf der Höhe y ist? Dann endet die Decke einen Stud tiefer, sonst flimmern beide Flächen.
+-- Bis R-4.11 zählte nur die Mitte: Im Funkraum und im Trainingsraum lag die Decke von unten genau im Boden
+local function gedeckt(f: any, y: number): boolean
 	for _, r in ZK.RAEUME do
-		if r.y == y and x > r.x0 and x < r.x1 and z > r.z0 and z < r.z1 then return true end
+		if r.y == y and f.x1 > r.x0 and f.x0 < r.x1 and f.z1 > r.z0 and f.z0 < r.z1 then return true end
 	end
 	return false
+end
+-- Decken stecken ringsum ein Stück in den Wänden und reichen nicht bis an deren Außenseite
+local function decke(f: any, u: number, o: number, s: Stil)
+	kasten("Decke", f.x0 + 0.1, f.x1 - 0.1, f.z0 + 0.1, f.z1 - 0.1, u, o, s.decke, s.deckeStoff, true)
 end
 local function raum(id: string, r: ZK.Raum)
 	local s = ZR.stil(r.stil)
@@ -157,8 +217,8 @@ local function raum(id: string, r: ZK.Raum)
 		local oben = { x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = ZK.RAEUME.galerie.z0 }
 		for seite = 1, 4 do wand(id, r, seite, y, y + HOCH, s) end
 		for seite = 1, 3 do wand("-", oben, seite, y + ZK.ETAGE - 0.1, y + ZK.ETAGE * 2 - 0.1, s) end
-		kasten("Decke", r.x0, r.x1, oben.z1, r.z1, y + 16, y + 17, s.decke, s.deckeStoff, true)
-		kasten("Decke", oben.x0, oben.x1, oben.z0, oben.z1, y + 34, y + (if gedeckt(0, (oben.z0 + oben.z1) / 2, y + 36) then 35 else 36), s.decke, s.deckeStoff, true)
+		decke({ x0 = r.x0, x1 = r.x1, z0 = oben.z1 - 0.1, z1 = r.z1 }, y + 16, y + 17, s)
+		decke(oben, y + 34, y + (if gedeckt(oben, y + 36) then 35 else 36), s)
 		lampen(oben, y + 30, s)
 		lampen({ x0 = r.x0, x1 = r.x1, z0 = oben.z1, z1 = r.z1 }, y + 16, s)
 		return
@@ -174,11 +234,13 @@ local function raum(id: string, r: ZK.Raum)
 			sperre(r.x0, r.x1, r.z0 - 1, r.z0 + 1, y + 15, y + 70)
 		else
 			-- Dach: Brüstung, darauf ein Zaun, darüber eine unsichtbare Sperre. Wo ein freier Durchgang zum Nachbardach führt, ist die ganze Seite offen
+			local offen = { false, false, false, false }
 			for seite = 1, 4 do
-				local auf = false
-				for _, t in oeffnungen(id, r, seite, y) do if t.art == "frei" then auf = true end end
-				if auf then continue end
-				wand(id, r, seite, y, y + 3.4, s, "Bruestung")
+				for _, t in oeffnungen(id, r, seite, y) do if t.art == "frei" then offen[seite] = true end end
+			end
+			for seite = 1, 4 do
+				if offen[seite] then continue end
+				wand(id, r, seite, y, y + 3.4, s, "Bruestung", offen[1], offen[2])
 				ZR.zaun(B, id, r, seite, oeffnungen(id, r, seite, y))
 				local a, b = (if seite == 1 then r.x0 else r.x1) - 0.5, (if seite == 3 then r.z0 else r.z1) - 0.5
 				if seite <= 2 then sperre(a, a + 1, r.z0, r.z1, y + 10, y + 60) else sperre(r.x0, r.x1, b, b + 1, y + 10, y + 60) end
@@ -194,8 +256,8 @@ local function raum(id: string, r: ZK.Raum)
 			wand(id, r, seite, y, y + HOCH, s)
 		end
 	end
-	local oben = r.ebene >= 0 and not gedeckt((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, y + ZK.ETAGE)
-	kasten("Decke", r.x0, r.x1, r.z0, r.z1, y + 16, y + (if oben then 18 else 17), s.decke, s.deckeStoff, true)
+	local oben = r.ebene >= 0 and not gedeckt(r, y + ZK.ETAGE)
+	decke(r, y + 16, y + (if oben then 18 else 17), s)
 	lampen(r, y + 16, s)
 end
 local function treppe(id: string, t: ZK.Treppe)
@@ -222,8 +284,8 @@ local function treppe(id: string, t: ZK.Treppe)
 	end
 	ZR.handlauf(B, t, ab)
 	-- Decke, wo kein Raum darüber liegt
-	if t.oben == 18 then kasten("Decke", t.x0, t.x1, t.z0, t.z1, 34, if gedeckt(mx, (t.z0 + t.z1) / 2, 36) then 35 else 36, s.decke, s.deckeStoff, true) end
-	if t.oben == 36 then kasten("Decke", t.x0, t.x1, t.z0, t.z1, 50, 51, s.decke, s.deckeStoff, true) end
+	if t.oben == 18 then decke(t, 34, if gedeckt(t, 36) then 35 else 36, s) end
+	if t.oben == 36 then decke(t, 50, 51, s) end
 	lampe(mx, t.unten + 15, ab - t.auf * P / 2, s, true)
 	lampe(mx, t.oben + (if t.oben == 36 then 13 else 16), ab + t.auf * (L + P / 2), s, true)
 end
@@ -235,7 +297,7 @@ local function rahmen(t: ZK.Tuer)
 	local w, h = t.breite / 2, t.hoch
 	local cf = CFrame.new(t.pos) * CFrame.Angles(0, if t.quer then math.pi / 2 else 0, 0)
 	for _, s in { -1, 1 } do teil("Rahmen", V(0.7, h, 2.5), cf * CFrame.new(s * (w - 0.1), h / 2, 0), f, Enum.Material.Metal, false) end
-	teil("Rahmen", V(t.breite + 1.2, 0.8, 2.5), cf * CFrame.new(0, h - 0.1, 0), f, Enum.Material.Metal, false)
+	teil("Rahmen", V(t.breite + 1.2, 0.8, 2.62), cf * CFrame.new(0, h - 0.1, 0), f, Enum.Material.Metal, false)
 end
 local function tuer(t: ZK.Tuer)
 	local m = Instance.new("Model")
@@ -265,6 +327,7 @@ function B.bauen(eltern: Instance): { tueren: { [string]: Model } }
 	zierde = z :: Instance
 	B.tueren, B.sperren, B.kasten = {}, {}, {}
 	Weg.beginn()
+	winzig = 0
 	for id, r in ZK.RAEUME do raum(id, r) end
 	for id, t in ZK.TREPPEN do treppe(id, t) end
 	for _, t in ZK.DURCHGAENGE do rahmen(t) end
@@ -328,7 +391,7 @@ function B.oeffnen(id: string): boolean
 				TweenService:Create(p, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = p.CFrame + V(0, if t.art == "schutt" then -t.hoch - 1 else t.hoch, 0), Transparency = 1 }):Play()
 			end
 		end
-		task.delay(1, function() m:Destroy() end)
+		os.spaeter(1, function() m:Destroy() end)
 	end
 	return true
 end

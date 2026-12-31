@@ -1,5 +1,6 @@
 --!strict
 -- Kämpfer (Spieler, Bots, Zombies), Schüsse, Schaden, Abschüsse. Der Server entscheidet über jeden Treffer.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
@@ -40,8 +41,10 @@ K.zusatz = function(_name: string, ...: any): any return nil end :: any
 -- Raketenkrieg: Liegt der Punkt mitten in einem Kern oder Bauwerk? Zweiter Wert nur, wenn es eben erst dort entstand: die freie Stelle daneben
 K.inBauwerk = function(_pos: Vector3): (boolean, Vector3?) return false, nil end :: any
 
+K.rkAlle = false -- Raketenkrieg „Alle gegen alle“ (setzt Raketen.luau): k.team ist dann nur die Nummer der eigenen Stellung, jeder andere ist ein Gegner
+
 local function teams(): boolean
-	return K.modus == "tdm" or K.modus == "rk"
+	return K.modus == "tdm" or (K.modus == "rk" and not K.rkAlle)
 end
 K.teams = teams
 local naechsteId = 0
@@ -172,7 +175,7 @@ function K.treffbar(a: any, b: any): boolean
 end
 
 function K.akzent(k: any): Color3
-	return if teams() then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
+	return if teams() or (K.rkAlle and k.team ~= nil) then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
 end
 
 -- Waffen-Lack (Meisterschaft, reines Aussehen): Stufe für die Waffe in der Hand, mit den Abschüssen dieses Matches; Bots haben keinen
@@ -416,7 +419,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
 	if K.modus ~= "kl" and K.modus ~= "zm" and not k.zombie and Regelwerk.wert("leben") ~= 100 then k.maxHp = Regelwerk.leben(100) end
-	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = if K.zmBasis then K.zmBasis(k.art) else k.art, aura = if k.zombie then nil else k.aura }
+	local gestalt: any = { name = k.name, farbe = if (teams() or K.rkAlle) and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = if K.zmBasis then K.zmBasis(k.art) else k.art, aura = if k.zombie then nil else k.aura }
 	local boss = k.zombie and Bosse.ist(k.art)
 	local figur = if boss then BossBau.figur(k.art, k.name) else Bau.roboter(gestalt)
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
@@ -452,7 +455,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		schild.Name = "Startschutz"
 		schild.Visible = true
 		schild.Parent = figur
-		task.delay(schutzSek, function()
+		os.spaeter(schutzSek, function()
 			if schild.Parent then schild:Destroy() end
 		end)
 	end
@@ -1282,7 +1285,7 @@ end
 -- mehr. Sonst zählten sie mit den Werten der neuen und nähmen ihr eine Kugel, die der Spieler auf seinem Bildschirm noch hat.
 local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 	local k = vonSpieler[sp]
-	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
+	if not k or not k.lebt or not K.laeuft or os.steht() or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
 	if type(wi) == "number" and wi ~= k.wi and jetzt - (k.waffeSeit or 0) < 1 then return end
 	k.stillSek = 0
@@ -1298,6 +1301,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 	end
 	-- Kann die Figur überhaupt hier sein? Die laufende Prüfung kommt nur alle 0,12 s: Dazwischen sprang man zum Gegner, schoss und war wieder weg.
 	-- Erst nach Takt und Magazin, so kostet ein Hagel von Meldungen nichts. Der Weg-Vorrat rechnet nach der Uhr, öfter nachsehen verbraucht ihn nicht.
+	if k.imFlug then return end
 	bewegungPruefen(k)
 	if jetzt < (k.schussSperre or 0) then return end
 	if not k.werte.endlos then k.ammo -= 1 end
@@ -2093,10 +2097,10 @@ K.hinterWand = hinterWand
 local function naechsterZuFuss(k: any): (any, number)
 	local jetzt, ki = os.clock(), k.ki
 	local z = ki.fussZiel
-	if z and z.lebt and z.wurzel and jetzt < ki.fussAb then return z, (z.wurzel.Position - k.wurzel.Position).Magnitude end
+	if z and z.lebt and z.wurzel and not z.imFlug and jetzt < ki.fussAb then return z, (z.wurzel.Position - k.wurzel.Position).Magnitude end
 	local best, bw = nil, math.huge
 	for _, m in K.liste do
-		if m.lebt and m.wurzel and K.feind(k, m) then
+		if m.lebt and m.wurzel and not m.imFlug and K.feind(k, m) then -- (wer im Hubschrauber sitzt, ist kein Ziel mehr: Flucht.luau)
 			local d = math.min(1e6, ZmWege.entfernung(k.wurzel.Position, m.wurzel.Position)) * (if m == z then 0.8 else 1)
 			if d < bw then best, bw = m, d end
 		end
@@ -2220,9 +2224,20 @@ local function granate(k: any, n: number)
 	k.granateAb = jetzt + 5 / (1 + 0.5 * (n - 1))
 	local ziel = best.wurzel.Position + Vector3.new((math.random() - 0.5) * 140 / D.MASS, 0, (math.random() - 0.5) * 140 / D.MASS)
 	Effekt:FireAllClients("granate", { von = k.wurzel.Position, nach = ziel, sek = 1 })
-	task.delay(1, function()
+	os.spaeter(1, function()
 		if K.laeuft and K.modus == "kl" then K.explosion(ziel, 105 / D.MASS, 32, k, nil, nil, true) end
 	end)
+end
+
+-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam. In den anderen Spielarten nur, wenn es eingestellt ist (Regel „heilen“), dann alle, auch Bots
+local function vonSelbstHeilen(k: any)
+	local je, pause = Regelwerk.heilen(if K.modus == "zm" then 9 else 0, 5)
+	if je <= 0 or os.clock() - (k.letzterSchaden or 0) <= pause then return end
+	local t0 = os.clock()
+	local dt = math.min(0.5, t0 - (k.heilZeit or t0))
+	k.heilZeit = t0
+	k.hp = math.min(k.maxHp, k.hp + je * dt)
+	k.hum.Health = k.hp
 end
 
 -- Dauerwirkungen in Klassik: Selbstreparatur, Ruhepuls, Gift, Schild lädt nach, Granaten, Minen
@@ -2282,6 +2297,7 @@ function K.start()
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 			spurMerken(k)
 			if not k.spieler then selbstBewegen(k) end
+			if not k.zombie and k.hp < k.maxHp then vonSelbstHeilen(k) end
 			if k.wurzel.Position.Y < -30 then
 				K.tot(k, letzterFeind(k), false)
 			elseif k.trefferWeit then
@@ -2294,20 +2310,11 @@ function K.start()
 				if not ok then warn("[Blechduell] Bot:", f) end
 				if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
 			else
-				if k.spieler then
+				if k.spieler and not k.imFlug then
 					bewegungPruefen(k)
 					stillPruefen(k)
 				end
-				if K.modus == "kl" then
-					pflege(k)
-				elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
-					-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
-					local t0 = os.clock()
-					local dt = math.min(0.5, t0 - (k.heilZeit or t0))
-					k.heilZeit = t0
-					k.hp = math.min(k.maxHp, k.hp + 9 * dt)
-					k.hum.Health = k.hp
-				end
+				if K.modus == "kl" then pflege(k) end
 			end
 		elseif k.lebt then
 			K.tot(k, nil, false)
@@ -2318,7 +2325,7 @@ function K.start()
 			-- Verteilt: jeder Denkschritt-Takt (0,03 s) bedient nur ein Viertel der Figuren – so rechnen nie alle Bots im selben Bild (das gab Ruckler)
 			task.wait(0.03)
 			scheibe = (scheibe + 1) % 4
-			if K.laeuft then
+			if K.laeuft and not os.steht() then
 				-- Die Wegsuche rechnet in jedem Takt nur ein Stück. Ein Fehler darin darf diese Schleife nie beenden: An ihr hängen alle Bots und Zombies
 				local wegOk, wegFehler = pcall(Karten.takt)
 				if not wegOk then warn("[Blechduell] Wegsuche:", wegFehler) end

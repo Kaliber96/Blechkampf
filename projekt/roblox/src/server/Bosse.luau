@@ -4,6 +4,7 @@
 -- ihn bei jedem Takt weiter. Fällt der Boss oder endet das Match mitten darin, wird der Ablauf einfach nicht weitergeführt und BO.weg räumt auf.
 -- Getroffen wird nur, wer wirklich in der gemalten Fläche steht (BossBau.drin – dieselbe Rechnung, nach der die Spieler sie zeichnen).
 -- Gestalt: shared/BossBau.luau. Bewegung und Effekte: client/Bossbild.luau. Kampf.luau und Main.server.luau rufen hier nur an wenigen Stellen herein.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local Netz = require(RS.Shared.Netz)
 local BB = require(RS.Shared.BossBau)
@@ -159,7 +160,7 @@ end
 local function spieler(): { any }
 	local l = {}
 	for _, z in K.liste do
-		if z.lebt and not z.zombie and z.wurzel then table.insert(l, z) end
+		if z.lebt and not z.zombie and z.wurzel and not z.imFlug then table.insert(l, z) end
 	end
 	return l
 end
@@ -1106,6 +1107,7 @@ function BO.vorSchaden(k: any, betrag: number, von: any, kopf: boolean?): number
 end
 
 require(script.Parent.Bosstaten)(BO) -- Glutofen, Schrottdrache, Haldentitan
+require(script.Parent.Fluchtboss)(BO) -- Kettenwächter: nur bei der Flucht (Flucht.luau), nie in einer gewöhnlichen Welle
 for _, a in BO.ARTEN do assert(BO.TATEN[a.id], a.id) end
 
 return BO

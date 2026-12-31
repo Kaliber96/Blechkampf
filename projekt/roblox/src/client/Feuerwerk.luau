@@ -11,6 +11,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Netz = require(RS.Shared.Netz)
 local Verkauf = require(RS.Shared.Verkauf)
 local HM = require(RS.Shared.Hallenmass)
+local Pc = require(RS.Shared.Parcours)
 local Leistung = require(script.Parent.Leistung)
 local GestenLeiste = require(script.Parent.GestenLeiste)
 local Ton = require(script.Parent.Ton)
@@ -37,9 +38,45 @@ export type Schuss = { t: number, form: string, a: Color3, b: Color3, gross: num
 -- (Strahlen gegen die echte Halle: tests/feuerwerk.sh). von = hier steigt die Rakete auf
 export type Platz = { ort: Vector3, weit: number, von: Vector3, zone: string }
 F.PLAETZE = {} :: { Platz }
+-- Der Parcours hängt mitten in der Luft der Halle: jede Station als Kugel (mit ihrem ganzen Ausschlag)
+local STATION: { { o: Vector3, r: number } } = {}
+for _, s in Pc.STATIONEN do table.insert(STATION, { o = V(s.x, s.y, s.z), r = math.max(s.b, s.l) / 2 + (s.weit or 0) }) end
+-- Kommt die Strecke a–b einer Station näher als luft?
+local function anStation(a: Vector3, b: Vector3, luft: number): boolean
+	local d = b - a
+	local q = math.max(1e-6, d:Dot(d))
+	for _, s in STATION do
+		local k = math.clamp((s.o - a):Dot(d) / q, 0, 1)
+		if (a + d * k - s.o).Magnitude < s.r + luft then return true end
+	end
+	return false
+end
+-- Welcher Teil der Funken eines Sterns flöge gegen Stationen? (Anteil am Rundumblick)
+local function gegenStationen(o: Vector3, weit: number): number
+	local n = 0
+	for _, s in STATION do
+		local d = (s.o - o).Magnitude
+		if d < weit + s.r then n += math.min(1, s.r * s.r / (4 * d * d + 0.01)) end
+	end
+	return n
+end
 local function platz(zone: string, grad: number, r: number, hoch: number, weit: number)
 	local o = HM.ort(grad, r)
-	table.insert(F.PLAETZE, { ort = o + V(0, hoch, 0), weit = weit, von = o + V(0, 1, 0), zone = zone })
+	-- hängt dort der Parcours, rückt der Stern ein Stück zur Seite, und die Rakete steigt neben den Stationen auf
+	local ort, wert = o + V(0, hoch, 0), math.huge
+	for i = 0, 36 do
+		local w, seite = i * 2.4, i * 0.45
+		local c = o + V(math.cos(w) * seite, hoch, math.sin(w) * seite)
+		local n = gegenStationen(c, weit) + i * 0.0005
+		if n < wert - 0.01 then ort, wert = c, n end
+		if wert < 0.03 then break end
+	end
+	local von = V(ort.X, 1, ort.Z)
+	for i = 0, 40 do
+		local c = V(ort.X + math.cos(i * 2.4) * i * 0.6, 1, ort.Z + math.sin(i * 2.4) * i * 0.6)
+		if not anStation(c, ort, 1.5) then von = c break end
+	end
+	table.insert(F.PLAETZE, { ort = ort, weit = weit, von = von, zone = zone })
 end
 do
 	local R, UNTER = HM.RADIUS, HM.AUGE_HOCH - 22 -- so viel Luft bleibt bis zum Rand des Auges und zur Kranbahn darin
@@ -115,6 +152,16 @@ local function verdeckt(a: Vector3, b: Vector3, zone: string): boolean
 		local x, d = c:PointToObjectSpace(a), c:VectorToObjectSpace(b - a)
 		for _, m in PORTAL do if durch(x, d, m[1], m[2], m[3]) then return true end end
 	end
+	-- eine Station des Parcours genau davor (Kugeln sind größer als die flachen Stationen, darum enger gerechnet)
+	local qq = q + dy * dy
+	for _, s in STATION do
+		local x, y, z = s.o.X - a.X, s.o.Y - a.Y, s.o.Z - a.Z
+		local k = (x * dx + y * dy + z * dz) / qq
+		if k > 0 and k < 1 then
+			local r = s.r * 0.6
+			if (x - dx * k) ^ 2 + (y - dy * k) ^ 2 + (z - dz * k) ^ 2 < r * r then return true end
+		end
+	end
 	if zone == "fenster" then
 		-- durch die Scheibe: Wo der Blick die Wand kreuzt, muss sie Fenster sein (unten Brüstung, oben Stirnwand)
 		local ab = a.X * dx + a.Z * dz
@@ -147,6 +194,7 @@ function F.freiNachOben(o: Vector3): boolean
 		local x = c:PointToObjectSpace(o)
 		if math.abs(x.X) < PORTAL[1][1] + 2 and math.abs(x.Z) < PORTAL[2][2] + 4 then return false end
 	end
+	if anStation(o + V(0, 3, 0), V(o.X, HM.AUGE_HOCH - 28, o.Z), 2) then return false end
 	return true
 end
 -- Wer selbst zündet, steht oft an einem Gerät und schaut auf eine Wand. kopf = Ort seines Kopfs von der Hallenmitte aus, bild = Lage der Kamera:
@@ -187,7 +235,7 @@ function F.waehlen(s: Schuss, bild: CFrame?, hoch: number, breit: number, zuletz
 			local gross = math.min(1, p.weit / math.max(1, (p.ort - bild.Position).Magnitude) / 0.3)
 			w += 200 * (1 - F.sicht(p, bild, hoch, breit, s.blick) * (0.6 + 0.4 * gross))
 		end
-		if von and (p.zone == "fenster" or p.zone == "oben" or p.zone == "seite" or verdeckt(V(von.X, p.ort.Y - 6, von.Z), p.ort, p.zone)) then w += 1000 end
+		if von and (p.zone == "fenster" or p.zone == "oben" or p.zone == "seite" or verdeckt(V(von.X, p.ort.Y - 6, von.Z), p.ort, p.zone) or anStation(von, p.ort, 1.5)) then w += 1000 end
 		if w < wert then best, wert = i, w end
 	end
 	return best

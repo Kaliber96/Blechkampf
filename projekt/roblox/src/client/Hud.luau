@@ -5,6 +5,7 @@
 local TweenService = game:GetService("TweenService")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
+local RkAlle = require(RS.Shared.RkAlle)
 local Sprache = require(RS.Shared.Sprache)
 local R = require(RS.Shared.Regeln)
 local Glas = require(script.Parent.Glas)
@@ -499,6 +500,9 @@ function Hud.ladeStriche(): number return ringAn end
 -- ---------- Punkteband ----------
 local TEAM_ROT, TEAM_BLAU = Color3.fromHex(D.TEAMFARBEN[1][1]), Color3.fromHex(D.TEAMFARBEN[2][1])
 Hud.TEAM = { TEAM_ROT, TEAM_BLAU }
+for i = 3, RkAlle.ZAHL do Hud.TEAM[i] = Color3.fromHex(D.TEAMFARBEN[i][1]) end -- Raketenkrieg „Alle gegen alle“: je Stellung eine Farbe
+-- Gibt es zwei Teams? (im Raketenkrieg nur ohne „Alle gegen alle“)
+function Hud.zweiTeams(s: any): boolean return s.modus == "tdm" or (s.modus == "rk" and not s.alle) end
 
 -- Eigener Platz in der Tafel (der Server schickt sie schon sortiert)
 function Hud.platz(s: any, uid: number): (number?, any)
@@ -553,7 +557,18 @@ function Hud.bandBild(s: any, uid: number): (BandSeite?, BandSeite?, string)
 		end
 		return table.concat(l, "  ·  ")
 	end
-	if s.modus == "rk" and s.rk and s.rk.seiten and s.rk.seiten[1] then
+	if s.modus == "rk" and s.alle then
+		-- links der eigene Kern, rechts der, auf den die eigenen Raketen gehen
+		local function kern(i: any, name: string, spieler: boolean): BandSeite?
+			local x = if type(i) == "number" and s.rk and s.rk.seiten then s.rk.seiten[i + 1] else nil
+			if not x or x.leer then return nil end
+			return { name = name, spieler = spieler, farbe = Hud.TEAM[i + 1], anteil = x.hp / math.max(1, x.mhp or x.hp),
+				wert = if x.neu then "neu in " .. x.neu .. " s" else zahl(x.hp) .. (if x.sh > 0 then " +" .. zahl(x.sh) else "") .. (if x.emp > 0 then " EMP" else "") }
+		end
+		local wen = s.rk and s.rk.ziel
+		local l, r = spannung(kern(s.rk and s.rk.team, "Dein Kern", false), kern(wen, if wen then tostring(s.rk.seiten[wen + 1].name) else "", true))
+		return l, r, mit(platzText, if ich then "Punkte: " .. ich.punkte else "", if s.rk and s.rk.endspurt then "ENDSPURT" else "")
+	elseif s.modus == "rk" and s.rk and s.rk.seiten and s.rk.seiten[1] then
 		local function basis(i: number): BandSeite
 			local x = s.rk.seiten[i]
 			return { name = if i == 1 then "Rot" else "Blau", farbe = Hud.TEAM[i], anteil = x.hp / math.max(1, x.mhp or x.hp), wert = zahl(x.hp) .. (if x.sh > 0 then " +" .. zahl(x.sh) else "") .. (if x.emp > 0 then " EMP" else "") }
@@ -568,7 +583,9 @@ function Hud.bandBild(s: any, uid: number): (BandSeite?, BandSeite?, string)
 		local rot, blau = spannung(team(1, "Rot"), team(2, "Blau"), ziel)
 		return rot, blau, mit(platzText, "Ziel: " .. s.ziel)
 	elseif s.modus == "zm" then
-		return nil, nil, mit(if s.zm and s.zm.pause then "" else "Zombies übrig: " .. tostring(s.zombies), if s.zm then "Ersatz-Akkus: " .. tostring(s.zm.akkus) else "")
+		local ziele = s.zm and s.zm.kauf and s.zm.kauf.ziele
+		local auf = ziele and ziele.auf -- läuft gerade ein Auftrag? (ZmZiele)
+		return nil, nil, mit(if s.zm and s.zm.pause then "" else "Zombies übrig: " .. tostring(s.zombies), if s.zm then "Ersatz-Akkus: " .. tostring(s.zm.akkus) else "", if auf and auf.phase == "laeuft" and auf.art ~= "heil" then "Auftrag: " .. auf.hat .. "/" .. auf.ziel else "")
 	end
 	-- Jeder gegen jeden: links man selbst, rechts der Beste der anderen
 	local gegner: any = nil
@@ -800,10 +817,11 @@ Hud.MENU_KLEIN = 34 -- Handy: so groß steht MENÜ während der Kartenwahl in de
 Hud.wahlOben = math.huge -- Handy: Oberkante des Kartenfensters
 Hud.wahlTief = nil :: number? -- PC, Tablet: Fenster in der Mitte, Meldungen darunter
 Hud.tafelUnten = 0 -- PC, Tablet, Klassik: Unterkante der Tafel „Zweikampf“ und Co. (Klmehrbild), Meldungen darunter
+Hud.fluchtKarte = false -- Zombies: die Leiste der Flucht, darunter oder an derselben Stelle (Fluchtbild)
 Hud.pauseKarte = false -- Zombies: Die Karte „Nächste Welle in …“ steht dort, wo sonst der Balken des Bosses ist (Zmbild)
 -- So viel tiefer beginnen Ansagen und Meldungen, solange oben ein Balken oder diese Karte steht
 Hud.punkteZu = false -- Handy, Zombies: Der Kaufhinweis steht dort, wo sonst Schaden und XP stehen (ZmOrte)
-function Hud.obenBelegt(): number return if Hud.bossDa then (if Hud.handy then 44 else 44 * Hud.bossZahl) elseif Hud.pauseKarte then 54 else 0 end
+function Hud.obenBelegt(): number return if Hud.bossDa then (if Hud.handy then 44 else 44 * Hud.bossZahl) else (if Hud.pauseKarte then 54 else 0) + (if Hud.fluchtKarte then 54 else 0) end
 local function toastOben(): number
 	if Hud.wahlUnten and not Hud.menuAuf then return Hud.wahlUnten end
 	if Hud.klein and Hud.menuAuf then return 6 end -- über der Titelzeile des Menüs, nicht über der Abstimmung
@@ -916,6 +934,7 @@ function Hud.texteLegen()
 end
 -- Etwas ist gekommen oder gegangen (Knopf, Menü, Steckbrief …): Alle, die sich danach richten, legen sich neu
 Hud.beiPlatz = {} :: { () -> () }
+Hud.beiMeldung = nil :: (() -> ())? -- eine neue Meldung ist da (Lohn schiebt seine Zeilen darunter)
 function Hud.platzNeu()
 	if not Hud.handy then return end
 	Hud.texteLegen()

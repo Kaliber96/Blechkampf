@@ -5,6 +5,7 @@
 -- Alles, was in der Welt steht oder fliegt, ist ein unsichtbares Teil im Ordner workspace.TdmDinge mit Angaben (Art, Team, Bis …). Der Spieler-Teil baut dazu
 -- die Gestalt. So sieht auch jeder alles, der erst mitten im Match dazukommt, und mit dem Ordner ist auf einen Schlag alles weg.
 -- Drohnen liegen mit Absicht nicht bei den Effekten: Nur so trifft sie eine Kugel.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local T = require(RS.Shared.TdmDaten)
 local Netz = require(RS.Shared.Netz)

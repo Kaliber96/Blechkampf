@@ -1,5 +1,6 @@
 --!strict
 -- Das Fenster nach der Wahl einer Spielart (Kachel im Menü oder Schritt in ein Portal): öffentlich oder privat, Runden, Rundenlänge, Spielerzahl, Bots.
+-- Danach die Reiter mit den Regeln der Spielart (Spielwahl.MEHR) und „Zurücksetzen“.
 -- Dazu die Eingabe eines Beitritts-Codes. Zeigt nur an und fragt den Server; welche Werte es gibt, steht in shared/Spielwahl.luau.
 -- Alles sind Knöpfe zum Antippen: gleich zu bedienen mit Finger, Maus und Controller. Am kleinsten Handy (568 × 320) passt es ohne Rollen.
 local Players = game:GetService("Players")
@@ -116,16 +117,15 @@ local function einstellen(m: string)
 	local privat = M.privat or r ~= nil
 	titel.Text = G.stand.wahl[M.nr].modusName
 	titel.TextColor3 = Wahlfeld.farbe(m):Lerp(W.WEISS, 0.35)
-	-- Oben rechts die Seiten: „Runde“ und die Regeln dieser Spielart, am kleinen Handy auf zwei Seiten verteilt
-	local alle = Spielwahl.MEHR[m]
-	local jeSeite = if Hud.klein then 3 else 6
-	local seiten = 1 + math.ceil(#alle / jeSeite)
+	-- Oben rechts die Reiter: „Runde“ und die Regeln dieser Spielart. Auf jedem höchstens vier Zeilen, dieselben auf jedem Gerät
+	local alle, reiter = Spielwahl.MEHR[m], Spielwahl.reiter(m)
+	local seiten = 1 + #reiter
 	M.seite = math.clamp(M.seite, 1, seiten)
-	local rechts = math.floor(breit * 0.4)
+	local rechts = math.floor(breit * 0.3)
 	local tb = (breit - rechts - 82) / seiten
 	titel.Size = UDim2.fromOffset(rechts - 24, 32)
 	for i = 1, seiten do
-		taste("Seite_" .. i, if i == 1 then "Runde" elseif seiten == 2 then "Regeln" elseif i == 2 then "Regeln 1" else "Regeln 2", M.seite == i, UDim2.fromOffset(rechts + (i - 1) * tb, 6), UDim2.fromOffset(tb - LUFT, 36), function()
+		taste("Seite_" .. i, if i == 1 then "Runde" else reiter[i - 1], M.seite == i, UDim2.fromOffset(rechts + (i - 1) * tb, 6), UDim2.fromOffset(tb - LUFT, 36), function()
 			M.seite = i
 			malen()
 		end)
@@ -151,13 +151,15 @@ local function einstellen(m: string)
 		reihe("Leute", "Spielerzahl", "leute", Spielwahl.leute(m, privat), tostring)
 		if Spielwahl.botsWaehlbar(m) then reihe("Bots", "Bots", "bots", { true, false }, function(v) return if v then "Mit Bots" else "Ohne Bots" end) end
 	else
-		for i = (M.seite - 2) * jeSeite + 1, math.min(#alle, (M.seite - 1) * jeSeite) do
-			local q = alle[i]
+		for _, q in alle do
+			if q.seite ~= reiter[M.seite - 1] or not Spielwahl.wirkt(w, q.id) then continue end
 			local werte, jetzt = Spielwahl.mehrWerte(m, q), Spielwahl.mehrWert(w, q.id)
 			local function stellen(v: any)
 				local n: any = table.clone(w)
 				n.mehr = table.clone(w.mehr or {})
 				n.mehr[q.id] = if v == Felder.VON[q.id].vorgabe then nil else v
+				-- Alle gegen alle hat acht Stellungen, das Team-Spiel drei gegen drei: Die Spielerzahl geht mit (und lässt sich danach ändern)
+				if q.id == "rkArt" and v ~= jetzt then n.leute = if v == "alle" then Felder.PLAETZE else Spielwahl.normal(m).leute end
 				M.gemerkt[m] = n
 			end
 			local l = {}
@@ -178,7 +180,7 @@ local function einstellen(m: string)
 	-- Kleines Handy: „Öffentlich/Privat“ und „Mit/Ohne Bots“ teilen sich eine Zeile, sonst wären die Knöpfe zu niedrig für einen Finger
 	local neben: any = nil
 	if Hud.klein and #zeilen == 5 then neben = table.remove(zeilen) end
-	local h = math.clamp(math.floor(platz / (if Hud.klein then 4 elseif M.seite > 1 then 6 else 5)) - LUFT, 34, 52)
+	local h = math.clamp(math.floor(platz / (if Hud.klein then 4 else 5)) - LUFT, 34, 52)
 	local y = KOPF
 	local links = math.floor(breit * 0.24)
 	for _, z in zeilen do
@@ -202,13 +204,16 @@ local function einstellen(m: string)
 		y += h + LUFT
 	end
 	schrift("Hinweis", M.hinweis(m, w), UDim2.new(0, 16, 1, -fuss - text - 8), UDim2.new(1, -32, 0, text), if Hud.klein then 12 else 14, W.GRAU)
-	local unten = UDim2.new(0, 14, 1, -fuss - 4)
-	if r then
-		taste("Los", "Übernehmen", true, unten, UDim2.new(1, -28, 0, fuss - 4), M.los)
-	else
-		taste("Code", "Mit Code beitreten", false, unten, UDim2.new(0.36, -10, 0, fuss - 4), function() M.codeAuf() end)
-		taste("Los", if privat then "Private Runde eröffnen" else "Spielen", true, UDim2.new(0.36, 12, 1, -fuss - 4), UDim2.new(0.64, -26, 0, fuss - 4), M.los)
-	end
+	-- unten: Code (nicht im Warteraum), alles zurück auf normal, los
+	local ab1 = if r then 0 else 0.3
+	if not r then taste("Code", "Mit Code beitreten", false, UDim2.new(0, 14, 1, -fuss - 4), UDim2.new(ab1, -14 - LUFT, 0, fuss - 4), function() M.codeAuf() end) end
+	local normal = Spielwahl.gleich(w, Spielwahl.normal(m))
+	local weg = taste("Normal", "Zurücksetzen", false, UDim2.new(ab1, if r then 14 else 0, 1, -fuss - 4), UDim2.new(0.22, if r then -14 - LUFT else -LUFT, 0, fuss - 4), function()
+		M.gemerkt[m] = nil
+		malen()
+	end)
+	weg.Active, weg.Selectable, weg.TextTransparency = not normal, not normal, if normal then 0.55 else 0
+	taste("Los", if r then "Übernehmen" elseif privat then "Private Runde eröffnen" else "Spielen", true, UDim2.new(ab1 + 0.22, 0, 1, -fuss - 4), UDim2.new(1 - ab1 - 0.22, -14, 0, fuss - 4), M.los)
 end
 
 -- ---------- Seite 2: Code eingeben ----------

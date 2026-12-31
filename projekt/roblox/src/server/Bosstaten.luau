@@ -1,6 +1,7 @@
 --!strict
 -- Fähigkeiten von Glutofen, Schrottdrache und Haldentitan. Gebaut aus denselben Bausteinen wie in Bosse.luau (BO.bausteine): Fläche malen, warten, zuschlagen, verschnaufen.
 -- Regeln und Zeiten stehen im Kopf von Bosse.luau; tests/bosse.sh prüft jede Fähigkeit einzeln.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local BB = require(RS.Shared.BossBau)
 local Karten = require(script.Parent.Karten)

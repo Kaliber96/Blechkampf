@@ -48,7 +48,7 @@ function B.boden(o: Instance, mitte: Vector3)
 	local FUGE = Color3.fromRGB(84, 82, 78)
 	for i = 0, 11 do
 		local b = W.platz(i * 30 + 7.5, 74)
-		kasten(b, 0.2, 0.05, 104, 0, 0.012, 0, FUGE, M.Concrete, nil, false, nil, nil, nil, "Feinheit")
+		kasten(b, 0.2, 0.05, 104, 0, -0.005, 0, FUGE, M.Concrete, nil, false, nil, nil, nil, "Feinheit")
 	end
 	-- Hinter dem Koloss: ein Bild auf dem Boden, Reifenspuren in weitem Bogen und zwei Flicken aus Riffelblech
 	local sued = kasten(null + V(0, 0, 77), 20, 0.04, 20, 0, 0.03, 0, F.dunkel, M.Metal, nil, false, nil, PI, nil, "Bodenbild")
@@ -57,15 +57,17 @@ function B.boden(o: Instance, mitte: Vector3)
 	for i = 0, 3 do
 		for _, r in { 66.5, 69.6 } do
 			local g = 128 + i * 9
-			kasten(W.platz(g, r), sehne(r, 9) * 1.06, 0.05, 0.85, 0, 0.026, 0, Color3.fromRGB(66, 64, 61), M.Asphalt, nil, false, nil, nil, nil, "Feinheit").Transparency = 0.5
+			kasten(W.platz(g, r), sehne(r, 9) * 1.06, 0.05, 0.85, 0, 0.017, 0, Color3.fromRGB(66, 64, 61), M.Asphalt, nil, false, nil, nil, nil, "Feinheit").Transparency = 0.5
 		end
 	end
 	for i, q in { { 208, 72, 0.3 }, { 226, 66, -0.5 }, { 100, 88, 0.2 } } do kasten(W.platz(q[1], q[2]), 6.4 - i * 0.6, 0.08, 4.4, 0, 0.03, 0, W.dunkler(F.riffel, 0.12 * i), M.DiamondPlate, S.riffel, false, nil, q[3], nil, "Feinheit") end
-	-- Startplatte vor dem Koloss: Hier kommt man an. Von ihr gehen die sieben Wege aus
+	-- Startplatte vor dem Koloss: Hier kommt man an. Von ihr gehen die sieben Wege aus. Sie endet kurz vor der Platte des Kolosses: Bis R-4.11 war sie so groß,
+	-- dass beide Platten ineinandersteckten (Meldung des Besitzers)
 	local start = null + HM.START
-	walze(start, 0.14, 21, 0, 0.02, 0, F.dunkel, M.Metal, nil, false, "Platte")
-	walze(start, 0.18, 19.4, 0, 0.05, 0, F.rost2, M.CorrodedMetal, S.rost, false, "Platte")
-	local bild = kasten(start, 15, 0.04, 15, 0, 0.15, 0, F.dunkel, M.Metal, nil, false, nil, nil, nil, "Startbild")
+	local rand = (HM.KOLOSS - HM.START).Magnitude - (HM.SOCKEL_R + 1.7) - 0.15
+	walze(start, 0.14, 2 * rand, 0, 0.02, 0, F.dunkel, M.Metal, nil, false, "Platte")
+	walze(start, 0.18, 2 * rand - 1.4, 0, 0.05, 0, F.rost2, M.CorrodedMetal, S.rost, false, "Platte")
+	local bild = kasten(start, 11, 0.04, 11, 0, 0.17, 0, F.dunkel, M.Metal, nil, false, nil, nil, nil, "Startbild")
 	bild.Transparency = 1
 	bild:SetAttribute("Wappen", "Wolf rot 0 oben") -- das Bild malt jeder Rechner selbst (client/Wappen.luau)
 	-- Wege zu den Portalen: erst eine schmale Stahlbahn, dann breite Platten mit Kabelkanälen und eingelassenen Lichtern in der Farbe des Portals.
@@ -75,9 +77,10 @@ function B.boden(o: Instance, mitte: Vector3)
 		local ziel = mitte + V(q.x, 0, q.z)
 		local hin = (ziel - von).Unit
 		local lang = (ziel - von).Magnitude - 9.5
-		local schmal, sl = HM.strecke(von + hin * 12, von + hin * 29)
-		local h = (nr % 3) * 0.006 -- nah am Start liegen die Bahnen dicht beieinander
-		kasten(schmal, 2.6, 0.1, sl, 0, 0.03 + h, 0, F.riffel, M.DiamondPlate, S.riffel, false, nil, nil, nil, "Platte")
+		local schmal, sl = HM.strecke(von + hin * (rand + 0.25), von + hin * 29)
+		-- 2 Studs breit: So berühren sich zwei Bahnen auch direkt an der Startplatte nicht (kleinster Winkel zwischen zwei Portalen: 15,7 Grad)
+		local h = (nr % 3) * 0.006
+		kasten(schmal, 2, 0.1, sl, 0, 0.03 + h, 0, F.riffel, M.DiamondPlate, S.riffel, false, nil, nil, nil, "Platte")
 		-- zwei Heere, zwei Farben: links die eine, rechts die andere (Team-Deathmatch), wie am Portal selbst
 		for s, f in if q.farbe2 == q.farbe then { q.farbe } else { q.farbe, q.farbe2 } do
 			local halb = q.farbe2 ~= q.farbe
@@ -128,7 +131,7 @@ function B.boden(o: Instance, mitte: Vector3)
 	end
 	-- abgelaufene Fahrspur rund um den Platz, stellenweise fort
 	for i = 0, 35 do
-		if z() > 0.22 then kasten(HM.platz(mitte + HM.PLATZ, i * 10, 30.5), sehne(30.5, 10) * (0.7 + z() * 0.3), 0.05, 0.9, 0, 0.018, 0, W.dunkler(F.gelb, 0.3 + z() * 0.25), M.Concrete, nil, false, nil, nil, nil, "Feinheit") end
+		if z() > 0.22 then kasten(HM.platz(mitte + HM.PLATZ, i * 10, 30.5), sehne(30.5, 10) * (0.7 + z() * 0.3), 0.05, 0.9, 0, 0.006, 0, W.dunkler(F.gelb, 0.3 + z() * 0.25), M.Concrete, nil, false, nil, nil, nil, "Feinheit") end
 	end
 	-- Ölflecken und ausgebesserte Stellen
 	local estrich = Color3.fromRGB(136, 133, 126) -- wie der Boden
@@ -136,8 +139,8 @@ function B.boden(o: Instance, mitte: Vector3)
 		local g, r = i * 137.5 + z() * 20, 36 + z() * 74
 		local b = W.platz(g, r)
 		local d = 3 + z() * 6
-		walze(b, 0.04, d, 0, 0.022 + i * 0.0008, 0, W.dunkler(estrich, 0.14 + z() * 0.12), M.Concrete, nil, false, "Feinheit")
-		walze(b, 0.04, d * 0.55, d * 0.42, 0.038 + i * 0.0008, z() * 2, W.dunkler(estrich, 0.36), M.SmoothPlastic, nil, false, "Feinheit").Reflectance = 0.05
+		walze(b, 0.04, d, 0, 0.034 + i * 0.001, 0, W.dunkler(estrich, 0.14 + z() * 0.12), M.Concrete, nil, false, "Feinheit")
+		walze(b, 0.04, d * 0.55, d * 0.42, 0.046 + i * 0.001, z() * 2, W.dunkler(estrich, 0.36), M.SmoothPlastic, nil, false, "Feinheit").Reflectance = 0.05
 	end
 end
 

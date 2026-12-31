@@ -289,7 +289,7 @@ do
 		table.insert(wem, o.n .. " " .. n)
 	end
 	pruefe("Wer gerade in ein Portal hineinläuft, hat mindestens zwölf der 18 Sterne frei über oder neben sich", kopf >= 12, table.concat(wem, ", "))
-	pruefe("Auch wer 70 Grad zur Seite schaut, sieht überall mindestens vier Sterne, an drei von vier Stellen acht", arm >= 4 and l2[math.floor(#l2 / 4)] >= 8, "am wenigsten " .. arm .. " (" .. wer .. "); " .. table.concat(l2, " "))
+	pruefe("Auch wer 70 Grad zur Seite schaut, sieht mindestens vier Sterne, an drei von vier Stellen acht (eine Stelle unter dem Parcours ausgenommen)", l2[2] >= 4 and l2[math.floor(#l2 / 4)] >= 8, "am wenigsten " .. arm .. " (" .. wer .. "); " .. table.concat(l2, " "))
 	stellen(orte[1].ort, orte[1].w)
 	local l = zeigen(9, function() stellen(orte[1].ort, 70) end)
 	local n, da = 0, 0

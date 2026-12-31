@@ -308,8 +308,12 @@ local function dorf()
 		k(d[3] * 1.6, 0.4, 0.3, d[1] + d[3] * 0.8, 1.9, d[2], f.BRETT, f.HOLZ, WEG)
 	end
 	for _, x in { -162, -154 } do w(0.4, 6, x, 3, 140, f.BRETT2, f.HOLZ, WEG) end
-	k(8, 0.08, 0.08, -158, 5.9, 140, f.SCHWARZ, f.GLATT)
-	for i = 0, 2 do k(1.8, 2.4, 0.1, -160.4 + i * 2.4, 4.7, 140, ton(if i == 1 then B.team() else PAPIER, 0.2), f.STOFF, { f = true, r = W3((i - 1) * 0.12, 0, 0) }) end
+	k(8, 0.08, 0.08, -158, 5.9, 140, f.SCHWARZ, f.GLATT, { frei = true }).Name = "Waesche" -- (die Leine: über den Köpfen)
+	for i = 0, 2 do
+		-- die Tücher hängen auf Kopfhöhe: Man geht hindurch (im Wegenetz ist dort frei; mit festen Tüchern blieb ein Bot davor stehen)
+		local t = k(1.8, 2.4, 0.1, -160.4 + i * 2.4, 4.7, 140, ton(if i == 1 then B.team() else PAPIER, 0.2), f.STOFF, { f = true, frei = true, r = W3((i - 1) * 0.12, 0, 0) })
+		t.Name, t.CanCollide, t.CanQuery = "Waesche", false, false
+	end
 	-- Zelte: Feldbetten und Kisten an den Wänden
 	for _, z in { -138, -171 } do
 		for _, e in BEIDE do

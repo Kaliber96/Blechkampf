@@ -105,7 +105,7 @@ function ZR.tuer(m: Model, t: ZK.Tuer, cf: CFrame)
 		teil("Tuerblatt", V(b, h, 0.9), CFrame.new(0, h / 2, 0), c(116, 132, 144), M.Metal, true, BL)
 		for i = 1, 5 do teil("Rippe", V(b - 0.2, 0.3, 1.2), CFrame.new(0, i * h / 6 + 0.6, 0), c(86, 100, 112), M.Metal, false) end
 		teil("Leiste", V(b - 0.1, 1.1, 1.3), CFrame.new(0, 0.6, 0), c(212, 168, 48), M.Metal, false)
-		for i = -1, 1 do teil("Leiste", V(b / 7, 1.12, 1.34), CFrame.new(i * b / 3.2, 0.6, 0), c(44, 44, 46), M.Metal, false) end
+		for i = -1, 1 do teil("Leiste", V(b / 7, 1.18, 1.4), CFrame.new(i * b / 3.2, 0.6, 0), c(44, 44, 46), M.Metal, false) end
 	elseif t.art == "gitter" then
 		-- Scherengitter: Stäbe vor einer dunklen Platte aus Lochblech
 		local p = teil("Tuerblatt", V(b, h, 0.5), CFrame.new(0, h / 2, 0), c(58, 62, 66), M.Metal, true)
@@ -339,7 +339,7 @@ function ZR.einrichten(B: any, Weg: any)
 		if not platz(x, z, if laengs then 18 else 7.5, if laengs then 7.5 else 18, 8) then return end
 		k(x, z, 0.3, if laengs then 18 else 7.5, 7.7, if laengs then 7.5 else 18, f, M.Metal, BL)
 		for i = -3, 3 do
-			if laengs then zier(x + i * 2.6, z, 0.3, 0.5, 7.7, 7.8, f:Lerp(Color3.new(0, 0, 0), 0.22), M.Metal) else zier(x, z + i * 2.6, 0.3, 7.8, 7.7, 0.5, f:Lerp(Color3.new(0, 0, 0), 0.22), M.Metal) end
+			if laengs then zier(x + i * 2.6, z, 0.24, 0.5, 7.9, 7.8, f:Lerp(Color3.new(0, 0, 0), 0.22), M.Metal) else zier(x, z + i * 2.6, 0.24, 7.8, 7.9, 0.5, f:Lerp(Color3.new(0, 0, 0), 0.22), M.Metal) end
 		end
 	end
 	local function laster(x: number, z: number, laengs: boolean, f: Color3, plane: Color3)
@@ -884,7 +884,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(60, 51, 0.6, 25, 1, 6, DUNKEL, M.Metal)
 		k(60, 51, 1.6, 26, 3.6, 8, c(120, 84, 66), M.Metal, "BD_Rostblech")
 		bt("Moebel", V(23, 2.4, 6.4), CFrame.new(60, R.y + 5.6, 51) * CFrame.Angles(0.04, 0.02, 0.05), c(112, 106, 98), M.Slate, true)
-		for i = -4, 4 do zier(60 + i * 3, 51, 1.6, 0.5, 3.6, 8.2, c(92, 66, 54), M.Metal) end
+		for i = -4, 4 do zier(60 + i * 3, 51, 1.5, 0.5, 3.8, 8.2, c(92, 66, 54), M.Metal) end
 	end
 	container(112, 58, true, c(120, 112, 66))
 	faesser(22, 38, c(170, 120, 52))
@@ -893,8 +893,8 @@ function ZR.einrichten(B: any, Weg: any)
 	for i = 0, 5 do -- Tragbögen
 		local x = 12 + i * 24
 		stelle(x, 57)
-		zier(x, 57, 14.6, 1.4, 1.4, 75, c(92, 84, 76), M.Metal)
-		for _, z in { 19.5, 94.5 } do zier(x, z, 0, 1.4, 16, 1, c(92, 84, 76), M.Metal) end
+		zier(x, 57, 14.6, 1.56, 1.4, 75, c(92, 84, 76), M.Metal)
+		for _, z in { 19.5, 94.5 } do zier(x, z, 0, 1.24, 16, 1, c(92, 84, 76), M.Metal) end
 	end
 	raum("heiz")
 	for _, o in { { -45, -57 }, { -10, -57 } } do -- Kessel
@@ -947,7 +947,7 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	local function buecher(x: number, z: number, l: number, saat: number) -- hohes Bücherregal in x-Richtung, von beiden Seiten voll
 		if not platz(x, z, l, 3.4, 12) then return end
-		k(x, z, 0, l, 12, 0.4, c(92, 62, 40), M.WoodPlanks)
+		k(x, z, 0, l - 0.3, 12, 0.4, c(92, 62, 40), M.WoodPlanks)
 		for _, e in { -1, 1 } do k(x + e * (l / 2 - 0.25), z, 0, 0.5, 12.2, 3.4, c(82, 54, 34), M.WoodPlanks) end
 		for y = 0, 4 do k(x, z, y * 2.95, l - 1, 0.3, 3.2, c(92, 62, 40), M.WoodPlanks) end
 		local FARBEN = { c(142, 48, 44), c(46, 84, 74), c(56, 74, 122), c(176, 136, 62), c(96, 60, 92) }
@@ -996,7 +996,7 @@ function ZR.einrichten(B: any, Weg: any)
 		for _, e in { -1, 1 } do zier(x + e * 3.6, -2, 0.02, 1, 0.08, 44, c(44, 42, 58), M.SmoothPlastic) end
 		zier(x, 12, 0.17, 5.8, 0.03, 0.3, c(255, 92, 160), M.Neon)
 		if platz(x, -27, 7.6, 5, 9) then
-			k(x, -29, 0, 7.6, 9, 1, c(52, 46, 74), M.Metal)
+			k(x, -29, 0, 7.8, 9.2, 1.1, c(52, 46, 74), M.Metal)
 			k(x, -27, 6, 7.6, 3, 5, c(214, 92, 140), M.SmoothPlastic)
 			zier(x, -24.45, 6.4, 6.6, 2.2, 0.1, if i == 0 then c(90, 220, 255) else c(255, 190, 90), M.Neon)
 			for r2 = 0, 3 do
@@ -1254,7 +1254,7 @@ function ZR.einrichten(B: any, Weg: any)
 	for _, e in { -1, 1 } do
 		zier(e * 40, 0, 0.02, 0.6, 0.06, 46, c(240, 236, 224), M.SmoothPlastic)
 		zier(0, e * 23, 0.02, 80.6, 0.06, 0.6, c(240, 236, 224), M.SmoothPlastic)
-		zier(e * 33, 0, 0.02, 14, 0.05, 15, c(58, 104, 132), M.Concrete)
+		zier(e * 33, 0, 0, 14, 0.03, 15, c(58, 104, 132), M.Concrete)
 		if platz(e * 42, 0, 4, 4, 15) then
 			k(e * 43, 0, 0, 1, 13, 1, DUNKEL, M.Metal)
 			zier(e * 41, 0, 12, 4.6, 0.6, 0.6, DUNKEL, M.Metal)
@@ -1650,30 +1650,78 @@ function ZR.einrichten(B: any, Weg: any)
 end
 
 
--- Woher die Zombies kommen: vernageltes Fenster, offener Lüftungsschacht, Loch mit Schutt, Gully. Flach an der Wand, niemand stößt daran
+-- Wo die Zombies hereinkommen. Die Wand ist dort ausgeschnitten (ZmBau.nischen fragt hier nach dem Maß), diese Funktion baut den Rand und was davor liegt
+ZR.SCHWARZ = c(11, 12, 14)
+-- b = Breite, u und o = Unter- und Oberkante über dem Boden. hoehe = so hoch ist die Wand; auf der Brüstung eines Dachs ist das Loch entsprechend niedriger
+function ZR.nische(e: ZK.Einstieg, hoehe: number): { b: number, u: number, o: number }?
+	local dach = math.max(1.6, hoehe - 0.6)
+	if e.art == "fenster" then return { b = 5.2, u = math.min(1.8, dach - 1.4), o = math.min(8.1, dach) } end
+	if e.art == "schacht" then return { b = 4.8, u = 0, o = math.min(5, dach) } end
+	if e.art == "haufen" then return { b = 5.8, u = 0, o = math.min(6.2, dach) } end
+	return nil
+end
 function ZR.einstieg(B: any, e: ZK.Einstieg)
-	local cf = CFrame.new(e.pos) * CFrame.Angles(0, math.rad(e.blick), 0) * CFrame.new(0, 0, if e.art == "gully" then 0 else 2.4) -- Wandfläche; nach vorn (-Z) in den Raum
-	local function z(g: Vector3, o: CFrame, f: Color3, st: Enum.Material) B.teil("Einstieg", g, cf * o, f, st, false) end
-	local SCHWARZ = c(16, 17, 19)
+	local cf = CFrame.new(e.pos) * CFrame.Angles(0, math.rad(e.blick), 0) * CFrame.new(0, 0, if e.art == "gully" then 0 else 2.4) -- Wandfläche; nach vorn (-Z) in den Raum, nach +Z in die Wand
+	local function z(g: Vector3, o: CFrame, f: Color3, st: Enum.Material, art: string?): BasePart return B.teil("Einstieg", g, cf * o, f, st, false, nil, art) end
+	local r = ZK.RAEUME[e.raum]
+	local s = STIL[r.stil]
 	if e.art == "gully" then
-		B.teil("Einstieg", V(0.12, 5.4, 5.4), CFrame.new(e.pos + V(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2), c(74, 76, 80), M.DiamondPlate, false, nil, "rohr")
-		B.teil("Einstieg", V(0.14, 4.4, 4.4), CFrame.new(e.pos + V(0, 0.06, 0)) * CFrame.Angles(0, 0, math.pi / 2), SCHWARZ, M.SmoothPlastic, false, nil, "rohr")
-		B.teil("Einstieg", V(4.2, 0.35, 4.2), CFrame.new(e.pos + V(3.4, 0.4, 1.2)) * CFrame.Angles(0.05, 0.4, 0.16), c(92, 94, 98), M.DiamondPlate, false)
-	elseif e.art == "fenster" then
-		z(V(5.4, 6.4, 0.2), CFrame.new(0, 5, -0.05), SCHWARZ, M.SmoothPlastic)
-		for _, s2 in { -1, 1 } do z(V(0.5, 7, 0.5), CFrame.new(s2 * 2.8, 5, -0.15), c(104, 92, 76), M.WoodPlanks) end
-		z(V(6.2, 0.6, 0.8), CFrame.new(0, 1.6, -0.3), c(104, 92, 76), M.WoodPlanks)
-		z(V(6.4, 0.9, 0.3), CFrame.new(0, 6.6, -0.35) * CFrame.Angles(0, 0, 0.16), HOLZ, M.WoodPlanks)
-		z(V(6.4, 0.9, 0.3), CFrame.new(0.2, 4.2, -0.4) * CFrame.Angles(0, 0, -0.24), KARTON, M.WoodPlanks)
+		-- offener Schacht mit Kragen, daneben der Deckel
+		local hoch = CFrame.Angles(0, 0, math.pi / 2)
+		B.teil("Einstieg", V(0.1, 5.8, 5.8), CFrame.new(e.pos + V(0, 0.05, 0)) * hoch, c(92, 90, 86), M.Concrete, false, nil, "rohr")
+		B.teil("Einstieg", V(0.2, 5, 5), CFrame.new(e.pos + V(0, 0.1, 0)) * hoch, c(74, 76, 80), M.Metal, false, nil, "rohr")
+		B.teil("Einstieg", V(0.26, 4.3, 4.3), CFrame.new(e.pos + V(0, 0.13, 0)) * hoch, ZR.SCHWARZ, M.SmoothPlastic, false, nil, "rohr")
+		local deckel = CFrame.new(e.pos + V(3.5, 0.42, 1.2)) * CFrame.Angles(0, 0.4, 0.14)
+		B.teil("Einstieg", V(0.3, 4.3, 4.3), deckel * hoch, c(86, 88, 92), M.DiamondPlate, false, nil, "rohr")
+		B.teil("Einstieg", V(0.36, 3.2, 3.2), deckel * hoch, c(70, 72, 76), M.Metal, false, nil, "rohr")
+		return
+	end
+	local m = ZR.nische(e, if r.ebene == 2 then 3.4 else ZK.ETAGE - 0.1) :: any
+	local h, my = m.o - m.u, (m.o + m.u) / 2
+	-- Laibung: Seiten, oben und (beim Fenster) unten, tief in der Wand
+	local function laibung(f: Color3, st: Enum.Material, dick: number)
+		for _, q in { -1, 1 } do z(V(dick, h, 0.68), CFrame.new(q * (m.b / 2 - dick / 2), my, 0.36), f, st) end
+		z(V(m.b - 2 * dick, dick, 0.66), CFrame.new(0, m.o - dick / 2, 0.36), f, st)
+		if m.u > 0 then z(V(m.b - 2 * dick, dick, 0.66), CFrame.new(0, m.u + dick / 2, 0.36), f, st) end
+	end
+	if e.art == "fenster" then
+		local HELLES, DUNKLES = c(116, 100, 80), c(74, 62, 50)
+		laibung(DUNKLES, M.WoodPlanks, 0.25)
+		for _, q in { -1, 1 } do z(V(0.55, h + 0.5, 0.3), CFrame.new(q * (m.b / 2 + 0.2), my, -0.12), HELLES, M.WoodPlanks) end
+		z(V(m.b + 1.5, 0.6, 0.36), CFrame.new(0, m.o + 0.28, -0.15), HELLES, M.WoodPlanks)
+		z(V(m.b + 1.7, 0.35, 0.9), CFrame.new(0, m.u - 0.1, -0.3), HELLES, M.WoodPlanks)
+		-- drei Bretter, das mittlere ist durchgebrochen
+		local b = m.b + 0.9
+		z(V(b, 0.85, 0.2), CFrame.new(0, my + h * 0.33, -0.4) * CFrame.Angles(0, 0, 0.1), HOLZ, M.WoodPlanks)
+		z(V(b * 0.46, 0.85, 0.2), CFrame.new(-b * 0.27, my + h * 0.02, -0.38) * CFrame.Angles(0.12, 0.1, -0.22), KARTON, M.WoodPlanks)
+		z(V(b * 0.34, 0.85, 0.2), CFrame.new(b * 0.33, my - h * 0.02, -0.4) * CFrame.Angles(0.1, -0.12, 0.28), HOLZ, M.WoodPlanks)
+		z(V(b, 0.8, 0.2), CFrame.new(0.1, my - h * 0.34, -0.42) * CFrame.Angles(0, 0, -0.07), KARTON, M.WoodPlanks)
+		for _, q in { -1, 1 } do for _, y in { 0.33, -0.34 } do z(V(0.16, 0.16, 0.08), CFrame.new(q * (m.b / 2 + 0.2), my + h * y + (if y > 0 then q * 0.28 else -q * 0.19), -0.54), EISEN, M.Metal) end end
 	elseif e.art == "schacht" then
-		z(V(5, 5, 0.2), CFrame.new(0, 2.6, -0.05), SCHWARZ, M.SmoothPlastic)
-		for _, s2 in { -1, 1 } do z(V(0.5, 5.4, 0.6), CFrame.new(s2 * 2.6, 2.7, -0.2), HELL, M.Metal) end
-		z(V(5.7, 0.5, 0.6), CFrame.new(0, 5.3, -0.2), HELL, M.Metal)
-		z(V(4.8, 4.6, 0.25), CFrame.new(3.9, 2.3, -0.45) * CFrame.Angles(0, 0, 0.3), EISEN, M.DiamondPlate) -- das abgerissene Gitter lehnt daneben
+		laibung(EISEN, M.Metal, 0.18)
+		for _, q in { -1, 1 } do z(V(0.5, h + 0.45, 0.3), CFrame.new(q * (m.b / 2 + 0.2), my + 0.22, -0.12), HELL, M.Metal) end
+		z(V(m.b - 0.1, 0.5, 0.3), CFrame.new(0, m.o + 0.2, -0.12), HELL, M.Metal)
+		-- Reste der Lamellen, verbogen
+		z(V(m.b * 0.5, 0.12, 0.5), CFrame.new(-m.b * 0.2, m.o - 0.8, 0.3) * CFrame.Angles(0.5, 0, 0.2), EISEN, M.Metal)
+		z(V(m.b * 0.34, 0.12, 0.5), CFrame.new(m.b * 0.28, m.o - 1.1, 0.3) * CFrame.Angles(0.4, 0, -0.45), EISEN, M.Metal)
+		-- das abgerissene Gitter lehnt daneben an der Wand
+		local g = cf * CFrame.new(m.b / 2 + 2.3, 1.5, -0.62) * CFrame.Angles(0.22, 0, 0.12)
+		for _, q in { -1, 1 } do
+			B.teil("Einstieg", V(0.22, 2.7, 0.18), g * CFrame.new(q * 1.3, 0, 0), HELL, M.Metal, false)
+			B.teil("Einstieg", V(2.4, 0.22, 0.16), g * CFrame.new(0, q * 1.24, 0), HELL, M.Metal, false)
+		end
+		for i = -2, 2 do B.teil("Einstieg", V(2.4, 0.2, 0.08), g * CFrame.new(0, i * 0.42, 0) * CFrame.Angles(0.5, 0, 0), EISEN, M.Metal, false) end
 	else
-		z(V(6, 6.4, 0.2), CFrame.new(0, 3.2, -0.05), SCHWARZ, M.SmoothPlastic)
-		for i, o in { { -3, 1, 2.6 }, { 3.1, 0.8, 2.2 }, { -2.8, 3.6, 1.9 }, { 2.9, 3.4, 2.2 }, { -1.4, 6.4, 2.4 }, { 1.6, 6.3, 2 }, { 0, 0.3, 1.4 } } do
-			z(V(o[3], o[3] * 0.8, 1), CFrame.new(o[1], o[2], -0.3) * CFrame.Angles(0.2, 0.2 * i, i * 0.7), c(120 + i * 3, 112 + i * 2, 102), M.Concrete)
+		-- Durchbruch: Bruchkante aus Stücken der Wand, Bewehrung, Schutt davor
+		local wand, dunkel = s.wand:Lerp(Color3.new(0, 0, 0), 0.12), s.wand:Lerp(Color3.new(0, 0, 0), 0.35)
+		local w = m.b / 2
+		for i, o in { { -w, 0.14, 1.5, 0.3 }, { -w + 0.1, 0.42, 1.1, 0.9 }, { -w - 0.1, 0.7, 1.6, 0.5 }, { w, 0.2, 1.3, 1.1 }, { w - 0.1, 0.52, 1.6, 0.4 }, { w, 0.8, 1.2, 0.8 }, { -w * 0.62, 0.97, 1.5, 0.7 }, { -w * 0.1, 1.02, 1.2, 0.3 }, { w * 0.5, 0.98, 1.7, 1 } } do
+			local g = o[3] * math.min(1, h / 5)
+			z(V(g, g * 0.8, 0.8 + (i % 3) * 0.06), CFrame.new(o[1], h * o[2], 0.32 - (i % 4) * 0.03) * CFrame.Angles(0, 0, o[4] + i * 0.35), if i % 2 == 0 then wand else dunkel, s.wandStoff)
+		end
+		for i, x in { -1.7, 0.4, 1.9 } do z(V(1.1 + i * 0.25, 0.12, 0.12), CFrame.new(x, m.o - 0.5 - i * 0.12, 0.1) * CFrame.Angles(0.3 * i - 0.6, 0.5, 1.2 + i * 0.25), c(120, 78, 52), M.Metal, "rohr") end
+		for i, o in { { -2.3, 0.9, 1.1 }, { -1.2, 0.6, 0.7 }, { 1.4, 0.7, 0.8 }, { 2.5, 1, 1 }, { 0.2, 0.5, 0.6 } } do
+			z(V(o[2] * 1.4, o[2] * 0.7, o[2]), CFrame.new(o[1], o[2] * 0.26, -o[3]) * CFrame.Angles(0.12 * i, i * 0.9, 0.1), if i % 2 == 0 then dunkel else wand, s.wandStoff)
 		end
 	end
 end
@@ -1781,7 +1829,7 @@ function ZR.wandschmuck(B: any)
 				return true
 			end
 			-- Leitung über den Türen, die ganze Wand entlang, darunter ein schmales Kabel
-			an((von + bis) / 2, 12.3, bis - von, 0.55, 0.45, 0.02, if s.sockel then (s.sockel :: Color3):Lerp(heller, 0.25) else EISEN, M.Metal)
+			an((von + bis) / 2, 12.3, bis - von, 0.55, 0.54, 0.02, if s.sockel then (s.sockel :: Color3):Lerp(heller, 0.25) else EISEN, M.Metal)
 			an((von + bis) / 2, 11.8, bis - von, 0.16, 0.16, 0.02, DUNKEL, M.SmoothPlastic)
 			local n = math.max(2, math.floor((bis - von) / 11 + 0.5))
 			for i = 0, n do
@@ -1812,7 +1860,7 @@ function ZR.wandschmuck(B: any)
 					if BUERO[id] then
 						an(m, 5, 4.2, 3.2, 0.3, 0.02, c(74, 60, 48), M.WoodPlanks)
 						an(m, 5.3, 3.6, 2.6, 0.08, 0.31, c(116, 150, 158), M.SmoothPlastic)
-						an(m, 5.3, 3.6, 1, 0.05, 0.38, c(96, 122, 88), M.SmoothPlastic)
+						an(m, 5.3, 3.4, 1, 0.12, 0.36, c(96, 122, 88), M.SmoothPlastic)
 					else
 						an(m, 4.2, 5.4, 5.2, 0.22, 0.02, heller, M.Metal)
 						for e = -1, 1 do an(m + e * 1.6, 4.5, 0.3, 4.6, 0.12, 0.24, dunkler, M.Metal) end
@@ -1820,7 +1868,7 @@ function ZR.wandschmuck(B: any)
 				elseif was == 5 and frei(m, 2.6) then -- Schlauchrolle
 					local o = wo + rein * 0.25
 					B.teil("Zmwand", V(0.5, 2.4, 2.4), CFrame.new(if quer then o else m, r.y + 5.4, if quer then m else o) * CFrame.Angles(0, if quer then 0 else math.pi / 2, 0), c(142, 58, 48), M.Metal, false, nil, "rohr")
-					B.teil("Zmwand", V(0.6, 1, 1), CFrame.new(if quer then o else m, r.y + 5.4, if quer then m else o) * CFrame.Angles(0, if quer then 0 else math.pi / 2, 0), DUNKEL, M.Metal, false, nil, "rohr")
+					B.teil("Zmwand", V(0.56, 1, 1), CFrame.new(if quer then o else m, r.y + 5.4, if quer then m else o) * CFrame.Angles(0, if quer then 0 else math.pi / 2, 0), DUNKEL, M.Metal, false, nil, "rohr")
 				end
 			end
 		end
@@ -1852,7 +1900,7 @@ function ZR.bodenbild(B: any)
 	-- Teppich mit Rand
 	local function teppich(id: string, x: number, z: number, b: number, t: number, f: Color3)
 		flach(id, x, z, b, t, f:Lerp(Color3.new(0, 0, 0), 0.35), M.Fabric, 0.05)
-		flach(id, x, z, b - 1.2, t - 1.2, f, M.Fabric, 0.08)
+		flach(id, x, z, b - 1.2, t - 1.2, f, M.Fabric, 0.12)
 	end
 	-- Rahmen aus vier Streifen, ab = Abstand von der Wand
 	local function rahmen(id: string, ab: number, f: Color3)

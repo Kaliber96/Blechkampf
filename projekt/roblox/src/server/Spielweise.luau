@@ -3,6 +3,7 @@
 -- ein Bot ohne Stil (k.weise = nil, nur in Prüfungen) handelt genau wie vor den lernenden Bots.
 -- Wie STARK er ist, bestimmt weiter Kampf.botWerte: Ein Stil verteilt das nur anders. Er schießt im Schnitt gleich oft (Feuerstöße statt Gleichtakt),
 -- streut im Schnitt gleich weit (die Hand wandert, statt jede Kugel neu zu würfeln) und reagiert im Schnitt gleich schnell.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Karten = require(script.Parent.Karten)
 local Lernen = require(script.Parent.Lernen)
 local RS = game:GetService("ReplicatedStorage")

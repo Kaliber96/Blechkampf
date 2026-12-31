@@ -3,6 +3,7 @@
 -- Fangnetz, Basis-Stufe, Notstrom und Überstunde. Modelle der Bauten: Basenbild.luau und Feldbild.luau; Raketen und Rauchwolke: Raketenbild.luau.
 -- Welche Funktionen gerufen werden, steht oben in Mehr.luau. Alles hier ist nur fürs Auge: Wen ein Kreis trifft, entscheidet der Server.
 -- Warnkreise und die Sicht im Sturm sind auf jeder Grafik-Stufe gleich; Teilchen und Lichter gibt es erst ab „Mittel“.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -139,7 +140,7 @@ local function kranz(eltern: Instance, name: string, pos: Vector3, r: number, ho
 	end
 	return l
 end
-local function teamFarbe(i: any): Color3 return if i == 0 or i == 1 then Bau.farbe(D.TEAMFARBEN[i + 1][1]) else WEISS end
+local function teamFarbe(i: any): Color3 return if D.TEAMFARBEN[(tonumber(i) or -9) + 1] then Bau.farbe(D.TEAMFARBEN[i + 1][1]) else WEISS end
 local function ansage(t: string, unter: string?, farbe: Color3, ton: string?, tempo: number?) Ansage.sagen(t, unter, farbe, ton, tempo) end
 local erklaert: { [string]: boolean } = {} -- je Besuch erklärt sich alles genau einmal
 M.erklaert = erklaert

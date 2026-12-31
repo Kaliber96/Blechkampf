@@ -23,6 +23,7 @@
 --   Lernen.tauglich(k)                = nil = darf gelernt werden, sonst der Grund: "kurz", "untaetig", "schummel", "schuesse", "wenig", "unmoeglich"
 -- Zuträger (rufen Kampf.luau und Main.server.luau): start, takt, schuss, gesehen, geladen, matchEnde
 -- Besitzer-Menü (Besitzer.luau): uebersicht, schalten, loeschen
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")

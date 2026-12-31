@@ -37,6 +37,13 @@ do
 	local a, b = { runden = 1, zeit = 180, leute = 4, bots = true }, { runden = 3, zeit = 600, leute = 8, bots = false }
 	local w = SW.mehrheit("dm", { a, b, { runden = 3, zeit = 180, leute = 2, bots = true } })
 	local g = SW.mehrheit("dm", { b, a })
+	-- Raketenkrieg: Team oder alle gegen alle
+	local function rk(...: string): any
+		local l = {}
+		for _, v in { ... } do table.insert(l, SW.sauber("rk", { mehr = if v == "team" then {} else { rkArt = v } }, false)) end
+		return SW.mehrheit("rk", l, #l).mehr.rkArt
+	end
+	pruefe("Raketenkrieg: „Alle gegen alle“ gilt mit der Mehrheit; bei Gleichstand bleibt das Team-Spiel, egal wer zuerst wählte", rk("alle") == "alle" and rk("alle", "team") == nil and rk("team", "alle") == nil and rk("alle", "team", "alle") == "alle" and rk("alle", "team", "team") == nil)
 	-- Seiten „Regeln“: jeder Wert jeder Spielart kommt an und zurück
 	local zahl, weg, felder = 0, "", {}
 	for _, m in ALLE do
@@ -53,8 +60,15 @@ do
 		end
 	end
 	local wenig = false
-	for _, m in ALLE do if felder[m] < 6 then wenig = true end end
-	pruefe("Regeln: sechs Einstellungen je Spielart, jeder Wert kommt im Match an; was den Kampf ändert, kostet Coins und XP", not wenig and zahl > 200 and weg == "", zahl .. " Werte; " .. string.sub(weg, 1, 300))
+	for _, m in ALLE do
+		if felder[m] < 10 or felder[m] > 16 then wenig = true end
+		local je = {}
+		for _, q in SW.MEHR[m] do
+			je[q.seite] = (je[q.seite] or 0) + 1
+			if je[q.seite] > 4 then wenig = true end
+		end
+	end
+	pruefe("Regeln: zehn bis sechzehn Einstellungen je Spielart, jeder Wert kommt im Match an; was den Kampf ändert, kostet Coins und XP", not wenig and zahl > 200 and weg == "", zahl .. " Werte; " .. string.sub(weg, 1, 300))
 	local falsch = SW.sauber("dm", { mehr = { leben = 9999, tempo = "schnell", karte = 999, haerte = 50, unsinn = {}, nurKopf = 1 } }, false)
 	pruefe("Regeln: Gefälschte Werte und Regeln anderer Spielarten fallen weg", next(falsch.mehr) == nil)
 	local stark, normal = SW.sauber("dm", { mehr = { leben = 300, karte = 4 } }, false), SW.normal("dm")
@@ -149,7 +163,7 @@ end
 
 -- ---------- 2) Aussehen: alle Bildgrößen, alle Spielarten, öffentlich und privat ----------
 abschnitt("Aussehen", function()
-	local mist, geprueft, klein = "", 0, 999
+	local mist, geprueft, klein, seitenZahl = "", 0, 999, 0
 	for _, bild in { { 568, 320 }, { 667, 375 }, { 844, 390 }, { 1024, 768 }, { 1280, 720 } } do
 		cam.ViewportSize = M.Vector2.new(bild[1], bild[2])
 		lauf(0.3)
@@ -159,7 +173,8 @@ abschnitt("Aussehen", function()
 				MM.privat = privat
 				MM.auf(nr)
 				lauf(0.3)
-				for seite = 1, 3 do
+				seitenZahl += 1 + #SW.reiter(m)
+				for seite = 1, 9 do
 				local reiter = knopf("Seite_" .. seite)
 				if not reiter then continue end
 				reiter.Activated:Fire()
@@ -196,7 +211,7 @@ abschnitt("Aussehen", function()
 	end
 	MM.zu()
 	MM.privat = false
-	pruefe("Fünf Bildgrößen, sieben Spielarten, öffentlich und privat: Alles liegt im Fenster, nichts übereinander", geprueft == 3 * 14 * 3 + 2 * 14 * 2 and mist == "", geprueft .. " Fenster; " .. string.sub(mist, 1, 400))
+	pruefe("Fünf Bildgrößen, sieben Spielarten, öffentlich und privat: Alles liegt im Fenster, nichts übereinander", geprueft == seitenZahl and mist == "", geprueft .. " Fenster; " .. string.sub(mist, 1, 400))
 	pruefe("Jeder Knopf ist mindestens 34 Punkte groß", klein >= 34, klein)
 end)
 
@@ -245,9 +260,7 @@ abschnitt("Öffentlich", function()
 	-- Regeln: Karte und doppeltes Leben am Portal einstellen
 	MM.auf(1)
 	lauf(0.1)
-	knopf("Seite_2").Activated:Fire()
-	lauf(0.05)
-	for _, name in { "Wahl_karte_4", "Wahl_karte_4", "Wahl_leben_4", "Wahl_botStaerke_4" } do
+	for _, name in { "Seite_2", "Wahl_karte_4", "Wahl_karte_4", "Wahl_botStaerke_4", "Seite_3", "Wahl_leben_4" } do
 		knopf(name).Activated:Fire()
 		lauf(0.05)
 	end
@@ -259,6 +272,31 @@ abschnitt("Öffentlich", function()
 	pruefe("Das Match läuft auf dieser Karte mit doppeltem Leben und zählt nicht für Coins und XP", Privat.welt.Z.karte == 2 and Kampf.von(ich).maxHp >= 190 and G.privat == true and G.lohn(true) == 0 and G.lohn(false) == 0, string.format("Karte %s, Leben %d", tostring(Privat.welt.Z.karte), Kampf.von(ich).maxHp))
 	zurLobby()
 	pruefe("Danach ist alles wieder normal", G.privat == false and G.lohn(false) == 1)
+	-- Zurücksetzen
+	MM.auf(1)
+	lauf(0.1)
+	local grau = knopf("Normal").Active
+	knopf("Seite_3").Activated:Fire()
+	lauf(0.05)
+	knopf("Wahl_heilen_3").Activated:Fire()
+	lauf(0.05)
+	local vor = SW.spass("dm", MM.gemerkt.dm)
+	knopf("Normal").Activated:Fire()
+	lauf(0.05)
+	pruefe("„Zurücksetzen“ stellt alles auf normal", vor and grau == true and MM.gemerkt.dm == nil and knopf("Normal").Active == false and knopf("Hinweis").Text ~= "" and string.find(knopf("Hinweis").Text, "ohne Coins", 1, true) == nil, knopf("Hinweis").Text)
+	-- Raketenkrieg: alle gegen alle, am Portal gewählt, ist eine gewöhnliche Runde
+	MM.auf(nummerVon("rk"))
+	lauf(0.1)
+	knopf("Seite_2").Activated:Fire()
+	lauf(0.05)
+	knopf("Wahl_rkArt_2").Activated:Fire()
+	lauf(0.05)
+	pruefe("Raketenkrieg: „Alle gegen alle“ stellt acht Spieler ein und kostet nichts", MM.gemerkt.rk.mehr.rkArt == "alle" and MM.gemerkt.rk.leute == 8 and not SW.spass("rk", MM.gemerkt.rk))
+	knopf("Los").Activated:Fire()
+	assert(bis(spielt, 40), "der Raketenkrieg beginnt nicht")
+	lauf(1.2)
+	pruefe("Das Match läuft: acht Stellungen, acht Kämpfer, voller Lohn", stand[ich].alle == true and #stand[ich].rk.seiten == 8 and #Kampf.liste == 8 and G.privat == false and G.lohn(true) == 1, #Kampf.liste)
+	zurLobby()
 	-- Unsinn vom Spieler
 	for _, x in { "viel", 9, { runden = 1e9, zeit = 1, leute = 99, bots = "nein" }, { runden = 0 / 0 } } :: { any } do tun(ich, "stimme", 1, x) end
 	assert(bis(spielt, 40), "Match nach Unsinn beginnt nicht")

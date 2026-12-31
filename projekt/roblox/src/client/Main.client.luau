@@ -38,7 +38,8 @@ local Truhenfilm = require(script.Parent.Truhenfilm)
 local Buehne = require(script.Parent.Buehne)
 local Boss = require(script.Parent.Boss)
 local Zmbild = require(script.Parent.Zmbild)
-local ZmOrte, Wurf = require(script.Parent.ZmOrte), require(script.Parent.Wurf) -- [B]
+local ZmOrte, Wurf, Fahrplan = require(script.Parent.ZmOrte), require(script.Parent.Wurf), require(script.Parent.Fahrplan)
+local Pausenbild = require(script.Parent.Pausenbild) -- [B]
 local Fernleben = require(script.Parent.Fernleben)
 local Ferne = require(script.Parent.Ferne)
 local Zierwerk = require(script.Parent.Zierwerk)
@@ -55,6 +56,7 @@ local ZmLicht = require(script.Parent.ZmLicht)
 local Kartenstoff = require(script.Parent.Kartenstoff)
 local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
+local Fluchtbild = require(script.Parent.Fluchtbild)
 local Feldbild = require(script.Parent.Feldbild)
 local Rkstimmung = require(script.Parent.Rkstimmung)
 local Lenkbild = require(script.Parent.Lenkbild)
@@ -135,6 +137,10 @@ Zmbild.start() -- Zombies: Zündkreise, Karte zwischen den Wellen, Meilensteine
 Zmbild.eingabe = Gui.eingabe
 Zmbild.bereitDruck = function() Netz.holen("Aktion"):FireServer("zmBereit") end
 Zmbild.verdeckt = function(): boolean return Gui.menuOffen == true end
+Pausenbild.eingabe, (Gui :: any).pausenbild = Gui.eingabe, Pausenbild
+Fluchtbild.eingabe, Fluchtbild.verdeckt, ZmOrte.mehr = Gui.eingabe, Zmbild.verdeckt, Fluchtbild.fund
+Zmbild.weicht = Fluchtbild.vorrang
+Fluchtbild.start()
 ZmOrte.start() -- [B] Kaufhinweise, Stationen, Granaten
 ZmOrte.eingabe, ZmOrte.verdeckt, ZmOrte.nutzen, ZmOrte.ansage = Gui.eingabe, Zmbild.verdeckt, Gui.zmNutzen, Gui.banner
 Wurf.start()
@@ -223,7 +229,7 @@ local function sichtSetzen(aussen: boolean, wurzel: BasePart?)
 end
 
 local function imSpiel(): boolean
-	return not Gui.menuOffen and not Gui.kaufOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
+	return not Gui.menuOffen and not Gui.kaufOffen and not Pausenbild.steht() and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
 end
 
 Wurf.darf = imSpiel -- [B]
@@ -248,9 +254,11 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 			Waffe.ton("zaehler", 1.3, 0.4)
 		end
 	end
+	Pausenbild.stand(s)
 	Gui.standNeu(s)
 	Zmbild.stand(s)
 	ZmOrte.stand(s) -- [B]
+	Fluchtbild.stand(s)
 	Ansage.stand(vor, s)
 	Leben.tafelNeu(s)
 	Portalbild.stand(s)
@@ -476,8 +484,17 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			Waffe.ton("rk_bau", 1, 0.6, e.pos, 150)
 		end
 	elseif art == "rkKern" then
-		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
-		if typeof(e.pos) == "Vector3" then
+		if e.alle then -- alle gegen alle: Das Match geht weiter, der Kern steht bald neu
+			if typeof(e.pos) == "Vector3" then
+				Waffe.kernFaellt(e.pos, true)
+				Basenbild.zerstoert(e.pos)
+			end
+		else
+			Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
+		end
+		if e.alle then
+			-- (schon gezeigt)
+		elseif typeof(e.pos) == "Vector3" then
 			Waffe.kernFaellt(e.pos)
 			Basenbild.kernfall(e.pos)
 		else
@@ -536,6 +553,8 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		if k == Enum.KeyCode.ButtonB or k == Enum.KeyCode.Escape then Gui.modusmenue.zu() end
 		return
 	end
+	if not verarbeitet and not UIS:GetFocusedTextBox() and Pausenbild.taste(k) then return end -- P: gemeinsame Pause
+	if Fahrplan.taste(k) then return end -- Zombies: der Fahrplan der Schnellbahn ist offen
 	if Gui.sprachwahl.offen and (k == Enum.KeyCode.ButtonB or k == Enum.KeyCode.Escape) then
 		Gui.sprachwahl.zu()
 		return
@@ -576,6 +595,7 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		return
 	end
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
+	if not Gui.menuOffen and Fluchtbild.taste(k) then return end -- vor der Minimap: beide hören auf das Steuerkreuz
 	if not Gui.menuOffen and Mehr.taste(k) then return end
 	if k == Enum.KeyCode.B or k == Enum.KeyCode.DPadDown then
 		if Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
@@ -819,9 +839,11 @@ end)
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
+	Pausenbild.bild()
+	if Pausenbild.steht() then dt = 1e-4 end -- alles bleibt stehen, wo es ist
 	blickBasis = nil
 	local c, hum, wurzel0 = Waffe.figur()
-	local aktiv = imSpiel() and not Basenbild.faehrt() and not Lenkbild.an -- Ein Kern fällt: Die Kamera zeigt ihn, geschossen wird nicht mehr
+	local aktiv = imSpiel() and not Basenbild.faehrt() and not Lenkbild.an and not Fluchtbild.sitzt() -- Ein Kern fällt: Die Kamera zeigt ihn, geschossen wird nicht mehr
 	local rk = Gui.stand and Gui.stand.rk
 	local meine = if rk and rk.team ~= nil then rk.seiten[rk.team + 1] else nil
 	Waffe.raketenBild(if rk then rk.team else nil, meine ~= nil and meine.bau[2].n > 0 and meine.bau[2].lv >= 3) -- Radar: Raketenabwehr auf Stufe 3
@@ -915,7 +937,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
 		Gui.zielen(Waffe.adsT, fernrohr and aktiv, aktiv and w ~= nil)
 		Gui.leben(hum.Health, hum.MaxHealth)
-		local zeiger = Gui.menuOffen or Gui.kaufOffen or vonAussen == true or Basismenue.maus == true
+		local zeiger = Gui.menuOffen or Gui.kaufOffen or vonAussen == true or Pausenbild.steht() or Basismenue.maus == true
 		if UIS.MouseIconEnabled ~= zeiger then UIS.MouseIconEnabled = zeiger end
 		blickBasis = cam.CFrame
 		-- Durchs Fernrohr: sanftes Schwanken, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
@@ -944,7 +966,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.zielfernrohr(false)
 		Zielbild.fernrohr(false, dt, cam.CFrame)
 		Zielbild.bild(0)
-		UIS.MouseIconEnabled = Gui.kaufOffen or not Zuschauen.filmt
+		UIS.MouseIconEnabled = Gui.kaufOffen or Pausenbild.steht() or not Zuschauen.filmt
 		drehung += dt * 0.12
 		local s = Gui.stand
 		local tb = totBlick
@@ -966,6 +988,10 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
 	local jetztEhrung = Sieger.bild(cam, dt)
 	if jetztEhrung then Basenbild.fallAus() elseif Basenbild.kamera(cam) then jetztEhrung = true end
+	if Fluchtbild.bild(dt, cam) and not jetztEhrung then -- Zombies: im Hubschrauber
+		jetztEhrung = true
+		Waffe.feuert = false
+	end
 	if jetztEhrung then Lenkbild.schluss(nil) elseif Lenkbild.kamera(cam, dt) then Waffe.feuert = false end
 	if ehrung and not jetztEhrung then letzteFigur = nil end
 	ehrung = jetztEhrung
@@ -978,4 +1004,5 @@ Basismenue.start(Gui)
 Mehr.start(Gui)
 Waffe.nachSchuss = Spielereibild.schuss
 Spielereibild.start()
+require(script.Parent.Parcoursbild).start(Gui) -- Jump and Run in der Lobby
 Netz.holen("Aktion"):FireServer("stand")

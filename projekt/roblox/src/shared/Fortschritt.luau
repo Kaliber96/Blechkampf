@@ -104,6 +104,11 @@ function F.zmRunden(r: number): number
 	r = math.max(0, math.floor(r))
 	return 10 * r + r * (r + 1) // 4 -- Welle n bringt rund 10 + n / 2 (im Browser-Spiel 35 + 2 n: Dort dauerte eine Welle viel länger)
 end
+-- Entkommen nach Welle r: so viele XP und Coins gibt es fest dazu (außerdem zählt das ganze Match doppelt, siehe Spielstand.abrechnen)
+function F.fluchtLohn(r: number): (number, number)
+	local n = math.clamp(r, 20, 100) - 20
+	return 250 + 20 * n, 300 + 30 * n
+end
 -- Medaille 1 Bronze … 4 Platin aus der Leistung je Minute
 F.ZM_MEDAILLE = { 10, 20, 30 } -- Silber, Gold, Platin ab so vielen Wellen
 function F.medaille(modus: string, leistung: number, wellen: number?): number
@@ -865,8 +870,10 @@ F.ERFOLG_FAMILIE = {
 	{ k = "bestS", n = "Beste Serie" },
 	{ k = "zmBest", n = "Zombie-Runden" },
 	{ k = "zmK", n = "Zombie-Jäger" },
+	{ k = "zmFl", n = "Fluchten" },
 	{ k = "kisten", n = "Geöffnete Kisten" },
 	{ k = "lvl", n = "Gesamtlevel" },
+	{ k = "parcours", n = "Schrott-Parcours" },
 } :: { { k: string, n: string } }
 F.ERFOLGE = {
 	{ id = "kills_10", d = "10 Abschüsse", k = "kills", v = 10, c = 30, g = 0 },
@@ -899,8 +906,12 @@ F.ERFOLGE = {
 	{ id = "zmK_50", d = "Erledige 50 Zombies", k = "zmK", v = 50, c = 40, g = 0 },
 	{ id = "zmK_150", d = "Erledige 150 Zombies", k = "zmK", v = 150, c = 80, g = 0 },
 	{ id = "zmK_1500", d = "Erledige 1.500 Zombies", k = "zmK", v = 1500, c = 500, g = 0 },
+	{ id = "zmFl_1", d = "Entkomme einmal mit dem Hubschrauber", k = "zmFl", v = 1, c = 1000, g = 10 },
+	{ id = "zmFl_5", d = "Entkomme 5-mal mit dem Hubschrauber", k = "zmFl", v = 5, c = 3000, g = 20 },
+	{ id = "zmFl_20", d = "Entkomme 20-mal mit dem Hubschrauber", k = "zmFl", v = 20, c = 8000, g = 50 },
 	{ id = "kisten_5", d = "Öffne 5 Kisten", k = "kisten", v = 5, c = 40, g = 0 },
 	{ id = "kisten_25", d = "Öffne 25 Kisten", k = "kisten", v = 25, c = 100, g = 0 },
+	{ id = "parcours_1", n = "Dachläufer", d = "Schaffe den Schrott-Parcours in der Lobby", k = "parcours", v = 1, c = 300, g = 0 }, -- (derselbe Betrag wie Parcours.ERSTES)
 	{ id = "kisten_75", d = "Öffne 75 Kisten", k = "kisten", v = 75, c = 300, g = 0 },
 } :: { any }
 -- Andere Ziele als im Browser-Spiel: die Meilensteine der Zombies (Wellen.MEILEN: 10, 20, 30, 50, 75, 100). Kennung und Lohn bleiben, wer einen Erfolg schon hat, behält ihn

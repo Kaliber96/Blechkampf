@@ -18,7 +18,7 @@ function ZK.podest(t: any): number return (t.z1 - t.z0 - ZK.RAMPE) / 2 end
 export type Raum = { n: string, ebene: number, x0: number, x1: number, z0: number, z1: number, y: number, start: boolean?, himmel: boolean?, hoch: number?, stil: string }
 export type Treppe = { n: string, x0: number, x1: number, z0: number, z1: number, unten: number, oben: number, auf: number, raum: string } -- auf: 1 = steigt nach +z, -1 = nach -z; raum: zu welchem Raum sie gehört
 export type Tuer = { id: string, n: string, von: string, nach: string, a: string, b: string, pos: Vector3, breite: number, hoch: number, preis: number, art: string, quer: boolean }
-export type Platz = { art: string, raum: string, pos: Vector3, blick: number, wand: boolean }
+export type Platz = { art: string, raum: string, pos: Vector3, blick: number, wand: boolean, ware: string? } -- ware: nur auf den neueren Plätzen, sonst verteilt ZmWaren
 export type Einstieg = { raum: string, pos: Vector3, blick: number, art: string }
 
 -- ---------- Räume ----------
@@ -233,18 +233,20 @@ ZK.MASS = {
 	bahn = { b = 9, t = 9, h = 10, fest = false },
 	ruestung = { b = 6, t = 3, h = 9, fest = true },
 	granaten = { b = 4.5, t = 3, h = 6, fest = true },
+	auftrag = { b = 6, t = 0.6, h = 9, fest = false },
+	sicherung = { b = 4.5, t = 1.5, h = 9, fest = true },
 } :: { [string]: { b: number, t: number, h: number, fest: boolean } }
 
 local PLAETZE: { Platz } = {}
 -- seite: w = Westwand (x0), o = Ostwand, n = Nordwand (z0), s = Südwand; laengs = z bei w/o, sonst x
-local function p(art: string, raum: string, seite: string, laengs: number)
+local function p(art: string, raum: string, seite: string, laengs: number, ware: string?)
 	local f = ZK.RAEUME[raum]
 	local w = ZK.WAND
 	local pos = if seite == "w" then V(f.x0 + w, f.y, laengs) elseif seite == "o" then V(f.x1 - w, f.y, laengs) elseif seite == "n" then V(laengs, f.y, f.z0 + w) else V(laengs, f.y, f.z1 - w)
-	table.insert(PLAETZE, { art = art, raum = raum, pos = pos, blick = if seite == "w" then -90 elseif seite == "o" then 90 elseif seite == "n" then 180 else 0, wand = true })
+	table.insert(PLAETZE, { art = art, raum = raum, pos = pos, blick = if seite == "w" then -90 elseif seite == "o" then 90 elseif seite == "n" then 180 else 0, wand = true, ware = ware })
 end
-local function mitte(art: string, raum: string, x: number, z: number, blick: number?)
-	table.insert(PLAETZE, { art = art, raum = raum, pos = V(x, ZK.RAEUME[raum].y, z), blick = blick or 0, wand = false })
+local function mitte(art: string, raum: string, x: number, z: number, blick: number?, ware: string?)
+	table.insert(PLAETZE, { art = art, raum = raum, pos = V(x, ZK.RAEUME[raum].y, z), blick = blick or 0, wand = false, ware = ware })
 end
 -- Waffen an der Wand
 p("waffe", "halle", "o", -21)
@@ -256,13 +258,13 @@ p("waffe", "band", "s", -136.5)
 p("waffe", "werk", "s", 36)
 p("waffe", "lager", "w", 0)
 p("waffe", "kraft", "n", 123)
-p("waffe", "lade", "o", 0)
+p("waffe", "lade", "o", 13.5)
 p("waffe", "ruhe", "s", -13.5)
 p("waffe", "training", "w", 52.5)
 p("waffe", "labor", "n", -153)
 p("waffe", "buero", "s", 63)
 p("waffe", "bahn", "s", -166.5)
-p("waffe", "pumpe", "n", 63)
+p("waffe", "pumpe", "n", 78)
 p("waffe", "fuhr", "s", 135)
 p("waffe", "modell", "s", 45)
 p("waffe", "archiv", "o", 67.5)
@@ -374,6 +376,38 @@ mitte("bahn", "halle", -31.5, -21)
 mitte("bahn", "dacho", 31.5, 19.5)
 mitte("bahn", "bahn", -99, 85.5)
 mitte("bahn", "labor", -130.5, -19.5)
+-- Ausbau: Diese Plätze nennen ihre Ware selbst. Neues immer hier unten anhängen, die Nummern darüber bleiben
+p("auftrag", "halle", "o", 15)
+p("auftrag", "giess", "n", -27)
+p("auftrag", "ruhe", "o", -19.5)
+p("auftrag", "vorrat", "w", -16.5)
+p("auftrag", "fuhr", "w", 85.5)
+p("sicherung", "halle", "w", -15)
+p("automat", "werk", "w", 51, "rabatt")
+p("automat", "lager", "o", -12, "rabatt")
+p("automat", "ruhe", "s", 39, "guertel")
+p("automat", "teile", "w", -21, "guertel")
+p("automat", "kraft", "o", -109.5, "fresser")
+p("automat", "bahn", "w", 100.5, "fresser")
+p("automat", "lade", "w", -12, "trommel")
+p("automat", "modell", "w", 82.5, "trommel")
+p("automat", "buero", "o", -24, "feder")
+p("automat", "heiz", "o", -100.5, "feder")
+p("granaten", "werk", "o", 103.5, "flick")
+p("granaten", "buero", "w", 16.5, "flick")
+p("granaten", "pumpe", "w", -22.5, "flick")
+p("granaten", "kantine", "n", 73.5, "stoss")
+p("granaten", "giess", "n", 18, "stoss")
+p("granaten", "archiv", "w", 46.5, "stoss")
+mitte("falle", "fuhr", 145.5, 52.5, 0, "schleuder")
+mitte("falle", "bahn", -100.5, 63, 0, "schleuder")
+mitte("falle", "dacho", 102, 0, 0, "schleuder")
+mitte("falle", "kraft", 88.5, -67.5, 0, "kolben")
+mitte("falle", "labor", -163.5, 12, 0, "kolben")
+mitte("falle", "tunnel", 99, 84, 0, "kolben")
+mitte("geschuetz", "lager", -151.5, 0, 0, "spule")
+mitte("geschuetz", "modell", 49.5, 91.5, 0, "spule")
+mitte("geschuetz", "heiz", -36, -85.5, 0, "spule")
 ZK.PLAETZE = PLAETZE
 
 -- ---------- Einstiege der Zombies ----------
@@ -404,7 +438,7 @@ e("lade", "haufen", "o", -25.5); e("lade", "schacht", "o", 25.5)
 e("galerie", "schacht", "s", -45); e("galerie", "schacht", "s", 40.5)
 e("leit", "schacht", "n", 127.5); e("leit", "fenster", "n", 109.5); e("leit", "schacht", "s", 130.5)
 e("server", "schacht", "n", 175.5); e("server", "schacht", "o", -45)
-e("labor", "fenster", "w", -21); e("labor", "schacht", "s", -138); e("labor", "schacht", "n", -121.5)
+e("labor", "fenster", "w", 29); e("labor", "schacht", "s", -138); e("labor", "schacht", "n", -121.5)
 e("lack", "schacht", "s", -94.5); e("lack", "schacht", "s", -63); e("lack", "haufen", "n", -58.5)
 e("ruhe", "schacht", "n", 31.5); e("ruhe", "haufen", "s", 3); e("ruhe", "schacht", "w", -25.5)
 e("buero", "schacht", "n", 58.5); e("buero", "schacht", "o", 25.5); e("buero", "schacht", "s", 78)
@@ -413,15 +447,15 @@ e("funk", "fenster", "w", 67.5); e("funk", "fenster", "s", -177)
 e("training", "fenster", "s", -117); e("training", "fenster", "s", -45); e("training", "schacht", "n", -102); e("training", "schacht", "n", -70.5)
 e("modell", "fenster", "s", 9); e("modell", "fenster", "s", 81); e("modell", "schacht", "n", 67.5)
 e("archiv", "fenster", "s", 175.5); e("archiv", "schacht", "o", 46.5)
-e("dachw", "haufen", "n", -166.5); e("dachw", "haufen", "n", -54); e("dachw", "schacht", "s", -85.5); e("dachw", "schacht", "s", -184.5)
-e("dacho", "haufen", "n", 67.5); e("dacho", "haufen", "n", 166.5); e("dacho", "schacht", "s", 63); e("dacho", "schacht", "s", 157.5)
-e("kuehl", "schacht", "n", -180); e("kuehl", "schacht", "w", 21); e("kuehl", "haufen", "n", -135)
+e("dachw", "haufen", "n", -166.5); e("dachw", "haufen", "n", -54); e("dachw", "schacht", "s", -112); e("dachw", "schacht", "s", -184.5)
+e("dacho", "haufen", "n", 67.5); e("dacho", "haufen", "n", 166.5); e("dacho", "schacht", "s", 63); e("dacho", "schacht", "s", 184.5)
+e("kuehl", "schacht", "n", -195); e("kuehl", "schacht", "w", 21); e("kuehl", "haufen", "n", -135)
 e("vorrat", "haufen", "n", -85.5); e("vorrat", "schacht", "s", -82.5); e("vorrat", "schacht", "s", -15); g("vorrat", -54, 9)
 e("pumpe", "schacht", "n", 97.5); e("pumpe", "schacht", "s", 13.5); e("pumpe", "schacht", "s", 94.5); g("pumpe", 36, 4.5)
-e("teile", "haufen", "n", 166.5); e("teile", "schacht", "o", 25.5)
+e("teile", "haufen", "n", 148); e("teile", "schacht", "o", 25.5)
 e("bahn", "haufen", "w", 49.5); e("bahn", "schacht", "s", -126); e("bahn", "schacht", "n", -109.5); e("bahn", "schacht", "s", -40.5)
 e("tunnel", "haufen", "o", 67.5); e("tunnel", "schacht", "n", 57); e("tunnel", "schacht", "s", 105); e("tunnel", "haufen", "s", 166.5)
-e("heiz", "schacht", "n", -78); e("heiz", "schacht", "n", 4.5); e("heiz", "haufen", "o", -67.5); g("heiz", -36, -67.5)
+e("heiz", "schacht", "n", -78); e("heiz", "schacht", "n", 4.5); e("heiz", "haufen", "o", -52.5); g("heiz", -36, -67.5)
 e("saege", "fenster", "w", -21); e("saege", "schacht", "n", -240); e("saege", "haufen", "s", -249)
 e("bowl", "fenster", "s", -219); e("bowl", "schacht", "w", 57); e("bowl", "schacht", "w", 99)
 e("feuer", "fenster", "o", 18); e("feuer", "schacht", "n", 240); e("feuer", "haufen", "s", 249)
@@ -440,8 +474,8 @@ e("mine", "haufen", "n", 72); e("mine", "haufen", "s", 39); e("mine", "haufen", 
 e("pilz", "haufen", "n", 129); e("pilz", "schacht", "s", 102); e("pilz", "haufen", "s", 132)
 e("spiel", "schacht", "n", 159); e("spiel", "schacht", "o", -63); e("spiel", "schacht", "s", 190.5)
 -- Die alten Räume sind größer geworden: ein paar Löcher mehr, damit niemand lange auf den nächsten Zombie wartet
-e("kantine", "schacht", "o", -24); e("kraft", "haufen", "s", 117); e("hof", "haufen", "w", -96); e("band", "fenster", "s", -147); e("fuhr", "fenster", "s", 153)
-e("lade", "schacht", "n", 145.5); e("labor", "fenster", "w", 12); e("training", "fenster", "s", -78); e("archiv", "schacht", "o", 69); e("teile", "schacht", "o", -21)
+e("kantine", "schacht", "o", -8); e("kraft", "haufen", "s", 108); e("hof", "haufen", "w", -105); e("band", "fenster", "s", -147); e("fuhr", "fenster", "s", 146)
+e("lade", "schacht", "n", 158); e("labor", "fenster", "w", -5); e("training", "fenster", "s", -62); e("archiv", "schacht", "o", 105); e("teile", "schacht", "o", -21)
 ZK.EINSTIEGE = EIN
 
 -- Bosse erscheinen nur in diesen Räumen (genug Platz ringsum)

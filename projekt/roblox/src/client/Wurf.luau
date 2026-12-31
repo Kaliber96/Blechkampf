@@ -2,6 +2,7 @@
 -- Granaten auf dem Rechner des Spielers: Taste halten holt aus und zeigt den Bogen (Wurfziel.luau), loslassen wirft; Arm und Waffe bewegt Wurfhand.luau. Der Server bekommt nur die Richtung und rechnet Bahn und Wirkung selbst (server/Granaten.luau).
 -- Der Bogen hier kommt aus derselben Rechnung (ZmWaren.flug) und aus derselben Karte, darum landet die Granate dort, wo der Kreis liegt.
 -- Dazu alles, was man von Granaten sieht und hört: Flug, Kälte, Feuer, Magnet und eingefrorene Zombies.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -155,6 +156,8 @@ local SCHWEIF: { [string]: { a: Color3, b: Color3, lang: number, dick: number, g
 	kaelte = { a = Color3.fromRGB(232, 250, 255), b = Color3.fromRGB(120, 206, 255), lang = 0.55, dick = 0.5, glut = 0.5 },
 	brand = { a = Color3.fromRGB(255, 224, 130), b = Color3.fromRGB(226, 70, 24), lang = 0.45, dick = 0.46, glut = 0.8 },
 	magnet = { a = Color3.fromRGB(236, 190, 255), b = Color3.fromRGB(120, 50, 230), lang = 0.5, dick = 0.36, glut = 0.8 },
+	flick = { a = Color3.fromRGB(214, 255, 232), b = Color3.fromRGB(50, 200, 130), lang = 0.45, dick = 0.42, glut = 0.6 },
+	stoss = { a = Color3.fromRGB(206, 224, 255), b = Color3.fromRGB(70, 110, 240), lang = 0.3, dick = 0.5, glut = 0.7 },
 }
 local function weich(x: number): number
 	local c = math.clamp(x, 0, 1)
@@ -363,6 +366,19 @@ function B.effekt(art: string, e: any)
 			Ton.ton("rk_feuer", 1, 0.8, e.pos, 90)
 		elseif e.art == "magnet" then
 			magnet(e.pos, sek)
+		elseif e.art == "flick" then
+			-- grüner Dunst, der einmal hochsteigt
+			Zmbild.welle(e.pos + Vector3.new(0, 0.1, 0), r, Color3.fromRGB(80, 232, 160), 0.8)
+			Effekte.funken(e.pos + Vector3.new(0, 0.8, 0), Color3.fromRGB(150, 255, 200), r * 0.4)
+			Effekte.blitzlicht(e.pos + Vector3.new(0, 1.5, 0), Color3.fromRGB(80, 232, 160), 24, 0.6)
+			Ton.ton("rk_dampf", 1.4, 0.6, e.pos, 80)
+			Ton.ton("medaille", 1.3, 0.4, e.pos, 60)
+		elseif e.art == "stoss" then
+			-- Druckwelle: zwei Ringe hintereinander, kaum Funken
+			Zmbild.welle(e.pos + Vector3.new(0, 0.1, 0), r, Color3.fromRGB(150, 190, 255), 0.35)
+			Effekte.ring(e.pos + Vector3.new(0, 0.3, 0), Color3.fromRGB(200, 220, 255), r * 2, 0.3)
+			Effekte.blitzlicht(e.pos + Vector3.new(0, 1, 0), Color3.fromRGB(110, 160, 255), 24, 0.25)
+			Ton.ton("rk_druck", 1.3, 0.8, e.pos, 100)
 		end
 	end
 end

@@ -391,7 +391,7 @@ end
 local function held(b: Lauf, e: any, zeile: any, stand: CFrame, tief: boolean, hubAb: number, hubSek: number, zuege: { Zug }, buehne: { stuecke: { Stueck }, tafel: any, dampf: ParticleEmitter? }?, boden: number)
 	local o = b.o
 	local akzent: Color3 = zeile.farbe or W.AKZENT
-	local f = Bau.roboter({ name = "Sieger", farbe = e.farbe or akzent, akzent = akzent, arm = e.arm, hut = e.hut, skin = e.skin, aura = e.au, waffe = e.wi, team = o.modus == "tdm" or o.modus == "rk", schlicht = Leistung.stufe <= 1 })
+	local f = Bau.roboter({ name = "Sieger", farbe = e.farbe or akzent, akzent = akzent, arm = e.arm, hut = e.hut, skin = e.skin, aura = e.au, waffe = e.wi, team = Hud.zweiTeams(o), schlicht = Leistung.stufe <= 1 })
 	Lack.auf(f:FindFirstChild("Waffe"), tonumber(e.lack) or 0) -- mit dem Lack, den er im Match trug
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then hum:Destroy() end
@@ -606,7 +606,7 @@ local function aufbauen(b: Lauf)
 	local wer = auswahl(o)
 	local gruppe = b.gruppe
 	local erster: Color3 = wer[1].zeile.farbe or GOLD
-	b.ton = if gruppe then rgb(150, 230, 90) elseif o.modus == "tdm" or o.modus == "rk" then erster else W.AKZENT
+	b.ton = if gruppe then rgb(150, 230, 90) elseif Hud.zweiTeams(o) then erster else W.AKZENT
 	b.bild = rahmen(b, wer)
 	local f = halle(b)
 	b.buehne = f

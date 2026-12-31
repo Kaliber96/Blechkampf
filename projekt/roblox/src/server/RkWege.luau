@@ -5,6 +5,7 @@
 --   Lage 2: der Tunnel darunter. An den Mündungen (F.TORE) hängen die Lagen aneinander.
 -- Karten.luau reicht seine Fragen hierher weiter, solange diese Karte steht. Gerechnet wird in Puffern (140.000 Felder), im Match in Portionen (W.takt).
 -- Hineinspringen darf jeder überall; hinaus geht es über die Rampen (oder mit einem Sprung). Bots nehmen die Rampen.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local F = require(RS.Shared.RkFeld)
 local HU = require(script.Parent.Huelle)

@@ -213,17 +213,18 @@ elseif MODUS == "tdm" then
 elseif MODUS == "zm" then
 	local Zk, Zo, W = geladen["server/ZmKauf"], geladen["client/ZmOrte"], geladen["shared/ZmWaren"]
 	-- alles, was am Rand stehen kann: sechs Perks, drei laufende Extras, viele Punkte
-	local pause: number?, bosse, zuletzt = nil, 0, nil :: any
+	local pause: number?, bosse, zuletzt, flucht = nil, 0, nil :: any, nil :: any
 	aendern = function(s: any): any
 		if s.phase ~= "spiel" or type(s.zm) ~= "table" then return s end
 		s = table.clone(s)
 		s.zm = table.clone(s.zm)
-		s.zm.pause = pause
+		s.zm.pause, s.zm.flucht = pause, flucht
 		if pause then s.zm.naechst, s.zm.bereit, s.zm.menschen, s.zm.ich = "regen", 1, 4, false end
 		s.zm.kauf = table.clone(s.zm.kauf)
 		local k = s.zm.kauf
 		k.perks, k.plaetze, k.strom = { haut = true, lader = true, lauf = true, frost = true, geld = true, druck = true }, 6, true
 		k.doppelt, k.halb, k.schutz = 28, 17, 9
+		k.ziele = { auf = { art = "raum", ziel = 24, hat = 23, lohn = 900, n = "Verwaltung", phase = "laeuft" }, such = { n = 1, wo = 0, fertig = false, teile = {} } } -- der längste Text oben im Bild
 		s.boss = if bosse > 0 then { zahl = bosse } else nil
 		for i, v in { "Boss", "Boss2" } do
 			workspace:SetAttribute(v .. "Name", if i <= bosse then "Schrotthornisse" else nil)
@@ -269,7 +270,17 @@ elseif MODUS == "zm" then
 		Gui.meldung("Kultiviiert_Blech_09 hat den Weg geöffnet: Fuhrpark und Werkstatt", true)
 		Gui.meldung("Zu wenig Punkte (12500 nötig).", false)
 	end, halten, 2.4)
+	hin(nil)
+	flucht = { p = "angebot", rest = 20, t0 = 0, runde = 20, gerufen = true, ja = 1, noetig = 3, sitze = {}, ich = false }
+	lauf(2.5, halten)
+	pruefe("Die Leiste zum Zustimmen steht da", ich.PlayerGui.Fluchtkarte.Karte.Visible)
+	lage("Pause mit Abstimmung zur Flucht", function() Gui.meldung("Kultiviiert_Blech_09 will fliehen. Stimmst du zu?", true) end, halten, 2.4)
 	pause = nil
+	flucht = { p = "warten", rest = 40, t0 = 0, runde = 20, gerufen = true, ja = 3, noetig = 3, sitze = {}, ich = true }
+	lage("Der Hubschrauber wartet", function() Gui.meldung("Kultiviiert_Blech_09 ist eingestiegen.", true) end, halten, 2.4)
+	flucht = nil
+	hin(platz("kiste"))
+	lauf(1, halten)
 	lage("Vor der Zufallskiste, Ansage und Treffer", function()
 		Ansage.sagen("WELLE 31", "Neu: Schildträger. Ziel auf den Kopf oder triff sie von hinten!", ROT)
 		Gui.meldung("Die Zufallskiste ist umgezogen: Fuhrpark", true)

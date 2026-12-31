@@ -179,8 +179,10 @@ local function ausnahme(f: any, wurzel: any): string?
 	local t = f.t
 	if PFLANZE[t.Name] then return "Gras/Blume/Blatt" end
 	if FEUER[t.Name] then return "Feuer" end
+	if t.Name == "Waesche" then return "Stoff an der Leine" end -- durch die Tücher geht man hindurch (Raketenfeld)
 	local p = t.Parent
 	while p and p ~= wurzel do
+		if p.Name == "PcStation" and f.y - f.ey >= 7.5 then return "Zier am Parcours" end -- hängt hoch; jede Trittfläche ist fest (tests/parcours.sh)
 		if p:GetAttribute("Leben") or p.Name == "Leben" or p.Name == "Fern" then return "bewegt" end -- dreht sich nur beim Spieler (client/Leben.luau)
 		p = p.Parent
 	end
@@ -748,6 +750,7 @@ if TEIL ~= 1 then
 		end
 		local b = einlesen(halle)
 		local alle = #halle:GetDescendants()
+		for _, k in halle:GetChildren() do if k.Name == "PcStation" then alle -= 1 + #k:GetDescendants() end end -- der Parcours hat seine eigene Grenze (tests/parcours.sh)
 		local n, erstes, aus = 0, {}, {}
 		local wie: { [string]: number } = {} -- je Name eine Fundstelle
 		for _, f in b.zier do
@@ -945,7 +948,7 @@ if TEIL ~= 1 then
 			-- c) Durch breite Dinge schießt niemand hindurch, auch wer schummelt nicht: Ziel genau dahinter, der Treffer wird gemeldet und zählt nicht.
 			--    Ebenso schützt so ein Ding vor einer Explosion auf der anderen Seite; ein schmales Ding hält sie nicht auf. (Gemessen am Sichtbaren, nicht an der Hülle.)
 			for _, t in Karten.ordner:GetDescendants() do
-				if t:IsA("BasePart") and t.CanCollide == false and t.CanQuery == false and (t.Transparency or 0) < 0.6 and not LICHT[t.Name] and not PFLANZE[t.Name] and not FEUER[t.Name] then
+				if t:IsA("BasePart") and t.CanCollide == false and t.CanQuery == false and (t.Transparency or 0) < 0.6 and not LICHT[t.Name] and not PFLANZE[t.Name] and not FEUER[t.Name] and t.Name ~= "Waesche" then
 					local f = GEO.form(t)
 					if f.art == "B" and f.y - f.ey < 0.6 and f.y + f.ey > 5.8 and math.abs(f.x) < m.w / 2 - 6 and math.abs(f.z) < m.h / 2 - 6 then
 						for _, a in { { f.rx, f.rz, f.a, f.c }, { f.bx, f.bz, f.c, f.a } } do -- quer zu einer breiten Seite

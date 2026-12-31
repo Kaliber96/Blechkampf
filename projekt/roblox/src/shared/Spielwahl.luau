@@ -9,7 +9,7 @@ local Namen = require(RS.Shared.Regelnamen)
 local S = {}
 -- runden: hintereinander gespielte Runden; in Klassik Rundensiege zum Gewinnen, bei Zombies die letzte Welle (0 = ohne Ende)
 -- zeit: Sekunden je Runde, 0 = wie immer. leute: Kämpfer auf dem Feld, Menschen und Bots zusammen
--- mehr: was auf den Seiten „Regeln“ anders ist als sonst (Kennung aus Regelfelder → Wert); fehlt etwas, gilt es wie immer
+-- mehr: was auf den weiteren Seiten anders ist als sonst (Kennung aus Regelfelder → Wert); fehlt etwas, gilt es wie immer
 export type Wahl = { runden: number, zeit: number, leute: number, bots: boolean, mehr: { [string]: any }? }
 
 S.RUNDEN = { kl = { 3, 5, 7, 10 }, zm = { 0, 10, 20, 30, 50 } } :: { [string]: { number } }
@@ -19,20 +19,50 @@ S.OFFEN_RUNDEN = 3 -- öffentlich höchstens so viele hintereinander: Wer dazuko
 S.ZEITEN = { dm = { 180, 0, 600, 900 }, tdm = { 240, 0, 600, 900 }, gg = { 240, 0, 600, 900 }, bz = { 90, 0, 300, 600 }, kl = { 90, 0, 240, 300 }, rk = { 180, 0, 600, 900 } } :: { [string]: { number } }
 local LEUTE, PAARE, GRUPPE = { 2, 3, 4, 5, 6, 7, 8 }, { 2, 4, 6, 8 }, { 1, 2, 3, 4, 6, 8 }
 
--- ---------- Seiten „Regeln“: je Spielart das, was dort am meisten ändert ----------
+-- ---------- Weitere Seiten: je Spielart das, was dort am meisten ändert ----------
 -- Werte ohne Liste: die Karte (alle, die in der Spielart erlaubt sind)
 local BOTS, LEBEN, TEMPO, MAGAZIN, NEIN = { 0, 1, 2, 3 }, { 50, 100, 150, 200, 300 }, { 75, 100, 115, 130, 150 }, { "normal", "halb", "doppelt", "endlos" }, { false, true }
-type Reihe = { id: string, werte: { any }? }
-local function r(id: string, werte: { any }?): Reihe return { id = id, werte = werte } end
+local LAUF, SPRUNG, SCHWER, SCHADEN, LADEN, WARTEN = "Bewegung", { 100, 150, 200, 300 }, { 35, 50, 75, 100 }, { 50, 100, 150, 200, 300 }, { 50, 100, 150, 200 }, { 0, 1, 3, 5, 8 }
+local WAFFEN, HEILEN, HEILEN_ZM = { "alle", "leicht", "sturm", "schrot", "scharf" }, { "normal", "langsam", "schnell" }, { "normal", "keine", "schnell" }
+-- seite: der Reiter, auf dem die Zeile steht. Höchstens vier Zeilen je Reiter: So viele passen auch auf das kleinste Handy
+type Reihe = { id: string, werte: { any }?, seite: string }
+local function seiten(l: { { any } }): { Reihe }
+	local aus: { Reihe } = {}
+	for _, s in l do
+		for i = 2, #s do
+			local q = s[i]
+			table.insert(aus, { id = q[1], werte = q[2], seite = s[1] })
+		end
+	end
+	return aus
+end
+local BOT, KARTE, KOPF = { "botStaerke", BOTS }, { "karte" }, { "nurKopf", NEIN }
 S.MEHR = {
-	dm = { r("karte"), r("botStaerke", BOTS), r("leben", LEBEN), r("tempo", TEMPO), r("munition", MAGAZIN), r("nurKopf", NEIN) },
-	tdm = { r("karte"), r("botStaerke", BOTS), r("leben", LEBEN), r("extras", { true, false }), r("teamTreffbar", NEIN), r("nurKopf", NEIN) },
-	gg = { r("karte"), r("botStaerke", BOTS), r("leben", LEBEN), r("tempo", TEMPO), r("nachladen", { 50, 100, 150, 200 }), r("nurKopf", NEIN) },
-	bz = { r("karte"), r("botStaerke", BOTS), r("tempo", TEMPO), r("sprung", { 100, 150, 200, 300 }), r("schwerkraft", { 35, 50, 75, 100 }), r("nurKopf", NEIN) },
-	kl = { r("karte"), r("botStaerke", BOTS), r("startKarten", { 0, 1, 2, 3, 5 }), r("karten", { 0, 2, 3, 4 }), r("besonders", { "nie", "manchmal", "immer" }), r("ring", { true, false }) },
-	rk = { r("botStaerke", BOTS), r("startSchrott", { 300, 600, 1000, 2000, 4000 }), r("einkommen", { 50, 100, 150, 200, 300 }), r("kern", { 50, 100, 150, 200 }), r("leben", LEBEN), r("extras", { true, false }) },
-	zm = { r("startWelle", { 1, 10, 20, 30, 50 }), r("haerte", { 50, 75, 100, 150, 200 }), r("bosse", { "normal", "keine", "oft" }), r("leben", LEBEN), r("tempo", TEMPO), r("munition", MAGAZIN) },
+	dm = seiten({ { "Regeln", KARTE, BOT, { "wieder", WARTEN }, KOPF }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN } },
+		{ "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, { "nachladen", LADEN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
+	tdm = seiten({ { "Regeln", KARTE, BOT, { "teams", { "koennen", "zufall" } }, { "extras", { true, false } } }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN }, { "wieder", WARTEN } },
+		{ "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, KOPF, { "teamTreffbar", NEIN } }, { LAUF, { "tempo", TEMPO }, { "schwerkraft", SCHWER } } }),
+	gg = seiten({ { "Regeln", KARTE, BOT, { "wieder", WARTEN }, KOPF }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN } },
+		{ "Waffen", { "munition", MAGAZIN }, { "nachladen", LADEN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
+	bz = seiten({ { "Regeln", KARTE, BOT, { "wieder", WARTEN }, KOPF }, { "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, { "nachladen", LADEN } },
+		{ LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
+	kl = seiten({ { "Regeln", KARTE, BOT, { "extras", { true, false } } }, { "Fähigkeiten", { "startKarten", { 0, 1, 2, 3, 5 } }, { "karten", { 0, 2, 3, 4 } }, { "besonders", { "nie", "manchmal", "immer" } }, { "ring", { true, false } } },
+		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN }, { "munition", MAGAZIN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
+	rk = seiten({ { "Regeln", { "rkArt", { "team", "alle" } }, BOT, { "extras", { true, false } }, { "wetter", { true, false } } },
+		{ "Basis", { "startSchrott", { 300, 600, 1000, 2000, 4000 } }, { "einkommen", { 50, 100, 150, 200, 300 } }, { "rkPreis", { 50, 75, 100, 150, 200 } }, { "kern", { 50, 100, 150, 200 } } },
+		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "wieder", WARTEN }, { "teamTreffbar", NEIN } }, { LAUF, { "tempo", TEMPO }, { "schwerkraft", SCHWER } } }),
+	zm = seiten({ { "Wellen", { "startWelle", { 1, 10, 20, 30, 50 } }, { "haerte", { 50, 75, 100, 150, 200 } }, { "zmTempo", { 50, 75, 100, 125, 150 } }, { "bosse", { "normal", "keine", "oft" } } },
+		{ "Kaufen", { "zmStart", { 0, 1000, 2500, 5000, 10000 } }, { "zmPreise", { 50, 75, 100, 150, 200 } }, { "zmStrom", NEIN } },
+		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN_ZM }, { "schaden", SCHADEN }, { "munition", MAGAZIN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
 } :: { [string]: { Reihe } }
+-- Die Reiter einer Spielart in ihrer Reihenfolge
+function S.reiter(modus: string): { string }
+	local l: { string } = {}
+	for _, q in S.MEHR[modus] or {} do
+		if l[#l] ~= q.seite then table.insert(l, q.seite) end
+	end
+	return l
+end
 function S.mehrWerte(modus: string, reihe: Reihe): { any }
 	if reihe.werte then return reihe.werte end
 	local l = {}
@@ -45,6 +75,12 @@ function S.mehrWert(w: Wahl, id: string): any
 	local v = if w.mehr then w.mehr[id] else nil
 	if v == nil then return Felder.VON[id].vorgabe end
 	return v
+end
+
+-- Wirkt diese Zeile bei dieser Wahl überhaupt? (Ohne Extras gibt es weder Wetter noch Sonderrunden, bei „Alle gegen alle“ kein eigenes Team)
+function S.wirkt(w: Wahl, id: string): boolean
+	if Felder.VON[id].extra and S.mehrWert(w, "extras") == false then return false end
+	return not (id == "teamTreffbar" and S.mehrWert(w, "rkArt") == "alle")
 end
 
 function S.teams(modus: string): boolean return modus == "tdm" or modus == "rk" end
@@ -121,6 +157,7 @@ function S.satz(modus: string, w: Wahl, privat: boolean): Felder.Regeln
 	if modus ~= "zm" then
 		if w.leute ~= immer(modus) or privat then r.kaempfer = w.leute end
 		if not w.bots then r.bots = 0 end
+		if S.mehrWert(w, "rkArt") == "alle" then r.kaempfer = w.leute end -- (dort sind sonst acht dabei, im Menü steht aber diese Zahl)
 	end
 	for id, v in w.mehr or {} do r[id] = v end
 	return Felder.sauber(r)
@@ -169,6 +206,8 @@ function S.mehrheit(modus: string, l: { Wahl }, menschen: number?): Wahl
 			local v = S.mehrWert(w, id)
 			if zahl[v] > best then best, wert = zahl[v], v end
 		end
+		-- Raketenkrieg: „Alle gegen alle“ nur, wenn es mehr wollen als das Team-Spiel
+		if id == "rkArt" and (zahl.alle or 0) <= (zahl.team or 0) then wert = "team" end
 		if wert ~= Felder.VON[id].vorgabe and (Felder.VON[id].frei or best >= math.max(#l, menschen or 0)) then aus.mehr[id] = wert end
 	end
 	return aus
@@ -192,7 +231,7 @@ function S.kurzText(modus: string, w: Wahl): string?
 	if w.bots ~= n.bots then table.insert(t, "Ohne Bots") end
 	for _, reihe in S.MEHR[modus] or {} do
 		local v = S.mehrWert(w, reihe.id)
-		if v ~= Felder.VON[reihe.id].vorgabe then table.insert(t, Namen.NAMEN[reihe.id] .. ": " .. Namen.wertName(reihe.id, v)) end
+		if v ~= Felder.VON[reihe.id].vorgabe and S.wirkt(w, reihe.id) then table.insert(t, Namen.NAMEN[reihe.id] .. ": " .. Namen.wertName(reihe.id, v)) end
 	end
 	return if #t > 0 then table.concat(t, " · ") else nil
 end

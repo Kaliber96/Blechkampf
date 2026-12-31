@@ -11,15 +11,18 @@ M.NAMEN = { modus = "Spielart", karte = "Karte", spieler = "Plätze für Spieler
 	teams = "Teams einteilen", teamGroesse = "Kämpfer je Team", teamTreffbar = "Eigenes Team treffbar", waffen = "Erlaubte Waffen", leben = "Leben", tempo = "Tempo", sprung = "Sprungkraft", schwerkraft = "Schwerkraft",
 	schaden = "Schaden", nachladen = "Dauer des Nachladens", munition = "Magazin", nurKopf = "Nur Kopftreffer zählen", wieder = "Wartezeit nach dem Tod", karten = "Karten je Wahl", startKarten = "Fähigkeiten zum Start",
 	besonders = "Sonderrunden", ring = "Schrottring", startSchrott = "Schrott zum Start", einkommen = "Schrott-Einkommen", kern = "Leben des Kerns", raketen = "Erlaubte Raketen", startWelle = "Erste Welle",
-	tdmNeu = "Extras im Einzelnen", klNeu = "Extras im Einzelnen", rkNeu = "Extras im Einzelnen", haerte = "Härte der Zombies", bosse = "Bosse in den Wellen" } :: { [string]: string }
+	tdmNeu = "Extras im Einzelnen", klNeu = "Extras im Einzelnen", rkNeu = "Extras im Einzelnen", haerte = "Härte der Zombies", bosse = "Bosse in den Wellen",
+	waffenArt = "Waffenart", heilen = "Von selbst heilen", rkArt = "Wer gegen wen", rkPreis = "Preis der Raketen", wetter = "Wetter", zmTempo = "Tempo der Zombies", zmStart = "Punkte zum Start", zmPreise = "Preise", zmStrom = "Strom von Anfang an" } :: { [string]: string }
 local WIE, AN, AUS = "Wie immer", "An", "Aus"
 local WERT = {
 	karte = { [0] = "Zufall" }, kaempfer = { [0] = WIE }, wellen = { [0] = "Ohne Ende" }, bots = { [-1] = WIE }, botStaerke = { [0] = "Passend zu euch", "Leicht", "Mittel", "Schwer" }, zeit = { [0] = WIE }, ziel = { [0] = WIE }, teamGroesse = { [0] = WIE },
 	wieder = { [0] = WIE }, karten = { [0] = WIE }, teams = { koennen = "Nach Können", zufall = "Zufall", waehlen = "Selbst wählen" },
 	munition = { normal = "Normal", halb = "Halb so groß", doppelt = "Doppelt so groß", endlos = "Ohne Ende" }, besonders = { nie = "Keine Sonderrunden", manchmal = "Ab und zu", immer = "Jede Runde" },
 	bosse = { normal = "Normal", keine = "Ohne Bosse", oft = "Viele Bosse" },
+	waffenArt = { alle = "Alle", leicht = "Pistolen", sturm = "Gewehre", schrot = "Schrot", scharf = "Scharfschütze", rakete = "Raketenwerfer" },
+	heilen = { normal = WIE, keine = "Gar nicht", langsam = "Langsam", schnell = "Schnell" }, rkArt = { team = "Team gegen Team", alle = "Alle gegen alle" }, zmStart = { [0] = WIE },
 } :: { [string]: { [any]: string } }
-local PROZENT = { leben = true, tempo = true, sprung = true, schwerkraft = true, schaden = true, nachladen = true, einkommen = true, kern = true, haerte = true } :: { [string]: boolean }
+local PROZENT = { leben = true, tempo = true, sprung = true, schwerkraft = true, schaden = true, nachladen = true, einkommen = true, kern = true, haerte = true, rkPreis = true, zmTempo = true, zmPreise = true } :: { [string]: boolean }
 
 -- modus: dann steht bei „Wie immer“ dabei, was das in dieser Spielart heißt
 function M.wertName(id: string, v: any, modus: string?): string

@@ -10,7 +10,7 @@ ZEILE=$(grep -n '^-- 1) Server starten' tests/spiel.test.luau | cut -d: -f1)
 cp tests/mock.luau "$T/mock.luau"
 {
   echo "math.randomseed(${SAAT:-1})"
-  echo "local FEST_SPUR = false"; echo "local ALLE_ZIELE = ${ALLE_ZIELE:-false}"
+  echo "local FEST_SPUR = false"; echo "local ZEIGEN = \"${ZEIGEN:-12}\""; echo "local ALLE_ZIELE = ${ALLE_ZIELE:-false}"
   echo 'local M = require("./mock")'
   echo 'local MOD = {}'
   for f in src/shared/*.luau src/server/*.luau src/client/*.luau; do

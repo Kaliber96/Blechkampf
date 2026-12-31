@@ -1,6 +1,7 @@
 --!strict
 -- Zombies, nur Bild: Zündkreise am Boden (Zünder und Kettenzünder), Reparatur-Welle des Flickers, Druckwelle des Ersatz-Akkus, die Karte zwischen den Wellen
 -- („Nächste Welle in …“ mit dem Knopf BEREIT) und die kleine Feier bei Meilensteinen. Alle Zahlen kommen vom Server (Zombies.luau).
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -106,6 +107,7 @@ local bereit: TextButton
 B.eingabe = nil :: (() -> string)? -- "tastatur" | "pad" | "touch" (Gui.eingabe)
 B.bereitDruck = nil :: (() -> ())? -- der Druck auf BEREIT (Main.client)
 B.verdeckt = nil :: (() -> boolean)? -- ist das Menü offen? Dann bleibt die Karte weg
+B.weicht = nil :: (() -> boolean)? -- Handy: Die Leiste der Flucht braucht gerade diesen Platz (Fluchtbild)
 local offen = false -- steht die Karte gerade?
 function B.kannBereit(): boolean return offen end
 -- Am Handy steht die Karte in der Lücke neben MENÜ, sonst in der Mitte
@@ -167,14 +169,14 @@ function B.stand(s: any)
 		return
 	end
 	if not gui then gui = aufbauen() end
-	karteZeigen(not (B.verdeckt and B.verdeckt()) and not Ansage.karte.Visible) -- die Startkarte steht an derselben Stelle und geht nach ein paar Sekunden
+	karteZeigen(not (B.verdeckt and B.verdeckt()) and not Ansage.karte.Visible and not (B.weicht and B.weicht())) -- die Startkarte steht an derselben Stelle und geht nach ein paar Sekunden
 	local punkte = 0
 	for _, e in s.tafel or {} do
 		if e.uid == Players.LocalPlayer.UserId then punkte = e.punkte or 0 end
 	end
 	local werben = (s.runde or 0) <= 10 and next(z.stufen or {}) == nil and punkte >= (Laden.preis("kraft", 1) or math.huge)
 	zeileOben.Text = "Nächste Welle in " .. z.pause .. " s"
-	zeileUnten.Text = if werben then "Verstärke deine Waffe an der Werkbank!" else WAS[z.naechst or ""] or (if (z.best or 0) > 0 then "Bestwert: Welle " .. z.best else "Zeit zum Einkaufen")
+	zeileUnten.Text = if Hud.handy and z.flucht and z.flucht.p == "angebot" then "Ruf den Hubschrauber am Funkgerät" elseif werben then "Verstärke deine Waffe an der Werkbank!" else WAS[z.naechst or ""] or (if (z.best or 0) > 0 then "Bestwert: Welle " .. z.best else "Zeit zum Einkaufen")
 	bereit.Active, bereit.AutoButtonColor = not z.ich, not z.ich
 	bereit.BackgroundTransparency = if z.ich then 0.55 else 0
 	bereit.TextColor3 = if z.ich then WEISS else Color3.fromRGB(12, 26, 20)

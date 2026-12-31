@@ -22,6 +22,7 @@ local Codelager = require(script.Parent.Codelager) -- verteilbare Codes
 local Freunde = require(script.Parent.Freunde)
 local Ladenpruefung = require(script.Parent.Ladenpruefung)
 local Neuheiten = require(RS.Shared.Neuheiten) -- Teile mit Datum
+local Parcours = require(RS.Shared.Parcours)
 
 local S = {}
 local NAME = "Blechduell_v1"
@@ -43,10 +44,10 @@ local function neu()
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
-		st = { kills = 0, wins = 0, matches = 0, kurz = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
+		st = { kills = 0, wins = 0, matches = 0, kurz = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0, parcours = 0 },
 		ach = {}, dly = -1,
 		kn = -1, -- Können gegen Bots, 0 bis 3 (siehe Kampf.koennen); −1 = noch unbekannt
-		ein = { mu = 2, ef = 4, gr = 0, geste = 2, ae = 1 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Abschuss-Effekte sehen (1 ja, 0 nein), Geste fürs Siegertreppchen
+		ein = { mu = 2, ef = 4, gr = 0, geste = 2, ae = 1, mk = 1, mg = 0, mp = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Abschuss-Effekte sehen (1 ja, 0 nein), Geste fürs Siegertreppchen
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0, d = 0 }, -- ungeöffnete Kisten (Reihe: F.KISTEN_ARTEN); „d“ = Drachentruhe, fehlt in älteren Ständen und wird ergänzt
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
@@ -62,6 +63,7 @@ local function neu()
 		-- Waffen-Meisterschaft (Abschüsse je Waffe, gewählter Lack je Waffe – fehlt er, gilt der beste), Kisten in Folge ohne Skin oder Hut
 		mw = {}, ml = {}, pk = 0,
 		pe = {}, -- private Runden: die zuletzt benutzten Einstellungen (Regelfelder.kurz; beim Lesen immer durch Regelfelder.sauber)
+		pc = { b = 0, t = -1, h = 0, l = -1 }, -- Parcours der Lobby: eigene Bestzeit (Millisekunden, 0 = noch keine), Tag und beste Zeit dieses Tages, Tag der letzten kleinen Belohnung
 		pv = { t = -1, c = 0, x = 0 }, -- private Runden: Coins und XP, die es heute (Tag t) schon gab
 		fl = 0, -- Vorschuss (F.levelFluss): so viele Coins aus dem Paket des nächsten Levels sind schon geflossen
 		zsa = "", -- zuletzt gespielte Spielart (dazu passt die getauschte Tagesaufgabe)
@@ -73,7 +75,7 @@ local function neu()
 	}
 end
 
-local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3, geste = #Gesten.LISTE, ae = 1 } -- größter erlaubter Wert
+local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3, geste = #Gesten.LISTE, ae = 1, mk = 1, mg = 2, mp = 1002001 } -- größter erlaubter Wert (mk, mg, mp: Minimap an/aus, Größe, Stelle, siehe client/Minikarte.luau)
 local function flicken(p: any)
 	local n: any = neu()
 	Neuheiten.einraeumen(os.time())
@@ -88,7 +90,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk", "ein", "pv" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk", "ein", "pv", "pc" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -127,6 +129,13 @@ local function flicken(p: any)
 	zahlen(p.st)
 	zahlen(p.ka)
 	zahlen(p.pv)
+	zahlen(p.pc)
+	-- Zeiten, die niemand laufen kann, und Tage in der Zukunft (beschädigter Stand) gelten nicht
+	local function zeit(ms: number): number return if ms >= Parcours.MINDEST * 1000 and ms <= Parcours.HOECHST * 1000 then math.floor(ms) else 0 end
+	local heute = R.tagNr(os.time())
+	p.pc.b, p.pc.h = zeit(p.pc.b), zeit(p.pc.h)
+	p.pc.t = if p.pc.t <= heute and p.pc.h > 0 then math.floor(p.pc.t) else -1
+	p.pc.l = if p.pc.l <= heute then math.floor(p.pc.l) else -1
 	for k, max in EINSTELLUNG do
 		local v = p.ein[k]
 		if v ~= v or v ~= math.floor(v) or v < 0 or v > max then p.ein[k] = n.ein[k] end
@@ -950,6 +959,28 @@ function S.erfolge(sp: Player): { string }
 	return neue
 end
 
+-- Den Parcours der Lobby geschafft (Parcourslauf.luau hat den Lauf geprüft): Bestzeit merken; beim ersten Mal der Erfolg samt Coins, danach höchstens einmal am Tag
+-- eine Kleinigkeit. Nichts davon hilft im Kampf.
+function S.parcours(sp: Player, ms: number): { best: boolean, vor: number, coins: number, erstes: boolean }?
+	local p = staende[sp]
+	if not p then return nil end
+	local pc, heute, coins = p.pc, R.tagNr(os.time()), p.coins
+	local vor = pc.b
+	ms = math.floor(ms)
+	zaehl(p, "parcours", 1)
+	if vor <= 0 or ms < vor then pc.b = ms end
+	if pc.t ~= heute or pc.h <= 0 or ms < pc.h then pc.t, pc.h = heute, ms end
+	local da = p.ach.parcours_1 == true
+	S.erfolge(sp)
+	local erstes = not da and p.ach.parcours_1 == true
+	if pc.l < heute then
+		pc.l = heute
+		if not erstes then p.coins += Parcours.TAEGLICH end
+	end
+	S.senden(sp)
+	return { best = vor <= 0 or ms < vor, vor = vor, coins = p.coins - coins, erstes = erstes }
+end
+
 -- Meisterschaft je Spielart: Punkte dieses gewerteten Matches dazuzählen, jede neue Stufe einmal belohnen. Die Coins (c) zahlt S.abrechnen aus.
 -- hoechst = war schon vor dem Match auf dem Höchstlevel (so gilt genau das, was vorher auf der Karte im Profil stand)
 local function spielartZaehlen(p: any, e: any, medaille: number, hoechst: boolean): any
@@ -1020,6 +1051,16 @@ function S.abrechnen(sp: Player, e: any): any
 		b.xp += plus
 		b.punkte = math.floor(b.xp * FD.PASS.anteil + 0.5)
 		table.insert(b.teile, { "Erster Sieg des Tages", plus })
+	end
+	-- Zombies: mit dem Hubschrauber entkommen (Flucht.luau). Alles doppelt, dazu ein fester Teil, der mit der Welle wächst
+	if zm and e.flucht and b.zaehlt then
+		local fx, fc = F.fluchtLohn(e.flucht)
+		local plus = b.xp + fx
+		b.flucht = { r = e.flucht, x = plus, c = b.coins + fc }
+		b.xp += plus
+		b.coins += b.coins + fc
+		b.punkte = math.floor(b.xp * FD.PASS.anteil + 0.5)
+		table.insert(b.teile, { "Flucht geschafft", plus })
 	end
 	-- Das allererste gewertete Match führt immer auf Level 2, auch wenn es schlecht lief
 	local fehlt = R.xpBedarf(1) - p.xp - b.xp
@@ -1125,6 +1166,7 @@ function S.abrechnen(sp: Player, e: any): any
 	p.st.bestS = math.max(p.st.bestS or 0, e.bs or 0)
 	if zm then
 		zaehl(p, "zmK", e.k or 0)
+		if b.flucht then zaehl(p, "zmFl", 1) end
 		p.st.zmBest = math.max(p.st.zmBest or 0, e.r or 0)
 	end
 	if gk == "rounds" then zaehl(p, "rw", e.r or 0) end
@@ -1158,7 +1200,7 @@ function S.abrechnen(sp: Player, e: any): any
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { privat = anteil, teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
-		kiste = kiste, aufgaben = erledigt, extras = extras, fluss = fluss, levelVor = levelVor, levelNach = levelNach, lohn = lohn, waffen = waffen, spielart = spielart }
+		kiste = kiste, aufgaben = erledigt, extras = extras, fluss = fluss, levelVor = levelVor, levelNach = levelNach, lohn = lohn, waffen = waffen, spielart = spielart, flucht = b.flucht }
 end
 
 -- Waffen-Meisterschaft: gespeicherte Abschüsse mit dieser Waffe

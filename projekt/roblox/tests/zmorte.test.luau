@@ -40,6 +40,44 @@ local function hin(p: any)
 	warte(0.4)
 end
 
+-- ---------- 0) Schnellbahn: Fahrplan ----------
+do
+	k.punkte = 5000
+	Zk.zustand.strom = true
+	local ZB = holen("server/ZmBau")
+	for _, id in { "treppe", "bahn", "keller" } do ZB.oeffnen(id) end
+	local b = nil
+	for _, p in Zo.plaetze do if p.art == "bahn" and p.raum == "halle" then b = p end end
+	steh(A, b.pos)
+	warte(1.4)
+	taste(K.E) warte(0.3)
+	local fp = pg:FindFirstChild("Fahrplan")
+	local offen, zu, hier, ersteOffen = 0, 0, 0, nil
+	if fp then
+		for i = 1, 9 do
+			local h = fp:FindFirstChild("Halt" .. i, true)
+			if not h then continue end
+			local t = h.Lage.Text
+			if t == "Fahren" then offen += 1 ersteOffen = ersteOffen or i elseif t == "Du bist hier" then hier += 1 else zu += 1 end
+		end
+	end
+	pruefe("Fahrplan: E an der Station zeigt alle sechs Stationen, eine davon „Du bist hier“, offene und zugesperrte", fp ~= nil and fp.AutoLocalize == false and offen >= 1 and hier == 1 and zu >= 1 and offen + hier + zu == 6, offen .. "/" .. hier .. "/" .. zu)
+	pruefe("Fahrplan: Es ist noch nichts gekauft und nichts gefahren", letzteAktion("zmOrt") == nil and k.punkte == 5000)
+	taste(K.E) warte(0.2)
+	pruefe("Fahrplan: noch einmal E schließt ihn", pg:FindFirstChild("Fahrplan") == nil)
+	taste(K.E) warte(0.2)
+	steh(A, b.pos + V3.new(16, 0, 0)) warte(0.5)
+	pruefe("Fahrplan: Wer weggeht, dem geht er zu", pg:FindFirstChild("Fahrplan") == nil)
+	steh(A, b.pos) warte(0.5)
+	taste(K.E) warte(0.2)
+	if ersteOffen then taste(({ K.One, K.Two, K.Three, K.Four, K.Five, K.Six })[ersteOffen]) end
+	warte(1.8)
+	local a = letzteAktion("zmOrt")
+	pruefe("Fahrplan: Die Zifferntaste fährt dorthin", a ~= nil and string.match(tostring(a[2]), "^fahrt:" .. b.nr .. "_%d+$") ~= nil and k.punkte == 5000 - W.BAHN.preis and pg:FindFirstChild("Fahrplan") == nil, a and a[2])
+	k.zm.kaeufe, k.zm.bahnAb = {}, 0
+	Zk.zustand.strom = false
+end
+
 -- ---------- 1) Kaufhinweis ----------
 local fern = V3.new(0, 0, 0)
 for x = -20, 20, 5 do -- eine Stelle, an der es nichts gibt
@@ -202,21 +240,24 @@ local neuGezielt = Wu.zielt
 Wu.abbrechen()
 pruefe("PC: Wechselt man beim Zielen das Fenster, bleibt die Granate in der Hand, und G geht danach wieder", vorWechsel and not nachWechsel and neuGezielt and #gesendet == m0)
 UIS.WindowFocused:Fire()
--- Jede Taste tut in Zombies genau eins: Die Tasten der anderen Spielarten (F, Steuerkreuz rechts) tun hier nichts
+-- Jede Taste tut in Zombies genau eins: F aus den anderen Spielarten tut hier nichts, Steuerkreuz rechts öffnet und schließt nur die große Minimap (dort wechseln L1 und R1 die Etage)
 do
 	local vor = #gesendet
-	for _, t in { K.F, K.DPadRight } do
+	local Mk = geladen["client/Minikarte"]
+	local karteAuf = {}
+	for _, t in { K.F, K.DPadRight, K.DPadRight } do
 		taste(t)
 		M.lauf(0.05)
 		los(t)
+		table.insert(karteAuf, tostring(Mk.gross))
 	end
-	local still = #gesendet == vor and not Gui.menuOffen and not Wu.zielt
+	local still = table.concat(karteAuf, " ") == "false true false" and #gesendet == vor and not Gui.menuOffen and not Wu.zielt
 	taste(K.DPadDown, T.Gamepad1)
 	M.lauf(0.1)
 	local pad = Gui.menuOffen
 	taste(K.B)
 	M.lauf(0.1)
-	pruefe("Tasten: F, B und das Steuerkreuz tun in Zombies nichts, einen Laden im Menü gibt es nicht mehr", still and not pad and not Gui.menuOffen and #gesendet == vor)
+	pruefe("Tasten: F, B und Steuerkreuz unten tun in Zombies nichts, Steuerkreuz rechts öffnet und schließt die große Minimap, einen Laden im Menü gibt es nicht mehr", still and not pad and not Gui.menuOffen and #gesendet == vor)
 	taste(K.ButtonR1, T.Gamepad1)
 	M.lauf(0.1)
 	local zielt = Wu.zielt

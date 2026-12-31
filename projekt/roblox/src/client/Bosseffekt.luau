@@ -1,6 +1,7 @@
 --!strict
 -- Funken, Staub, Dampf, Licht und Geschosse der Bosse. Alles kommt aus kleinen Vorräten; auf „Niedrig“ fliegt weniger.
 -- Geschosse sind nur Bild: Getroffen wird, wer in der Warnfläche steht, und das entscheidet der Server (Bosse.luau).
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local Form = require(RS.Shared.Form)
 local W = require(RS.Shared.BossWerk)

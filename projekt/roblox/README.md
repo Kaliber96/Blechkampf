@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.11)
+# Blechduell für Roblox (Fassung R-4.12)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.11, 30.12.): alle 72 Reihen grün. Dazu acht lange Testspiele (Startwerte 1530 bis 1537): alle grün. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.12, 31.12.): 77 von 81 Reihen grün, vier Stellen danach berichtigt und die betroffenen 22 Reihen auf dem Endstand wiederholt: alle grün. Dazu acht lange Testspiele (Startwerte 1538 bis 1545): alle grün. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,20 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.12: Flucht mit dem Hubschrauber, Parcours in der Lobby, Minimap, Pause, Raketenkrieg jeder gegen jeden (31.12.)
+
+- **Zombies, die Flucht:** Nach Welle 20, 25, 30 … ruft die Gruppe am Funkgerät in der Start-Halle den Hubschrauber (mehr als die Hälfte muss zustimmen). Es folgt eine schwere Welle mit dem Kettenwächter. Fällt er, landet der Hubschrauber auf dem Dach und wartet 45 s. Wer einsteigt, entkommt: Das Match zählt doppelt, dazu mindestens 250 XP und 300 Coins. Dateien: `Flucht`, `Fluchtboss`, `Hubschrauber`, `Hubbau`, `Fluchtbild`.
+- **Zombies, mehr zu kaufen und zu tun:** fünf Perks, zwei Granaten, drei Maschinen; Auftragstafeln, Versorgungsabwurf nach Welle 3, 7, 11 …, drei versteckte Sicherungen. Dateien: `ZmPlan`, `ZmFormen`, `ZmZiele`, `ZmAusbau`.
+- **Zombies, Minimap:** Etage, Räume, Türen, Treppen, Mitspieler, Funkgerät, Landeplatz und Versorgungskiste. N oder Antippen macht sie groß. Im Menü unter „Profil“ lässt sie sich verschieben, in der Größe ändern und ausschalten.
+- **Zombies, Schnellbahn:** Man wählt das Ziel aus dem Fahrplan. **Preise:** Jeder Kauf derselben Ware kostet diesen Spieler 10 % des Grundpreises mehr, höchstens die Hälfte mehr.
+- **Zombies, Karte:** Böden, Wände und Nischen ohne Löcher, Waffen sitzen an der Wand.
+- **Gemeinsame Pause:** P oder „Pause anfragen“ im Menü; stimmen alle echten Spieler zu, steht alles still, höchstens 5 Minuten. Die Spieluhr steht in `Uhr.luau`: Neue Dateien, die im Match Zeiten messen, müssen sie benutzen. Während der Hubschrauber fliegt, geht keine Pause.
+- **Raketenkrieg, jeder gegen jeden:** acht Stellungen mit eigenem Kern, Schacht und vier Bauplätzen (`RkAlle.luau`). **Menü am Portal:** 10 bis 14 Einstellungen je Spielart.
+- **Lobby:** „Schrott-Parcours“ mit 72 Sprüngen in acht Abschnitten bis 85 Studs Höhe, Kontrollpunkten, Bestzeit und Tagesliste (`Parcours`, `Parcoursbau`, `Parcourslauf`, `Parcoursbild`). Einmalig 300 Coins, danach 60 am Tag. Am Startplatz liegen keine Bodenplatten mehr ineinander.
+- **Behoben:** Der Aura-Kreis verschwindet beim Springen nicht mehr ganz. XP-Zeilen liegen nicht mehr unter Meldungen. Bots bleiben im Raketenkrieg nicht mehr an der Wäscheleine hängen.
+- **In echtem Studio gelaufen (31.12., Bildschirm gesperrt, also ohne Bilder):** alle 71 Sprünge des Parcours, Zombies mit Pause und ganzer Flucht bis zur Belohnung, Raketenkrieg jeder gegen jeden: ohne rote Zeile. Dabei gefunden und behoben: Auf bewegten Stationen konnte man nicht laufen (die Figur wurde vom Skript verschoben; jetzt trägt sie der Boden wie ein Förderband), und das Tor der privaten Runden stand mitten in einem Sprung.
+- **Noch nicht gesehen und gehört:** Aussehen, Licht und Ton dieser Neuerungen.
 
 ## Neu in R-4.11: Start ohne langen Hänger, mehr Regeln am Portal, mehr Reichweite, neue Punktetafel (30.12.)
 
@@ -474,6 +488,7 @@ An freien Wänden aller Karten, im Raketenfeld, im Sperrwerk und in der Lobby h�
 - **Vor dem Hochladen gefunden und behoben:** Wer von der Galerie in die Gießerei sprang, wurde zurückgesetzt und konnte rund eine Sekunde nicht schießen. „Hilf auf“ erschien auch durch Wände und verdeckte an fünf Stellen den Kauf.
 - **Ehrlich:** Alles ist bisher nur in der Nachbildung am Rechner geprüft. In echtem Roblox hat es noch niemand gesehen oder gespielt. Ob es sich leicht genug anfühlt, zeigt erst ein echtes Match.
 - Für Entwickler: Räume, Türen und Plätze in `src/shared/ZmKarte.luau`, Waren und Preise in `ZmWaren.luau`, gebaut von `src/server/ZmBau.luau`, Wege in `ZmWege.luau`, Käufe in `ZmKauf.luau`, Granaten in `Granaten.luau`. Wellen in `Wellen.luau` (Härte: `W.HIEB`), Ablauf in `Zombies.luau`, Bosse in `Bosse.luau` und `Bosstaten.luau`. Wie weit jemand kommt, rechnet `RECHNEN=1 sh tests/zombies.sh`. Neue Prüf-Reihen: `zmkarte`, `zmkauf`, `granaten`, `zmorte`.
+- Flucht: Nach Welle 20, 25, 30 … ruft die Gruppe am Funkgerät der Start-Halle einen Hubschrauber (Mehrheit der lebenden Spieler, 28 s Zeit). Es folgt eine schwerere Welle mit dem Kettenwächter; fällt er, landet der Hubschrauber auf dem Dach und wartet 45 s. Wer einsteigt, ist entkommen: alles doppelt und ein fester Teil dazu (`Fortschritt.fluchtLohn`). Ablauf in `src/server/Flucht.luau`, Zeiten, Weg und Kamera in `src/shared/Hubschrauber.luau`, Modell in `src/client/Hubbau.luau`, Bild und Film in `src/client/Fluchtbild.luau`, Boss in `Fluchtboss`, `Bossform4`, `Bossregung4`.
 
 ## Neu in R-4.3: Große Lobby, sieben feste Portale, mehr Ton und Effekte
 
@@ -1369,7 +1384,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.11.** `tools/pruefen.sh` lässt 72 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.11.** `tools/pruefen.sh` lässt 73 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -1379,6 +1394,8 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `spielstand` | Speichern, Nachladen, Doppelklick, kaputte Stände, Kaufen mit zu wenig Coins |
 | `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände, Umweg unter dem Boden |
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
+| `rkalle` | Raketenkrieg „Alle gegen alle“: acht Stellungen, eigener Schrott und Kern, Ziel nach Wahl, Punkte, neuer Kern nach 20 s; ganze Matches mit 1 Menschen + 7 Bots und mit 8 Bots, kein Bot hängt, kein Eigentreffer; mit Gegenproben |
+| `regelneu` | Die neueren Einstellungen des Rundenmenüs wirken im Match: Waffenart, von selbst heilen, Raketenpreis, Wetter, Kernleben, Zombie-Tempo, Startpunkte, Preise, Strom |
 | `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
 | `bosse` | Bosse der Zombies: Plan der Wellen, ehrliche Trefferflächen, jede Fähigkeit trifft nur in ihrer Warnfläche, Ausweichen, nie festhängen (alle Karten), Tod und Match-Ende mitten in einer Fähigkeit, zwei zugleich, Arme und Phasen des Haldentitans, Glut am Boden (`TEIL=1` bis `11`, schnell mit `LUAUOPT="-O2 --codegen"`) |
 | `modi` | Regeln der Spielarten mit mehreren Menschen: Klassik-Wahl während der Runde, Team-Deathmatch bis 50, Blitz, kurze Matches, Raketenkrieg, Zombies |
@@ -1393,11 +1410,17 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `zmkauf` | Kaufen auf der Karte: Nähe, Sicht, Preis, Doppelklick, Unsinn vom Rechner des Spielers, Türen, Zufallskiste, Verstärkungen, Fallen, Geschütz, Schnellbahn, Extras, Aufhelfen |
 | `granaten` | die vier Granaten: Flug, Abprallen, Wirkung, Decken und Wände, Vorrat |
 | `zmorte` | Zombies am Bildschirm: Kaufhinweis, Granatentaste auf PC, Handy und Controller; danach dieselbe Überdeckungs-Prüfung wie `anzeige` auf drei Handygrößen und am PC |
+| `pause` | gemeinsame Pause in vier Spielarten: Anfrage, Zustimmung, Stillstand von Uhr, Bots und Geschossen, Weiter mit Herunterzählen (`NUR=zm`, `rk`, `kl`, `tdm`; `GEGEN=1` für die Gegenproben) |
+| `zmwand` | Zombie-Karte: Wände ohne Löcher, Nischen, Böden, Waffen an der Wand |
+| `zmausbau` | Zombies: neue Perks, Granaten, Maschinen, Aufträge, Versorgungsabwurf, Sicherungen |
+| `minikarte` | Minimap im Zombie-Modus: Etage, Treppen, Türen, Mitspieler, große Karte, an/aus, Größe, Verschieben und Speichern; liegt auf sieben Bildgrößen an jeder Stelle ganz im Bild und verdeckt keinen Knopf |
+| `flucht` | Zombies, die Flucht mit dem Hubschrauber: Angebot nach Welle 20, 25, 30 …, Mehrheit und Ablehnen, Fluchtwelle mit Kettenwächter, freier und erreichbarer Landeplatz, Einsteigen, Abflug, Lohn genau einmal und nur für Entkommene, Abbruchfälle, Kamera danach zurück, Bewegung ohne Sprünge (mit Gegenprobe) |
 | `zmnachlese` | zwei Funde einer unabhängigen Durchsicht: Sprung von der Galerie zählt nicht als Fliegen, „Aufhelfen“ erscheint nie durch die Wand |
 | `zmstudio` | was erst in echtem Studio auffiel: Zombies springen dem Spieler nicht auf den Kopf, Lampen der Zombie-Karte nicht zu hell und in jedem Raum |
 | `film` | Film drehen: nur der Besitzer, Bots kämpfen allein, Kamera und Anzeigen, Ende des Films, zweiter Spieler ungestört |
 | `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
 | `halle` | Lobby: Wege, Zeiten, Treppen, nirgends fest, Platz um die Portale, alle sieben beim Ankommen im Bild, Teile und Lichter je Stufe |
+| `parcours` | Jump and Run der Lobby (`src/shared/Parcours.luau`, `Parcoursbau.luau`, `Parcourslauf.luau`, im Client `Parcoursbild.luau`): jeder Sprung mit Tempo, Sprunghöhe und Schwerkraft nachgerechnet, ein ganzer Lauf über die bewegten Stationen, Kontrollpunkte, Zeit, Fallen, Schummeln, Belohnung, Matchstart, freie Wege |
 | `effekte` | Töne und Funken in Halle und Match: Obergrenzen, Wiederholsperren, je Stoff ein Klang, nichts verdrängt einen Schuss |
 | `portale` | die sieben Portale: Teilchen im Durchgang, Töne, Ankunft in Stücken, Bauarten, Kabel, Theke, untätige Spieler |
 | `feuerwerk` | Lobby-Feuerwerk in der echten Halle: von überall genug Sterne im Bild, die Kamera dreht sich beim eigenen, kein Stern platzt in etwas, jede Rakete steigt frei auf, Funkenzahl |

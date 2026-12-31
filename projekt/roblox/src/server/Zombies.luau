@@ -1,6 +1,7 @@
 --!strict
 -- Ablauf der Spielart Zombies: Wellen und Pausen, Bosse, Laden, Ersatz-Akkus, Meilensteine und die Eigenarten der neuen Zombies.
 -- Die Zahlen stehen in Wellen.luau und ZmLaden.luau. Main.server ruft Zm.schritt alle 0,25 s, Kampf fragt über kleine Haken nach (K.zm…).
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local F: any = require(RS.Shared.Fortschritt)
 local L = require(RS.Shared.ZmLaden)
@@ -14,6 +15,7 @@ local Spielstand = require(script.Parent.Spielstand)
 local W = require(script.Parent.Wellen)
 local Regelwerk = require(script.Parent.Rundenregeln) -- private Runden: erste Welle, Leben (normal: ändert nichts)
 local ZmKauf = require(script.Parent.ZmKauf) -- [B] Kaufen auf der Karte
+local Flucht = require(script.Parent.Flucht) -- ab Welle 20: mit dem Hubschrauber hinaus
 
 local Zm = {}
 local Effekt, Meldung = Netz.holen("Effekt"), Netz.holen("Meldung")
@@ -52,7 +54,7 @@ local function dazu(art: any, pos: Vector3): any
 	local w = st.werte
 	local k = Kampf.neu({ name = a.n, zombie = true, art = art, farbe = ZombieBau.farbe(art) or Color3.fromRGB(96 + math.random(0, 30), 104 + math.random(0, 20), 70 + math.random(0, 20)) })
 	k.maxHp = math.max(10, w.leben * a.hp)
-	k.tempo = w.tempo * W.tempoArt(art)
+	k.tempo = w.tempo * W.tempoArt(art) * Regelwerk.wert("zmTempo") / 100
 	k.hieb = w.hieb
 	Kampf.aufstellen(k, pos)
 	k.ki.hieb = os.clock() + Zm.ERSTER_HIEB
@@ -127,8 +129,8 @@ local function bossDazu(id: string)
 	local w = st.werte
 	local k = Kampf.neu({ name = a.n, zombie = true, art = id, farbe = Color3.fromRGB(110, 114, 80) })
 	k.istBoss, k.welle = true, Z.runde
-	k.maxHp = W.bossLeben(id, Z.runde, math.max(1, #menschen()))
-	k.tempo = w.tempo * a.tempo
+	k.maxHp = W.bossLeben(id, Z.runde, math.max(1, #menschen())) * (if id == Flucht.BOSS then Flucht.bossMal(Z.runde - 1) else 1)
+	k.tempo = w.tempo * a.tempo * Regelwerk.wert("zmTempo") / 100
 	k.hieb = w.hieb
 	local ort = if ZmWege.an then ZmWege.bossort(orte(), if id == "titan" then 5.5 else 3.4) else nil
 	Kampf.aufstellen(k, if ort then ort + Vector3.new(0, 3.4, 0) else Bosse.startort(Karten.randpunkt(orte(), Zm.ABSTAND))) -- dort, wo ringsum genug Platz ist
@@ -159,11 +161,13 @@ local function welleStart()
 	Z.zmPause = 0
 	local r = Z.runde
 	local w = W.werte(r, math.max(1, #menschen()))
+	local flucht = Flucht.los()
+	if flucht then w = Flucht.werte(w) end
 	st.werte, st.laeuft, st.runde = w, true, r
 	st.bosse, st.bossOffen, st.bereit = {}, table.clone(w.bosse), {}
 	Z.zmOffen = w.zahl
 	Kampf.zmPunkteMal, Kampf.zmGnade = w.punkteMal, w.gnade
-	local text = Bosse.ansage(r, w.bosse[1], w.bosse[2])
+	local text = if flucht then "Welle " .. r else Bosse.ansage(r, w.bosse[1], w.bosse[2])
 	if w.besonders == "regen" then
 		text ..= " – Krabbler-Regen: doppelte Punkte!"
 	elseif w.besonders == "atem" then
@@ -231,7 +235,7 @@ local function welleAus()
 		end
 	end
 	Kampf.zmPunkteMal = 1
-	Z.zmPause = os.clock() + W.pause(r + 1)
+	Z.zmPause = os.clock() + (Flucht.nachWelle(r) or W.pause(r + 1))
 end
 
 -- Der Lohn eines Meilensteins ist ein Erfolg (einmalig, wird mit dem Match gutgeschrieben): Text dazu, zum Beispiel „200 Coins + 5 Juwelen“
@@ -258,6 +262,8 @@ function Zm.schritt(): string?
 	local l = menschen()
 	if #l == 0 then return "ende" end
 	ZmKauf.schritt() -- [B]
+	local film = Flucht.schritt()
+	if film then return if film == "ende" then film else nil end
 	local lebend, stehen, flicker = lebende()
 	if stehen == 0 and Z.runde > 0 and not st.aufstehen then return "ende" end
 	if #st.bosse > 0 then bossAngaben() end
@@ -278,7 +284,7 @@ function Zm.schritt(): string?
 		bossDazu(table.remove(st.bossOffen, 1) :: string)
 		return nil
 	end
-	if Z.zmOffen <= 0 and lebend == 0 then
+	if Z.zmOffen <= 0 and lebend == 0 and not Flucht.haelt() then
 		welleAus()
 		local letzte: number = Regelwerk.wert("wellen")
 		return if letzte > 0 and Z.runde >= letzte then "ende" else nil
@@ -313,6 +319,7 @@ function Zm.beginn()
 	Kampf.zmPunkteMal = 1
 	bossAngaben()
 	ZmKauf.beginn() -- [B]
+	Flucht.beginn()
 end
 
 -- Match aus: keine Balken mehr
@@ -321,7 +328,9 @@ function Zm.aus()
 	Kampf.zmGnade = 0
 	bossAngaben()
 	ZmKauf.aus() -- [B]
+	Flucht.aus()
 end
+Zm.flucht, Zm.fluchtTitel = Flucht.geschafft, Flucht.titel
 
 -- ---------- Spieler ----------
 -- Wer dazukommt (neu = nicht aus der Lobby zurück): Startgeld nach Welle; „ausgegeben“ zieht das Geschenkte am Ende wieder ab. Wahr, wenn er sofort mitspielen darf.
@@ -338,7 +347,7 @@ function Zm.dazuKommen(k: any, neu: boolean): boolean
 			geld -= k.punkte + (k.ausgegeben or 0) + (k.zmGeschenkt or 0) -- wie die Team-Hilfe: nur, was ihm inzwischen fehlt
 			if geld > 0 then schenken(k, geld) end
 		else
-			schenken(k, geld - W.START)
+			schenken(k, geld - W.START + Regelwerk.wert("zmStart"))
 		end
 		local p = Spielstand.von(k.spieler)
 		k.zmBestVor = if p then p.st.zmBest or 0 else 0
@@ -364,7 +373,7 @@ function Zm.gefallen(k: any): boolean
 	st.akkus -= 1
 	st.aufstehen = true
 	local tode, ort = k.t, k.totPos
-	task.delay(W.AKKU.sek, function()
+	os.spaeter(W.AKKU.sek, function()
 		st.aufstehen = false
 		if not an() or k.lebt or k.t ~= tode or not table.find(Kampf.liste, k) then return end
 		if typeof(ort) == "Vector3" and ort.Y > (if ZmWege.an then -20 else -5) and not Karten.imMauerwerk(ort) then Kampf.aufstellen(k, ort + Vector3.new(0, 0.6, 0)) else hinstellen(k) end
@@ -411,7 +420,7 @@ function Zm.zombieTod(k: any, taeter: any)
 		local pos: Vector3 = k.totPos
 		local hieb = k.hieb or 16
 		Effekt:FireAllClients("zmZuend", { pos = fuss(k, pos), r = Zm.KETTE.r, sek = Zm.KETTE.warn })
-		task.delay(Zm.KETTE.warn, function()
+		os.spaeter(Zm.KETTE.warn, function()
 			if an() and Kampf.laeuft then knall(pos, Zm.KETTE.r, hieb * Zm.KETTE.mal, Zm.KETTE.zombies, if taeter and taeter.spieler and taeter.lebt then taeter else nil, k) end
 		end)
 	end
@@ -537,13 +546,17 @@ function Zm.stand(sp: Player): any
 		best = math.max(if p then p.st.zmBest or 0 else 0, if k then k.wellen or 0 else 0),
 		neu = k ~= nil and (k.wellen or 0) > (k.zmBestVor or 0), -- in diesem Match verbessert
 		kauf = ZmKauf.stand(sp), -- [B]
+		flucht = Flucht.stand(sp), entkommen = Flucht.wer(k),
 		naechst = if pause then W.besonders(Z.runde + 1) else nil,
 	}
 end
 
 function Zm.einrichten(o: any)
 	Z, menschen, hinstellen = o.Z, o.menschen, o.hinstellen
-	ZmKauf.einrichten({ Z = Z, menschen = menschen }) -- [B]
+	ZmKauf.einrichten({ Z = Z, menschen = menschen, wellen = st, schenken = schenken }) -- [B]
+	Flucht.einrichten({ Z = Z, menschen = menschen, aussehen = o.aussehen, oeffnen = ZmKauf.oeffnen, st = st })
+	ZmKauf.flucht = Flucht.wunsch
+	require(script.Parent.Pause).nichtJetzt = Flucht.fliegt
 end
 
 return Zm

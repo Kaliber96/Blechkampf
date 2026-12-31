@@ -3,6 +3,7 @@
 -- hin (Attribute „Basis“, „Stufe“, „Leben“, „Neu“, „Still“, „Feuer“), Basenbild.luau ruft die Baupläne hier auf. Dieselben Modelle zeigt das Menü.
 -- Maße: vorn ist −Z, unten ist y = 0, alles bleibt im Klotz des Servers (nur Rohre über Kopfhöhe ragen heraus).
 -- Bewegung, Teilchen und Töne je Ware stehen gleich beim Bauplan (takt, mehr, beiSchuss) und unten bei den Ereignissen; Risse, Aufbau und Hülsen: Rkregung.luau.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local TweenService = game:GetService("TweenService")
 local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.RkWaren)

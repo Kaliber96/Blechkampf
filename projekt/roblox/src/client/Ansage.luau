@@ -244,6 +244,7 @@ function A.ziel(s: any, team: number?): string
 	if m == "gg" then return "Dein Ziel: Mit jedem Abschuss eine Stufe höher – bis Stufe " .. s.stufen end
 	if m == "bz" then return "Dein Ziel: Als Erster " .. s.ziel .. " Punkte – ein Treffer reicht" end
 	if m == "kl" then return "Dein Ziel: Als Letzter stehen – " .. s.ziel .. " Rundensiege gewinnen" end
+	if m == "rk" and s.alle then return "Dein Ziel: Die meisten Punkte – triff fremde Kerne und schütze deinen" end
 	if m == "rk" then return if team == 1 then "Dein Ziel: Den Kern von Team Rot zerstören" elseif team == 0 then "Dein Ziel: Den Kern von Team Blau zerstören" else "Dein Ziel: Den Kern des Gegners zerstören" end
 	if m == "zm" then return "Dein Ziel: Gemeinsam möglichst viele Wellen überstehen" end
 	return tostring(s.modusText or "")
@@ -252,7 +253,7 @@ end
 local karteNr = 0
 function A.start(s: any, uid: number, los: boolean)
 	local _, ich = Hud.platz(s, uid)
-	local team: number? = if ich and (s.modus == "tdm" or s.modus == "rk") then ich.team else nil
+	local team: number? = if ich and Hud.zweiTeams(s) then ich.team else nil
 	karteModus.Text = tostring(s.modusName)
 	karteOrt.Text = "Karte: " .. tostring(s.karte)
 	karteTeam.Text = if team == 0 then "Dein Team: Rot" elseif team == 1 then "Dein Team: Blau" elseif s.modus == "zm" then "Alle gemeinsam" else "Jeder gegen jeden"
@@ -287,7 +288,7 @@ end
 -- Führung: 1 = man führt allein (oder das eigene Team), 0 = Gleichstand an der Spitze, -1 = jemand ist weiter
 function A.fuehrung(s: any, uid: number): number?
 	local _, ich = Hud.platz(s, uid)
-	if not ich or s.modus == "zm" or s.modus == "rk" then return nil end
+	if not ich or s.modus == "zm" or (s.modus == "rk" and not s.alle) then return nil end
 	local mein, best = 0, 0
 	if s.modus == "tdm" then
 		if ich.team == nil then return nil end
@@ -352,12 +353,18 @@ export type Ende = { titel: string, unter: string, farbe: Color3, platz: number?
 function A.endeBild(s: any, uid: number): Ende
 	local platz, ich = Hud.platz(s, uid)
 	local platzText = if platz then Sprache.t("Platz " .. platz .. " von " .. #s.tafel) else ""
+	local fl = s.modus == "zm" and s.zm and s.zm.entkommen or nil
+	if fl and fl.ich then
+		-- mit dem Hubschrauber entkommen: wer dabei war und was es extra gab
+		local mehr = s.ergebnis and s.ergebnis.flucht
+		return { titel = "ENTKOMMEN", unter = table.concat(fl.namen, ", ") .. (if mehr then "  ·  +" .. Hud.zahl(mehr.x) .. " XP  +" .. Hud.zahl(mehr.c) .. " " .. Sprache.t("Coins") else ""), farbe = AKZENT, platz = platz }
+	end
 	if s.modus == "zm" then return { titel = "WELLE " .. s.runde .. " ERREICHT", unter = Sprache.t(if s.zm and s.zm.neu then "Neuer Bestwert: Welle " .. s.zm.best elseif s.zm and s.zm.best > 0 then "Dein Bestwert: Welle " .. s.zm.best else "Gemeinsam gekämpft"), farbe = AKZENT, platz = platz } end
 	if s.sieger == "Unentschieden" then return { titel = "UNENTSCHIEDEN", unter = platzText, farbe = SILBER, platz = platz } end
 	local sieg: boolean? = nil
 	if s.ergebnis and s.ergebnis.sieg ~= nil then
 		sieg = s.ergebnis.sieg == true
-	elseif ich and (s.modus == "tdm" or s.modus == "rk") then
+	elseif ich and Hud.zweiTeams(s) then
 		sieg = s.siegerTeam ~= nil and ich.team == s.siegerTeam
 	elseif ich then
 		sieg = platz == 1
@@ -508,7 +515,7 @@ local function rangKarte(r: Frame, blatt: Frame, s: any, uid: number, i: number,
 	local setzen: () -> (), geste: (string) -> () = function() end, function() end
 	local function roboter() -- erst später, je Bild einer: Alle drei auf einmal (rund 1200 Teile) gäben einen Ruck
 		if type(e) ~= "table" then return end
-		local wahl = { skin = tonumber(e.skin) or 0, hut = tonumber(e.hut) or 0, waffe = e.wi, lack = e.lack, aura = tonumber(e.au) or 0, farbe = e.farbe, arm = e.arm, akzent = k.farbe, team = s.modus == "tdm" or s.modus == "rk", karte = true, krone = erster and s.modus ~= "zm" }
+		local wahl = { skin = tonumber(e.skin) or 0, hut = tonumber(e.hut) or 0, waffe = e.wi, lack = e.lack, aura = tonumber(e.au) or 0, farbe = e.farbe, arm = e.arm, akzent = k.farbe, team = Hud.zweiTeams(s), karte = true, krone = erster and s.modus ~= "zm" }
 		local ok, f = pcall(function()
 			local b = Buehne.buehne(bild, 2)
 			b.setze("r", 1, wahl)

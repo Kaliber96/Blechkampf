@@ -5,6 +5,7 @@
 -- untereinander und zu Kaufstellen, Türen und Basen. Nichts hängt von festen Koordinaten ab: Kommt ein Raum oder ein Haus dazu, sucht es dort mit.
 -- Eigener fester Zufall je Karte: gleiche Karte = gleiche Plätze, und am Aufbau der Karte ändert sich keine Zahl.
 -- In der Welt steht je Ding nur ein flaches Brett (nicht fest, kein Strahl trifft es). Alles andere zeichnet jeder Rechner selbst.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local S = require(RS.Shared.Spielerei)
 local D: any = require(RS.Shared.Daten)
@@ -15,6 +16,8 @@ local HM = require(RS.Shared.Hallenmass)
 local ZmWege = require(script.Parent.ZmWege)
 local RF = require(RS.Shared.RkFeld)
 local RkWege = require(script.Parent.RkWege)
+local RkAlle = require(RS.Shared.RkAlle)
+local Regelwerk = require(script.Parent.Rundenregeln)
 local Raum = require(script.Parent.Raum)
 local SP = {}
 
@@ -409,6 +412,9 @@ function SP.karte(K: any, ord: Instance, m: any, alle: { Instance }, sanft: bool
 			for _, q in B.slots or {} do dazu(q[1], q[2], 14) end
 			for _, q in B.sp or {} do dazu(q[1], q[2], 10) end
 			if B.silo then dazu(B.silo[1], B.silo[2], 20) end
+		end
+		if Regelwerk.wert("rkArt") == "alle" then -- acht kleine Stellungen
+			for _, o in RkAlle.ORTE do table.insert(meiden, { o.pos + Vector3.new(0, 3, 0), 30 }) end
 		end
 	end
 	los(ord, {

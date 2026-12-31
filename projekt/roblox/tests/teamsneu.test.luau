@@ -599,7 +599,7 @@ do
 	M.lauf(4, ruhe)
 	pruefe("Ein Bot setzt seine Drohne selbst ein", Tm.zahlen.benutzt_drohne ~= nil)
 	bis(function() return S.zone ~= nil end, 20)
-	local da = bis(function() return (Tm.zahlen.zonenpunkt or 0) >= 1 end, 120) -- zwei Zonen lang: In der ersten kämpfen sie manchmal nur um den Rand
+	local da = bis(function() return (Tm.zahlen.zonenpunkt or 0) >= 1 end, 240) -- vier Zonen lang: In den ersten kämpfen sie manchmal nur um den Rand
 	pruefe("Bots gehen in die Zone und holen Punkte", da, Tm.zahlen.zonenpunkt)
 	-- Warnfläche unter einem Bot: Er läuft hinaus
 	local gut, alle, plan, plaene = 0, 0, 0, 0

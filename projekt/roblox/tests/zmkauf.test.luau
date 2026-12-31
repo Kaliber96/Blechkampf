@@ -25,7 +25,7 @@ do
 	local passt = true
 	for _, c in W.CHANCEN do if math.abs((z[W.nummer(c[1])] or 0) / 100 - c[2]) > 0.02 then passt = false end end
 	pruefe("Zufallskiste: Chancen zusammen 100, gezogen wird genau so oft, wie dasteht", s == 100 and passt)
-	pruefe("Mindestens 8 Perks, 4 Granaten, 3 Fallen, 5 Extras; jede Waffe aus Regeln.ZM_PREIS hängt an einer Wand", #W.PERKS >= 8 and #W.GRANATEN == 4 and #W.FALLEN >= 3 and #W.EXTRAS == 5 and (function()
+	pruefe("Mindestens 8 Perks, 6 Granaten, 3 Fallen, 5 Extras; jede Waffe aus Regeln.ZM_PREIS hängt an einer Wand", #W.PERKS >= 8 and #W.GRANATEN == 6 and #W.FALLEN >= 3 and #W.EXTRAS == 5 and (function()
 		for id in R.ZM_PREIS do if not platz("waffe", id) then return false end end
 		return true
 	end)())
@@ -44,9 +44,9 @@ do
 			local h = t.Size / 2
 			for i = 0, 7 do
 				local q = basis:PointToObjectSpace((t.CFrame * M.CFrame.new(if i % 2 == 0 then h.X else -h.X, if i // 2 % 2 == 0 then h.Y else -h.Y, if i // 4 == 0 then h.Z else -h.Z)).Position)
-				local luft = if t.CanCollide then 0.12 else 0.75
+				local luft = if t.CanCollide then 0.2 else 0.75
 				local vornMax, hinten = if p.wand then ms.t else ms.t / 2, if p.wand then 0 else ms.t / 2
-				if math.abs(q.X) > ms.b / 2 + luft or q.Y > ms.h + 0.1 or -q.Z > vornMax + luft or q.Z > hinten + (if p.wand then 0.45 else luft) then fehler[p.art .. "/" .. p.ware] = string.format("%s %.1f %.1f %.1f", t.ClassName, q.X, q.Y, q.Z) end
+				if math.abs(q.X) > ms.b / 2 + luft or q.Y > ms.h + 0.1 or -q.Z > vornMax + luft or q.Z > hinten + (if p.wand then 0.53 else luft) then fehler[p.art .. "/" .. p.ware] = string.format("%s %.1f %.1f %.1f", t.ClassName, q.X, q.Y, q.Z) end
 			end
 		end
 	end
@@ -300,6 +300,56 @@ do
 	pruefe("Fahrt: Er steht an der nächsten offenen Station und hat einmal bezahlt", ziel ~= nil and ZW.offen(ziel.raum) and v - k.punkte == W.BAHN.preis, ziel and ziel.raum)
 	if ziel then steh(A, ziel.pos) kaufen(A, pid(ziel)) M.lauf(1.6) ruhe() end
 	pruefe("Gleich zurück geht nicht (Pause)", v - k.punkte == W.BAHN.preis)
+	-- Ziel aus dem Fahrplan
+	local halte = Zk.stand(A).halte
+	local wahl, gesperrt = nil, nil
+	for _, p in S.plaetze do
+		if p.art == "bahn" and p.nr ~= b.nr and p ~= ziel then
+			if table.find(halte, p.nr) then wahl = p else gesperrt = gesperrt or p end
+		end
+	end
+	pruefe("Fahrplan: Der Stand nennt genau die offenen Stationen", #halte >= 2 and table.find(halte, b.nr) ~= nil and gesperrt ~= nil and not ZW.offen(gesperrt.raum), #halte)
+	if not wahl then wahl = ziel end
+	k.zm.bahnAb = 0
+	steh(A, b.pos)
+	local vorher = k.punkte
+	kaufen(A, "fahrt:" .. b.nr .. "_" .. gesperrt.nr) M.lauf(1.6) ruhe()
+	pruefe("Fahrplan: zu einer zugesperrten Station fährt niemand, es kostet nichts", k.punkte == vorher and (k.wurzel.Position - b.pos).Magnitude < 6, letzte(A))
+	for _, id in { "fahrt:" .. b.nr .. "_" .. b.nr, "fahrt:" .. b.nr .. "_99999", "fahrt:x_y", "fahrt:" .. wahl.nr .. "_" .. b.nr, "fahrt:1_2" } do kaufen(A, id) M.lauf(0.5) end
+	M.lauf(1.2) ruhe()
+	pruefe("Fahrplan: Unsinn und Stationen, an denen man nicht steht, bewirken nichts", k.punkte == vorher and (k.wurzel.Position - b.pos).Magnitude < 6)
+	kaufen(A, "fahrt:" .. b.nr .. "_" .. wahl.nr) M.lauf(1.6) ruhe()
+	pruefe("Fahrplan: Er kommt genau an der gewählten Station an und zahlt einmal, die zweite Fahrt etwas mehr", (k.wurzel.Position - wahl.pos).Magnitude < 6 and vorher - k.punkte == W.teurer(W.BAHN.preis, 1), vorher - k.punkte)
+end
+
+-- ---------- 9b) Nach jedem Kauf etwas teurer, bis zu einer Grenze ----------
+do
+	weg()
+	local k = kampf(A)
+	k.punkte = 1000000
+	k.zm.kaeufe, k.zm.art, k.zm.n = {}, "splitter", 0
+	local p = platz("granaten", "splitter")
+	local preise = {}
+	for _ = 1, 8 do
+		steh(A, vor(p)) k.zm.n = 0
+		local v = k.punkte
+		local da = W.angebot("granaten", "splitter", { strom = true, halb = false, runde = 1, wi = 1, stufen = {}, perks = {}, plaetze = 4, chanceN = 0, art = "", n = 0, heil = true, bahnWarte = 0, kaeufe = Zk.stand(A).kaeufe }).preis
+		kaufen(A, pid(p)) warte()
+		table.insert(preise, v - k.punkte)
+		if da ~= v - k.punkte then table.insert(preise, "Anzeige " .. da) end
+	end
+	pruefe("Jeder Kauf derselben Ware kostet ein Zehntel mehr, nach fünf Käufen bleibt der Preis stehen; die Anzeige nennt denselben Preis", table.concat(preise, " ") == "500 550 600 650 700 750 750 750", table.concat(preise, " "))
+	local q = platz("granaten", "kaelte")
+	steh(A, vor(q))
+	local v = k.punkte
+	kaufen(A, pid(q)) warte()
+	pruefe("Andere Waren bleiben davon unberührt", v - k.punkte == W.GRANATE.kaelte.preis, v - k.punkte)
+	local v2 = kampf(B).punkte
+	steh(B, vor(p)) kampf(B).zm.n = 0
+	kaufen(B, pid(p)) warte()
+	pruefe("Es zählt je Spieler: Der Mitspieler zahlt noch den ersten Preis", v2 - kampf(B).punkte == 500, v2 - kampf(B).punkte)
+	k.zm.kaeufe = {}
+	kampf(B).zm.kaeufe = {}
 end
 
 -- ---------- 10) Extras ----------

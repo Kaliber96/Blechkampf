@@ -9,6 +9,7 @@ local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local CAS = game:GetService("ContextActionService")
 local RD: any = require(RS.Shared.RaketenDaten)
+local RkAlle = require(RS.Shared.RkAlle)
 local R = require(RS.Shared.Regeln)
 local X = require(RS.Shared.RkZusatz)
 local Wa = require(RS.Shared.RkWaren)
@@ -370,24 +371,25 @@ do
 	for i = 1, 3 do table.insert(ABTEILE[5].zeilen, { was = 60 + i, id = X.KOM[i].id, name = X.KOM[i].n, text = X.KOM[i].d, preis = 0, kom = i, zusatz = true }) end
 end
 B.ABTEILE = ABTEILE
--- Ohne „Extras“ (private Runde) gibt es die neuen Zeilen nicht
+-- Ohne „Extras“ (private Runde) gibt es die neuen Zeilen nicht. Alle gegen alle: Was eigene Plätze braucht, passt nicht in eine kleine Stellung
 local ALLE: { { Zeile } } = {}
 for a, A in ABTEILE do ALLE[a] = A.zeilen end
-local mitZusatz = true
-local function zusatzZeilen(an: boolean): boolean
-	if an == mitZusatz then return false end
-	mitZusatz = an
+local mitZusatz, fuerAlle = true, false
+local function zusatzZeilen(an: boolean, alle: boolean): boolean
+	if an == mitZusatz and alle == fuerAlle then return false end
+	mitZusatz, fuerAlle = an, alle
 	for a, l in ALLE do
 		local neue: { Zeile } = {}
 		for _, z in l do
+			if alle and ((z.ware and z.bau) or z.id == "stoer") then continue end
 			if an or not z.zusatz then table.insert(neue, z) end
 		end
 		ABTEILE[a].zeilen = neue
 	end
 	return true
 end
-local GRUND: { [string]: string } = { voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", aus = "–", ueber = "Nicht in der Überstunde", gewaehlt = "Gewählt – einsetzen mit der Taste F", nah = "Wechseln nur an deiner Basis" }
-local KURZ: { [string]: string } = { voll = "Steht schon", platz = "Kein Platz", keins = "Erst kaufen", ueber = "Überstunde", gewaehlt = "Gewählt", nah = "Zur Basis", aus = "–" } -- dasselbe in zwei Worten, für die Knöpfe
+local GRUND: { [string]: string } = { voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", aus = "–", kern = "Erst wenn dein Kern wieder steht", ziel = "Gerade steht kein fremder Kern", ueber = "Nicht in der Überstunde", gewaehlt = "Gewählt – einsetzen mit der Taste F", nah = "Wechseln nur an deiner Basis" }
+local KURZ: { [string]: string } = { voll = "Steht schon", platz = "Kein Platz", keins = "Erst kaufen", ueber = "Überstunde", gewaehlt = "Gewählt", nah = "Zur Basis", aus = "–", kern = "Kern fehlt", ziel = "Kein Ziel" } -- dasselbe in zwei Worten, für die Knöpfe
 
 -- ---------- Aufbau ----------
 local leiste: any, feld: any, fang: any = nil, nil, nil
@@ -531,6 +533,75 @@ local function knopfNeu(k: any, preis: number, grund: string, tun: string, billi
 	setze(k.tun, "Size", if frei then UDim2.new(1, -10, 1, -6) else UDim2.new(1, -10, 0.5, -4))
 end
 
+-- Alle gegen alle: Über den Raketen wählt man, wessen Kern sie treffen sollen. „Von selbst“ nimmt den, der gerade vorn liegt
+local function zielBauen(s: any, roll: any): number
+	local klein = masse.klein
+	local hoch, kopf = if klein then 34 else 36, if klein then 16 else 20
+	schrift(roll, "Zielwort", "Ziel der Raketen", UDim2.fromOffset(4, 0), UDim2.new(1, -8, 0, kopf - 2), if klein then 12 else 14, WEISS, true)
+	s.ziele = {}
+	for i = 0, RkAlle.ZAHL - 1 do
+		local b = neu("TextButton", { Name = "Ziel" .. i, Text = "", AutoButtonColor = true, BackgroundColor3 = Werk.BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5, Selectable = false,
+			Position = UDim2.new((i % 4) / 4, 2, 0, kopf + (i // 4) * (hoch + 4)), Size = UDim2.new(0.25, if i % 4 == 3 then -8 else -4, 0, hoch) }, roll)
+		rund(b, 8)
+		local z: any = { b = b, rand = Werk.strich(b, WEISS, 2, 1) }
+		z.farbe = neu("Frame", { Name = "Farbe", BackgroundColor3 = WEISS, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 5, 1, -12), ZIndex = 6 }, b)
+		rund(z.farbe, 2)
+		z.name = schrift(b, "Name", "", UDim2.fromOffset(12, 2), UDim2.new(1, -15, 0.55, -2), if klein then 11 else 13, WEISS, true, 6)
+		z.stand = schrift(b, "Stand", "", UDim2.new(0, 12, 0.55, 0), UDim2.new(1, -15, 0.45, -3), if klein then 10 else 11, GRAU, true, 6)
+		b.Activated:Connect(function() B.zielen(z.nr) end)
+		s.ziele[i + 1] = z
+	end
+	return kopf + 2 * (hoch + 4) + 6
+end
+-- nr: Nummer der Stellung, false = von selbst
+function B.zielen(nr: any)
+	if nr == nil then return end
+	Ton.spiele("klick")
+	Aktion:FireServer("mehr", "rkZiel", nr)
+end
+-- Controller: Y nimmt das nächste Ziel in der Reihe
+function B.zielWeiter()
+	local rk = stand and stand.rk
+	if not rk or not rk.alle then return end
+	local l: { any } = { false }
+	for i, x in rk.seiten do
+		if not x.leer and i - 1 ~= rk.team then table.insert(l, i - 1) end
+	end
+	local da = table.find(l, if rk.wahl == nil then false else rk.wahl) or 1
+	B.zielen(l[da % #l + 1])
+end
+local function zieleNeu(s: any)
+	local rk = stand and stand.rk
+	if not s.ziele or not rk or not rk.alle then return end
+	local n = 1
+	local function zeigen(nr: any, name: string, fest: boolean, unter: string, farbe: Color3, an: boolean)
+		local z = s.ziele[n]
+		n += 1
+		if not z then return end
+		z.nr = nr
+		setze(z.b, "Visible", true)
+		if z.fest ~= fest then
+			z.fest = fest
+			z.name:SetAttribute("Fest", if fest then true else nil) -- Spielernamen werden nie übersetzt
+		end
+		setze(z.name, "Text", name)
+		setze(z.stand, "Text", unter)
+		setze(z.farbe, "BackgroundColor3", farbe)
+		setze(z.rand, "Transparency", if an then 0 else 1)
+		setze(z.b, "BackgroundTransparency", if an then 0.1 else 0.45)
+	end
+	local jetzt = if rk.ziel then rk.seiten[rk.ziel + 1] else nil
+	zeigen(false, "Von selbst", false, if rk.wahl == nil and jetzt then "Kern " .. zahl(jetzt.hp) else "", if jetzt then Hud.TEAM[rk.ziel + 1] else GRAU, rk.wahl == nil)
+	for i, x in rk.seiten do
+		if x.leer or i - 1 == rk.team then continue end
+		zeigen(i - 1, tostring(x.name), true, if x.neu then "neu in " .. x.neu .. " s" elseif x.schutz then "geschützt " .. x.schutz .. " s" else "Kern " .. zahl(x.hp), Hud.TEAM[i], rk.wahl == i - 1)
+	end
+	for i = n, #s.ziele do
+		s.ziele[i].nr = nil
+		setze(s.ziele[i].b, "Visible", false)
+	end
+end
+
 local function abteilBauen(a: number): any
 	local klein = masse.klein
 	local A = ABTEILE[a]
@@ -539,6 +610,7 @@ local function abteilBauen(a: number): any
 		ScrollBarImageColor3 = A.farbe, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false, ZIndex = 4 }, feld)
 	local s: any = { roll = roll, zeilen = {} }
 	local y = 0
+	if a == 1 and fuerAlle then y = zielBauen(s, roll) end
 	for i, z in A.zeilen do
 		-- Karte: links das Bild auf der Farbe der Gruppe, in der Mitte Name, Nutzen und Werte, rechts die Knöpfe. Ohne Ausbau ist sie flacher
 		local zwei = z.aus ~= nil
@@ -631,6 +703,7 @@ local function zeilenNeu()
 	local s = seiten[B.abteil]
 	if not s or not stand then return end
 	local rk = stand.rk
+	zieleNeu(s)
 	local my = rk.seiten[rk.team + 1]
 	local tasten = Gui.eingabe() == "tastatur"
 	for i, z in ABTEILE[B.abteil].zeilen do
@@ -649,7 +722,7 @@ local function zeilenNeu()
 		local rot = false
 		-- Zeile unter dem Namen: der Nutzen; nur wenn etwas nicht geht, das man nicht am Knopf sieht, steht da der Grund
 		if hat then
-			text = "Eingebaut, gilt fürs ganze Team"
+			text = if fuerAlle then "Eingebaut" else "Eingebaut, gilt fürs ganze Team"
 		elseif grund == "voll" and (z.id == "stoer" or z.id == "netz") then
 			text = if z.id == "netz" then "Hängt über deinem Kern" else "Steht schon in deiner Basis"
 		elseif grund == "voll" and z.id == "rep" then
@@ -873,7 +946,7 @@ local function darf(): boolean
 	local s = Gui.stand -- (der eigene Stand kommt einen Augenblick später: siehe start)
 	return stand ~= nil and s ~= nil and s.modus == "rk" and s.phase == "spiel" and not Gui.menuOffen and not Lenkbild.an and not B.kernWeg
 end
-B.kernWeg = false -- ein Kern ist gefallen: Hier gibt es nichts mehr zu kaufen
+B.kernWeg = false -- ein Kern ist gefallen und das Match entschieden: Hier gibt es nichts mehr zu kaufen
 local STEUER = "BlechduellBasis"
 local function steuern(_: string, zustand: Enum.UserInputState, ein: InputObject): Enum.ContextActionResult
 	if zustand == Enum.UserInputState.Begin and B.offen then
@@ -891,6 +964,8 @@ local function steuern(_: string, zustand: Enum.UserInputState, ein: InputObject
 			B.kaufen(B.wahl)
 		elseif k == Enum.KeyCode.ButtonX then
 			B.kaufen(B.wahl, true)
+		elseif k == Enum.KeyCode.ButtonY then
+			B.zielWeiter()
 		elseif k == Enum.KeyCode.ButtonB then
 			B.zeigen(false)
 		end
@@ -928,10 +1003,14 @@ function B.zeigen(an: boolean, abteil: number?)
 		-- Controller: Steuerkreuz, A und B gehören jetzt dem Menü, der linke Stick läuft weiter
 		pcall(function()
 			CAS:BindActionAtPriority(STEUER, steuern, false, 3000, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
+			if fuerAlle then CAS:BindActionAtPriority(STEUER .. "Ziel", steuern, false, 3000, Enum.KeyCode.ButtonY) end
 		end)
 	else
 		L.key = nil
-		pcall(function() CAS:UnbindAction(STEUER) end)
+		pcall(function()
+			CAS:UnbindAction(STEUER)
+			CAS:UnbindAction(STEUER .. "Ziel")
+		end)
 	end
 	if Gui.touch then Hud.chat("basis", an) end
 end
@@ -951,7 +1030,7 @@ function B.stand(s: any)
 			seiten[a] = nil
 		end
 	end
-	if da and zusatzZeilen(s.mehr ~= nil and s.mehr.art == "rk") then
+	if da and zusatzZeilen(s.mehr ~= nil and s.mehr.art == "rk", s.alle == true) then
 		for a, q in seiten do
 			q.roll:Destroy()
 			seiten[a] = nil
@@ -1083,8 +1162,8 @@ function B.start(gui: any)
 	Gui = gui
 	gui.basismenue = B.zeigen -- Gui.menu(…, "rkshop") führt hierher
 	Netz.holen("Stand").OnClientEvent:Connect(function(s: any) task.defer(B.stand, s) end) -- nach Gui.standNeu
-	Netz.holen("Effekt").OnClientEvent:Connect(function(art: any)
-		if art == "rkKern" then
+	Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
+		if art == "rkKern" and not (type(e) == "table" and e.alle) then
 			B.kernWeg = true
 			B.sicht()
 		end

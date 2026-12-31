@@ -4,6 +4,7 @@
 -- weiß jede Fläche, wie weit es von jedem ihrer Felder aus dorthin ist; für ein Ziel wird nur noch sein eigener Raum gerechnet und dann der Weg von Tür zu Tür gesucht.
 -- So kostet ein Weg quer über drei Ebenen nicht mehr als einer im selben Raum. Karten.luau und Bossweg.luau reichen ihre Fragen hierher weiter, solange diese Karte steht.
 -- Höhen: Wer „oben“ ist, sagt die Höhe seiner Mitte. Jede Antwort mit einem Ort enthält die Höhe des Bodens dort.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local ZK = require(RS.Shared.ZmKarte)
 

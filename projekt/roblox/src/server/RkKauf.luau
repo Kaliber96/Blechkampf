@@ -2,6 +2,7 @@
 -- Raketenkrieg: die Waren aus shared/RkWaren.luau – kaufen, ausbauen, wirken, abräumen, und wie Bots damit umgehen.
 -- Bauten stehen als weitere Plätze in s.alle: Schaden, Zerstören, EMP und Aufräumen laufen damit wie bei Turm und Schildgenerator (Raketen.luau).
 -- Alles entscheidet der Server; wer kauft, schickt nur eine Nummer. Gerufen wird dieses Modul von Rkmehr.luau. Ereignisse für die Anzeige heißen „rk_ware“.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local RD: any = require(RS.Shared.RaketenDaten)
 local W = require(RS.Shared.RkWaren)
@@ -24,8 +25,8 @@ local H: any = nil -- Handgriffe aus Rkmehr: kreis, zeigen, heilen, offen, zaehl
 type Seite = { stoer: number, frei: { [string]: number }, hof: { [string]: any }, kuppel: number, kuppelAb: number, heilAb: number }
 local z: { Seite }? = nil
 
-local function meine(i: any): Seite? return if z and (i == 0 or i == 1) then z[i + 1] else nil end
-local function seite(i: any): any return if i == 0 or i == 1 then Raketen.seiten[i + 1] else nil end
+local function meine(i: any): Seite? return if z and type(i) == "number" then z[i + 1] else nil end
+local function seite(i: any): any return if type(i) == "number" then Raketen.seiten[i + 1] else nil end
 local function stufe(s: any, q: any): number
 	return WZ.stufe(s, if q.bau then q.bau elseif q.rk then "r" .. q.rk else q.id)
 end
@@ -89,7 +90,9 @@ end
 function K.warum(k: any, nr: number): string
 	local q, aus = ware(nr)
 	local s, m = seite(k.team), meine(k.team)
-	if not q or not s or not m or s.raus or Raketen.vorbei or not Raketen.an then return "aus" end
+	if not q or not s or not m or Raketen.vorbei or not Raketen.an then return "aus" end
+	if s.raus then return if Raketen.alle and not s.leer then "kern" else "aus" end
+	if Raketen.alle and q.bau then return "aus" end -- eine kleine Stellung hat nur ihre vier Bauplätze, keine Plätze für diese Waren
 	if q.rk and not Raketen.erlaubt(q.id) then return "aus" end
 	if q.art == "hof" then
 		-- eine Nummer genügt: Der erste Kauf stellt den Kasten hin, jeder weitere baut ihn aus
@@ -104,6 +107,7 @@ function K.warum(k: any, nr: number): string
 		if (m.frei[q.id] or 0) > Raketen.t then return "warte" end
 		if not freierPlatz(s, q) then return "platz" end
 	end
+	if Raketen.alle and q.rk and not aus and not Raketen.gegenueber(k) then return "ziel" end
 	return if (k.schrott or 0) < (K.preis(k, q, aus) or math.huge) then "geld" else ""
 end
 local function hofBauen(s: any, m: Seite, q: any)
@@ -114,9 +118,8 @@ local function hofBauen(s: any, m: Seite, q: any)
 	p:SetAttribute("Stufe", 1)
 	p:SetAttribute("Neu", true)
 	p:SetAttribute("Basis", q.id)
-	task.delay(3, function() if p.Parent then p:SetAttribute("Neu", nil) end end)
-	WZ.fest(p)
-	m.hof[q.id] = { modell = p, sperre = Karten.sperren(o.X - g.X / 2, o.X + g.X / 2, o.Z - g.Z / 2, o.Z + g.Z / 2) }
+	os.spaeter(3, function() if p.Parent then p:SetAttribute("Neu", nil) end end)
+	m.hof[q.id] = { modell = p, stein = WZ.fest(p), sperre = Karten.sperren(o.X - g.X / 2, o.X + g.X / 2, o.Z - g.Z / 2, o.Z + g.Z / 2) }
 	table.insert(s.fest, m.hof[q.id]) -- wird mit der Basis abgeräumt
 	for _, k in Kampf.liste do -- wer gerade dort steht, kommt daneben ins Freie
 		local v: Vector3? = if k.lebt and k.wurzel then k.wurzel.Position else nil
@@ -201,7 +204,7 @@ function K.kaufen(k: any, nr: number): string
 		if q.id == "moerser" or q.id == "abfang" then b.warte = 3 end
 	else
 		Kampf.zusatz("rkGestartet", k, q.rk)
-		WZ.starten(k, s, seite(1 - s.i), q.rk)
+		WZ.starten(k, s, Raketen.gegenueber(k), q.rk)
 	end
 	return ""
 end
@@ -273,7 +276,7 @@ function K.ziele(ziel: any, art: number, gelenkt: boolean): { Vector3 }?
 end
 function K.stoerung(r: any, sek: number, radius: number): number
 	local n = 0
-	for i = 0, 1 do
+	for i = 0, #Raketen.seiten - 1 do
 		local s, m = seite(i), meine(i)
 		if s and m and not s.raus and i ~= r.von and math.max(0, flach(s.pos, r.p1) - RD.KERNBREITE * E / 2) < radius then
 			m.stoer = math.max(m.stoer, Raketen.t + sek)
@@ -544,14 +547,18 @@ function K.schritt(dt: number)
 end
 
 -- ---------- Ablauf ----------
+local function leer(): Seite return { stoer = 0, frei = {}, hof = {}, kuppel = 0, kuppelAb = 0, heilAb = 0 } end
+function K.neueSeite(i: number) -- alle gegen alle: Jemand Neues hat diese Stellung
+	if z then z[i + 1] = leer() end
+end
 function K.beginn(hilf: any)
 	H = hilf
 	local l: { Seite } = {}
 	z = l
-	for i = 0, 1 do
+	for i = 0, #Raketen.seiten - 1 do
 		local s = Raketen.seiten[i + 1]
-		local neu: Seite = { stoer = 0, frei = {}, hof = {}, kuppel = 0, kuppelAb = 0, heilAb = 0 }
-		l[i + 1] = neu
+		l[i + 1] = leer()
+		if Raketen.alle then continue end -- dort gibt es nur Raketen und Verbesserungen am Kern
 		for _, q in L do
 			if q.art == "bau" then
 				for j = 1, q.max do
@@ -607,7 +614,7 @@ local function wert(s: any, g: any, q: any, lage: any): number
 end
 function K.botKauf(k: any): boolean?
 	local s = seite(k.team)
-	local g = if s then seite(1 - s.i) else nil
+	local g = Raketen.gegenueber(k)
 	if not s or not g or not meine(k.team) then return nil end
 	local nur = K.nur
 	if nur and nur.seite ~= s.i then return nil end
@@ -628,7 +635,7 @@ function K.botKauf(k: any): boolean?
 		end
 	end
 	for _, q in Kampf.liste do
-		if q.lebt and q.wurzel and q.team == 1 - s.i and flach(q.wurzel.Position, s.pos) < 75 then lage.nah += 1 end
+		if q.lebt and q.wurzel and q.team ~= nil and q.team ~= s.i and flach(q.wurzel.Position, s.pos) < 75 then lage.nah += 1 end
 		if q.lebt and q.team == s.i and q.hp < q.maxHp * 0.5 then lage.wund += 1 end
 	end
 	-- Auswahl nach Dringlichkeit; Ausbau nur, wenn genug übrig ist
@@ -637,7 +644,7 @@ function K.botKauf(k: any): boolean?
 		if q.art == "rakete" or (nur and not nur.waren[q.id]) then continue end
 		local w = if nur then 1 else wert(s, g, q, lage)
 		if w <= 0 then continue end
-		if K.warum(k, W.KAUF + i) == "" and c >= q.p[1] + 60 then
+		if K.warum(k, W.KAUF + i) == "" and c >= (K.preis(k, q, false) or q.p[1]) + 60 then
 			table.insert(l, { nr = W.KAUF + i, w = w })
 			sum += w
 		elseif K.warum(k, W.AUSBAU + i) == "" and c >= (K.preis(k, q, true) or 0) + (if nur then 60 else 200) and (q.art == "hof" or zahl(s, q) > 0) then
@@ -682,8 +689,8 @@ function K.botPlan(k: any, my: any, hier: Vector3): any
 	if not m or hier.Y < TIEF then return nil end
 	local jetzt, b = os.clock(), k.rk
 	-- eine Drohne des Gegners in Schussweite und Sicht: herunterholen
-	local gs = seite(1 - my.i)
-	if gs then
+	local gs = Raketen.gegenueber(k)
+	if gs and not Raketen.alle then
 		for _, p in gs.alle do
 			local o = p.b
 			if o and RD.BAUWERKE[o.art].luft and flach(o.pos, hier) < 45 and k.ammo > 0 and Kampf.sicht(hier + Vector3.new(0, 1.45, 0), o.modell.Position - Vector3.new(0, 1.2, 0)) then return { ziel = o.ziel, abstand = flach(o.pos, hier) } end

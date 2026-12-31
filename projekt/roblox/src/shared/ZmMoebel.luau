@@ -22,9 +22,11 @@ local ACHSE: { [string]: CFrame } = { x = CFrame.new(), y = dreh(0, 0, 90), z = 
 type Zeug = { [string]: any }
 local function zeug(m: Instance, basis: CFrame, bild: boolean?): Zeug
 	local z: Zeug = { m = m, basis = basis, bild = bild }
+	local nummer = 0
 	local function fertig(p: BasePart, gr: Vector3, px: number, py: number, pz: number, farbe: Color3, mat: Enum.Material?, o: any?, form: CFrame?): BasePart
 		local e = o or {}
-		p.Size = gr
+		nummer = (nummer + 5) % 13
+		p.Size = gr + V3(1, 1, 1) * (nummer * 0.005) -- ein Haar anders groß als die Nachbarn: So liegen nie zwei Flächen genau aufeinander (sonst flimmern sie)
 		p.Anchored = true
 		p.Color = farbe
 		p.Material = mat or METALL
@@ -95,6 +97,8 @@ local function zeug(m: Instance, basis: CFrame, bild: boolean?): Zeug
 	return z
 end
 M.zeug = zeug
+M.FALLE = {} :: { [string]: (Zeug, any) -> () }
+M.spule = nil :: any
 
 -- ---------- Köpfe der Automaten (auch die kleinen Bilder) ----------
 -- Jeder ist rund 4 breit und 3,6 hoch, die Mitte liegt bei 0/0/0. Daran erkennt man den Automaten von weitem.
@@ -164,9 +168,9 @@ function KOPF.lader(z: Zeug, f: Color3)
 	for i = 1, 7 do
 		local a = i * PI * 2 / 7
 		local x, y = math.cos(a) * 1.06, math.sin(a) * 1.06
-		g.y(0.78, 0.5, "z", x, y, -0.04, SCHWARZ, METALL)
-		g.y(0.62, 0.7, "z", x, y, -0.12, GELB, METALL)
-		g.y(0.22, 0.74, "z", x, y, -0.13, KUPFER, METALL)
+		g.y(0.78, 0.44, "z", x, y, -0.04, SCHWARZ, METALL)
+		g.y(0.62, 0.66, "z", x, y, -0.12, GELB, METALL)
+		g.y(0.22, 0.86, "z", x, y, -0.15, KUPFER, METALL)
 	end
 	g.y(0.95, 0.8, "z", 0, 0, -0.1, f, METALL)
 	g.y(0.45, 0.86, "z", 0, 0, -0.12, WEISS, NEON, { lampe = true })
@@ -449,6 +453,11 @@ function STATION.automat(z: Zeug, ware: string)
 end
 -- Waffe an der Wand: Lochblech im Rahmen; die Waffe selbst hängt der Spieler-Teil hinein (ZmOrte)
 function STATION.waffe(z: Zeug, _ware: string)
+	if z.dach then
+		-- auf dem Dach reicht die Brüstung nur bis zum Knie: Die Tafel hat dort ihre eigene Rückwand auf zwei Pfosten
+		z.k(6, 3.8, 0.3, 0, 5.1, 0.2, STAHL, METALL, { fest = true })
+		for _, s in { -1, 1 } do z.k(0.4, 7.2, 0.42, s * 2.8, 3.6, 0.2, DUNKEL, METALL, { fest = true }) end
+	end
 	z.k(5.8, 3.2, 0.2, 0, 4.6, -0.1, DUNKEL, RIFFEL)
 	for _, s in { -1, 1 } do
 		z.k(5.9, 0.22, 0.34, 0, 4.6 + s * 1.6, -0.17, GELB, METALL)
@@ -537,7 +546,7 @@ end
 function STATION.strom(z: Zeug, _ware: string)
 	z.k(4.4, 7.6, 1.0, 0, 3.8, -0.5, rgb(74, 88, 84), METALL, { fest = true })
 	for _, s in { -1, 1 } do
-		z.k(0.2, 7.7, 1.15, s * 2.1, 3.85, -0.55, GELB, METALL)
+		z.k(0.2, 7.7, 1.15, s * 2.14, 3.85, -0.6, GELB, METALL)
 		z.y(0.34, 1.2, "y", s * 1.2, 7.4, -0.5, SCHWARZ, STOFF)
 	end
 	z.k(3.4, 0.9, 0.12, 0, 6.6, -1.02, SCHWARZ, METALL)
@@ -659,7 +668,7 @@ end
 function STATION.falle(z: Zeug, ware: string)
 	local f = W.FALLE[ware]
 	streifen(z, f.b, f.t)
-	z.k(f.b - 1, 0.08, f.t - 1, 0, 0.05, 0, DUNKEL, RIFFEL)
+	z.k(f.b - 1, 0.06, f.t - 1, 0, 0.03, 0, DUNKEL, RIFFEL)
 	if ware == "gitter" then
 		for i = 0, 8 do z.k(f.b - 1.4, 0.1, 0.14, 0, 0.16, -f.t / 2 + 1 + i * (f.t - 2) / 8, STAHL, METALL) end
 		for i = 0, 5 do z.k(0.2, 0.08, f.t - 1.4, -f.b / 2 + 1.4 + i * (f.b - 2.8) / 5, 0.12, 0, f.farbe, NEON, { lampe = true, n = "Glut" }) end
@@ -671,12 +680,14 @@ function STATION.falle(z: Zeug, ware: string)
 		for i = 0, 8 do
 			for j = 0, 2 do g.k(0.12, 2.0, 0.5, -4.6 + i * 1.15, 0, 0, if j == 0 then HELL else STAHL, METALL, { r = dreh(i * 14 + j * 60, 0, 0) }) end
 		end
+	elseif M.FALLE[ware] then -- die neueren (ZmFormen.luau)
+		M.FALLE[ware](z, f)
 	else
 		for x = -1, 1 do
 			for y = -1, 1 do
-				z.y(1.5, 0.16, "y", x * 3.4, 0.12, y * 3.4, STAHL, METALL)
-				z.y(1.0, 0.18, "y", x * 3.4, 0.13, y * 3.4, SCHWARZ, METALL)
-				z.k(1.3, 0.08, 0.14, x * 3.4, 0.22, y * 3.4, f.farbe, METALL)
+				z.y(1.5, 0.14, "y", x * 3.4, 0.1, y * 3.4, STAHL, METALL)
+				z.y(1.0, 0.24, "y", x * 3.4, 0.15, y * 3.4, SCHWARZ, METALL)
+				z.k(1.3, 0.12, 0.14, x * 3.4, 0.3, y * 3.4, f.farbe, METALL)
 			end
 		end
 		for x = -1, 1 do z.y(0.3, 8, "z", x * 3.4, 0.1, 0, KUPFER, METALL) end
@@ -687,7 +698,11 @@ function STATION.falle(z: Zeug, ware: string)
 	z.k(1.0, 0.7, 0.8, p.X, 3.2, p.Z, GELB, METALL, { fest = true })
 	z.y(0.5, 0.2, "y", p.X, 3.62, p.Z, f.farbe, NEON, { lampe = true, licht = { 9, 1 } })
 end
-function STATION.geschuetz(z: Zeug, _ware: string)
+function STATION.geschuetz(z: Zeug, ware: string)
+	if ware == "spule" then
+		M.spule(z)
+		return
+	end
 	z.y(2.9, 0.5, "y", 0, 0.25, 0, SCHWARZ, RIFFEL, { fest = true })
 	z.y(1.5, 2.6, "y", 0, 1.7, 0, DUNKEL, METALL, { fest = true })
 	for i = 1, 3 do z.k(0.4, 2.2, 0.8, math.cos(i * PI * 2 / 3) * 0.95, 1.2, math.sin(i * PI * 2 / 3) * 0.95, GELB, METALL, { r = CFrame.Angles(0, -i * PI * 2 / 3 + PI / 2, 0) }) end
@@ -814,7 +829,9 @@ function M.platz(p: W.Platz, bild: boolean?): Model
 	m:SetAttribute("Nr", p.nr)
 	m:SetAttribute("Art", p.art)
 	m:SetAttribute("Ware", p.ware)
-	STATION[p.art](zeug(m, CFrame.new(p.pos) * CFrame.Angles(0, math.rad(p.blick), 0), bild), p.ware)
+	local z = zeug(m, CFrame.new(p.pos) * CFrame.Angles(0, math.rad(p.blick), 0), bild)
+	z.dach = p.pos.Y > 30 -- draußen auf dem Dach
+	STATION[p.art](z, p.ware)
 	return m
 end
 -- Waren ohne eigenen Kopf, nur für die Kaufkarte (Warenkarte.luau)
@@ -886,6 +903,7 @@ function WARE.schutt(z: Zeug) -- Geröll mit Balken
 	z.k(4.4, 0.4, 0.4, 0, 0.2, -1.0, rgb(150, 104, 62), Enum.Material.Wood, { r = dreh(0, 10, 24) })
 	z.y(0.2, 2.6, "y", 1.4, 0.9, 0, rgb(140, 78, 48), ROST, { r = dreh(0, 0, -18) })
 end
+require(RS.Shared.ZmFormen).dazu({ KOPF = KOPF, RUMPF = RUMPF, GRANATE = GRANATE, STATION = STATION, WARE = WARE, FALLE = M.FALLE, M = M, schild = schild, fuss = fuss, feld = feld, kasten = kasten })
 -- Kleine Bilder: Kopf eines Automaten, Granate, Extra oder eine andere Ware um den Ursprung
 function M.bild(gruppe: string, id: string): Model
 	local m = modell(id)
@@ -902,6 +920,9 @@ function M.bild(gruppe: string, id: string): Model
 			M.kiste(z)
 		elseif id == "falle" then
 			STATION.falle(z, "gitter")
+		elseif string.find(id, ":", 1, true) then -- „falle:kolben“
+			local t = string.split(id, ":")
+			STATION[t[1]](z, t[2])
 		else
 			STATION[id](z, "")
 		end

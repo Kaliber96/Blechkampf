@@ -3,6 +3,7 @@
 -- Explosionen, Raketenschweif, Staub. Alles kommt aus Vorräten: Beim Schießen entsteht nichts Neues, es wird nur wieder benutzt.
 -- Teilchen laufen über ParticleEmitter:Emit mit den Bildern, die Roblox selbst mitbringt. Grafik-Stufen: „Mittel“ gut die Hälfte
 -- der Teilchen, „Niedrig“ ein Viertel, dazu kein Rauch, keine Löcher, kein Blitzlicht.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local RS = game:GetService("ReplicatedStorage")

@@ -3,6 +3,7 @@
 -- Gerechnet wird mit W.flug, genau wie auf dem Server. Gemalt wird mit wenigen Strahlen (Beam), die einmal entstehen und dann nur noch umgesetzt werden:
 -- je Flugstück einer (ein Wurfbogen ist genau die Kurve, die ein Beam zeichnen kann), dazu ein Ring aus kurzen Stücken, der sich an Boden, Stufen und Wände legt.
 -- Unter jeder hellen Linie liegt eine breitere dunkle: So sieht man sie auf Schnee und im Keller.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.ZmWaren)
 local Leistung = require(script.Parent.Leistung)

@@ -2,6 +2,7 @@
 -- Wege für große Bosse: ein grobes Netz (Felder von 3 Studs), das nur breite Gassen kennt. Karten.luau rechnet für schmale Roboter; ein Boss mit 9 Studs Breite
 -- streifte dort überall die Wände und stieße unter Türstürzen an. Kommt man nur durch eine schmale Gasse zum Ziel, gibt W.richtung nil zurück –
 -- dann nimmt Bosse.luau den gewöhnlichen Weg.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Karten = require(script.Parent.Karten)
 local ZmWege = require(script.Parent.ZmWege) -- Karte mit mehreren Ebenen: Steht sie, kommen alle Antworten von dort (mit Höhe des Bodens)
 

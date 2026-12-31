@@ -339,6 +339,7 @@ create.roblox.com → dein Spiel → **Configurations** → **Data stores manage
 | Ordered Key | `Blechduell_Best_kills_v1` | `{UserId}` | `global` |
 | Ordered Key | `Blechduell_Best_level_v1` | `{UserId}` | `global` |
 | Ordered Key | `Blechduell_Best_woche_v2` | `{UserId}` | `global` |
+| Ordered Key | `Blechduell_Best_parcours_v1` | `{UserId}` | `global` |
 
 `{UserId}` genau so schreiben, mit großem U und großem I. Der Speicher der lernenden Bots braucht keine Vorlage: Dort stehen nur Durchschnittswerte.
 

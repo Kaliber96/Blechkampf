@@ -22,7 +22,7 @@ local VORHER: { [string]: { number } } = {
 	["Frostfestung"] = { 2987, 12, 356, 447509894 },
 	["Vulkankrater"] = { 3063, 25, 304, 823940919 },
 	["Atomsiedlung"] = { 1600, 11, 168, 630286815 },
-	["Raketenfeld"] = { 2099, 49, 2787, 333352555 }, -- (feste Körper neu seit R-4.7: große Karte mit Gräben, Tunnel, Räumen und Kaufplätzen)
+	["Raketenfeld"] = { 2099, 49, 2781, 342323520 }, -- (seit R-4.12 ohne die Tücher der Wäscheleine; feste Körper neu seit R-4.7: große Karte mit Gräben, Tunnel, Räumen und Kaufplätzen)
 }
 -- (Wüstenfort: 1069 plus das Häuserpaar, das seit R-2.5 dort steht.)
 -- Bauteile am Morgen des 22.12., bevor Horizont und Bodenleben dazukamen (Paket 6). Daraus folgt der Haushalt: je Karte höchstens ein Viertel mehr, nie über 4.200.

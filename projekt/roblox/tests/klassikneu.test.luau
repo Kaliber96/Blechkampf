@@ -394,6 +394,7 @@ end)
 -- ---------- 5) Alle Sonderrunden ----------
 abschnitt("Sonderrunden", function()
 	local folge, zuletzt = {}, nil
+	if stand[ich].klPhase == "kampf" then weiter() end -- je nach Takt hat die Runde nach der letzten Wahl schon begonnen
 	-- Das Ziel hoch genug, damit keine Entscheidung dazwischenkommt: Punkte immer zurücksetzen
 	for _, so in KP.SONDER do
 		Kl.fest = so.id

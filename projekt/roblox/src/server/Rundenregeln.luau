@@ -118,9 +118,21 @@ end
 function G.leben(vorgabe: number): number
 	return vorgabe * G.wert("leben") / 100
 end
+-- Welche Waffen sind erlaubt? true = alle. Einzeln gewählte (private Runde) gehen vor der Waffenart
+local function erlaubt(): any
+	local an = G.wert("waffen")
+	return if an ~= true then an else Felder.WAFFENART[G.wert("waffenArt")] or true
+end
+-- Von selbst heilen: Leben je Sekunde und wie lange man dafür nicht getroffen worden sein darf. vorgabe = was die Spielart sonst tut
+local HEILEN: { [string]: { number } } = { keine = { 0, 0 }, langsam = { 4, 4 }, schnell = { 15, 3 } }
+function G.heilen(je: number, pause: number): (number, number)
+	local h = HEILEN[G.wert("heilen")]
+	if h then return h[1], h[2] end
+	return je, pause
+end
 -- Waffe, die man wirklich in die Hand bekommt: die eigene, wenn sie erlaubt ist, sonst die erste erlaubte
 function G.waffe(wi: number): number
-	local an = G.wert("waffen")
+	local an = erlaubt()
 	if an == true or (D.WAFFEN[wi] and an[D.WAFFEN[wi].id]) then return wi end
 	for i, w in D.WAFFEN do
 		if an[w.id] then return i end
@@ -129,7 +141,7 @@ function G.waffe(wi: number): number
 end
 -- Aus einer Liste von Waffen-Nummern die erlaubten (Gun Game, Blitz). Bleibt nichts übrig, gelten alle erlaubten Waffen überhaupt
 function G.waffenliste(l: { number }): { number }
-	local an = G.wert("waffen")
+	local an = erlaubt()
 	if an == true then return l end
 	local aus: { number } = {}
 	for _, i in l do

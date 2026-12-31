@@ -2,11 +2,13 @@
 -- Raketenkrieg: die eigene Rakete lenken. Nach dem Kauf sitzt die Kamera hinter der Rakete; Maus, Stick, Tasten oder Finger schieben den Zielpunkt
 -- über die Gegner-Basis. Von hier geht nur die gewünschte Richtung an den Server (Raketen.lenken); Bahn, Treffer und Schaden rechnet er allein.
 -- Die eigene Figur steht so lange still und bleibt verwundbar: Ihr Leben ist zu sehen, ein Treffer warnt, F lässt die Rakete sofort los.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local D: any = require(RS.Shared.Daten)
+local RkAlle = require(RS.Shared.RkAlle)
 local RD: any = require(RS.Shared.RaketenDaten)
 local R = require(RS.Shared.Regeln)
 local Netz = require(RS.Shared.Netz)
@@ -219,9 +221,10 @@ local function beginn(e: any)
 	bild = bild or bauen()
 	local ruhig = false
 	pcall(function() ruhig = GuiService.ReducedMotionEnabled == true end)
-	local B = RD.BASEN[(tonumber(e.nach) or 0) + 1]
+	local nach = tonumber(e.nach) or 0
+	local B = RD.BASEN[nach + 1]
 	local m = D.RAKETENKARTE
-	local kern = Vector3.new(B.x / D.MASS - m.w / 2, 0, B.y / D.MASS - m.h / 2)
+	local kern = if Gui.stand.alle then RkAlle.ORTE[nach + 1].pos else Vector3.new(B.x / D.MASS - m.w / 2, 0, B.y / D.MASS - m.h / 2)
 	local jetzt = os.clock()
 	flug = { salve = e.salve, nr = e.art, ab = jetzt, weg = Vector3.new(kern.X - e.p0.X, 0, kern.Z - e.p0.Z).Unit, kern = kern, soll = nil, beruehrt = false, sendAb = 0, x = 0, z = 0, stoer = 0, zug = Vector3.zero, frei = false,
 		blick = nil, letzt = jetzt, p1 = nil, pos = e.p0, aus = nil, treffer = -9, neben = Vector3.zero, vorher = zuvor or cam.CFrame, ruhig = ruhig, fuehrt = e.id } :: any

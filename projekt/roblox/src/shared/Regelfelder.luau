@@ -59,7 +59,9 @@ R.FELDER = {
 	{ id = "tdmNeu", gruppe = "tdm", art = "mehrere", vorgabe = true, liste = { "lohn", "marken", "zone", "verst", "gesucht", "hilfe", "schluss" }, modi = nur("tdm"), extra = true },
 	-- Kampf
 	{ id = "waffen", gruppe = "kampf", art = "mehrere", vorgabe = true, liste = waffen, modi = nur("dm", "tdm", "gg", "bz") }, -- true = alle
+	{ id = "waffenArt", gruppe = "kampf", art = "wahl", vorgabe = "alle", liste = { "alle", "leicht", "sturm", "schrot", "scharf", "rakete" }, modi = nur("dm", "tdm", "bz") }, -- alle kämpfen nur mit dieser Sorte (R.WAFFENART); „waffen“ gilt vor ihr
 	{ id = "leben", gruppe = "kampf", art = "wahl", vorgabe = 100, liste = { 25, 50, 75, 100, 150, 200, 300, 500 }, modi = nur("dm", "tdm", "gg", "kl", "rk", "zm") }, -- ab hier Prozent. Nicht in Blitz: Dort reicht immer ein Treffer
+	{ id = "heilen", gruppe = "kampf", art = "wahl", vorgabe = "normal", liste = { "normal", "keine", "langsam", "schnell" }, modi = nur("dm", "tdm", "gg", "kl", "rk", "zm") }, -- von selbst heilen nach ein paar Sekunden ohne Treffer; normal: nur bei Zombies
 	{ id = "tempo", gruppe = "kampf", art = "wahl", vorgabe = 100, liste = { 75, 90, 100, 115, 130, 150 } },
 	{ id = "sprung", gruppe = "kampf", art = "wahl", vorgabe = 100, liste = { 50, 100, 150, 200, 300 } },
 	{ id = "schwerkraft", gruppe = "kampf", art = "wahl", vorgabe = 100, liste = { 35, 50, 75, 100, 130 } },
@@ -75,9 +77,12 @@ R.FELDER = {
 	{ id = "ring", gruppe = "kl", art = "schalter", vorgabe = true, modi = nur("kl"), extra = true }, -- der Schrottring gegen Verstecken
 	{ id = "klNeu", gruppe = "kl", art = "mehrere", vorgabe = true, liste = { "perks", "kombos", "mischen", "gold", "entsch", "zwei" }, modi = nur("kl"), extra = true }, -- die übrigen Extras einzeln (server/Klmehr.luau)
 	-- Raketenkrieg
+	{ id = "rkArt", gruppe = "rk", art = "wahl", vorgabe = "team", liste = { "team", "alle" }, modi = nur("rk"), frei = true }, -- zwei Basen oder jeder für sich mit eigener Stellung (shared/RkAlle.luau): eine gewöhnliche Spielart mit vollem Lohn
 	{ id = "startSchrott", gruppe = "rk", art = "wahl", vorgabe = RD.START, liste = { 0, RD.START, 600, 1000, 2000, 4000 }, modi = nur("rk") },
 	{ id = "einkommen", gruppe = "rk", art = "wahl", vorgabe = 100, liste = { 50, 100, 150, 200, 300 }, modi = nur("rk") },
 	{ id = "kern", gruppe = "rk", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 150, 200 }, modi = nur("rk") },
+	{ id = "rkPreis", gruppe = "rk", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 150, 200 }, modi = nur("rk") }, -- Preis aller Raketen
+	{ id = "wetter", gruppe = "rk", art = "schalter", vorgabe = true, modi = nur("rk"), extra = true }, -- Sandsturm, EMP-Gewitter, Schrottregen
 	{ id = "raketen", gruppe = "rk", art = "mehrere", vorgabe = true, liste = raketen, modi = nur("rk") },
 	{ id = "rkNeu", gruppe = "rk", art = "mehrere", vorgabe = true, liste = { "wetter", "kiste", "kom", "stoer", "netz", "stufen", "funk", "not", "ueber" }, modi = nur("rk"), extra = true }, -- Extras einzeln (server/Rkmehr.luau); die neuen Raketen stehen in „raketen“
 	-- Zombies
@@ -85,7 +90,12 @@ R.FELDER = {
 	{ id = "startWelle", gruppe = "zm", art = "wahl", vorgabe = 1, liste = { 1, 5, 10, 20, 30, 40, 50, 75, 100 }, modi = nur("zm") },
 	{ id = "haerte", gruppe = "zm", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 125, 150, 200 }, modi = nur("zm") },
 	{ id = "bosse", gruppe = "zm", art = "wahl", vorgabe = "normal", liste = { "normal", "keine", "oft" }, modi = nur("zm") },
+	{ id = "zmTempo", gruppe = "zm", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 125, 150 }, modi = nur("zm") }, -- wie schnell Zombies und Bosse laufen
+	{ id = "zmStart", gruppe = "zm", art = "wahl", vorgabe = 0, liste = { 0, 1000, 2500, 5000, 10000 }, modi = nur("zm") }, -- so viele Punkte bekommt jeder zu Beginn obendrauf
+	{ id = "zmPreise", gruppe = "zm", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 150, 200 }, modi = nur("zm") },
+	{ id = "zmStrom", gruppe = "zm", art = "schalter", vorgabe = false, modi = nur("zm") }, -- der Strom ist von Anfang an da
 } :: { Feld }
+R.WAFFENART = { leicht = { glock = true, mp5 = true, deagle = true }, sturm = { ak47 = true, m4 = true, lmg = true }, schrot = { pump = true }, scharf = { sniper = true, jagd = true }, rakete = { rpg = true } } :: { [string]: { [string]: boolean } }
 
 R.VON = {} :: { [string]: Feld }
 for _, f in R.FELDER do R.VON[f.id] = f end
@@ -179,6 +189,9 @@ function R.sauber(wunsch: any): Regeln
 		for _, f in R.FELDER do
 			if f.extra then t[f.id] = f.vorgabe end
 		end
+	end
+	if t.rkArt == "alle" then -- dort gibt es keine Teams
+		t.teams, t.teamGroesse, t.teamTreffbar = R.VON.teams.vorgabe, 0, false
 	end
 	if t.karte > 0 and not R.karteErlaubt(t.modus, t.karte) then t.karte = 0 end
 	-- Gun Game braucht mindestens drei verschiedene Waffen, sonst ist es nach zwei Abschüssen vorbei

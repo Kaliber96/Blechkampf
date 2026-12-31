@@ -4,6 +4,7 @@
 -- eigenen Server. Dort liest der neue Server die Einstellungen, zeigt den Code und wartet, bis der Gastgeber startet.
 -- Gastgeber ist, wer eröffnet hat; geht er, übernimmt nach 10 s, wer am längsten da ist. Hinauswerfen gibt es nicht.
 -- In Studio gibt es keinen Serverwechsel: Dort wird der eigene Test-Server selbst zur privaten Runde, zum Ausprobieren.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local Felder = require(RS.Shared.Regelfelder)
@@ -67,7 +68,7 @@ end
 local function baldAblegen()
 	if schreibAb then return end
 	schreibAb = os.clock() + 2
-	task.delay(2, function()
+	os.spaeter(2, function()
 		schreibAb = nil
 		ablegen()
 	end)

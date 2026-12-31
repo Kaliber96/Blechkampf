@@ -3,6 +3,7 @@
 -- Krater, Rauch und Glut danach – und die ganz eigenen Explosionen von Koloss, Streurakete, Bunkerbrecher und Störrakete.
 -- Alles kommt aus Vorräten mit fester Größe. Rauch, der länger steht, beginnt über Kopfhöhe (KN.UEBER): Dahinter kann sich niemand verstecken, und wer auf
 -- „Niedrig“ spielt, sieht nicht mehr als die anderen. Am Boden bleibt nur dünner Staub für höchstens eine Sekunde.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local TweenService = game:GetService("TweenService")
 local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)

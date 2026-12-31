@@ -44,6 +44,7 @@ end
 -- Durchlässig trotz Größe, mit Grund
 HU.AUSNAHMEN = {
 	Halm = "Gras", Farnwedel = "Gras", Stiel = "Blume", Bluete = "Blume", Topfbluete = "Blume", Bambusblatt = "Blatt", Laub = "Blatt", Blatt = "Blatt", Palmwedel = "Blatt",
+	Waesche = "Stoff",
 	Feuer = "Feuer", Opferfeuer = "Feuer", Flamme = "Feuer",
 } :: { [string]: string }
 

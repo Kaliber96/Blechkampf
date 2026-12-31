@@ -76,6 +76,39 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 46, 0.5, -34), Size = UDim2.fromOffset(240, 20), ZIndex = 3 }, hud)
 		L.punkte[i] = { l = l, bis = 0, seit = 0 }
 	end
+	-- Mit der Maus: Liegt eine Meldung so tief, dass die oberen Zeilen in ihr stünden, beginnt der Stapel tiefer
+	local function tiefer(zeilen: number): number
+		local m = Hud.teile.meldungen
+		if Hud.handy or not m or not m.Visible then return 0 end
+		local n = 0
+		for _, x in m:GetChildren() do if x:IsA("TextLabel") then n += 1 end end
+		if n == 0 then return 0 end
+		local cam = workspace.CurrentCamera
+		local mitte = if cam then cam.ViewportSize.Y / 2 else 360
+		return math.max(0, m.Position.Y.Offset + n * 34 + 6 - (mitte - 34 - zeilen * 20))
+	end
+	-- auch Gui.meldung ruft das: Eine neue Meldung schiebt die Zeilen, die schon stehen, unter sich
+	function L.stapeln()
+		if naechste == 0 then return end
+		local jetzt = os.clock()
+		local schmal = Hud.handy == true
+		local x, y = if schmal then 14 else 46, if schmal then 44 else -34
+		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch. Im kleinen Fenster sind es höchstens drei, sonst liefen sie über das Punkteband
+		local da = 0
+		for _, e in L.punkte do if e.bis > jetzt then da += 1 end end
+		local ab = tiefer(da)
+		y += ab
+		if ab > 0 then x = 120 end -- dort steht die Schadenszahl: rechts daneben
+		for n = 0, ZEILEN - 1 do
+			local e = L.punkte[(naechste - 1 - n) % ZEILEN + 1]
+			if n >= (if schmal then 1 elseif Hud.klein or L.wenig then 3 else ZEILEN) then
+				e.l.TextTransparency, e.l.TextStrokeTransparency = 1, 1
+				continue
+			end
+			if n == 0 then e.l.Position = UDim2.new(0.5, x, 0.5, y) else W.tween(e.l, 0.14, { Position = UDim2.new(0.5, x, 0.5, y - n * 20) }) end
+		end
+	end
+	Hud.beiMeldung = L.stapeln
 	local function punkte(xp: number, was: string, farbe: Color3)
 		if xp <= 0 then return end
 		local jetzt = os.clock()
@@ -87,7 +120,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		z.l.TextTransparency, z.l.TextStrokeTransparency = 0, 0.4
 		-- Handy: rechts vom Fadenkreuz liegen Knöpfe und Meldungen, darum eine Zeile links darunter
 		local schmal = Hud.handy == true
-		local ax, x, y = if schmal then 1 else 0, if schmal then 14 else 46, if schmal then 44 else -34
+		local ax = if schmal then 1 else 0
 		for _, e in L.punkte do
 			e.l.AnchorPoint = Vector2.new(ax, 1)
 			e.l.TextXAlignment = if schmal then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
@@ -96,15 +129,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		W.tween(z.l, 0.16, { TextSize = 17 })
 		table.insert(L.letzte, z.l.Text)
 		if #L.letzte > 12 then table.remove(L.letzte, 1) end
-		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch. Im kleinen Fenster sind es höchstens drei, sonst liefen sie über das Punkteband
-		for n = 0, ZEILEN - 1 do
-			local e = L.punkte[(naechste - 1 - n) % ZEILEN + 1]
-			if n >= (if schmal then 1 elseif Hud.klein or L.wenig then 3 else ZEILEN) then
-				e.l.TextTransparency, e.l.TextStrokeTransparency = 1, 1
-				continue
-			end
-			if n == 0 then e.l.Position = UDim2.new(0.5, x, 0.5, y) else W.tween(e.l, 0.14, { Position = UDim2.new(0.5, x, 0.5, y - n * 20) }) end
-		end
+		L.stapeln()
 		local meine = z.seit
 		task.delay(1.7, function()
 			if z.seit == meine and z.bis <= os.clock() + 0.05 then W.tween(z.l, 0.35, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
@@ -187,7 +212,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	end
 	local function zielNeu()
 		local p, s = G.profil, G.stand
-		ziel.Visible = p ~= nil and s ~= nil and s.phase == "pause" and not verdeckt()
+		ziel.Visible = p ~= nil and s ~= nil and s.phase == "pause" and not G.parcours and not verdeckt() -- (auf dem Parcours steht dort die Zeit: Parcoursbild.luau)
 		if not ziel.Visible then return end
 		local z = Z.freischaltung(p)
 		zKopf.Text = if z then "Als Nächstes: " .. z.titel else "Alles freigeschaltet!"

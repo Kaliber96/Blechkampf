@@ -26,6 +26,7 @@
 -- Klassik dazu:      runde(nr)       vor dem Aufstellen einer Runde · rundeAus(sieger) · angebot(k, zahl) → { ids }? · karte(nr) → Nummer?
 -- Raketenkrieg dazu: rkWarum(k, nr) → Grund? · rkKaufen(k, nr) → Grund? (Nummern 30 bis 59) · rkPlus(k) → Schrott je Sekunde · rkKern(s, n, k) → Schaden
 --                    rkFunk(seite) · rkEinschlag(r) · rkBotKauf(k) → true, wenn er schon gekauft hat
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Kampf: any = require(script.Parent.Kampf)
 local Regelwerk = require(script.Parent.Rundenregeln)
 
@@ -63,7 +64,7 @@ function Zu.bald(sp: any, senden: (any) -> ())
 		return
 	end
 	gesendet[sp] = jetzt + rest
-	task.delay(rest, function()
+	os.spaeter(rest, function()
 		if sp.Parent then senden(sp) end
 	end)
 end
@@ -99,7 +100,7 @@ function Zu.start(welt: any)
 			local jetzt = os.clock()
 			local dt = math.min(0.5, jetzt - zuletzt)
 			zuletzt = jetzt
-			if Zu.jetzt and Kampf.laeuft then Zu.ruf("schritt", dt) end
+			if Zu.jetzt and Kampf.laeuft and not os.steht() then Zu.ruf("schritt", dt) end
 		end
 	end)
 end

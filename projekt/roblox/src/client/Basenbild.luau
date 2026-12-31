@@ -5,10 +5,12 @@
 -- Schaden nimmt. Jeder Rechner macht diese Klötze bei sich unsichtbar und stellt hier ein ausführliches Modell hinein, das sie genau ausfüllt:
 -- Was man sieht, ist fest, und wo nichts zu sehen ist, stößt man auch nirgends an.
 -- Bewegt wird nur Zierde: Türme drehen sich zu ihrem Ziel, die Abwehr verfolgt anfliegende Raketen, die Presse stampft, die Luke klappt auf.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
+local RkAlle = require(RS.Shared.RkAlle)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Bau = require(RS.Shared.Bau)
 local Form = require(RS.Shared.Form)
@@ -604,30 +606,49 @@ end
 -- Boden rund um den Kern: Betonplatten, die alle sechs Bauplätze und den Schacht verbinden, Fahrspuren, das Tier des Teams vor dem Tor, Bauplätze mit
 -- Montageluke (daraus fahren die Bauwerke hoch).
 -- Er gehört zum Startschacht, nicht zum Kern: Fällt der Kern, bleibt der Boden liegen
-local function platz(b: any, team: number, richtung: number, mitte: Vector3)
+local function platz(b: any, team: number, richtung: number, mitte: Vector3, stellung: boolean)
 	local z, T = b.z, b.team
+	local klein = RkAlle.ORTE[team + 1] -- „Alle gegen alle“: eine kleine Stellung mit vier Bauplätzen
 	local B = RD.BASEN[team + 1]
 	-- heim: Mitte des Kerns, gerade zur Karte; die Basis selbst schaut schräg zur Mitte des Feldes
 	local heim = b.ort:Inverse() * CFrame.new(mitte.X, 0, mitte.Z)
 	z.vor = heim * CFrame.Angles(0, -richtung - PI / 2, 0) -- vorn (−Z) zeigt jetzt in Blickrichtung der Basis
-	z.k(22, 0.1, 50, 0, 0.05, 0, BETON, STEIN)
-	z.k(50, 0.08, 24.5, 0, 0.04, -4.3, BETON:Lerp(BETON2, 0.18), STEIN)
-	for _, s in BEIDE do
-		z.k(0.3, 0.04, 50, s * 10.7, 0.11, 0, GELB, nil, { ab = 2 })
-		z.k(0.3, 0.04, 24.5, s * 24.7, 0.09, -4.3, GELB, nil, { ab = 2 })
-		-- Leitungskanal vom Kern zum Schacht
-		z.k(0.5, 0.06, 6.4, s * 1.4, 0.12, 10.6, SCHWARZ, METALL, { ab = 2 })
+	if stellung then
+		local G = RkAlle.BODEN
+		local tief, quer = G.hinten + G.vorn, G.quer * 2
+		z.k(16, 0.1, tief, 0, 0.05, (G.hinten - G.vorn) / 2, BETON, STEIN)
+		z.k(quer, 0.08, 26, 0, 0.04, -4, BETON:Lerp(BETON2, 0.18), STEIN)
+		for _, s in BEIDE do
+			z.k(0.3, 0.04, tief, s * 7.7, 0.11, (G.hinten - G.vorn) / 2, T, nil, { ab = 2 })
+			z.k(0.3, 0.04, 26, s * (G.quer - 0.3), 0.09, -4, T, nil, { ab = 2 })
+			z.k(0.5, 0.06, 4.4, s * 1.4, 0.12, 9.6, SCHWARZ, METALL, { ab = 2 })
+		end
+	else
+		z.k(22, 0.1, 50, 0, 0.05, 0, BETON, STEIN)
+		z.k(50, 0.08, 24.5, 0, 0.04, -4.3, BETON:Lerp(BETON2, 0.18), STEIN)
+		for _, s in BEIDE do
+			z.k(0.3, 0.04, 50, s * 10.7, 0.11, 0, GELB, nil, { ab = 2 })
+			z.k(0.3, 0.04, 24.5, s * 24.7, 0.09, -4.3, GELB, nil, { ab = 2 })
+			-- Leitungskanal vom Kern zum Schacht
+			z.k(0.5, 0.06, 6.4, s * 1.4, 0.12, 10.6, SCHWARZ, METALL, { ab = 2 })
+		end
+		for k = -2, 2 do z.k(21.4, 0.03, 0.12, 0, 0.105, k * 9.6, BETON2, STEIN, { ab = 3 }) end
 	end
-	for k = -2, 2 do z.k(21.4, 0.03, 0.12, 0, 0.105, k * 9.6, BETON2, STEIN, { ab = 3 }) end
-	local tier = Wappen.TEAM[team + 1]
+	local tier = if stellung then nil else Wappen.TEAM[team + 1]
 	if tier and b.guete >= 2 then
 		local m, breit = Wappen.finde(tier.motiv), 14
 		local hier = b.ort * z.vor
 		Wappen.spaeter(Wappen.boden((hier * CFrame.new(0, 0.125, -12)).Position, breit, breit * m.h / m.b, hier.LookVector, b.modell), Enum.NormalId.Top, tier.motiv, tier.farben, b.guete, { weit = 190 })
 	end
 	z.vor = heim
-	for _, q in B.slots do
-		local x, y = (q[1] - B.x) / D.MASS, (q[2] - B.y) / D.MASS
+	local orte: { { number } } = {}
+	if stellung then
+		for _, p in klein.slots do table.insert(orte, { p.X - klein.pos.X, p.Z - klein.pos.Z }) end
+	else
+		for _, q in B.slots do table.insert(orte, { (q[1] - B.x) / D.MASS, (q[2] - B.y) / D.MASS }) end
+	end
+	for _, o in orte do
+		local x, y = o[1], o[2]
 		z.k(5.9, 0.16, 5.9, x, 0.08, y, DUNKEL, RIFFEL)
 		z.w(3.7, 0.05, x, 0.18, y, T, NEON, { n = "Bauplatz" })
 		z.w(3.2, 0.07, x, 0.19, y, SCHWARZ, METALL, { n = "Bauplatz" })
@@ -1541,6 +1562,7 @@ end
 local function stufeVon(k: Instance): number
 	return ((k:GetAttribute("Stufe") or k:GetAttribute("Ausbau")) :: any) or 1
 end
+local ruinen: { { modell: Model, ort: Instance?, pos: Vector3, bis: number } } = {} -- gefallene Kerne; alle gegen alle: bis der neue kommt
 local altTeile: { [Instance]: { [string]: boolean } } = {} -- gerade ausgebaut: die Teile der alten Stufe
 local function aufstellen(k: BasePart, art: string, o: Instance)
 	local g = k.Size
@@ -1558,11 +1580,19 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 	}
 	b.z = werk(b)
 	PLAN[art].bauen(b)
+	if art == "kern" then -- der neue Kern steht, wo die Ruine des alten brennt
+		for i = #ruinen, 1, -1 do
+			if (ruinen[i].pos - fuss).Magnitude < 3 then
+				ruinen[i].modell:Destroy()
+				table.remove(ruinen, i)
+			end
+		end
+	end
 	if BB.beiAufstellen then BB.beiAufstellen(b) end -- für andere Module: aufgerufen mit dem Bau, sobald sein Bild steht (zurzeit hört niemand zu)
 	local heim = if art == "silo" then kernVon(o, team) else nil
 	if heim then
 		local f = heim:GetAttribute("Richtung")
-		platz(b, team, if type(f) == "number" then f else 0, heim.Position)
+		platz(b, team, if type(f) == "number" then f else 0, heim.Position, heim:GetAttribute("Stellung") == true)
 	end
 	local alt = altTeile[k]
 	altTeile[k] = nil
@@ -1663,7 +1693,6 @@ end
 
 -- Vom Kern bleibt eine brennende Ruine stehen: vier abgebrochene Ecktürme, Mauerzacken, die abgerutschte Dachplatte, der offene Reaktor.
 -- Das Match ist da schon entschieden; sie steht nur noch für die letzten Sekunden und verschwindet mit der Karte
-local ruinen: { { modell: Model, ort: Instance? } } = {}
 local ECKEN = { { -1, -1, 6.2 }, { 1, -1, 2.4 }, { -1, 1, 3.4 }, { 1, 1, 7.4 } } -- Seite links/rechts, vorn/hinten, Höhe
 local ZACKEN = { { 2.6, 1, 3.3 }, { 1.2, 3.6, 2 }, { 3, 0.8, 1.6 }, { 1.7, 2.6, 4 } }
 local function ruine(b: any, o: Instance?)
@@ -1708,7 +1737,7 @@ local function ruine(b: any, o: Instance?)
 	end
 	if r.guete >= 3 then lampe(p, GLUT, 26, 2.6) end
 	m.Parent = ordner()
-	table.insert(ruinen, { modell = m, ort = o })
+	table.insert(ruinen, { modell = m, ort = o, pos = b.ort.Position, bis = if b.klotz:GetAttribute("Stellung") then os.clock() + RkAlle.WIEDER + 3 else math.huge })
 end
 function BB.ruinenZahl(): number return #ruinen end
 
@@ -1801,7 +1830,7 @@ function BB.pruefen(): boolean
 		end
 	end
 	for i = #ruinen, 1, -1 do -- andere Karte: Die Ruine gehört zur alten
-		if ruinen[i].ort ~= o then
+		if ruinen[i].ort ~= o or os.clock() > ruinen[i].bis then
 			ruinen[i].modell:Destroy()
 			table.remove(ruinen, i)
 		end

@@ -2,6 +2,7 @@
 -- Raketenkrieg: was an den Bauten lebt – Bruchstellen in Stufen, Aufbau und Ausbau in Bewegung, Hülsen und heiße Rohre der Türme, Warnlichter am Startschacht.
 -- Basenbild.luau und Kaufbau.luau rufen es auf; b ist ihr Bauwerk (siehe dort, „aufstellen“). Alles nur fürs Auge: Der Klotz des Servers steht vom ersten
 -- Augenblick an da, wo er hingehört.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local Effekte = require(script.Parent.Effekte)
 local K = require(script.Parent.Effektkasten)
 local W = Effekte.bausteine

@@ -268,7 +268,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { TeleportInitFailed = true, LocalPlayerArrivedFromTeleport = true, GameInvitePromptClosed = true, PromptGamePassPurchaseFinished = true, PromptProductPurchaseFinished = true, OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, SelectionGained = true, SelectionLost = true, MouseLeave = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, DescendantRemoving = true, AncestryChanged = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, SelectionGained = true, SelectionLost = true, MouseLeave = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
 -- ---------- Was echtes Roblox erlaubt ----------
@@ -1015,6 +1015,15 @@ I.__newindex = function(s, k, v)
 	if k == "LayoutOrder" or k == "Visible" or k == "Parent" then M.umordnung += 1 end -- Listen und Raster ordnen neu
 	if k == "Parent" then
 		local alt = rawget(s, "_par")
+		local ahn = if alt ~= v then alt else nil -- DescendantRemoving bei allen bisherigen Vorfahren, die jemand beobachtet
+		while ahn do
+			local sig = ahn._s.DescendantRemoving
+			if sig then
+				sig:Fire(s)
+				for _, t in METH.GetDescendants(s) do sig:Fire(t) end
+			end
+			ahn = rawget(ahn, "_par")
+		end
 		if alt then
 			local i = table.find(alt._k, s)
 			if i then table.remove(alt._k, i) end
@@ -1034,6 +1043,10 @@ I.__newindex = function(s, k, v)
 				for _, t in METH.GetDescendants(s) do sig:Fire(t) end
 			end
 			e = rawget(e, "_par")
+		end
+		if alt ~= v then -- AncestryChanged beim Teil selbst und bei allem darunter
+			if s._s.AncestryChanged then s._s.AncestryChanged:Fire(s, v) end
+			if s._k[1] then for _, t in METH.GetDescendants(s) do if t._s.AncestryChanged then t._s.AncestryChanged:Fire(s, v) end end end
 		end
 		if s._c == "Part" or s._c == "WedgePart" then M.waendeAlt(alt, v) end
 	elseif k == "Position" and s._p.CFrame then
@@ -1155,6 +1168,7 @@ function METH.ScaleTo(s, k)
 		end
 	end
 end
+function METH.GetServerTimeNow(_) return 1797206400 + jetzt end -- läuft mit derselben Uhr wie os.clock
 function METH.BulkMoveTo(_, teile, orte)
 	for i, t in teile do t.CFrame = orte[i] end
 end

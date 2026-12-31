@@ -10,7 +10,56 @@ local Lob, Leistung = holen("server/Lobby"), holen("client/Leistung")
 Lob.sofort = true
 Lob.bauen()
 local halle: any = workspace:FindFirstChild("Lobby")
+-- ---------- Boden am Start: keine Platte steckt in einer anderen (Meldung des Besitzers vom 30.12.) ----------
+local function bodenPruefen()
+	local HM = holen("shared/Hallenmass")
+	local mitte = Lob.MITTE + HM.START
+	local l = {}
+	for _, t in halle:GetDescendants() do
+		if t:IsA("BasePart") and t.Transparency < 0.9 and not t.CanCollide and (t.Position - mitte).Magnitude < 60 then
+			local cf, h = t.CFrame, t.Size / 2
+			local walze = t.Shape == Enum.PartType.Cylinder
+			if walze and math.abs(cf.RightVector.Y) > 0.99 and t.Position.Y + h.X < Lob.MITTE.Y + 0.4 then
+				table.insert(l, { n = t.Name, oben = t.Position.Y + h.X, p = t.Position, r = h.Y })
+			elseif not walze and cf.UpVector.Y > 0.99 and t.Position.Y + h.Y < Lob.MITTE.Y + 0.4 then
+				table.insert(l, { n = t.Name, oben = t.Position.Y + h.Y, p = t.Position, rx = cf.RightVector, rz = cf.LookVector, hx = h.X, hz = h.Z, grund = t.Material == Enum.Material.DiamondPlate })
+			end
+		end
+	end
+	local bahnen, flimmern, wo, ort = 0, 0, "", ""
+	for x = -34, 34, 0.4 do
+		for z = -34, 34, 0.4 do
+			if x * x + z * z > 34 * 34 then continue end
+			local a, b, an, bn, n = -9, -9, "", "", 0
+			local gesehen: { [any]: boolean } = {}
+			for _, t in l do
+				local dx, dz = mitte.X + x - t.p.X, mitte.Z + z - t.p.Z
+				local da = if t.r then dx * dx + dz * dz < t.r * t.r else math.abs(dx * t.rx.X + dz * t.rx.Z) < t.hx and math.abs(dx * t.rz.X + dz * t.rz.Z) < t.hz
+				if not da then continue end
+				-- runde Platten mit derselben Mitte liegen mit Absicht aufeinander, alles andere nicht (kleine Runde sind Ölflecken)
+				local gruppe = if t.r and t.r < 4 then nil elseif t.r then string.format("%.1f/%.1f", t.p.X, t.p.Z) elseif t.grund then t else nil
+				if gruppe and not gesehen[gruppe] then
+					gesehen[gruppe] = true
+					n += 1
+				end
+				if t.oben > a then a, b, an, bn = t.oben, a, t.n, an elseif t.oben > b then b, bn = t.oben, t.n end
+			end
+			if n > 1 then
+				bahnen += 1
+				ort = string.format("%.1f/%.1f %s + %s", x, z, an, bn)
+			end
+			if a - b < 0.0099 and a > 0 then
+				flimmern += 1
+				wo = string.format("%s + %s bei %.1f/%.1f", an, bn, x, z)
+			end
+		end
+	end
+	pruefe("Bodenteile am Start gefunden", #l > 40, tostring(#l))
+	pruefe("Am Start liegen nie zwei Wege oder Platten ineinander", bahnen == 0, bahnen .. " Stellen " .. ort)
+	pruefe("Am Start flimmert kein Boden", flimmern == 0, flimmern .. " Stellen " .. wo)
+end
 local MX, MZ, R = Lob.MITTE.X, Lob.MITTE.Z, Lob.RADIUS
+bodenPruefen()
 local TEMPO, SPRUNG, HOCH, BREIT, TRITT = 22, 3.85, 4.7, 1.1, 0.65 -- Laufen, Sprunghöhe, Körper, halbe Breite, Stufe ohne Sprung
 
 -- ---------- Säulen: Was steht über jedem Punkt eines Rasters fest im Weg? ----------
@@ -533,15 +582,23 @@ do
 end
 
 -- ---------- Flüssig: Teile, Lichter, Stoffe ----------
+-- Der Parcours (31.12.) hat seine eigene Grenze, siehe tests/parcours.sh
+local function imParcours(t: any): boolean
+	while t and t ~= halle do
+		if t.Name == "PcStation" then return true end
+		t = t.Parent
+	end
+	return false
+end
 local licht = 0
-for _, t in halle:GetDescendants() do if t:IsA("Light") or t.ClassName == "PointLight" or t.ClassName == "SpotLight" or t.ClassName == "SurfaceLight" then licht += 1 end end
+for _, t in halle:GetDescendants() do if imParcours(t) then continue end if t:IsA("Light") or t.ClassName == "PointLight" or t.ClassName == "SpotLight" or t.ClassName == "SurfaceLight" then licht += 1 end end
 Leistung.start()
 local zahl = {}
 for _, st in { 3, 2, 1 } do
 	Leistung.setze(4 - st)
 	for _ = 1, 150 do game:GetService("RunService").Heartbeat:Fire(1 / 60) end
 	local n = 0
-	for _, t in halle:GetDescendants() do if t:IsA("BasePart") and t.Transparency < 1 and (t.LocalTransparencyModifier or 0) == 0 then n += 1 end end
+	for _, t in halle:GetDescendants() do if t:IsA("BasePart") and t.Transparency < 1 and (t.LocalTransparencyModifier or 0) == 0 and not imParcours(t) then n += 1 end end
 	zahl[st] = n
 end
 Leistung.setze(1)

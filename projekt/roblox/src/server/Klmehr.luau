@@ -2,6 +2,7 @@
 -- Klassik: Sonderrunden, Schrottring, Rache, Kombos, Entscheidungsrunde, Zweikampf, sechs neue Fähigkeiten und die Karten-Wahl (neu mischen, Pechschutz, Goldkarte).
 -- Welche Funktionen gerufen werden, steht oben in Zusatz.luau. Listen (Namen, Farben, Werte): shared/KlPerks.luau. Bild und Ton: client/Klmehrbild.luau.
 -- Alles entscheidet der Server; vom Spieler kommt nur „ich möchte neu mischen“.
+local os = require(game:GetService("ReplicatedStorage").Shared.Uhr).os -- die Spieluhr (steht in der Pause)
 local RS = game:GetService("ReplicatedStorage")
 local R: any = require(RS.Shared.Regeln)
 local P: any = require(RS.Shared.PerkDaten)

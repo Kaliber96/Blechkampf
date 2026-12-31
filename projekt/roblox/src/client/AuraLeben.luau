@@ -127,7 +127,7 @@ local function hoehe(r: Rec, w: BasePart, g: any): number
 	if not g or not (springt or r.hub > 0.02) then return 0 end
 	-- Gemessen wird nur alle paar Hundertstel; dazwischen zählt, wie hoch er jetzt über der zuletzt gefundenen Stelle ist – sonst sänke der Kreis beim Fallen in den Boden
 	local boden = if springt and g.bodenY then (w.Position.Y - g.bodenY) / math.max(0.1, r.gross) else g.boden
-	local hub = if boden then math.max(0, boden - AuraBild.FUSS) elseif springt then 10 else 0 -- kein Boden in Reichweite: ganz ausgeblendet
+	local hub = if boden then math.max(0, boden - AuraBild.FUSS) elseif springt then math.max(r.hub, 3) else 0 -- kein Boden in Reichweite: Der Kreis bleibt, wo er zuletzt war
 	return if not springt and hub > 0.7 then 0 else hub
 end
 -- Kurz vor dem Zeichnen: L.bild läuft erst danach, der Kreis hinge einem Springenden sonst immer ein Bild hinterher

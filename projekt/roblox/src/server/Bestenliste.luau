@@ -9,6 +9,7 @@ local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
 local Spielstand: any = require(script.Parent.Spielstand)
 
+local Parcours = require(RS.Shared.Parcours)
 local HM = require(game:GetService("ReplicatedStorage").Shared.Hallenmass)
 local B = {}
 B.TAKT = 150 -- Sekunden zwischen zwei Runden
@@ -20,7 +21,9 @@ local LISTEN: { { id: string, titel: string, unter: string } } = {
 	{ id = "kills", titel = "ABSCHÜSSE", unter = "die besten Spieler aller Zeiten" },
 	{ id = "level", titel = "LEVEL", unter = "am weitesten gekommen" },
 	{ id = "server", titel = "DIESER SERVER", unter = "Abschüsse deiner Mitspieler" },
+	{ id = "parcours", titel = "HEUTE OBEN", unter = "die schnellsten Läufe im Schrott-Parcours" }, -- hängt am Eingang des Parcours (B.parcours)
 }
+local GESPEICHERT = { "woche", "kills", "level", "parcours" } -- diese liegen im Speicher, „server“ nicht
 local GOLD, SILBER, BRONZE = "#ffd24a", "#d5deee", "#e8a06a"
 
 local gelesen: { [string]: { Zeile } } = {} -- zuletzt gelesene Listen
@@ -56,7 +59,8 @@ function B.levelText(wert: number): string
 end
 
 local function werte(p: any): { [string]: number }
-	return { woche = if p.wk.w == woche() then p.wk.k else 0, kills = p.st.kills, server = p.st.kills, level = B.levelWert(p.pr, p.xp) }
+	local heute = R.tagNr(os.time())
+	return { parcours = if p.pc.t == heute and p.pc.h > 0 then Parcours.rangWert(heute, p.pc.h) else 0, woche = if p.wk.w == woche() then p.wk.k else 0, kills = p.st.kills, server = p.st.kills, level = B.levelWert(p.pr, p.xp) }
 end
 
 local function frei(art: string): boolean
@@ -88,7 +92,7 @@ end
 function B.schreiben(sp: Player, p: any)
 	if ohneSpeicher or sp.UserId <= 0 or p.bs or not Spielstand.gespeichert(sp) then return end -- p.bs: Stand aus dem Besitzer-Menü
 	local w = werte(p)
-	for _, id in { "woche", "kills", "level" } do
+	for _, id in GESPEICHERT do
 		local schluessel = lagerName(id) .. "/" .. sp.UserId
 		local v = math.floor(w[id])
 		local da = v > 0
@@ -123,7 +127,10 @@ end
 function B.liste(id: string): { Zeile }
 	local je: { [number]: number } = {}
 	if id ~= "server" then
-		for _, z in gelesen[id] or {} do je[z.id] = z.wert end
+		local heute = R.tagNr(os.time())
+		for _, z in gelesen[id] or {} do
+			if id ~= "parcours" or Parcours.rangZeit(heute, z.wert) then je[z.id] = z.wert end -- um Mitternacht beginnt die Tafel neu
+		end
 	end
 	for _, sp in Players:GetPlayers() do
 		local p = Spielstand.von(sp)
@@ -161,7 +168,7 @@ function B.zeigen()
 				end
 				a[i] = text(tostring(i))
 				b[i] = text(name)
-				c[i] = text(if L.id == "level" then B.levelText(z.wert) else punkte(z.wert))
+				c[i] = text(if L.id == "parcours" then Parcours.zeit(Parcours.rangZeit(R.tagNr(os.time()), z.wert) or 0) elseif L.id == "level" then B.levelText(z.wert) else punkte(z.wert))
 			end
 			f.platz.Text = table.concat(a, "\n")
 			f.name.Text = table.concat(b, "\n")
@@ -192,7 +199,7 @@ function B.runde()
 			local p = Spielstand.von(sp)
 			if p then B.schreiben(sp, p) end
 		end
-		for _, id in { "woche", "kills", "level" } do lesen(id) end
+		for _, id in GESPEICHERT do lesen(id) end
 		namenHolen()
 		B.zeigen()
 	end)
@@ -293,6 +300,45 @@ function B.bauen(eltern: Instance, mitte: Vector3)
 			felder[L.id] = f
 		end
 	end
+	B.zeigen()
+end
+
+-- Tafel am Eingang des Parcours: die schnellsten Läufe von heute (cf: Mitte der Tafel, −Z zeigt zum Betrachter)
+function B.parcours(eltern: Instance, cf: CFrame)
+	local L = LISTEN[5]
+	local farbe = Color3.fromRGB(255, 200, 74)
+	local rahmen = teil(eltern, "PcTafelRahmen", Vector3.new(11.4, 9.4, 0.6), cf * CFrame.new(0, 0, 0.45), STAHL2, Enum.Material.Metal)
+	teil(eltern, "PcTafelKante", Vector3.new(11, 9, 0.12), cf * CFrame.new(0, 0, 0.09), farbe, Enum.Material.Neon)
+	rahmen.CanCollide = true
+	local bild = teil(eltern, "PcTafel", Vector3.new(10.7, 8.7, 0.12), cf * CFrame.new(0, 0, -0.03), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
+	for _, x in { -4.4, 4.4 } do teil(eltern, "PcTafelBein", Vector3.new(0.6, 6.4, 0.6), cf * CFrame.new(x, -3.6, 0.9), STAHL2, Enum.Material.Metal).CanCollide = true end
+	local sg = Instance.new("SurfaceGui")
+	sg.AutoLocalize = false
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 50
+	sg.LightInfluence = 0
+	sg.Brightness = 1.4
+	sg.Parent = bild
+	local titel = schrift(sg, 0.04, 0.92, 0.03, 0.12, 46, farbe, Enum.TextXAlignment.Center)
+	titel.Font = Enum.Font.GothamBlack
+	titel.Text = L.titel
+	schrift(sg, 0.04, 0.92, 0.14, 0.06, 19, Color3.fromRGB(160, 172, 198), Enum.TextXAlignment.Center).Text = L.unter
+	local weiss = Color3.fromRGB(235, 240, 250)
+	local f = {
+		platz = schrift(sg, 0.03, 0.08, 0.23, 0.74, 25, weiss, Enum.TextXAlignment.Right),
+		name = schrift(sg, 0.15, 0.56, 0.23, 0.74, 25, weiss, Enum.TextXAlignment.Left),
+		wert = schrift(sg, 0.7, 0.26, 0.23, 0.74, 25, weiss, Enum.TextXAlignment.Right),
+		leer = schrift(sg, 0.1, 0.8, 0.42, 0.4, 28, farbe, Enum.TextXAlignment.Center),
+	}
+	f.leer.Text = "Heute war noch niemand oben. Lauf los!"
+	f.leer.TextWrapped = true
+	for _, t in { f.platz, f.name, f.wert } do
+		t.RichText = true
+		t.LineHeight = 1.12
+		t:SetAttribute("Fest", true)
+	end
+	felder.parcours = f
 	B.zeigen()
 end
 

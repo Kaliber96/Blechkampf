@@ -428,7 +428,7 @@ do
 	local anf2 = M.sortiertAnfragen - anf1
 	pruefe("Bestenliste: die besten 10 der Reihe nach, der Spieler auf diesem Server frisch einsortiert und gespeichert", #l == 10 and l[1].id == 5012 and l[2].id == 1130 and l[2].wert == 1150 and l[3].id == 5011
 		and kills["1130"] == 1150 and (M.sortiert["Blechduell_Best_woche_v2"] or {})["1130"] == w * 10000000 + 33 and woche[1].id == 1130, #l .. " Einträge")
-	pruefe("Bestenliste sparsam: Unverändertes wird nicht noch einmal geschrieben (2. Runde nur 3 Lese-Anfragen), jeder Name wird einmal geholt", anf2 == 3 and namen1 == 9 and M.namenAnfragen == namen1, anf2 .. " Anfragen, " .. namen1 .. " Namen")
+	pruefe("Bestenliste sparsam: Unverändertes wird nicht noch einmal geschrieben (2. Runde nur 4 Lese-Anfragen), jeder Name wird einmal geholt", anf2 == 4 and namen1 == 9 and M.namenAnfragen == namen1, anf2 .. " Anfragen, " .. namen1 .. " Namen")
 	local halle = M.inst("Model", "Probe")
 	B.bauen(halle, M.Vector3.new(4000, 0, 0))
 	local alles, teile, lichter = "", 0, 0
@@ -1613,8 +1613,8 @@ do
 		return e
 	end
 
-	probe("Feine Erfolgs-Stufen: alle 40 alten mit Kennung und Lohn (nur drei Zombie-Ziele anders: 20, 30, 50), 33 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
-		local da, namen, gut = {}, {}, #F.ALLE_ERFOLGE == #D.ERFOLGE + 33
+	probe("Feine Erfolgs-Stufen: alle 40 alten mit Kennung und Lohn (nur drei Zombie-Ziele anders: 20, 30, 50), 37 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
+		local da, namen, gut = {}, {}, #F.ALLE_ERFOLGE == #D.ERFOLGE + 37
 		for _, fam in F.ERFOLG_FAMILIE do
 			local vor: any = nil
 			for _, a in F.ERFOLG_STUFEN[fam.k] do
@@ -3588,7 +3588,7 @@ do (function()
 	table.sort(namen)
 	local neu = M.sortiert["Blechduell_Best_woche_v2"]["990111"]
 	M.zeitPlus -= 7 * TAG
-	pruefe("Bestenliste: Auch in der nächsten Woche nur die drei festen Speichernamen (für die Löschvorlagen in ROBLOX-SEITE.md)", table.concat(namen, " ") == "Blechduell_Best_kills_v1 Blechduell_Best_level_v1 Blechduell_Best_woche_v2" and neu == (w + 1) * 10000000 + 4, table.concat(namen, " ") .. ", Wert " .. tostring(neu))
+	pruefe("Bestenliste: Auch in der nächsten Woche nur die vier festen Speichernamen (für die Löschvorlagen in ROBLOX-SEITE.md)", table.concat(namen, " ") == "Blechduell_Best_kills_v1 Blechduell_Best_level_v1 Blechduell_Best_parcours_v1 Blechduell_Best_woche_v2" and neu == (w + 1) * 10000000 + 4, table.concat(namen, " ") .. ", Wert " .. tostring(neu))
 	geht(echt1)
 	geht(echt2)
 	table.clear(M.sortiert)

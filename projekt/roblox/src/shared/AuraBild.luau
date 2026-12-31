@@ -19,7 +19,7 @@ type Bauer = AuraBau.Bauer
 type Gruppe = AuraBau.Gruppe
 type Quelle = AuraBau.Quelle
 type Stift = AuraBau.Stift
-A.SPRUNG, A.BLASS = 6, 0.6 -- springt der Träger so hoch (Studs), ist sein Kreis am Boden so weit ausgeblendet (0 … 1); darüber verschwindet er ganz
+A.SPRUNG, A.BLASS = 6, 0.35 -- springt der Träger so hoch (Studs) oder höher, ist sein Kreis am Boden so weit ausgeblendet (0 … 1). Ganz verschwindet er nie (Wunsch des Besitzers)
 A.FUSS = 2.3 -- so hoch steht die Mitte (PrimaryPart) eines Roboters über seinen Sohlen
 -- Höchstens so viele Schichten je Grafikstufe (Niedrig, Mittel, Hoch) und so viele Teilchen, die gleichzeitig in der Luft sind
 A.SCHICHTEN = { 6, 40, 150 }
@@ -828,8 +828,8 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local gezeigt = 0
 	local striche: { { o: any, p: string, d: number } }? = nil
 	local function verblassen(hub: number, dt: number)
-		local soll = if hub <= 0 then 0 elseif hub < A.SPRUNG then A.BLASS * hub / A.SPRUNG else min(1, A.BLASS + (1 - A.BLASS) * (hub - A.SPRUNG) / 3)
-		blass += clamp(soll - blass, -dt * 3.2, dt * 6) -- beim Landen kommt es weich zurück
+		local soll = if hub <= 0 then 0 elseif hub < A.SPRUNG then A.BLASS * hub / A.SPRUNG else A.BLASS
+		blass += clamp(soll - blass, -dt, dt * 4) -- beim Landen kommt es weich zurück
 		local k = floor(blass * 12 + 0.5) / 12
 		if k == gezeigt then return end
 		gezeigt = k
