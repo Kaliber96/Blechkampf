@@ -113,7 +113,6 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		local T = FD.KISTEN[k.art]
 		local cam = workspace.CurrentCamera
 		local vs: Vector2 = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
-		local farbe = if k.art == "pass" then W.seltenFarbe("m") else Bau.farbe(if T then T.c1 else "#ffc23a")
 		-- Das wertvollste Teil: dafür die große Feier. Was es ist, steht in der Zeile (neuere Server schicken t und i gleich mit).
 		local bester: any, bestTeil: any = nil, nil
 		for _, x in k.inhalt do
@@ -122,6 +121,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		if bester then bestTeil = if bester.t and bester.i then { t = bester.t, i = bester.i } else Z.teilAusText(bester.text) end
 		local rang = if bester then math.max(1, rangVon(bester.selten)) else 0
 		local bestFarbe = if bester then W.seltenFarbe(bester.selten) else W.GRAU
+		local farbe = if k.art == "pass" then bestFarbe else Bau.farbe(if T then T.c1 else "#ffc23a")
 
 		-- 1) Kiste groß in der Mitte (Bild rund 78 % der Höhe, Rand durchsichtig), Name mit Abstand darunter
 		local mitte = UDim2.fromScale(0.5, 0.48)

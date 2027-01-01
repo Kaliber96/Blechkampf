@@ -17,6 +17,7 @@ local function ueberstanden(r: number)
 	weg()
 	Fl.beginn()
 	ZZ.runde, ZZ.zmOffen, ZZ.zmPause = r, 0, 0
+	table.clear(zst.kommen) -- auch wer gerade noch hinter dem Gitter steckt
 	zst.werte, zst.laeuft, zst.bosse, zst.bossOffen, zst.bereit = Wel.werte(r, 3), true, {}, {}, {}
 	for _, sp in leute() do local k = kampf(sp) if k then k.zmDabei, k.zmSchussVor, k.letzterSchuss = true, 0, M.jetzt() end end
 	heil()

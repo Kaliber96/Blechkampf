@@ -40,6 +40,7 @@ local TOENE: { [string]: Eintrag } = {
 	schuss_rpg = { id = { 9125698534 }, ersatz = { "schwer", 0.5 } },
 	treffer = { id = { 9125362690 }, hoehe = 1.35, laut = 0.7, ersatz = { "treffer", 1.2 } },
 	kopftreffer = { id = { 9126073001 }, ersatz = { "treffer", 1.6 } },
+	-- eigener Abschuss: helles „Kling“ (angeschlagene Stimmgabel, gut eine Oktave höher gespielt), dazu leise die Quinte darüber
 	abschuss = { id = { 9126073302 }, hoehe = 0.8, laut = 1.1, ersatz = { "treffer", 0.7 } },
 	zerstoert = { id = { 9118993118 }, ersatz = { "tot", 0.8 } },
 	schaden = { id = { 9120388733 }, laut = 0.8, ersatz = { "schwer", 1.4, 0.6 } },
@@ -67,6 +68,8 @@ local TOENE: { [string]: Eintrag } = {
 T.TON_NAMEN = TOENE
 -- Töne, die es nur hier gibt (seit R-1.2). Auch für sie gilt: ein Sound gleichen Namens in ReplicatedStorage/Toene geht vor.
 local NEU: { [string]: Eintrag } = {
+	-- eigener Abschuss (Abschussgefuehl.luau)
+	kling = { id = { 9120288772 }, hoehe = 2.4, laut = 1.1, ersatz = { "treffer", 1.5 } },
 	-- ===== Anfang Block „Portale“ (Portalbild.luau, Portalgang.luau) – alle Namen beginnen mit portal_ =====
 	portal_sog = { id = { 9114365483 }, hoehe = 0.9, ersatz = { "treffer", 0.45, 0.3 } }, -- gläsern, rückwärts: zieht einen hinein (Portalbild.sog legt den Höhepunkt auf den Durchgang)
 	portal_knistern = { id = { 9116279561, 9114237705, 9116277954 }, ersatz = { "leer", 2, 0.25 } },
@@ -326,7 +329,7 @@ function T.zahl(): number return laufend end -- für die Prüfungen
 -- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
 -- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
 local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
-local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true,
+local KURZ: { [string]: boolean } = { kling = true, treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true,
 	fw_knall = true, fw_bass = true } -- im Finale platzen acht Sterne in anderthalb Sekunden: Je vier Sekunden gezählt, verdrängten sie ihr eigenes Prasseln und alle fx_-Töne der Halle
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
 local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true, rk_truemmer = true, rk_flak = true, rk_fern = true,
@@ -875,7 +878,7 @@ function T.start()
 		for name, e in NEU do
 			if string.sub(name, 1, 3) == "rk_" or e.spaeter then continue end -- erst im Raketenkrieg (T.stand) oder auf Zuruf
 			if string.sub(name, 1, 3) == "fx_" then continue end -- zuletzt (unten)
-			for _, id in e.id do table.insert(danach, id) end
+			for _, id in e.id do table.insert(if KURZ[name] then dran else danach, id) end
 		end
 		local fehlt = T.vorladen(dran) + T.vorladen(danach)
 		T.fxLaden()

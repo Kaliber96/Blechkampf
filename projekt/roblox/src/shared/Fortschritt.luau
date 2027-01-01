@@ -5,21 +5,18 @@ local D: any = require(script.Parent.Daten)
 local FD: any = require(script.Parent.FortschrittDaten)
 local MD: any = require(script.Parent.ModellDaten)
 local Zier = require(script.Parent.Zier)
+local Passmonat = require(script.Parent.Passmonat) -- hängt die mythischen Skins an D.SKINS
 
 local F = {}
 F.D = FD
 F.MD = MD
 
--- ---------- Der mythische Skin am Ende des Pass+ (seit 24.12.) ----------
--- Hinten angehängt, denn Skins werden mit ihrer Nummer gespeichert (Daten und FortschrittDaten werden erzeugt, darum hier).
--- ps = nur aus dem Pass+: kein Kauf, keine Kiste, kein Tagesangebot, kein Geschenk, kein Bot und kein Besucher trägt ihn.
+-- ---------- Die mythischen Skins am Ende des Pass+ (seit 24.12., ab Februar 2027 jeden Monat ein anderer) ----------
+-- Der Monatsplan, die Skins und die Teile dazu stehen in Passmonat.luau. Hier nur der erste, der Drachenfürst.
 F.PASS_SKIN = 54
-D.SKINS[F.PASS_SKIN + 1] = { n = "Drachenfürst", bp = false, ps = true, c1 = "#8a0716", c2 = "#ff4a1c", arm = "#120b0e" }
-FD.SKIN_PREIS[F.PASS_SKIN + 1] = 0
-FD.SKIN_SELTEN[F.PASS_SKIN + 1] = "m"
--- ersatz: Der Pass beginnt jeden Monat neu. Wer den Skin schon hat, bekommt auf der letzten Stufe das. Mit den übrigen Juwelen der Reihe
--- bleibt es unter dem Juwelen-Preis des Pass+: Er bezahlt sich nie von selbst.
-FD.PASS_PLUS[FD.PASS.stufen] = { k = "i", t = "s", i = F.PASS_SKIN, ersatz = { k = "gem", v = 100 } }
+F.passSkin, F.passDanach, F.passGezeigt, F.PASS_ERSTER, F.PASS_MITTE = Passmonat.skin, Passmonat.danach, Passmonat.gezeigt, Passmonat.ERSTER, Passmonat.STUFE_FREI
+F.PASS_TEILE, F.passTeile = Passmonat.LISTE, Passmonat.teile
+FD.PASS_PLUS[FD.PASS.stufen] = Passmonat.lohn("p", FD.PASS.stufen, Passmonat.ERSTER)
 
 local function runden(x: number): number
 	return math.floor(x + 0.5)
@@ -629,10 +626,12 @@ end
 -- werden wie im Spiel bei einem fehlenden Teil zu 2.000 Coins.
 -- Pass+ kostet seit 24.12. in Coins so viel wie in Juwelen, dafür gibt die Reihe nur noch gut ein Drittel der Coins (F.PASS_COINS).
 -- alt = true: Pass+ noch zum alten Preis gekauft – bis zum Ende dieser Saison gelten die alten Belohnungen.
+-- saison = welche Saison gemeint ist (Feld s im Pass): Skin und Teil des Monats wechseln (Passmonat.luau), auch beim Nachholen zählt der Monat von damals. Fehlt sie: heute.
 F.PASS_COINS = 0.35
-function F.passLohn(spur: string, n: number, alt: boolean?): any
+function F.passLohn(spur: string, n: number, alt: boolean?, saison: string?): any
+	local eigen = Passmonat.lohn(spur, n, saison or F.saison(os.time())) -- der mythische Skin und das Teil des Monats
+	if eigen then return eigen end
 	local r = (if spur == "f" then FD.PASS_FREI else FD.PASS_PLUS)[n]
-	if r and r.ersatz then return r end -- der mythische Skin (F.PASS_SKIN)
 	if not r then return nil end
 	if r.k == "i" then r = { k = "c", v = FD.PASS.ersatz, statt = r.i.n } end
 	if spur == "p" and r.k == "c" and not alt then return { k = "c", v = runden(r.v * F.PASS_COINS / 10) * 10, statt = r.statt } end
@@ -648,12 +647,20 @@ function F.lohnText(r: any): string
 	if r.k == "gem" then return r.v .. (if r.myth then " Juwelen statt einer mythischen Aura" else " Juwelen") end
 	if r.k == "tok" then return r.v .. " Pass-Punkte" end
 	if r.k == "box" then return FD.KISTEN[r.b].n end
-	if r.k == "i" then return (if r.t == "h" then "Hut „" elseif r.t == "a" then "Aura „" elseif r.t == "f" then "Schussfarbe „" else "Skin „") .. F.teilName(r) .. "“" end
+	if r.k == "i" then return (if r.t == "h" then "Hut „" elseif r.t == "a" then "Aura „" elseif r.t == "f" then "Schussfarbe „" else "Skin „") .. F.teilName(r) .. "“" .. (if r.dazu then " · " .. F.lohnText(r.dazu) else "") end
 	return "?"
 end
--- Was es wirklich gibt: Wer das Teil einer Stufe schon hat, bekommt den Ersatz
-function F.passGewinn(r: any, hatSkin: (number) -> boolean): any
-	return if r.ersatz and hatSkin(r.i) then r.ersatz else r
+-- Was es wirklich gibt: Wer das Teil einer Stufe schon hat, bekommt den Ersatz. hat(Nummer, Art) siehe F.passBesitz
+function F.passGewinn(r: any, hat: (number, string) -> boolean): any
+	return if r.ersatz and hat(r.i, r.t) then r.ersatz else r
+end
+-- Hat dieser Spielstand (oder dieses Profil) das Teil schon? Skin „s“, Hut „h“, Aura „a“, Schussfarbe „f“
+function F.passBesitz(p: any): (number, string) -> boolean
+	return function(i: number, t: string): boolean
+		if F.ZIER_SORTE[t] then return Zier.hat(p, F.ZIER_SORTE[t], i) end
+		local meine = if t == "h" then p.huete else p.skins
+		return type(meine) == "table" and meine[tostring(i)] == true
+	end
 end
 -- Saison = Kalendermonat
 function F.saison(unix: number): string

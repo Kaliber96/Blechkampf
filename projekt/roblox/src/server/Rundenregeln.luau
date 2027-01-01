@@ -111,7 +111,7 @@ function G.karten(vorgabe: number): number
 end
 
 -- ---------- Kämpfer ----------
-local STAERKE = { 0.3, 1, 2 } -- Können, gegen das die Bots spielen (Kampf.koennen: 0 bis 3)
+local STAERKE = { 0.3, 1.2, 2.6 } -- leicht, mittel, schwer: Können, gegen das die Bots spielen (Kampf.koennen: 0 bis 3)
 function G.botKoennen(): number?
 	return STAERKE[G.wert("botStaerke")]
 end

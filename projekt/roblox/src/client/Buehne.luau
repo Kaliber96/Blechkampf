@@ -7,6 +7,7 @@ local UIS = game:GetService("UserInputService")
 local D: any = require(RS.Shared.Daten)
 local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
+local WB = require(RS.Shared.WaffenBau)
 local SkinBild = require(RS.Shared.SkinBild)
 local Lack = require(RS.Shared.Lack)
 local HutBau = require(RS.Shared.HutBau)
@@ -187,7 +188,7 @@ end
 
 -- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe; breit = so weit muss man zur Seite sehen (Auren)
 -- puppe = der Roboter bewegt sich (Regung.luau), krone = Siegerkrone { Kern, Höhe }, schwenk = so weit schwenkt er hin und her
-type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any?, hut: HutBau.Leben?, aura: any?, auraNr: number?, breit: number?, puppe: any?, krone: { any }?, schwenk: number? }
+type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any?, hut: HutBau.Leben?, aura: any?, auraNr: number?, breit: number?, rund: number?, puppe: any?, krone: { any }?, schwenk: number? }
 -- So nah heran, dass Hut und Augen das Bild füllen; unter = wie viel vom Kopf unter dem Scheitel noch zu sehen ist
 local function hutBlick(nr: number, unter: number, winkel: number): Blick
 	local oben, unten, weit = HutBau.masse(nr)
@@ -267,6 +268,39 @@ local function anleuchten(vp: any, nr: number)
 	vp.Ambient = if st then AMBIENT:Lerp(st.f[1], 0.3) else AMBIENT
 	vp.LightColor = if st then SONNE:Lerp(st.f[1], 0.35) else SONNE
 end
+-- Waffen stehen im selben Licht wie im Match: eine warme Sonne von der Seite, kühler Schatten, und das Metall spiegelt den Himmel. Mit dem hellen,
+-- gleichmäßigen Licht der Roboter sahen sie flach aus, obwohl es genau die Modelle aus dem Spiel sind.
+local WAFFENLICHT = { schatten = Color3.fromRGB(104, 110, 130), sonne = Color3.fromRGB(255, 244, 226), von = Vector3.new(-0.9, -1.1, -0.35) }
+local function ausleuchten(vp: any, waffe: boolean)
+	vp.Ambient = if waffe then WAFFENLICHT.schatten else AMBIENT
+	vp.LightColor = if waffe then WAFFENLICHT.sonne else SONNE
+	vp.LightDirection = if waffe then WAFFENLICHT.von else Vector3.new(-0.5, -1, -0.7)
+	local himmel = vp:FindFirstChild("Himmel")
+	if not waffe or Leistung.stufe <= 1 then
+		if himmel then himmel:Destroy() end
+	elseif not himmel then
+		neu("Sky", { Name = "Himmel" }, vp)
+	end
+end
+local WAFFE_WINKEL, WAFFE_HOCH = math.pi / 2 + 0.35, 1.2
+-- Kleinster Abstand, bei dem jede Ecke jedes Teils noch im Bild ist (Kacheln sind 1,48-mal so breit wie hoch)
+local function waffenWeit(m: Model, mitte: Vector3): (number, number)
+	local zu = Vector3.new(math.sin(WAFFE_WINKEL) * 9, WAFFE_HOCH, -math.cos(WAFFE_WINKEL) * 9).Unit -- zur Kamera hin
+	local seite = Vector3.new(0, 1, 0):Cross(zu).Unit
+	local hoch = zu:Cross(seite)
+	local tan, weit, rund = math.tan(math.rad(13)) * 0.96, 2, 2 -- rund: So weit weg bleibt sie auf der Bühne bei jeder Drehung oben und unten im Bild
+	for _, t in m:GetDescendants() do
+		if not t:IsA("BasePart") or t.Transparency > 0.95 then continue end
+		local cf, h = t.CFrame, t.Size / 2
+		for i = 0, 7 do
+			local q = cf:PointToWorldSpace(Vector3.new(if i % 2 == 0 then h.X else -h.X, if i // 2 % 2 == 0 then h.Y else -h.Y, if i // 4 == 0 then h.Z else -h.Z)) - mitte
+			weit = math.max(weit, math.max(math.abs(q:Dot(seite)) / 1.45, math.abs(q:Dot(hoch))) / tan + q:Dot(zu))
+			local r = math.sqrt(q.X * q.X + q.Z * q.Z)
+			rund = math.max(rund, (math.abs(q.Y) + r * 0.14) / tan + r) -- (0,14: Die Kamera schaut ein wenig von oben)
+		end
+	end
+	return weit, rund
+end
 -- Hohe Auren (Gewitterwolke, Krone) brauchen mehr Platz: So weit geht die Kamera zurück
 local function auraBlick(b: Blick, nr: number)
 	local st = Zier.stueck("a", nr)
@@ -313,11 +347,17 @@ local KISTEN = F.KISTEN_ARTEN
 function B.kistenNr(art: string, gesperrt: boolean?): number return (table.find(KISTEN, art) or 1) + (if gesperrt and Truhen.name(art) then 10 else 0) end
 local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, vorn: any?): Blick
 	if art == "w" or art == "l" then
-		local m = Bau.waffe(if art == "l" then i // 10 else i, W.AKZENT, art == "l")
+		local wi = if art == "l" then i // 10 else i
+		local m = Bau.waffe(wi, W.AKZENT, art == "l" and Leistung.stufe <= 2)
+		local auf = wahl and wahl.auf -- gekaufte Aufsätze, genau wie in der Hand
+		if auf and m.PrimaryPart then WB.aufsaetze(D.WAFFEN[wi].m, m, m.PrimaryPart, auf, W.AKZENT) end
+		ausleuchten(vp, true)
 		Lack.auf(m, if art == "l" then i % 10 else (wahl and tonumber(wahl.lack) or 0))
 		m.Parent = vp
 		local cf, g = m:GetBoundingBox()
-		return { mitte = cf.Position, weit = math.max(g.Z / 1.35, g.Y, 1.1) / 2 / math.tan(math.rad(13)) * 1.12, winkel = math.pi / 2 + 0.35, hoch = 1.2 }
+		-- Kachel: So nah, dass die Waffe sie schräg gesehen gerade füllt. Bühne: „breit“ hält beim Drehen auch Lauf und Schaft im Bild
+		local weit, rund = waffenWeit(m, cf.Position)
+		return { mitte = cf.Position, weit = weit, rund = rund, breit = g.Z / 2 * 1.1, winkel = WAFFE_WINKEL, hoch = WAFFE_HOCH }
 	elseif art == "p" and B.teil then
 		local b = B.teil(vp, i)
 		if b then return b end
@@ -351,7 +391,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		end
 		m.Parent = welt
 		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = if o.schau then 11.6 else 13.6, winkel = 0.45, hoch = 1.6 }
-		if o.skin == F.PASS_SKIN and not o.nah then b.mitte, b.weit = Vector3.new(0, if o.ziel then 3.3 else 2.85, 0), if o.ziel then 11 else b.weit * 1.12 end -- Schwingen und Hörner des Drachenfürsten ganz im Bild; ziel = Karte auf der Pass-Seite, von den Knien aufwärts
+		if o.skin and (D.SKINS[o.skin + 1] or {} :: any).ps and not o.nah then b.mitte, b.weit = Vector3.new(0, if o.ziel then 3.3 else 2.85, 0), if o.ziel then 11 else b.weit * 1.12 end -- Schwingen, Schollen, Fangarme und Schwanz der mythischen Pass-Skins ganz im Bild; ziel = Karte auf der Pass-Seite, von den Knien aufwärts
 		if o.karte then b = kartenBlick(o.krone == true, o.hut or 0, o.skin or 0, (tonumber(o.aura) or 0) > 0) end
 		menueLack(m)
 		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true, puppe ~= nil)
@@ -427,7 +467,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	local function weite(b: Blick): number
 		local g = vp.AbsoluteSize
 		if not b.breit or not g or g.X < 1 or g.Y < 1 then return b.weit end
-		return math.max(b.weit, b.breit / math.tan(math.rad(13)) * g.Y / g.X)
+		return math.max(b.weit, b.rund or 0, b.breit / math.tan(math.rad(13)) * g.Y / g.X)
 	end
 	-- Kamerafahrt zum Kopf und zurück: ab hier, seit wann
 	local von: Blick?, vonDreh, zielDreh, seit = nil, 0, 0, 0
@@ -523,7 +563,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	end
 	local function setze(art: string, i: number, wahl: any?)
 		-- leere Bühne: leerer Schlüssel, sonst liefe die Bild-Schleife bei sichtbarer Fläche ohne Inhalt weiter (Seite „Schüsse“)
-		local k = if art == "" then "" else art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if (wahl.aura or 0) > 0 then "|a" .. wahl.aura else "") .. (if wahl.nah then "|nah" elseif wahl.schau then "|schau" else "") else "")
+		local k = if art == "" then "" else art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if (wahl.aura or 0) > 0 then "|a" .. wahl.aura else "") .. (if wahl.nah then "|nah" elseif wahl.schau then "|schau" else "") .. (if wahl.auf then "|auf" .. table.concat(wahl.auf, ",") else "") else "")
 		if k ~= key then
 			local fahren = wahl ~= nil and string.sub(key, 1, 1) == art -- derselbe Roboter: hinfahren statt springen
 			local alt = blick
@@ -537,6 +577,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 				alt.aura = nil
 			end
 			if art ~= "" then
+				ausleuchten(vp, false)
 				blick = bauen(vp, art, i, wahl, hinten, vorn)
 				wirbel = if wahl and wahl.schau and B.dauer and Leistung.stufe > 1 then -2 * math.pi else 0
 				for _, c in (vp:FindFirstChild("Welt") or vp):GetChildren() do

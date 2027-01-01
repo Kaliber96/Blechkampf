@@ -395,7 +395,7 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 	local eng = kam ~= nil and kam.ViewportSize ~= nil and kam.ViewportSize.X < 900
 	local dick, lang = if gross then 11 else 6, if gross then 118 elseif eng then 54 else 76
 	if art == "komet" then lang *= 1.12 end
-	local stark = if art == "schein" or art == "plasma" or art == "dunkel" or art == "niete" or art == "warnlicht" then 1.5 else 1.1
+	local stark = if art == "schein" or art == "plasma" or art == "dunkel" or art == "niete" or art == "stachel" or art == "warnlicht" then 1.5 else 1.1
 	local schweif = if art == "regenbogen" then SCHWEIF_VOLL else SCHWEIF
 	local feld = neu("Frame", { Name = "Schuss", BackgroundColor3 = Color3.fromRGB(9, 12, 21), BackgroundTransparency = 0.08, BorderSizePixel = 0, ClipsDescendants = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), ZIndex = z }, eltern)
 	W.rund(feld, if gross then 10 else 6)
@@ -523,6 +523,18 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 		local pilz = kugel(kopf, 1, 0.5, dick, DUNKEL, c2, "Nietenkopf")
 		pilz.Size = UDim2.fromOffset(dick * 1.5, dick * 2.5)
 		pilz.AnchorPoint = Vector2.new(0.7, 0.5)
+	elseif art == "stachel" and kopf then
+		-- langer Stachel mit dicker Wurzel, Tropfen hängen darunter und werden nach hinten kleiner
+		local DUNKEL = c2:Lerp(Color3.fromRGB(10, 40, 10), 0.35)
+		local spitze = kugel(kopf, 1.06, 0.5, dick, c1, hell(c1), "Stachel")
+		spitze.Size, spitze.AnchorPoint = UDim2.fromOffset(dick * 4.4, dick * 0.8), Vector2.new(1, 0.5)
+		local wurzel = kugel(kopf, 0.72, 0.5, dick, DUNKEL, c1, "Wurzel")
+		wurzel.Size = UDim2.fromOffset(dick * 2.2, dick * 1.9)
+		for i = 1, if gross then 4 else 3 do
+			local g = dick * (1.15 - 0.16 * i)
+			local p = kugel(kopf, 0.64 - 0.15 * i, 0.5, g, c2, hell(c1), "Funke")
+			p.Size, p.Position = UDim2.fromOffset(g * 0.85, g * 1.3), UDim2.new(0.64 - 0.15 * i, 0, 0.5, dick * (0.7 + 0.45 * i))
+		end
 	end
 	if not gross then return { rahmen = feld, takt = function() end } end
 
@@ -543,7 +555,7 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 	local ringRand = W.strich(ring, if art == "dunkel" then c2 else hell(c1), 3, 1)
 	local spur = neu("Frame", { Name = "Spur", BackgroundColor3 = c1, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 38, 0.5, 0), Size = UDim2.new(1, -72, 0, 5), ZIndex = z }, feld)
 	W.kreis(spur)
-	if art == "spritzer" or art == "niete" then -- beim Einschlag fliegen Kleckse oder Späne vom Ziel weg
+	if art == "spritzer" or art == "niete" or art == "stachel" then -- beim Einschlag fliegen Kleckse oder Späne vom Ziel weg
 		for i = 1, 8 do
 			local k = kugel(feld, 0.5, 0.5, 7 + (i * 5) % 9, if art == "niete" then c1 else (if i % 2 == 0 then c2:Lerp(c1, 0.35) else c1), if i % 2 == 0 then HELL else hell(c1), "Klecks")
 			k.BackgroundTransparency = 1

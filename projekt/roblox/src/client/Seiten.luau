@@ -130,7 +130,9 @@ function S.bauen(K: Kasten): any
 		else
 			Glas.symbol(bild, "kopf", 34, W.GRAU, 13) -- „ohne“: der nackte Roboter
 		end
-		if o.zu then
+		if o.zu and (o.art == "w" or o.art == "l") then -- Waffen bleiben hell und ganz zu sehen: Man soll ja Lust auf sie bekommen
+			W.wert(neu("Frame", { Name = "Schloss", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), Size = UDim2.fromOffset(24, 24), ZIndex = 15 }, bild), "schloss", 15, 1)
+		elseif o.zu then
 			rund(neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 14 }, bild), 7)
 			W.wert(bild, "schloss", 15, 0.5)
 		end
@@ -237,7 +239,10 @@ function S.bauen(K: Kasten): any
 		local wi = S.waffe or an
 		local x = D.WAFFEN[wi]
 		local lack = S.lack or lackVon(p, wi)
-		buehne.setze("w", wi, if lack > 0 then { lack = lack } else nil)
+		-- wie in der Hand: mit Lack und den eigenen Aufsätzen (die zeigt auch das Spiel erst auf „Hoch“)
+		local auf = if wi == an and Leistung.stufe >= 3 then { p.wp[2] or 0, p.wp[3] or 0, p.wp[4] or 0, p.wp[5] or 0 } else nil
+		if auf and math.max(auf[1], auf[2], auf[3], auf[4]) == 0 then auf = nil end
+		buehne.setze("w", wi, if lack > 0 or auf then { lack = lack, auf = auf } else nil)
 		if meister and meister.Parent then meisterNeu(p, wi) end
 		-- Niedriger Bildschirm (Handy quer): Name und Knopf reichen, sonst bliebe für das Bild der Waffe nichts übrig
 		local kam = workspace.CurrentCamera
@@ -395,6 +400,19 @@ function S.bauen(K: Kasten): any
 		return n
 	end
 	local shopHinweis: (any, Instance, string, number) -> ()
+	-- Mythischer Skin, der in dieser Saison am Ende des Pass+ wartet
+	local function monatsSkin(p: any): number
+		return F.passSkin(p.pass and p.pass.s)
+	end
+	-- Teil aus der freien Reihe des Blech-Pass, das es in dieser Saison gibt (nil: keins)
+	local function monatsTeil(p: any): any
+		local l = if p.pass then F.passLohn("f", F.PASS_MITTE, nil, p.pass.s) else nil
+		return if l and l.k == "i" then l else nil
+	end
+	local function zumPass()
+		W.klang("klick")
+		G.menu(true, "pass")
+	end
 	local function skinInfo(p: any)
 		local si, hi = S.skin or p.skin or 0, S.hut or p.hut or 0
 		buehne.setze("r", 0, { skin = si, hut = hi, waffe = p.wp[1], lack = lackVon(p, p.wp[1]), nah = S.zuletzt == "h" }) -- Hut angetippt: nah an den Kopf
@@ -418,6 +436,8 @@ function S.bauen(K: Kasten): any
 			local hat = hi == 0 or (type(p.huete) == "table" and p.huete[tostring(hi)] == true)
 			if (p.hut or 0) == hi then
 				infoKnopf("Ausgewählt", W.GRUEN, nil)
+			elseif h and h.pass and not hat then
+				infoKnopf("Nur auf Stufe " .. F.PASS_MITTE .. " im Blech-Pass", W.BG, zumPass)
 			else
 				local preis = if hat then 0 else MD.HUT_PREIS[hi]
 				infoKnopf(if hat then (if hi == 0 then "Hut abnehmen" else "Anlegen") else K.zahl(preis) .. " Coins", if p.coins >= preis then W.AKZENT else W.BG, function()
@@ -431,7 +451,7 @@ function S.bauen(K: Kasten): any
 			if p.skin == si then
 				infoKnopf("Ausgewählt", W.GRUEN, nil)
 			elseif s.ps and not hat then
-				infoKnopf("Nur auf Stufe " .. F.D.PASS.stufen .. " im Pass+", W.BG, function()
+				infoKnopf(if si == monatsSkin(p) then "Nur auf Stufe " .. F.D.PASS.stufen .. " im Pass+" else "Kommt im Pass+ wieder", W.BG, function()
 					W.klang("klick")
 					G.menu(true, "pass")
 				end)
@@ -470,6 +490,15 @@ function S.bauen(K: Kasten): any
 		end
 		return l
 	end
+	-- Teile aus dem Blech-Pass (Passmonat.luau): was ihm gehört und was es gerade gibt. Was erst noch kommt, steht hier nicht
+	local function passteile(t: string, p: any): { [number]: any }
+		local l = {}
+		local jetzt = monatsTeil(p)
+		for nr, st in F.passTeile(if t == "h" then "hut" elseif t == "a" then "aura" else "schuss") do
+			if F.passBesitz(p)(nr, t) or jetzt and jetzt.t == t and jetzt.i == nr then l[nr] = st end
+		end
+		return l
+	end
 	local huete: any = nil -- Überschrift der Hüte: dorthin rollt der Umschalter
 	function seiten.skins()
 		local p = G.profil
@@ -482,9 +511,10 @@ function S.bauen(K: Kasten): any
 			local i = i0 - 1
 			local ra = F.skinSelten(i)
 			local hat = p.skins[tostring(i)] == true
-			-- Reihenfolge: nach Preis (häufig → legendär), dann der mythische aus dem Pass+, Prestige-Skins am Ende
+			if s.ps and not hat and not F.passGezeigt(i, p.pass and p.pass.s) then continue end -- kommt erst noch
+			-- Reihenfolge: nach Preis (häufig → legendär), dann die mythischen aus dem Pass+, Prestige-Skins am Ende
 			kachel(g, if s.bp or s.ps then (if s.ps then 890000 else 900000) + i else F.skinPreis(i) * 10 + i0, { name = s.n, art = "s", i = i, farbe = W.seltenFarbe(if s.bp then "p" else ra), selten = if s.bp then "p" else ra, gewaehlt = i == (S.skin or p.skin), zu = (s.bp or s.ps) and not hat, ausgeruestet = p.skin == i,
-				unten = if p.skin == i then "Ausgewählt" elseif hat then "gehört dir" elseif s.ps then "Pass+ Stufe " .. F.D.PASS.stufen elseif s.bp then "Prestige " .. prestigeNr(i) else K.zahl(F.skinPreis(i)) .. " Coins",
+				unten = if p.skin == i then "Ausgewählt" elseif hat then "gehört dir" elseif s.ps then (if i == monatsSkin(p) then "Pass+ Stufe " .. F.D.PASS.stufen else "Kommt wieder") elseif s.bp then "Prestige " .. prestigeNr(i) else K.zahl(F.skinPreis(i)) .. " Coins",
 				untenFarbe = if hat then W.GRUEN elseif s.bp or s.ps then W.GRAU else W.COIN, klick = function()
 					S.skin, S.zuletzt = i, "s"
 					if G.profil then skinInfo(G.profil) end
@@ -507,6 +537,14 @@ function S.bauen(K: Kasten): any
 			local hat = type(p.huete) == "table" and p.huete[tostring(i)] == true
 			kachel(g2, MD.HUT_PREIS[i] * 10 + i, { name = h.n, art = "h", i = i, farbe = W.seltenFarbe(MD.HUT_SELTEN[i]), selten = MD.HUT_SELTEN[i], neu = not hat and Neuheiten.neu("h", i, p.jetzt), gewaehlt = i == (S.hut or hut), ausgeruestet = hut == i,
 				unten = if hut == i then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(MD.HUT_PREIS[i]) .. " Coins", untenFarbe = if hat then W.GRUEN else W.COIN, klick = function()
+					S.hut, S.zuletzt = i, "h"
+					if G.profil then skinInfo(G.profil) end
+				end })
+		end
+		for i, h in passteile("h", p) do
+			local hat = type(p.huete) == "table" and p.huete[tostring(i)] == true
+			kachel(g2, 800000 + i, { name = h.n, art = "h", i = i, farbe = W.seltenFarbe(h.r), selten = h.r, gewaehlt = i == (S.hut or hut), zu = not hat, ausgeruestet = hut == i,
+				unten = if hut == i then "Ausgewählt" elseif hat then "gehört dir" else "Pass Stufe " .. F.PASS_MITTE, untenFarbe = if hat then W.GRUEN else W.GRAU, klick = function()
 					S.hut, S.zuletzt = i, "h"
 					if G.profil then skinInfo(G.profil) end
 				end })
@@ -593,6 +631,8 @@ function S.bauen(K: Kasten): any
 				W.klang("klick")
 				K.senden("zier", sorte, nr)
 			end)
+		elseif st and st.pass then
+			infoKnopf("Nur auf Stufe " .. F.PASS_MITTE .. " im Blech-Pass", W.BG, zumPass)
 		elseif st and st.ab then
 			local fehlt = math.max(1, st.ab.v - (tonumber(p.st[st.ab.k]) or 0)) -- (heute nur Abschüsse)
 			infoKnopf(if fehlt == 1 then "Noch 1 Abschuss" else "Noch " .. K.zahl(fehlt) .. " Abschüsse", W.BG, nil)
@@ -625,11 +665,14 @@ function S.bauen(K: Kasten): any
 		local alle: { [number]: any } = {} -- die ganze Liste, dazu was er im Laden gegen Robux gekauft hat
 		for nr, st in Zier.SORTEN[sorte].liste do alle[nr] = st end
 		for nr, st in kaufteile(if sorte == "a" then "aura" elseif sorte == "e" then "effekt" else "schuss", p) do alle[nr] = st end
+		if sorte ~= "e" then
+			for nr, st in passteile(if sorte == "a" then "a" else "f", p) do alle[nr] = st end
+		end
 		for nr, st in alle do
 			local hat = Zier.hat(p, sorte, nr)
 			-- Reihenfolge: nach Seltenheit, darin nach Preis
-			kachel(g, if st.r == "k" then nr else (table.find(W.SELTEN, st.r) or 1) * 1000000 + (if st.ab then 0 else st.p * 10) + nr, { name = st.n, art = "a", i = nr, farbe = W.seltenFarbe(st.r), selten = st.r, neu = not hat and Neuheiten.neu(sorte, nr, p.jetzt), gewaehlt = zeigt == nr, ausgeruestet = an == nr,
-				unten = if an == nr then "Ausgewählt" elseif hat then "gehört dir" elseif st.ab then K.zahl(st.ab.v) .. " Abschüsse" else K.zahl(st.p) .. " Coins", untenFarbe = if hat then W.GRUEN elseif st.ab then W.GRAU else W.COIN, klick = klick(nr),
+			kachel(g, if st.r == "k" then nr else (table.find(W.SELTEN, st.r) or 1) * 1000000 + (if st.ab then 0 elseif st.pass then 900000 else st.p * 10) + nr, { name = st.n, art = "a", i = nr, farbe = W.seltenFarbe(st.r), selten = st.r, neu = not hat and Neuheiten.neu(sorte, nr, p.jetzt), gewaehlt = zeigt == nr, zu = st.pass and not hat, ausgeruestet = an == nr,
+				unten = if an == nr then "Ausgewählt" elseif hat then "gehört dir" elseif st.pass then "Pass Stufe " .. F.PASS_MITTE elseif st.ab then K.zahl(st.ab.v) .. " Abschüsse" else K.zahl(st.p) .. " Coins", untenFarbe = if hat then W.GRUEN elseif st.ab or st.pass then W.GRAU else W.COIN, klick = klick(nr),
 				malen = function(bild: any)
 					if sorte == "s" then
 						W.schuss(bild, st.f, st.art, 12)
@@ -1005,8 +1048,9 @@ function S.bauen(K: Kasten): any
 	function seiten.passZiel(nr: number)
 		local p = G.profil
 		local P0 = F.D.PASS
-		local l = F.passLohn("p", P0.stufen)
-		if not p or not p.pass or not l or l.k ~= "i" then return end
+		if not p or not p.pass then return end
+		local l = F.passLohn("p", P0.stufen, nil, p.pass.s)
+		if not l or l.k ~= "i" then return end
 		local B = p.pass
 		local eng = G.schmal()
 		local hat = p.skins[tostring(l.i)] == true
@@ -1088,14 +1132,14 @@ function S.bauen(K: Kasten): any
 		local strecke = neu("Frame", { Name = "Strecke", BackgroundColor3 = W.WEISS, BackgroundTransparency = 0.82, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 95), Size = UDim2.fromOffset(#stufen * BREIT, 6), ZIndex = 12 }, rolle)
 		neu("Frame", { Name = "Fuellung", BackgroundColor3 = W.AKZENT, BorderSizePixel = 0, Size = UDim2.new(0, math.clamp((B.stufe - von + 0.5 + rest) * BREIT, 0, #stufen * BREIT), 1, 0), ZIndex = 13 }, strecke)
 		local function belohnung(spur: string, n: number, x: number, y: number)
-			local l = F.passLohn(spur, n, B.alt)
+			local l = F.passLohn(spur, n, B.alt, B.s)
 			if not l then return end
 			if spur == "p" and B.ersatz then l = Verkauf.ohneZufall(l) end -- Käufer, denen Roblox keinen bezahlten Zufall erlaubt: feste Coins statt Kisten
 			local bereit = offen(spur, n)
 			local geholt = (if spur == "f" then B.cf else B.cp)[tostring(n)] ~= nil
 			local zu = spur == "p" and not B.own
-			if not geholt then l = F.passGewinn(l, function(i: number) return p.skins[tostring(i)] == true end) end
-			local ra: string? = if l.k == "i" then F.teilSelten(l) else nil -- der mythische Skin am Ende
+			if not geholt then l = F.passGewinn(l, F.passBesitz(p)) end
+			local ra: string? = if l.k == "i" then F.teilSelten(l) else nil -- der mythische Skin am Ende, das Teil des Monats
 			local farbe = if ra then W.seltenFarbe(ra) elseif l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe(F.KISTEN_SELTEN[l.b]) else W.AKZENT
 			local b = neu("TextButton", { Name = "Lohn_" .. spur .. n, Text = "", AutoButtonColor = bereit, BackgroundColor3 = if bereit then W.GRUEN else farbe, BackgroundTransparency = if bereit then 0.6 else 0.82, BorderSizePixel = 0, Position = UDim2.fromOffset(x + 4, y), Size = UDim2.fromOffset(BREIT - 8, 80), ZIndex = 12 }, rolle)
 			rund(b, 8)
@@ -1105,8 +1149,15 @@ function S.bauen(K: Kasten): any
 				if not bereit then b.BackgroundTransparency = 0.5 end
 				local rand = b:FindFirstChildOfClass("UIStroke") :: any
 				rand.Thickness, rand.Transparency = 2.8, 0
-				W.laufrand(rand, true)
-				Buehne.bild(bild, "s", l.i, rolle)
+				W.laufrand(rand, ra == "m")
+				local st: any = Zier.stueck(F.ZIER_SORTE[l.t], l.i)
+				if l.t == "f" then
+					W.schuss(bild, st.f, st.art, 12)
+				else
+					if l.t == "a" then W.licht(bild, st.f, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.96, 1.16), 11, 0.18) end
+					Buehne.bild(bild, l.t, l.i, rolle)
+				end
+				if l.dazu then text(bild, "+" .. K.zahl(l.dazu.v) .. " Coins", UDim2.new(0, 0, 1, -13), UDim2.new(1, 0, 0, 13), 11, W.COIN, 15).Name = "Dazu" end
 			elseif l.k == "box" then
 				Buehne.bild(bild, "k", Buehne.kistenNr(l.b), rolle)
 			else

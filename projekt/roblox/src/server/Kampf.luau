@@ -77,10 +77,11 @@ K.beiRuf = function(_k: any, _anzahl: number, _ort: Vector3?) end :: any
 
 -- ---------- Stärke der Bots ----------
 -- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) und 2 („schwer“) bis 3 („meister“). Zerstört er einen Bot, steigt es, zerstört ihn
--- einer, sinkt es – über alle Matches hinweg, es steht im Spielstand (kn). Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
+-- einer, sinkt es – über alle Matches hinweg, es steht im Spielstand (kn).
+-- (Seit R-4.13 sind Bots überall leichter: Wer 2,2-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist. Davor 1,5-mal.)
 -- Ein Bot kämpft gegen jeden Spieler mit der Stärke, die zu diesem passt (dazu eine kleine eigene Neigung): So haben in einem Match
 -- Anfänger und Könner zugleich passende Gegner. Bis Level 3 sind Bots höchstens etwas stärker als „leicht“.
-K.KOENNEN = { hoch = 0.06, runter = 0.09, anfang = 0.1, anfaengerMax = 0.4, anfaengerLevel = 3 }
+K.KOENNEN = { hoch = 0.05, runter = 0.11, anfang = 0.1, anfaengerMax = 0.4, anfaengerLevel = 3 }
 local koennen: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 function K.koennen(sp: Player): number
 	local level = Spielstand.level(sp)
@@ -100,16 +101,22 @@ local STUFEN: { any } = {}
 -- Über „schwer“ gibt es noch „meister“ (Können 2 bis 3): halber Zielfehler, kürzere Pausen zwischen den Schüssen; Schaden je Kugel wie „schwer“ (voll)
 K.MEISTER = { react = 0.12, err = 0.03, dodge = 1, cool = 0.4, lead = 1, jump = 0.5, dm = 1, see = 0.18 }
 K.KOENNEN_MAX = 3
+-- Unter „leicht“ gibt es „sanft“: Er braucht fast eine Sekunde, bis er reagiert, und schießt oft daneben. Dahinter steigt die Stärke langsamer als früher:
+-- „normal“ erst bei Können 1,6 (war 1), „schwer“ bei 2,6 (war 2); ganz „meister“ wird keiner mehr
+K.SANFT = { react = 0.95, err = 0.58, dodge = 0, cool = 3.3, lead = 0.1, jump = 0, dm = 0.45, see = 1.1 }
+K.LEITER = { { 0, K.SANFT }, { 0.6, D.BOTSTUFE.leicht }, { 1.6, D.BOTSTUFE.normal }, { 2.6, D.BOTSTUFE.schwer }, { 3.6, K.MEISTER } } :: { { any } }
+K.NORMAL = 1.6
 for i = 0, 10 * K.KOENNEN_MAX do
-	local s = i / 10
-	local a, b, t = D.BOTSTUFE.leicht, D.BOTSTUFE.normal, s
-	if s > 2 then a, b, t = D.BOTSTUFE.schwer, K.MEISTER, s - 2 elseif s > 1 then a, b, t = D.BOTSTUFE.normal, D.BOTSTUFE.schwer, s - 1 end
+	local s, n = i / 10, 1
+	while s >= K.LEITER[n + 1][1] do n += 1 end
+	local u, o = K.LEITER[n], K.LEITER[n + 1]
+	local a, b, t = u[2], o[2], (s - u[1]) / (o[1] - u[1])
 	local w = {}
 	for name, v in a do w[name] = v + (b[name] - v) * t end
 	STUFEN[i + 1] = w
 end
 -- Bots untereinander: Wo jeder für sich um die Wette zählt (Deathmatch, Gun Game, Blitz), kämpfen sie so stark wie die Menschen im Match im Mittel.
--- Mit fester Stärke 1 hatte bei einem Anfänger immer ein Bot zuerst 20 Abschüsse. In Teams und in Klassik bleibt es bei 1.
+-- Mit fester Stärke hatte bei einem Anfänger immer ein Bot zuerst 20 Abschüsse. In Teams und in Klassik bleibt es bei „normal“.
 K.UNTEREINANDER = { dm = true, gg = true, bz = true } :: { [string]: boolean }
 local schnittWert, schnittAb = 1, 0
 function K.schnitt(): number
@@ -130,11 +137,11 @@ end
 -- Werte eines Bots gegen dieses Ziel. Ohne „neigung“ (feste Stufe) gelten die Werte seiner Stufe.
 function K.botWerte(k: any, ziel: any?): any
 	if not k.neigung then return D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal end
-	local s = k.neigung + (if Regelwerk.botKoennen() then Regelwerk.botKoennen() :: number elseif ziel and ziel.spieler then K.koennen(ziel.spieler) elseif K.UNTEREINANDER[K.modus] then K.schnitt() else 1)
+	local s = k.neigung + (if Regelwerk.botKoennen() then Regelwerk.botKoennen() :: number elseif ziel and ziel.spieler then K.koennen(ziel.spieler) elseif K.UNTEREINANDER[K.modus] then K.schnitt() else K.NORMAL)
 	return STUFEN[math.clamp(math.floor(s * 10 + 0.5), 0, 10 * K.KOENNEN_MAX) + 1]
 end
 local function koennenRechnen(opfer: any, taeter: any)
-	if not taeter or K.modus == "zm" or Regelwerk.privat then return end
+	if not taeter or K.modus == "zm" or Regelwerk.privat or Regelwerk.botKoennen() then return end -- (gegen selbst gewählte Stärke sagt ein Sieg nichts)
 	if taeter.spieler and opfer.bot then
 		K.koennenSetzen(taeter.spieler, K.koennen(taeter.spieler) + K.KOENNEN.hoch)
 	elseif opfer.spieler and taeter.bot then

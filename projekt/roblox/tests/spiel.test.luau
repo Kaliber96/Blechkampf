@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Uhr", "Takt", "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "InnenDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildWueste", "BildEis", "BildLava", "BildFeldstoff", "BildFeld", "BildLobby", "Kartenbild", "RkFeld", "RkAlle", "RkBau", "RkRaum", "RkZusatz", "RkWaren", "KlPerks", "Regelfelder", "Regelnamen", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmPlan", "ZmFormen", "ZmKarte", "Spielerei", "ZombieBau", "Hallenmass", "Parcours", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "Bossform4", "Hubschrauber", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Uhr", "Takt", "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "InnenDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildWueste", "BildEis", "BildLava", "BildFeldstoff", "BildFeld", "BildLobby", "Kartenbild", "RkFeld", "RkAlle", "RkBau", "RkRaum", "RkZusatz", "RkWaren", "KlPerks", "Regelfelder", "Regelnamen", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmPlan", "ZmFormen", "ZmKarte", "ZmHerein", "Spielerei", "ZombieBau", "Hallenmass", "Parcours", "Portalmass", "Passmonat", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinTeil4", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil7", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "Bossform4", "Hubschrauber", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Pause", "Natur", "Raum", "Horizont", "Weltding", "Innenzeug", "Innenbild1", "Innenbild2", "Innenbild3", "Innenform", "Innen", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "RkWege", "Spielereien", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "RkKauf", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby", "ZmZiele", "Fluchtboss", "Flucht", "Parcoursbau", "Parcourslauf" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Pausenbild", "Fahrplan", "Mehr", "Minikarte", "Punktetafel", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung", "ZmAusbau", "Bossregung4", "Hubbau", "Fluchtbild", "Parcoursbild" } do modul("client/" .. n, cl) end
+for _, n in { "Abschussgefuehl", "Pausenbild", "Fahrplan", "Mehr", "Minikarte", "Punktetafel", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "ZmEinbruch", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung", "ZmAusbau", "Bossregung4", "Hubbau", "Fluchtbild", "Parcoursbild" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -58,6 +58,12 @@ local function skript(pfad: string, eltern: any)
 end
 
 local ok, n = true, 0
+-- So viele Skins zeigt die Seite „Skins“ gerade: Pass-Skins, die erst noch kommen, stehen dort nicht
+local function sichtbareSkins(wer: any): number
+	local PF, zahl = geladen["shared/Fortschritt"], 0
+	for i, s in geladen["shared/Daten"].SKINS do if not s.ps or PF.passGezeigt(i - 1, geladen["server/Spielstand"].von(wer).bp.s) then zahl += 1 end end
+	return zahl
+end
 local function pruefe(name: string, b: any, mehr: any?)
 	n += 1
 	LETZTE_PRUEFUNG = name
@@ -491,7 +497,7 @@ do
 	local gutA, gutB = true, 0
 	for n = 1, P0.stufen do
 		for _, spur in { "f", "p" } do
-			local r = F.passLohn(spur, n)
+			local r = F.passLohn(spur, n, nil, "2027-01")
 			if not r or type(F.lohnText(r)) ~= "string" or #F.lohnText(r) < 3 or (r.k ~= "c" and r.k ~= "gem" and r.k ~= "box" and r.k ~= "tok" and not (spur == "p" and n == P0.stufen and r.k == "i" and r.t == "s" and r.i == F.PASS_SKIN)) then gutA = false end
 			if r and r.statt then gutB += 1 end
 		end
@@ -505,7 +511,7 @@ do
 	local soll = { c = 0, g = 0, k = 0 }
 	for n = 1, P0.stufen do
 		for _, spur in { "f", "p" } do
-			local r = F.passLohn(spur, n)
+			local r = F.passLohn(spur, n, nil, "2027-01")
 			if spur == "f" and n == 1 then continue end
 			if r.k == "c" then soll.c += r.v elseif r.k == "gem" then soll.g += r.v elseif r.k == "box" then soll.k += (r.n or 1) end
 		end
@@ -1503,7 +1509,7 @@ do
 		{ "treffer", tonBei(function() Effekt.OnClientEvent:Fire("treffer", { dmg = 10 }) end) },
 		{ "kopftreffer", tonBei(function() Effekt.OnClientEvent:Fire("treffer", { dmg = 10, kopf = true }) end) },
 		{ "schaden", tonBei(function() Effekt.OnClientEvent:Fire("schaden", {}) end) },
-		{ "abschuss", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = ich.DisplayName, opfer = "Bot", pos = v0 }) end) },
+		{ "kling,abschuss", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = ich.DisplayName, opfer = "Bot", pos = v0 }) end) },
 		{ "zerstoert", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = "Bot", opfer = ich.DisplayName, pos = v0 }) end) },
 		{ "knall", tonBei(function() Effekt.OnClientEvent:Fire("explosion", { pos = v0, r = 6 }) end) },
 		{ "rk_einschlag", tonBei(function() Effekt.OnClientEvent:Fire("rkEinschlag", { id = 999, pos = v0, r = 18 }) end) },
@@ -1926,7 +1932,7 @@ do
 	for _ in geladen["client/Bosston"].TOENE do bossZahl += 1 end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 61 + rkZahl + fxZahl + spaet + #zusatzNamen + bossZahl and fxZahl == 36 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 62 + rkZahl + fxZahl + spaet + #zusatzNamen + bossZahl and fxZahl == 36 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
@@ -5651,7 +5657,7 @@ local berge = 0
 -- In der Nachbildung haben Server und Spieler dieselbe Lighting. Was der Spieler-Teil dort hinter einem offenen Fenster ablegt (Glas.luau: Unschärfe
 -- und Farbton), gehört nicht zur Karte: so lange herausnehmen
 insz.fenster = {}
-for _, name in { "FensterUnscharf", "FensterTon" } do
+for _, name in { "FensterUnscharf", "FensterTon", "AbschussTon" } do
 	local e = game:GetService("Lighting"):FindFirstChild(name)
 	if e then
 		e.Parent = nil
@@ -5661,7 +5667,7 @@ end
 for i = 1, #D.KARTEN do
 	-- Spieler und Server teilen sich hier ein Lighting: Der Farbton und die Unschärfe hinter offenen Fenstern (Glas.luau) gehören nicht zur Karte
 	local fensterDinge = {}
-	for _, n in { "FensterTon", "FensterUnscharf" } do
+	for _, n in { "FensterTon", "FensterUnscharf", "AbschussTon" } do
 		local d: any = game:GetService("Lighting"):FindFirstChild(n)
 		if d then
 			d.Parent = nil
@@ -6292,8 +6298,8 @@ do
 	local sk = kachel("Krone")
 	local hutVor = ps.hut
 	if sk then druecke(sk) end
-	pruefe("Menü: Skins und Hüte als Kacheln (" .. #D.SKINS .. " + " .. #MDD.HUETE .. " + „Ohne Hut“), höchstens " .. Buehne.hoechstens() .. " Bilder gleichzeitig; Antippen probiert den Hut nur an",
-		#alle(pg, "Kachel") == #D.SKINS + #MDD.HUETE + 1 and aktiv > 5 and aktiv <= Buehne.hoechstens() and ps.hut == hutVor and string.find(Gui.seiten.buehne.schluessel(), "|7|", 1, true) ~= nil and #MDD.HUETE >= 27, #alle(pg, "Kachel") .. " Kacheln, " .. aktiv .. " Bilder, Bühne " .. Gui.seiten.buehne.schluessel())
+	pruefe("Menü: Skins und Hüte als Kacheln (" .. sichtbareSkins(ich) .. " + " .. #MDD.HUETE .. " + „Ohne Hut“), höchstens " .. Buehne.hoechstens() .. " Bilder gleichzeitig; Antippen probiert den Hut nur an",
+		#alle(pg, "Kachel") == sichtbareSkins(ich) + #MDD.HUETE + 1 and aktiv > 5 and aktiv <= Buehne.hoechstens() and ps.hut == hutVor and string.find(Gui.seiten.buehne.schluessel(), "|7|", 1, true) ~= nil and #MDD.HUETE >= 27, #alle(pg, "Kachel") .. " Kacheln, " .. aktiv .. " Bilder, Bühne " .. Gui.seiten.buehne.schluessel())
 	local nahK = Gui.seiten.buehne.schluessel()
 	local bo = kachel(D.SKINS[2].n)
 	if bo then druecke(bo) end
@@ -6657,7 +6663,7 @@ do
 	Gui.menu(true, "arsenal")
 	Gui.menu(true, "skins") -- neu geöffnet: wieder oben bei den Skins
 	pruefe("Umschalter: vier gleich breite Knöpfe über der Seite Skins (höchstens 30 px, der aktive in der Akzentfarbe mit weißer Schrift); „Hüte“ rollt zur Überschrift, die Kacheln bleiben",
-		ohneLeiste and gut and hoch > 0 and hoch <= 30 and anSkins and beiHueten and gerollt[1] == 1800 and gerollt[2] == 1800 and handS == "xx" and handH == "xx" and an("skins") and skinKacheln == #D.SKINS + #geladen["shared/ModellDaten"].HUETE + 1,
+		ohneLeiste and gut and hoch > 0 and hoch <= 30 and anSkins and beiHueten and gerollt[1] == 1800 and gerollt[2] == 1800 and handS == "xx" and handH == "xx" and an("skins") and skinKacheln == sichtbareSkins(ich) + #geladen["shared/ModellDaten"].HUETE + 1,
 		hoch .. " px, gerollt " .. tostring(gerollt[1]) .. " und " .. tostring(gerollt[2]) .. ", von Hand " .. handS .. handH .. ", " .. skinKacheln .. " Kacheln")
 
 	-- 2) Seite Auren

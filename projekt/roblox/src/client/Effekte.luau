@@ -441,6 +441,8 @@ local KOMET = { { 0.2, 1.9, 0.02 }, { 0.45, 1.4, 0.2 }, { 0.72, 1, 0.38 }, { 1, 
 -- Laden (Kaufteile.luau): Minzspritzer = Kern, um den weiße Tropfen taumeln; Goldniete = dicker Kopf, dünner Schaft und Perlen im Schlepp.
 -- Je Zusatz: Anfang und Ende (Anteil der Länge ab der Spitze), Dicke, Abstand vom Kern (in Strichdicken), Durchsichtigkeit
 local SPRITZER = { { 0, 0.16, 1.7, 0, 0 }, { 0.2, 0.3, 0.9, 1.5, 0.05 }, { 0.38, 0.46, 0.8, 1.9, 0.15 }, { 0.56, 0.62, 0.7, 2.2, 0.25 }, { 0.76, 0.8, 0.6, 2.4, 0.4 } }
+-- Giftstachel: Spitze, zwei dickere Ringe, dahinter drei Tropfen, die unter dem Strich herabhängen
+local STACHEL = { { 0, 0.12, 0.8, 0, 0 }, { 0.12, 0.3, 2, 0, 0.05 }, { 0.42, 0.47, 1.5, 1.2, 0.1 }, { 0.6, 0.64, 1.2, 2.1, 0.2 }, { 0.78, 0.81, 0.9, 3, 0.35 } }
 local NIETE = { { 0, 0.14, 2, 0, 0 }, { 0.3, 0.36, 1.7, 0, 0.05 }, { 0.52, 0.57, 1.5, 0, 0.15 }, { 0.72, 0.76, 1.3, 0, 0.25 } }
 local ZACK_DAUER, ZACK_SPRUNG = 0.12, 0.03
 -- Blitz: springt alle 0,03 s in eine neue Form; dazwischen bewegt sich nichts
@@ -536,9 +538,9 @@ local function farbigStellen(s: Spur)
 			ab = bis
 		end
 		if zus[4] then stueckStellen(zus[4], s.bahn, vorn - lang * 0.16, vorn, dick * 4, 0.7) end -- Glut um den Kopf
-	elseif art == "spritzer" or art == "niete" then
-		stueckStellen(s.teil, s.bahn, hinten, vorn, dick * (if art == "niete" then 1.1 else 1.35), 0.03 + blass)
-		local plan = if art == "niete" then NIETE else SPRITZER
+	elseif art == "spritzer" or art == "niete" or art == "stachel" then
+		stueckStellen(s.teil, s.bahn, hinten, vorn, dick * (if art == "niete" then 1.1 elseif art == "stachel" then 1.2 else 1.35), 0.03 + blass)
+		local plan = if art == "niete" then NIETE elseif art == "stachel" then STACHEL else SPRITZER
 		for i, p in zus do
 			local k = plan[i]
 			if not k then -- der letzte Zusatz der Goldniete: weicher Schein um den Kopf
@@ -547,7 +549,7 @@ local function farbigStellen(s: Spur)
 			end
 			local ab = k[4] * dick
 			local dreh = i * 2.4 + s.alter * 34 -- die Tropfen kreisen im Flug um den Kern
-			stueckStellen(p, if ab > 0 then s.bahn * CFrame.new(math.cos(dreh) * ab, math.sin(dreh) * ab, 0) else s.bahn, vorn - lang * k[2], vorn - lang * k[1], dick * k[3], math.min(0.95, k[5] + blass * 0.5))
+			stueckStellen(p, if ab <= 0 then s.bahn elseif art == "stachel" then s.bahn * CFrame.new(0, -ab, 0) else s.bahn * CFrame.new(math.cos(dreh) * ab, math.sin(dreh) * ab, 0), vorn - lang * k[2], vorn - lang * k[1], dick * k[3], math.min(0.95, k[5] + blass * 0.5))
 		end
 	else
 		-- Verlauf und Regenbogen: gleich lange Stücke hintereinander; beim Regenbogen laufen die Farben durch
@@ -690,10 +692,10 @@ local function einkleiden(s: Spur, st: Zier.Stueck, nr: number, eigen: boolean, 
 		end
 		s.teil.Color = f[1]
 		s.lang = math.min(s.lang * 2, math.max(SPUR_KURZ, s.l)) -- doppelt so lang, aber nie länger als der Weg
-	elseif art == "spritzer" or art == "niete" then
+	elseif art == "spritzer" or art == "niete" or art == "stachel" then
 		if not dazu(s, f[2]) then return end -- „Mittel“: nur die helle Spitze
 		if viel then
-			for _ = 2, if art == "niete" then #NIETE else #SPRITZER do
+			for _ = 2, if art == "niete" then #NIETE else #SPRITZER do -- (#STACHEL = #SPRITZER)
 				if not dazu(s, f[2]) then break end
 			end
 			if art == "niete" and #s.zus == #NIETE then

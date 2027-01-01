@@ -55,8 +55,8 @@ export type Bauer = {
 local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder, e = Enum.PartType.Block }
 Werk.HOECHSTENS = { 6, 14, 30 } -- Anbauteile je Grafikstufe (Niedrig, Mittel, Hoch)
 Werk.GRENZEN = { 10, 24, 50 } -- dasselbe für neue Skins: Sie bauen nur, was auf der Stufe Platz hat (w.stufe), das Wichtigste zuerst
--- Ausnahme: Der mythische Skin (nur am Ende von Pass+, also selten im Bild) darf mehr tragen. Die Rechenzeit misst tests/roboter.test.luau.
-Werk.GRENZEN_EIGEN = { ["Drachenfürst"] = { 10, 34, 80 } } :: { [string]: { number } }
+-- Ausnahme: Die mythischen Skins (nur am Ende von Pass+, also selten im Bild) dürfen mehr tragen. Die Rechenzeit misst tests/roboter.test.luau.
+Werk.GRENZEN_EIGEN = { ["Drachenfürst"] = { 10, 34, 80 }, ["Gletscherfürst"] = { 10, 34, 80 }, ["Tiefseetitan"] = { 10, 34, 80 }, ["Skorpionfürst"] = { 10, 34, 80 } } :: { [string]: { number } }
 local NETZ: { [string]: Form.Art } = { c = "kegel", f = "fels", o = "wolke" }
 
 -- Grundstellung der Gelenkteile, gemessen von der Mitte des Roboters (muss zu Bau.luau passen, tests/roboter.test.luau vergleicht es)

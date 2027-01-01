@@ -1646,7 +1646,7 @@ function ZR.einrichten(B: any, Weg: any)
 		walze(22, 4, 12, 1.4, 4, DUNKEL, M.Metal)
 	end
 	-- ---- Einstiege ----
-	for _, e in ZK.EINSTIEGE do ZR.einstieg(B, e) end
+	for nr, e in ZK.EINSTIEGE do ZR.einstieg(B, e, nr) end
 end
 
 
@@ -1660,20 +1660,26 @@ function ZR.nische(e: ZK.Einstieg, hoehe: number): { b: number, u: number, o: nu
 	if e.art == "haufen" then return { b = 5.8, u = 0, o = math.min(6.2, dach) } end
 	return nil
 end
-function ZR.einstieg(B: any, e: ZK.Einstieg)
+-- Was sich bewegt, wenn einer hereinkommt (Gitter, Bretter, Deckel, Schutt), trägt die Nummer des Einstiegs: client/ZmEinbruch.luau lässt es wackeln und fallen
+function ZR.einstieg(B: any, e: ZK.Einstieg, nr: number?)
+	local function lose(p: BasePart, stueck: number): BasePart
+		p:SetAttribute("Ein", nr or 0)
+		p:SetAttribute("Stueck", stueck)
+		return p
+	end
 	local cf = CFrame.new(e.pos) * CFrame.Angles(0, math.rad(e.blick), 0) * CFrame.new(0, 0, if e.art == "gully" then 0 else 2.4) -- Wandfläche; nach vorn (-Z) in den Raum, nach +Z in die Wand
 	local function z(g: Vector3, o: CFrame, f: Color3, st: Enum.Material, art: string?): BasePart return B.teil("Einstieg", g, cf * o, f, st, false, nil, art) end
 	local r = ZK.RAEUME[e.raum]
 	local s = STIL[r.stil]
 	if e.art == "gully" then
-		-- offener Schacht mit Kragen, daneben der Deckel
+		-- offener Schacht mit Kragen; der Deckel liegt schief darüber, ein dunkler Spalt bleibt offen
 		local hoch = CFrame.Angles(0, 0, math.pi / 2)
 		B.teil("Einstieg", V(0.1, 5.8, 5.8), CFrame.new(e.pos + V(0, 0.05, 0)) * hoch, c(92, 90, 86), M.Concrete, false, nil, "rohr")
 		B.teil("Einstieg", V(0.2, 5, 5), CFrame.new(e.pos + V(0, 0.1, 0)) * hoch, c(74, 76, 80), M.Metal, false, nil, "rohr")
 		B.teil("Einstieg", V(0.26, 4.3, 4.3), CFrame.new(e.pos + V(0, 0.13, 0)) * hoch, ZR.SCHWARZ, M.SmoothPlastic, false, nil, "rohr")
-		local deckel = CFrame.new(e.pos + V(3.5, 0.42, 1.2)) * CFrame.Angles(0, 0.4, 0.14)
-		B.teil("Einstieg", V(0.3, 4.3, 4.3), deckel * hoch, c(86, 88, 92), M.DiamondPlate, false, nil, "rohr")
-		B.teil("Einstieg", V(0.36, 3.2, 3.2), deckel * hoch, c(70, 72, 76), M.Metal, false, nil, "rohr")
+		local deckel = CFrame.new(e.pos + V(1.5, 0.62, 0.5)) * CFrame.Angles(0, 0.4, 0.1)
+		lose(B.teil("Einstieg", V(0.3, 4.3, 4.3), deckel * hoch, c(86, 88, 92), M.DiamondPlate, false, nil, "rohr"), 1)
+		lose(B.teil("Einstieg", V(0.36, 3.2, 3.2), deckel * hoch, c(70, 72, 76), M.Metal, false, nil, "rohr"), 1)
 		return
 	end
 	local m = ZR.nische(e, if r.ebene == 2 then 3.4 else ZK.ETAGE - 0.1) :: any
@@ -1692,11 +1698,11 @@ function ZR.einstieg(B: any, e: ZK.Einstieg)
 		z(V(m.b + 1.7, 0.35, 0.9), CFrame.new(0, m.u - 0.1, -0.3), HELLES, M.WoodPlanks)
 		-- drei Bretter, das mittlere ist durchgebrochen
 		local b = m.b + 0.9
-		z(V(b, 0.85, 0.2), CFrame.new(0, my + h * 0.33, -0.4) * CFrame.Angles(0, 0, 0.1), HOLZ, M.WoodPlanks)
-		z(V(b * 0.46, 0.85, 0.2), CFrame.new(-b * 0.27, my + h * 0.02, -0.38) * CFrame.Angles(0.12, 0.1, -0.22), KARTON, M.WoodPlanks)
-		z(V(b * 0.34, 0.85, 0.2), CFrame.new(b * 0.33, my - h * 0.02, -0.4) * CFrame.Angles(0.1, -0.12, 0.28), HOLZ, M.WoodPlanks)
-		z(V(b, 0.8, 0.2), CFrame.new(0.1, my - h * 0.34, -0.42) * CFrame.Angles(0, 0, -0.07), KARTON, M.WoodPlanks)
-		for _, q in { -1, 1 } do for _, y in { 0.33, -0.34 } do z(V(0.16, 0.16, 0.08), CFrame.new(q * (m.b / 2 + 0.2), my + h * y + (if y > 0 then q * 0.28 else -q * 0.19), -0.54), EISEN, M.Metal) end end
+		lose(z(V(b, 0.85, 0.2), CFrame.new(0, my + h * 0.33, -0.4) * CFrame.Angles(0, 0, 0.1), HOLZ, M.WoodPlanks), 1)
+		lose(z(V(b * 0.46, 0.85, 0.2), CFrame.new(-b * 0.27, my + h * 0.02, -0.38) * CFrame.Angles(0.12, 0.1, -0.22), KARTON, M.WoodPlanks), 2)
+		lose(z(V(b * 0.34, 0.85, 0.2), CFrame.new(b * 0.33, my - h * 0.02, -0.4) * CFrame.Angles(0.1, -0.12, 0.28), HOLZ, M.WoodPlanks), 3)
+		lose(z(V(b, 0.8, 0.2), CFrame.new(0.1, my - h * 0.34, -0.42) * CFrame.Angles(0, 0, -0.07), KARTON, M.WoodPlanks), 4)
+		for _, q in { -1, 1 } do for _, y in { 0.33, -0.34 } do lose(z(V(0.16, 0.16, 0.08), CFrame.new(q * (m.b / 2 + 0.2), my + h * y + (if y > 0 then q * 0.28 else -q * 0.19), -0.54), EISEN, M.Metal), if y > 0 then 1 else 4) end end
 	elseif e.art == "schacht" then
 		laibung(EISEN, M.Metal, 0.18)
 		for _, q in { -1, 1 } do z(V(0.5, h + 0.45, 0.3), CFrame.new(q * (m.b / 2 + 0.2), my + 0.22, -0.12), HELL, M.Metal) end
@@ -1704,13 +1710,14 @@ function ZR.einstieg(B: any, e: ZK.Einstieg)
 		-- Reste der Lamellen, verbogen
 		z(V(m.b * 0.5, 0.12, 0.5), CFrame.new(-m.b * 0.2, m.o - 0.8, 0.3) * CFrame.Angles(0.5, 0, 0.2), EISEN, M.Metal)
 		z(V(m.b * 0.34, 0.12, 0.5), CFrame.new(m.b * 0.28, m.o - 1.1, 0.3) * CFrame.Angles(0.4, 0, -0.45), EISEN, M.Metal)
-		-- das abgerissene Gitter lehnt daneben an der Wand
-		local g = cf * CFrame.new(m.b / 2 + 2.3, 1.5, -0.62) * CFrame.Angles(0.22, 0, 0.12)
+		-- das Gitter hängt schief in der Öffnung, dahinter ist es dunkel. Kommt einer, fällt es heraus
+		local gb, gh = m.b - 0.7, h - 0.7
+		local g = cf * CFrame.new(0, my - 0.1, -0.1) * CFrame.Angles(0, 0, 0.035)
 		for _, q in { -1, 1 } do
-			B.teil("Einstieg", V(0.22, 2.7, 0.18), g * CFrame.new(q * 1.3, 0, 0), HELL, M.Metal, false)
-			B.teil("Einstieg", V(2.4, 0.22, 0.16), g * CFrame.new(0, q * 1.24, 0), HELL, M.Metal, false)
+			lose(B.teil("Einstieg", V(0.24, gh, 0.18), g * CFrame.new(q * (gb / 2 - 0.12), 0, 0), HELL, M.Metal, false), 1)
+			lose(B.teil("Einstieg", V(gb - 0.3, 0.24, 0.16), g * CFrame.new(0, q * (gh / 2 - 0.13), 0), HELL, M.Metal, false), 1)
 		end
-		for i = -2, 2 do B.teil("Einstieg", V(2.4, 0.2, 0.08), g * CFrame.new(0, i * 0.42, 0) * CFrame.Angles(0.5, 0, 0), EISEN, M.Metal, false) end
+		for i = -2, 2 do lose(B.teil("Einstieg", V(gb - 0.3, 0.24, 0.07), g * CFrame.new(0, i * (gh - 0.6) / 5.6, 0) * CFrame.Angles(0.5, 0, 0), EISEN, M.Metal, false), 1) end
 	else
 		-- Durchbruch: Bruchkante aus Stücken der Wand, Bewehrung, Schutt davor
 		local wand, dunkel = s.wand:Lerp(Color3.new(0, 0, 0), 0.12), s.wand:Lerp(Color3.new(0, 0, 0), 0.35)
@@ -1721,7 +1728,11 @@ function ZR.einstieg(B: any, e: ZK.Einstieg)
 		end
 		for i, x in { -1.7, 0.4, 1.9 } do z(V(1.1 + i * 0.25, 0.12, 0.12), CFrame.new(x, m.o - 0.5 - i * 0.12, 0.1) * CFrame.Angles(0.3 * i - 0.6, 0.5, 1.2 + i * 0.25), c(120, 78, 52), M.Metal, "rohr") end
 		for i, o in { { -2.3, 0.9, 1.1 }, { -1.2, 0.6, 0.7 }, { 1.4, 0.7, 0.8 }, { 2.5, 1, 1 }, { 0.2, 0.5, 0.6 } } do
-			z(V(o[2] * 1.4, o[2] * 0.7, o[2]), CFrame.new(o[1], o[2] * 0.26, -o[3]) * CFrame.Angles(0.12 * i, i * 0.9, 0.1), if i % 2 == 0 then dunkel else wand, s.wandStoff)
+			lose(z(V(o[2] * 1.4, o[2] * 0.7, o[2]), CFrame.new(o[1], o[2] * 0.26, -o[3]) * CFrame.Angles(0.12 * i, i * 0.9, 0.1), if i % 2 == 0 then dunkel else wand, s.wandStoff), i)
+		end
+		-- der Schutthaufen im Loch: Hier wühlt sich einer heraus
+		for i, o in { { -1.5, 0.5, 1.7 }, { 0.1, 0.55, 1.9 }, { 1.6, 0.45, 1.6 }, { -0.8, 1.35, 1.4 }, { 0.9, 1.4, 1.5 }, { 0.1, 2.05, 1.1 } } do
+			lose(z(V(o[3], o[3] * 0.62, 0.95), CFrame.new(o[1], o[2], 0.12 - (i % 3) * 0.11) * CFrame.Angles(0.22 * (i % 3 - 1), 0.3 * (i % 2) - 0.15, 0.35 * (i % 4) - 0.5), if i % 2 == 0 then wand else dunkel, s.wandStoff), 5 + i)
 		end
 	end
 end

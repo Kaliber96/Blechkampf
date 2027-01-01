@@ -8,6 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
+local Sprache = require(game:GetService("ReplicatedStorage").Shared.Sprache)
 local Spielwahl = require(RS.Shared.Spielwahl)
 local Felder = require(RS.Shared.Regelfelder)
 local Namen = require(RS.Shared.Regelnamen)
@@ -121,14 +122,23 @@ local function einstellen(m: string)
 	local alle, reiter = Spielwahl.MEHR[m], Spielwahl.reiter(m)
 	local seiten = 1 + #reiter
 	M.seite = math.clamp(M.seite, 1, seiten)
-	local rechts = math.floor(breit * 0.3)
-	local tb = (breit - rechts - 82) / seiten
+	local rechts = math.floor(breit * (if seiten > 5 then 0.24 else 0.3))
+	-- Jeder Reiter so breit wie sein Wort: „Fähigkeiten“ braucht mehr als „Bots“
+	local worte: { string }, lang, summe = { "Runde" }, {} :: { number }, 0
+	for _, t in reiter do table.insert(worte, t) end
+	for i, t in worte do
+		lang[i] = Sprache.breite(Sprache.t(t)) + 2.5
+		summe += lang[i]
+	end
+	local tx = rechts
 	titel.Size = UDim2.fromOffset(rechts - 24, 32)
 	for i = 1, seiten do
-		taste("Seite_" .. i, if i == 1 then "Runde" else reiter[i - 1], M.seite == i, UDim2.fromOffset(rechts + (i - 1) * tb, 6), UDim2.fromOffset(tb - LUFT, 36), function()
+		local tb = (breit - rechts - 82) * lang[i] / summe
+		taste("Seite_" .. i, worte[i], M.seite == i, UDim2.fromOffset(tx, 6), UDim2.fromOffset(tb - LUFT, 36), function()
 			M.seite = i
 			malen()
 		end)
+		tx += tb
 	end
 	local zeilen: { any } = {}
 	if not r and M.seite == 1 then
@@ -137,12 +147,16 @@ local function einstellen(m: string)
 	local function setzen(feld: string, v: any)
 		local n: any = table.clone(w)
 		n[feld] = v
+		if (feld == "bots" and not v) or feld == "leute" then -- beides bestimmt schon, wie viele Bots es sind
+			n.mehr = table.clone(w.mehr or {})
+			n.mehr.bots = nil
+		end
 		M.gemerkt[m] = n
 	end
 	local function reihe(name: string, kopf: string, feld: string, werte: { any }?, text: (any) -> string)
 		if not werte then return end
 		local l = {}
-		for i, v in werte do l[i] = { text(v), (w :: any)[feld] == v, function() setzen(feld, v) end } end
+		for i, v in werte do l[i] = { text(v), (w :: any)[feld] == v and not (feld == "leute" and w.bots and Spielwahl.mehrWert(w, "bots") > 0), function() setzen(feld, v) end } end
 		table.insert(zeilen, { name, kopf, l })
 	end
 	if M.seite == 1 then
@@ -160,6 +174,7 @@ local function einstellen(m: string)
 				n.mehr[q.id] = if v == Felder.VON[q.id].vorgabe then nil else v
 				-- Alle gegen alle hat acht Stellungen, das Team-Spiel drei gegen drei: Die Spielerzahl geht mit (und lässt sich danach ändern)
 				if q.id == "rkArt" and v ~= jetzt then n.leute = if v == "alle" then Felder.PLAETZE else Spielwahl.normal(m).leute end
+				if q.id == "bots" and v > 0 then n.bots = true end -- (die Spielerzahl bleibt gemerkt, gilt so lange aber nicht)
 				M.gemerkt[m] = n
 			end
 			local l = {}

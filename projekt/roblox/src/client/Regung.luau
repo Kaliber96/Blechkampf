@@ -11,11 +11,12 @@ local Leistung = require(script.Parent.Leistung)
 local SkinLeben = require(script.Parent.SkinLeben)
 local Waffe = require(script.Parent.Waffe)
 local Effekte = require(script.Parent.Effekte)
+local ZmEinbruch = require(script.Parent.ZmEinbruch) -- Zombies klettern herein
 local Ton = require(script.Parent.Ton)
 
 local G = {}
 G.FERN = 150 -- ab hier bewegt sich nichts mehr (Studs)
-G.aufstehen = true -- neue Zombies graben sich aus dem Boden (aus für Prüfungen, die sofort eine laufende Figur brauchen)
+G.aufstehen = true -- neue Zombies ohne Einstieg graben sich aus dem Boden; im Spiel hat jeder einen (ZmEinbruch.luau). (aus für Prüfungen, die sofort eine laufende Figur brauchen)
 G.gerechnet = 0 -- so viele Figuren wurden im letzten Bild bewegt (für die Prüfung)
 
 local PI, ZWEIPI = math.pi, math.pi * 2
@@ -34,6 +35,7 @@ type Fuss = {
 	ex: number, ez: number, eh: number, ek: number, eg: number, fest: boolean, sk: number, sx: number, sz: number, sg: number, sh: number, sn: number,
 }
 type Rec = {
+	ein: any, einGanz: any, einKriecht: number, einZahl: any, neuDa: boolean, -- klettert gerade herein (ZmEinbruch.luau)
 	figur: Model, wurzel: BasePart, hum: Humanoid?, s: number, art: string, zart: number | string, name: string,
 	g: { [string]: Motor6D }, augen: { BasePart }, brocken: { BasePart },
 	pos: Vector3, v: Vector3, phase: number, saat: number, gier: number, drehTempo: number,
@@ -157,6 +159,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 		gegner = nil, gegnerAb = 0, nahe = 0, blickG = 0, blickN = 0, lang = 3, steigt = if frisch and G.aufstehen then os.clock() else -9, staub = 0, glut = figur:FindFirstChild("Glut") :: BasePart?, puls = 0,
 		sprungNach = nil, sprungVon = nil, sprungBis = 0, geh = 0, gesteWeg = nil, gesteNach = nil, luftV = 0, rutschV = 0,
 		psiV = 0, neigN = 0, neigNV = 0, neigR = 0, neigRV = 0, anteil = 0.6, spanne = 1, geht = false, wie = 0, brems = 0, bremsV = 0, land = 0, landV = 0, landW = 9, kn = 0, knV = 0,
+		ein = nil, einGanz = nil, einKriecht = 0, einZahl = nil, neuDa = frisch,
 		wipp = 0, wippV = 0, vy = 0, trag = 0, fuehrt = 1, wA = 0, wAV = 0, wS = 0, wSV = 0, wurfBis = -9, stoff = nil, ohne = 0, waffe = figur:FindFirstChild("Waffe") ~= nil, fuesse = { fussNeu(1), fussNeu(-1) },
 	})
 	return true
@@ -822,6 +825,19 @@ local function zombieStellen(r: Rec, t: number, ly: number, tempo: number, hub: 
 	r.bildAb = t
 	r.hebt += ((if r.figur:GetAttribute("Holt") == true then 1 else 0) - r.hebt) * (1 - exp(-vergangen * 6))
 	if r.hebt > 0.01 then hoch = max(hoch, r.hebt * 1.25 + sin(t * 41) * 0.03 * r.hebt) end
+	-- klettert gerade herein (ZmEinbruch.luau): den Körper bewegt r.einGanz, hier kommen nur Arme und Beine dazu
+	local kriecht, einU = 0, 0
+	local ein = r.ein
+	if ein then
+		kriecht, einU = r.einKriecht, ein.u
+		if ein.art == "gully" then
+			-- greift über den Rand, drückt sich hoch
+			hoch = max(hoch, 1.25 * (1 - weich((einU - 0.4) / 0.25)))
+			hau = max(hau, 0.8 * weich((einU - 0.45) / 0.15) * (1 - weich((einU - 0.7) / 0.2)))
+		elseif ein.art == "fenster" then
+			hoch = max(hoch, 0.85 * (1 - weich((einU - 0.5) / 0.35))) -- hält sich am Rahmen
+		end
+	end
 	-- aus dem Boden steigen: erst die Arme, dann der Rest
 	local steigt = 0
 	local versatz = hub or Vector3.zero
@@ -887,6 +903,12 @@ local function zombieStellen(r: Rec, t: number, ly: number, tempo: number, hub: 
 		local e = beuge + (z.greifEll - beuge) * greif + cos(takt - 0.6) * geh * z.pendelEll * (1 - 0.6 * greif) - greifen * x + ruck * 0.12 * x
 		e += (0.45 - e) * min(1, hoch)
 		e += (z.hauEll - e) * hau
+		if kriecht > 0 then
+			-- Ellbogen vor, der Körper zieht nach: abwechselnd, die Arme liegen neben dem Kopf
+			local zug = sin(einU * 21 + i * PI)
+			w += (2.55 + 0.45 * zug - w) * kriecht
+			e += (-0.35 - 0.35 * zug - e) * kriecht
+		end
 		if arm then arm.Transform = winkelCF(w - r.zuckX * 0.6, x * (0.1 * nahe - 0.05 + 0.35 * hau), x * (z.spreiz * (1 - 0.5 * greif) - z.runter * lauf * (0.55 + 0.45 * sin(takt)) * (1 - 0.7 * greif) * (1 - min(1, hoch)) + 0.25 * min(1, hoch) - 0.12 * hau) + r.zuckZ * 0.5) end
 		if ell then ell.Transform = winkelCF(e, x * (0.3 * hau), 0) end
 	end
@@ -925,9 +947,15 @@ local function zombieStellen(r: Rec, t: number, ly: number, tempo: number, hub: 
 			fz += (x * -0.25 - fz) * r.luft
 			kippF += (0.5 - 0.4 * faellt - kippF) * r.luft
 		end
+		if kriecht > 0 then
+			fy += 0.5 * max(0, sin(einU * 21 + i * PI)) * kriecht -- zieht abwechselnd ein Knie an
+			fz -= 0.25 * kriecht
+			kippF += (0.6 - kippF) * kriecht
+		end
 		local p = zurueckB * Vector3.new(fx, fy, fz)
 		bein(g, if i == 1 then "R" else "L", p.X - x * breit, -p.Y, p.Z, kippF, 0)
 	end
+	if r.einGanz then allesDrehen(g, r.einGanz) end
 
 	-- Zünder: Der Kern pocht, je näher ein Gegner ist, desto schneller und heller
 	local glut = r.glut
@@ -1581,6 +1609,12 @@ function G.bild(dt: number)
 			continue
 		end
 		r.rest += dt
+		if r.art == "zombie" then
+			-- auch wer gerade nicht im Bild ist: Seine Trefferzonen klettern mit
+			if r.figur:GetAttribute("EinZahl") ~= r.einZahl then ZmEinbruch.pruefen(r, t, r.neuDa) end
+			r.neuDa = false
+			if r.ein then ZmEinbruch.figur(r, t) end
+		end
 		local pos = r.wurzel.Position
 		local rel = ccf:PointToObjectSpace(pos)
 		local weit = (pos - cpos).Magnitude
@@ -1594,7 +1628,7 @@ function G.bild(dt: number)
 			continue
 		end
 		local nah = weit < nahWeite
-		if nah or (nr + i) % (if weit < 95 then 2 else 3) == 0 then
+		if nah or r.ein or (nr + i) % (if weit < 95 then 2 else 3) == 0 then
 			-- Teile können nachgeladen werden: Gelenke dann neu einsammeln
 			if t >= r.pruefAb then
 				r.pruefAb = t + 2
@@ -1633,6 +1667,10 @@ function G.start()
 		-- gleich unter die Erde damit, sonst steht der neue Zombie ein Bild lang da und verschwindet dann
 		local r = liste[#liste]
 		local cam = workspace.CurrentCamera
+		if r and r.figur == kind and r.art == "zombie" then
+			ZmEinbruch.pruefen(r, os.clock(), true)
+			ZmEinbruch.figur(r, os.clock())
+		end
 		if r and cam and r.figur == kind and r.art == "zombie" and G.aufstehen then bewegen(r, 1 / 60, os.clock(), true, (r.wurzel.Position - cam.CFrame.Position).Magnitude) end
 	end)
 	RunService:BindToRenderStep("BlechduellRegung", Enum.RenderPriority.Character.Value, G.vorBild)

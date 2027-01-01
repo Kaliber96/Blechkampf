@@ -36,19 +36,20 @@ local function seiten(l: { { any } }): { Reihe }
 	end
 	return aus
 end
-local BOT, KARTE, KOPF = { "botStaerke", BOTS }, { "karte" }, { "nurKopf", NEIN }
+-- Der Reiter „Bots“ steht in jeder Spielart mit Bots an zweiter Stelle: wie stark und wie viele (-1 = auffüllen wie immer; „Ohne Bots“ steht auf der ersten Seite)
+local BOT: { any }, KARTE, KOPF = { "Bots", { "botStaerke", BOTS }, { "bots", { -1, 1, 2, 3, 4, 5, 6, 7 } } }, { "karte" }, { "nurKopf", NEIN }
 S.MEHR = {
-	dm = seiten({ { "Regeln", KARTE, BOT, { "wieder", WARTEN }, KOPF }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN } },
+	dm = seiten({ BOT, { "Regeln", KARTE, { "wieder", WARTEN }, KOPF }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN } },
 		{ "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, { "nachladen", LADEN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
-	tdm = seiten({ { "Regeln", KARTE, BOT, { "teams", { "koennen", "zufall" } }, { "extras", { true, false } } }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN }, { "wieder", WARTEN } },
+	tdm = seiten({ BOT, { "Regeln", KARTE, { "teams", { "koennen", "zufall" } }, { "extras", { true, false } } }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN }, { "wieder", WARTEN } },
 		{ "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, KOPF, { "teamTreffbar", NEIN } }, { LAUF, { "tempo", TEMPO }, { "schwerkraft", SCHWER } } }),
-	gg = seiten({ { "Regeln", KARTE, BOT, { "wieder", WARTEN }, KOPF }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN } },
+	gg = seiten({ BOT, { "Regeln", KARTE, { "wieder", WARTEN }, KOPF }, { "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN } },
 		{ "Waffen", { "munition", MAGAZIN }, { "nachladen", LADEN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
-	bz = seiten({ { "Regeln", KARTE, BOT, { "wieder", WARTEN }, KOPF }, { "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, { "nachladen", LADEN } },
+	bz = seiten({ BOT, { "Regeln", KARTE, { "wieder", WARTEN }, KOPF }, { "Waffen", { "waffenArt", WAFFEN }, { "munition", MAGAZIN }, { "nachladen", LADEN } },
 		{ LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
-	kl = seiten({ { "Regeln", KARTE, BOT, { "extras", { true, false } } }, { "Fähigkeiten", { "startKarten", { 0, 1, 2, 3, 5 } }, { "karten", { 0, 2, 3, 4 } }, { "besonders", { "nie", "manchmal", "immer" } }, { "ring", { true, false } } },
+	kl = seiten({ BOT, { "Regeln", KARTE, { "extras", { true, false } } }, { "Fähigkeiten", { "startKarten", { 0, 1, 2, 3, 5 } }, { "karten", { 0, 2, 3, 4 } }, { "besonders", { "nie", "manchmal", "immer" } }, { "ring", { true, false } } },
 		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "schaden", SCHADEN }, { "munition", MAGAZIN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
-	rk = seiten({ { "Regeln", { "rkArt", { "team", "alle" } }, BOT, { "extras", { true, false } }, { "wetter", { true, false } } },
+	rk = seiten({ BOT, { "Regeln", { "rkArt", { "team", "alle" } }, { "extras", { true, false } }, { "wetter", { true, false } } },
 		{ "Basis", { "startSchrott", { 300, 600, 1000, 2000, 4000 } }, { "einkommen", { 50, 100, 150, 200, 300 } }, { "rkPreis", { 50, 75, 100, 150, 200 } }, { "kern", { 50, 100, 150, 200 } } },
 		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "wieder", WARTEN }, { "teamTreffbar", NEIN } }, { LAUF, { "tempo", TEMPO }, { "schwerkraft", SCHWER } } }),
 	zm = seiten({ { "Wellen", { "startWelle", { 1, 10, 20, 30, 50 } }, { "haerte", { 50, 75, 100, 150, 200 } }, { "zmTempo", { 50, 75, 100, 125, 150 } }, { "bosse", { "normal", "keine", "oft" } } },
@@ -121,6 +122,7 @@ function S.sauber(modus: string, roh: any, privat: boolean): Wahl
 		local mehr = {}
 		for _, reihe in S.MEHR[modus] or {} do
 			local v = roh.mehr[reihe.id]
+			if reihe.id == "bots" and not w.bots then continue end -- „Ohne Bots“ gilt vor jeder Zahl
 			if v ~= nil and v ~= Felder.VON[reihe.id].vorgabe and table.find(S.mehrWerte(modus, reihe), v) then mehr[reihe.id] = v end
 		end
 		w.mehr = mehr
@@ -154,7 +156,10 @@ function S.satz(modus: string, w: Wahl, privat: boolean): Felder.Regeln
 	elseif modus == "zm" then r.wellen = w.runden
 	else r.runden = w.runden end
 	if privat then r.spieler = w.leute end
-	if modus ~= "zm" then
+	if modus ~= "zm" and w.bots and S.mehrWert(w, "bots") > 0 then
+		-- feste Zahl der Bots: Sie gilt statt der Spielerzahl. Kommen Freunde dazu, bleiben es so viele (Regelfelder.bots); alle Plätze stehen offen
+		if privat then r.spieler = Felder.PLAETZE end
+	elseif modus ~= "zm" then
 		if w.leute ~= immer(modus) or privat then r.kaempfer = w.leute end
 		if not w.bots then r.bots = 0 end
 		if S.mehrWert(w, "rkArt") == "alle" then r.kaempfer = w.leute end -- (dort sind sonst acht dabei, im Menü steht aber diese Zahl)
@@ -170,10 +175,12 @@ end
 function S.vonSatz(r: Felder.Regeln): Wahl
 	local mehr = {}
 	for _, reihe in S.MEHR[r.modus] or {} do mehr[reihe.id] = r[reihe.id] end
+	local leute: number? = if r.modus == "zm" or r.kaempfer == 0 then r.spieler else r.kaempfer
+	if r.modus ~= "zm" and r.bots > 0 then leute = if r.rkArt == "alle" then Felder.PLAETZE else nil end -- feste Zahl der Bots: keine eigene Spielerzahl
 	return S.sauber(r.modus, {
 		mehr = mehr,
 		runden = if r.modus == "kl" then (if r.ziel == 0 then Felder.IMMER.kl.ziel else r.ziel) elseif r.modus == "zm" then r.wellen else r.runden,
-		zeit = r.zeit, leute = if r.modus == "zm" or r.kaempfer == 0 then r.spieler else r.kaempfer, bots = r.bots ~= 0,
+		zeit = r.zeit, leute = leute, bots = r.bots ~= 0,
 	}, true)
 end
 
@@ -227,7 +234,7 @@ function S.kurzText(modus: string, w: Wahl): string?
 	local n, t = S.normal(modus), {}
 	if w.runden ~= n.runden then table.insert(t, S.rundenKopf(modus) .. ": " .. S.rundenText(w.runden)) end
 	if w.zeit ~= 0 then table.insert(t, "Rundenlänge: " .. S.zeitText(modus, w.zeit)) end
-	if w.leute ~= n.leute then table.insert(t, "Spielerzahl: " .. w.leute) end
+	if w.leute ~= n.leute and not (w.bots and S.mehrWert(w, "bots") > 0) then table.insert(t, "Spielerzahl: " .. w.leute) end
 	if w.bots ~= n.bots then table.insert(t, "Ohne Bots") end
 	for _, reihe in S.MEHR[modus] or {} do
 		local v = S.mehrWert(w, reihe.id)

@@ -79,6 +79,10 @@ local function allesFrei(p: any)
 	for _, x in Neuheiten.LISTE do -- auch, was erst noch kommt: So kann er es vorher anprobieren
 		if x.art == "hut" then p.huete[tostring(x.nr)] = true end
 	end
+	for _, x in F.PASS_TEILE do -- die Teile aus dem Pass stehen außerhalb der Listen
+		local feld = ({ h = "huete", a = "auren", f = "schuesse" } :: { [string]: string })[x.t]
+		p[feld][tostring(x.i)] = true
+	end
 	for sorte, s in Zier.SORTEN do
 		local nr = 1
 		while Zier.stueck(sorte, nr) do

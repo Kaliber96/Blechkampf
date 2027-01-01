@@ -126,12 +126,12 @@ function V.ohneZufall(r: any): any
 	return if wert then { k = "c", v = wert * (r.n or 1) } else r
 end
 
--- Was die Pass+-Reihe einer ganzen Saison enthält (für die Karte vor dem Kauf). ohneZufall = Fassung ohne Kisten
+-- Was die Pass+-Reihe einer ganzen Saison enthält (für die Karte vor dem Kauf). ohneZufall = Fassung ohne Kisten, saison = welche (fehlt sie: heute)
 export type Inhalt = { stufen: number, coins: number, juwelen: number, kisten: number, skin: number?, ersatz: number }
-function V.inhalt(ohneZufall: boolean?): Inhalt
+function V.inhalt(ohneZufall: boolean?, saison: string?): Inhalt
 	local s: Inhalt = { stufen = F.D.PASS.stufen, coins = 0, juwelen = 0, kisten = 0, skin = nil, ersatz = 0 }
 	for n = 1, s.stufen do
-		local r = F.passLohn("p", n)
+		local r = F.passLohn("p", n, nil, saison)
 		if ohneZufall then r = V.ohneZufall(r) end
 		if r.k == "c" then
 			s.coins += r.v

@@ -47,7 +47,7 @@ R.FELDER = {
 	{ id = "bots", gruppe = "runde", art = "wahl", vorgabe = -1, liste = { -1, 0, 1, 2, 3, 4, 5, 6, 7 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk"), frei = true }, -- -1 = auffüllen wie immer
 	{ id = "kaempfer", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 2, 3, 4, 5, 6, 7, 8 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk"), frei = true }, -- so viele stehen auf dem Feld, Menschen und Bots zusammen; 0 = wie immer
 	{ id = "runden", gruppe = "runde", art = "wahl", vorgabe = 1, liste = { 1, 2, 3, 5 }, modi = nur("dm", "tdm", "gg", "bz", "rk"), frei = true }, -- so viele Matches hintereinander (Klassik zählt Rundensiege: „ziel“)
-	{ id = "botStaerke", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 1, 2, 3 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk") }, -- 0 = passend zu den Spielern, 1 leicht, 2 normal, 3 schwer
+	{ id = "botStaerke", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 1, 2, 3 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk"), frei = true }, -- 0 = passend zu den Spielern, 1 leicht, 2 normal, 3 schwer
 	{ id = "zeit", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 60, 90, 120, 180, 240, 300, 360, 420, 480, 600, 900, 1200 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk") }, -- Sekunden; in Klassik je Runde
 	{ id = "ziel", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200 }, modi = nur("dm", "tdm", "bz", "kl") },
 	{ id = "extras", gruppe = "runde", art = "schalter", vorgabe = true, modi = nur("tdm", "kl", "rk") }, -- alles Neue der Spielart (Ereignisse, Belohnungen, Sonderrunden)
@@ -113,6 +113,8 @@ function R.bots(satz: any, menschen: number, vorgabe: number): (number, boolean)
 		return if n < 0 then soll else math.min(soll, n), true
 	end
 	if n < 0 then return vorgabe, false end
+	-- Zwei Teams: nie einer mehr auf einer Seite (ein Mensch und zwei Bots → drei Bots)
+	if n > 0 and menschen > 0 and (satz.modus == "tdm" or satz.modus == "rk" and satz.rkArt ~= "alle") and (menschen + n) % 2 == 1 then n += 1 end
 	return math.clamp(n, if menschen < 2 then 1 else 0, math.max(0, R.PLAETZE - menschen)), true -- allein gegen niemanden gäbe es kein Match
 end
 -- Sind alle Plätze besetzt: wie viele Bots stehen dann dabei? (wenigstens, höchstens – solange Neulinge mitspielen, bleiben bis zu drei)

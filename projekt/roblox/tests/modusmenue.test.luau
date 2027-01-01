@@ -231,6 +231,21 @@ abschnitt("Öffentlich", function()
 		if b then b.Activated:Fire() end
 		lauf(0.05)
 	end
+	local pg = ich:FindFirstChild("PlayerGui")
+	local function sichtbar(name: string): boolean
+		for _, g in pg:GetDescendants() do
+			if g.Name == name and g.Visible then return true end
+		end
+		return false
+	end
+	lauf(1.2)
+	local offen = sichtbar("Hud") or sichtbar("NaechstesZiel") or sichtbar("GestenKnopf")
+	MM.zu()
+	lauf(1.2)
+	local danach = sichtbar("Hud") and sichtbar("GestenKnopf")
+	pruefe("Solange das Runden-Menü offen ist, liegt nichts von der Lobby-Anzeige darüber; danach ist sie wieder da", not offen and danach, tostring(offen) .. ", danach " .. tostring(danach))
+	MM.auf(1)
+	lauf(0.1)
 	local w = MM.gemerkt.dm
 	pruefe("Die Knöpfe stellen Runden, Länge, Spielerzahl und Bots ein", w ~= nil and w.runden == 3 and w.zeit == 180 and w.leute == 4 and w.bots == false)
 	knopf("Los").Activated:Fire()
@@ -260,7 +275,7 @@ abschnitt("Öffentlich", function()
 	-- Regeln: Karte und doppeltes Leben am Portal einstellen
 	MM.auf(1)
 	lauf(0.1)
-	for _, name in { "Seite_2", "Wahl_karte_4", "Wahl_karte_4", "Wahl_botStaerke_4", "Seite_3", "Wahl_leben_4" } do
+	for _, name in { "Seite_2", "Wahl_botStaerke_4", "Seite_3", "Wahl_karte_4", "Wahl_karte_4", "Seite_4", "Wahl_leben_4" } do
 		knopf(name).Activated:Fire()
 		lauf(0.05)
 	end
@@ -272,11 +287,69 @@ abschnitt("Öffentlich", function()
 	pruefe("Das Match läuft auf dieser Karte mit doppeltem Leben und zählt nicht für Coins und XP", Privat.welt.Z.karte == 2 and Kampf.von(ich).maxHp >= 190 and G.privat == true and G.lohn(true) == 0 and G.lohn(false) == 0, string.format("Karte %s, Leben %d", tostring(Privat.welt.Z.karte), Kampf.von(ich).maxHp))
 	zurLobby()
 	pruefe("Danach ist alles wieder normal", G.privat == false and G.lohn(false) == 1)
+	-- Der Reiter „Bots“: in jeder Spielart mit Bots an zweiter Stelle, mit Stärke und Anzahl
+	local fehlt = {}
+	for _, m in { "dm", "tdm", "gg", "bz", "kl", "rk" } do
+		MM.auf(nummerVon(m))
+		lauf(0.05)
+		knopf("Seite_2").Activated:Fire()
+		lauf(0.05)
+		for _, n in { "Wahl_botStaerke_2", "Wahl_botStaerke_3", "Wahl_botStaerke_4", "Wahl_bots_2", "Wahl_bots_8" } do
+			if not knopf(n) then table.insert(fehlt, m .. " " .. n) end
+		end
+		MM.zu()
+	end
+	pruefe("Jede Spielart mit Bots hat den Reiter „Bots“ mit Leicht, Mittel, Schwer und 1 bis 7 Bots", #fehlt == 0 and SW.reiter("zm")[1] ~= "Bots", table.concat(fehlt, ", "))
+	MM.gemerkt.dm = nil
+	MM.auf(1)
+	lauf(0.05)
+	for _, name in { "Seite_2", "Wahl_botStaerke_2", "Wahl_bots_6" } do
+		knopf(name).Activated:Fire()
+		lauf(0.05)
+	end
+	local bw = MM.gemerkt.dm
+	pruefe("„Leicht“ und fünf Bots: Es kostet keine Coins und XP", bw.mehr.botStaerke == 1 and bw.mehr.bots == 5 and bw.leute == 6 and not SW.spass("dm", bw), SW.kurzText("dm", bw))
+	knopf("Los").Activated:Fire()
+	assert(bis(spielt, 40), "das Match mit fünf Bots beginnt nicht")
+	lauf(1)
+	local nb, stark = 0, 0
+	for _, k in Kampf.liste do
+		if k.bot then
+			nb += 1
+			stark = math.max(stark, 1 / Kampf.botWerte(k, Kampf.von(ich)).react)
+		end
+	end
+	pruefe("Im Match sind es genau fünf, und sie brauchen mindestens 0,6 s, bis sie reagieren", nb == 5 and 1 / stark >= 0.6 and G.privat == false, string.format("%d Bots, schnellster %.2f s", nb, 1 / stark))
+	zurLobby()
+	MM.auf(1)
+	lauf(0.05)
+	knopf("Wahl_Bots_2").Activated:Fire()
+	lauf(0.05)
+	do -- aus der Durchsicht von R-4.13
+		local s1 = SW.satz("dm", SW.sauber("dm", { mehr = { bots = 1 } }, true), true)
+		local z = SW.vonSatz(s1)
+		pruefe("Private Runde mit einem Bot: Alle acht Plätze bleiben für Freunde offen, und das Menü zeigt weiter „1“", s1.spieler == 8 and s1.bots == 1 and z.mehr.bots == 1 and z.leute == SW.normal("dm").leute and not string.find(SW.kurzText("dm", z) or "", "Spielerzahl", 1, true),
+			s1.spieler .. " Plätze, " .. tostring(SW.kurzText("dm", z)))
+		local schief = {}
+		for _, modus in { "tdm", "rk" } do
+			for bots = 1, 7 do
+				for m = 1, 8 do
+					local n = Fe.bots(SW.satz(modus, SW.sauber(modus, { mehr = { bots = bots } }, false), false), m, 0)
+					if (m + n) % 2 == 1 or m + n > 8 then table.insert(schief, modus .. " " .. m .. "+" .. n) end
+				end
+			end
+		end
+		local dm = Fe.bots(SW.satz("dm", SW.sauber("dm", { mehr = { bots = 2 } }, false), false), 1, 0)
+		pruefe("Feste Zahl der Bots: In Team-Spielen sind beide Seiten gleich groß, sonst kommen genau so viele", #schief == 0 and dm == 2, table.concat(schief, ", ") .. " / " .. dm)
+	end
+	pruefe("„Ohne Bots“ löscht die Zahl wieder", MM.gemerkt.dm.bots == false and (MM.gemerkt.dm.mehr or {}).bots == nil)
+	MM.zu()
+	MM.gemerkt.dm = { runden = 2, zeit = 0, leute = 6, bots = true }
 	-- Zurücksetzen
 	MM.auf(1)
 	lauf(0.1)
 	local grau = knopf("Normal").Active
-	knopf("Seite_3").Activated:Fire()
+	knopf("Seite_4").Activated:Fire()
 	lauf(0.05)
 	knopf("Wahl_heilen_3").Activated:Fire()
 	lauf(0.05)
@@ -287,7 +360,7 @@ abschnitt("Öffentlich", function()
 	-- Raketenkrieg: alle gegen alle, am Portal gewählt, ist eine gewöhnliche Runde
 	MM.auf(nummerVon("rk"))
 	lauf(0.1)
-	knopf("Seite_2").Activated:Fire()
+	knopf("Seite_3").Activated:Fire()
 	lauf(0.05)
 	knopf("Wahl_rkArt_2").Activated:Fire()
 	lauf(0.05)

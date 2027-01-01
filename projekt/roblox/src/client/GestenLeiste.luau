@@ -59,7 +59,7 @@ function L.inLobby(): (boolean, boolean)
 	return (w.Position - boden.Position).Magnitude < 180, false
 end
 local function frei(): boolean
-	return L.inLobby() and not Gui.menuOffen and not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible)
+	return L.inLobby() and not Gui.menuOffen and not Gui.modusOffen and not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible)
 end
 
 function L.machen(nr: number): boolean

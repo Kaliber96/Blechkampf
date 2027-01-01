@@ -4,12 +4,12 @@
 -- Bewegte Teile hängen an Gelenken „HutZug“. Verstellt werden sie nur auf dem Rechner, der sie zeigt: SkinLeben.luau im Match und in der
 -- Lobby, Buehne.luau im Menü. Alles ist Zierde: Kugeln gehen hindurch.
 -- Maße in Studs bei Größe 1, vom Scheitel des Helms aus: oben +y, vorn −z, rechts +x. Die Augen beginnen bei y = −0,41, die Ohren reichen bis x = 0,72.
--- Neuer Hut: eine Funktion in HUT, danach seine Bewegung. Nummern ab 1001 sind Hüte aus dem Laden (Kaufteile.luau).
+-- Neuer Hut: eine Funktion in HUT, danach seine Bewegung. Nummern ab 501 gibt es nur im Blech-Pass (Passmonat.luau), ab 1001 sind es Hüte aus dem Laden (Kaufteile.luau).
 local HB = {}
 
 local C, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
-local sin, cos, abs, exp, clamp, PI = math.sin, math.cos, math.abs, math.exp, math.clamp, math.pi
+local sin, cos, abs, min, exp, clamp, PI = math.sin, math.cos, math.abs, math.min, math.exp, math.clamp, math.pi
 local GOLD, WEISS, CREME, SCHWARZ, STAHL, ROT, PINK, GELB = C(255, 184, 48), C(240, 238, 228), C(236, 222, 190), C(34, 36, 46), C(150, 158, 174), C(206, 30, 38), C(255, 92, 150), C(255, 212, 64)
 local STEHT = W(0, 0, PI / 2) -- Walze mit senkrechter Achse
 local VORN = W(0, PI / 2, 0) -- Walze mit Achse nach vorn
@@ -734,6 +734,44 @@ HUT[27] = function(h: Zeichner)
 	h.licht(function(l: Leben)
 		l.farbe(6, C(255, 80, 10):Lerp(C(255, 160, 40), 0.5 + 0.5 * sin(l.t * 15)))
 		l.farbe(13, C(180, 60, 10):Lerp(C(255, 176, 60), 0.5 + 0.5 * sin(l.t * 13)))
+	end)
+end
+
+-- ---------- 501 Anglerlaterne (nur aus dem Blech-Pass, Passmonat.luau): Maul eines Tiefseefischs, an der Angel baumelt ein Licht ----------
+HUT[501] = function(h: Zeichner)
+	local HAUT, RUECKEN, ZAHN, MAUL, LICHT = C(24, 74, 88), C(12, 42, 56), C(236, 232, 206), C(70, 14, 36), C(110, 255, 220)
+	h.t("e", V(1.5, 1.12, 1.66), CF(0, 0.02, 0.06), HAUT, M.SmoothPlastic, 0.06) -- Kopf des Fischs
+	h.t("e", V(1.3, 0.34, 0.9), CF(0, -0.16, -0.42), MAUL, M.SmoothPlastic) -- offenes Maul über den Augen
+	-- die Angel: zwei Stücke, am Ende die Laterne
+	h.zug(CF(0, 0.5, -0.1))
+	h.t("z", V(0.78, 0.09, 0.09), CF(0, 0.3, -0.22) * W(0, PI / 2, 0) * W(0, 0, 0.94), RUECKEN, M.SmoothPlastic)
+	h.zug(CF(0, 0.6, -0.44), 1)
+	h.t("z", V(0.56, 0.06, 0.06), CF(0, -0.02, -0.26) * W(0, PI / 2, 0) * W(0, 0, -0.1), RUECKEN, M.SmoothPlastic)
+	h.zug(CF(0, -0.05, -0.52), 2)
+	h.t("k", V(0.32, 0.32, 0.32), CF(0, -0.2, 0), LICHT, M.Neon)
+	h.fest()
+	-- Glotzaugen und Zähne: in der Mitte lang, außen kurz
+	for _, x in { -0.5, 0.5 } do h.t("k", V(0.3, 0.3, 0.3), CF(x, 0.18, -0.52), C(226, 255, 236), M.Neon) end
+	for _, x in { -0.17, 0.17, -0.48, 0.48 } do
+		h.t("e", V(0.14, if abs(x) < 0.3 then 0.34 else 0.26, 0.12), CF(x, -0.25, -0.87 + 0.6 * x * x) * W(0.12, 0, 0), ZAHN, M.SmoothPlastic, 0.05)
+	end
+	-- Rückenflosse und Seitenflossen
+	h.t("e", V(0.1, 0.72, 0.86), CF(0, 0.5, 0.5) * W(-0.5, 0, 0), RUECKEN, M.SmoothPlastic)
+	h.zug(CF(-0.7, 0.02, 0.24))
+	h.t("e", V(0.56, 0.1, 0.46), CF(-0.2, 0.06, 0.1) * W(0, 0.3, -0.5), RUECKEN, M.SmoothPlastic)
+	h.zug(CF(0.7, 0.02, 0.24))
+	h.t("e", V(0.56, 0.1, 0.46), CF(0.2, 0.06, 0.1) * W(0, -0.3, 0.5), RUECKEN, M.SmoothPlastic)
+	h.fest()
+	h.bewegt(function(l: Leben)
+		-- die Angel federt nach, die Laterne pendelt daran
+		local t = l.t
+		l.stell(1, W(clamp(l.b.Z * 0.7 + 0.05 * sin(t * 1.5), -0.4, 0.4), 0, clamp(-l.b.X * 0.7 + 0.06 * sin(t * 1.1), -0.4, 0.4)))
+		l.stell(2, W(clamp(l.b.Z * 0.8 + 0.07 * sin(t * 1.5 - 0.7), -0.4, 0.4), 0, clamp(-l.b.X * 0.8 + 0.07 * sin(t * 1.1 - 0.7), -0.4, 0.4)))
+		l.stell(3, W(clamp(l.b.Z * 1.6 + 0.14 * sin(t * 2.1), -0.8, 0.8), 0, clamp(-l.b.X * 1.6 + 0.12 * sin(t * 1.7), -0.8, 0.8)))
+		for i = 4, 5 do l.stell(i, W(0, 0, (if i == 4 then -1 else 1) * (0.16 * sin(t * (3 + 0.3 * min(l.tempo, 14))) + 0.05))) end
+	end)
+	h.licht(function(l: Leben)
+		l.farbe(5, LICHT:Lerp(C(30, 150, 190), 0.3 + 0.3 * sin(l.t * 2.3)))
 	end)
 end
 

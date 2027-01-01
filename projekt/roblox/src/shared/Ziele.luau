@@ -81,6 +81,7 @@ function Z.teilAusText(text: any): { t: string, i: number }?
 		for _, l in { F.ZIER_TEILE, F.MYTHISCH } do
 			for _, x in l do (n :: any)[F.lohnText({ k = "i", t = x.t, i = x.i })] = { t = x.t, i = x.i } end
 		end
+		for _, x in F.PASS_TEILE do (n :: any)[F.lohnText({ k = "i", t = x.t, i = x.i })] = { t = x.t, i = x.i } end
 		nachText = n
 	end
 	return (n :: any)[text]
@@ -358,7 +359,7 @@ function Z.fast(p: any): (string, number)
 		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis zur Bonus-Kiste", rest / FD.PASS.punkte)
 	elseif type(B) == "table" then
 		local rest = B.tok % FD.PASS.punkte
-		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1) .. ": " .. F.lohnText(F.passLohn("f", B.stufe + 1)), rest / FD.PASS.punkte)
+		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1) .. ": " .. F.lohnText(F.passGewinn(F.passLohn("f", B.stufe + 1, nil, B.s), F.passBesitz(p))), rest / FD.PASS.punkte)
 	end
 	return text, math.max(0, best)
 end
@@ -396,7 +397,7 @@ function Z.nahe(p: any, e: any): { Nah }
 	local B = p.pass
 	if type(B) == "table" and B.stufe < FD.PASS.stufen and (tonumber(e.punkte) or 0) > 0 then
 		local rest = B.tok % FD.PASS.punkte
-		local lohn = F.passLohn("f", B.stufe + 1)
+		local lohn = F.passGewinn(F.passLohn("f", B.stufe + 1, nil, B.s), F.passBesitz(p))
 		dazu({ art = "pass", titel = "Blech-Pass Stufe " .. (B.stufe + 1), text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. F.lohnText(lohn), anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte,
 			bild = if lohn.k == "box" then { "k", table.find(F.KISTEN_ARTEN, lohn.b) } else nil, wohin = "pass" })
 	end

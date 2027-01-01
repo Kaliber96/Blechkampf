@@ -507,17 +507,17 @@ do
 	local nr = (F :: any).PASS_SKIN or -1
 	local function nie(_: number): boolean return false end
 	local function alles(_: number): boolean return true end
-	local function ausser(i: number): boolean return i ~= nr end -- hat alles, nur ihn nicht
+	local function ausser(i: number): boolean return i < nr end -- hat alles, nur ihn und die anderen aus dem Pass+ nicht
 	local s = D.SKINS[nr + 1]
 	local mythen = 0
-	for i0 in D.SKINS do if F.skinSelten(i0 - 1) == "m" then mythen += 1 end end
-	local l = F.passLohn("p", 50)
-	ok(s ~= nil and nr == 54 and #D.SKINS == 55 and #FD.SKIN_PREIS == 55 and #FD.SKIN_SELTEN == 55 and D.SKINS[54].n == "Ewige Legende" and mythen == 1 and F.skinSelten(nr) == "m" and not s.bp and l.k == "i" and l.t == "s" and l.i == nr and F.teilSelten(l) == "m",
+	for i0, x in D.SKINS do if F.skinSelten(i0 - 1) == "m" then mythen += if x.ps then 1 else 99 end end
+	local l = F.passLohn("p", 50, nil, (F :: any).PASS_ERSTER) -- (die Skins der Monate danach: tests/passmonat.test.luau)
+	ok(s ~= nil and nr == 54 and #D.SKINS >= 55 and #FD.SKIN_PREIS == #D.SKINS and #FD.SKIN_SELTEN == #D.SKINS and D.SKINS[54].n == "Ewige Legende" and mythen == #D.SKINS - 54 and F.skinSelten(nr) == "m" and not s.bp and l.k == "i" and l.t == "s" and l.i == nr and F.teilSelten(l) == "m",
 		"Pass+ Stufe 50: der mythische Skin, hinten angehängt (alte Nummern bleiben)", if s then s.n else "fehlt")
 	ok(nr > 0 and F.lohnText(l) == "Skin „" .. (if s then s.n else "?") .. "“" and F.passLohn("f", 50).b == "m", "Pass+ Stufe 50: beim Namen genannt, die freie Reihe bleibt")
 	-- Er kommt nur aus dem Pass+: Kisten, Glücksleiste, Pech-Schutz, Tagesshop und Level-Geschenk ziehen ihn nie – auch nicht, wenn sonst nichts mehr fehlt
 	local daneben: { string } = {}
-	local function pruef(woher: string, x: any) if x and x.k ~= "c" and x.t ~= "h" and (x.i or x) == nr then table.insert(daneben, woher) end end
+	local function pruef(woher: string, x: any) if x and x.k ~= "c" and x.t ~= "h" and (x.i or x) >= nr and (x.i or x) < 1000 then table.insert(daneben, woher) end end
 	for _ = 1, 800 do
 		for _, hat in { nie, ausser } do
 			for _, art in F.KISTEN_ARTEN do
@@ -533,10 +533,10 @@ do
 	end
 	for t = 20000, 20800 do for _, x in F.tagesShop(t) do if x.t == "s" and x.i == nr then table.insert(daneben, "Tagesshop") end end end
 	ok(nr > 0 and #daneben == 0 and F.geschenk(ausser, 0.5) == nil and F.prestigeSkin(11) == nil, "Der mythische Skin steckt in keiner Kiste, keinem Shop und keinem Geschenk", table.concat(daneben, ", "))
-	-- Sammlung: Wer ihn hat, hat ihn (1 von 1 mythisch); wer ihn nicht hat, dem fehlt nichts zu 100 %
+	-- Sammlung: Wer ihn hat, hat ihn (und er zählt auch bei „gibt es“); wer ihn nicht hat, dem fehlt nichts zu 100 %
 	local h1, a1, _, je1 = F.sammlung(ausser, alles)
 	local h2, a2, jeH2, je2 = F.sammlung(alles, alles)
-	ok(nr > 0 and h1 == a1 and je1.m == nil and h2 == a2 and a2 == a1 + 1 and je2.m == 1 and jeH2.m == 1, "Sammlung: Der mythische Skin zählt, sobald man ihn hat; ohne ihn sind 100 % trotzdem möglich", h1 .. "/" .. a1 .. " und " .. h2 .. "/" .. a2)
+	ok(nr > 0 and h1 == a1 and je1.m == nil and h2 == a2 and a2 == a1 + #D.SKINS - 54 and je2.m == #D.SKINS - 54 and jeH2.m == je2.m, "Sammlung: Der mythische Skin zählt, sobald man ihn hat; ohne ihn sind 100 % trotzdem möglich", h1 .. "/" .. a1 .. " und " .. h2 .. "/" .. a2)
 	-- Ersatz und Tauschgewinn: Juwelen der Reihe samt Ersatz bleiben unter dem Juwelen-Preis; alles zu kaufen bringt weniger zurück, als es kostet
 	local ersatz = if nr > 0 then (F :: any).passGewinn(l, alles) else {}
 	local juwelen, wert = 0, 0
@@ -587,7 +587,7 @@ end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")
 ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 600 and F.passLohn("p", 2, true).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")
-ok(F.passLohn("p", 1).v == 700 and F.passLohn("p", 1).statt == "Pass-Chrom" and F.passLohn("f", 25).statt == "Glutspur" and F.passLohn("f", 25).v == 2000, "Blech-Pass: Teile, die es hier nicht gibt, werden zu 2.000 Coins (Pass+: 700)")
+ok(F.passLohn("p", 1).v == 700 and F.passLohn("p", 1).statt == "Pass-Chrom" and F.passLohn("f", 25, nil, "2027-01").statt == "Glutspur" and F.passLohn("f", 25, nil, "2027-01").v == 2000, "Blech-Pass: Teile, die es hier nicht gibt, werden zu 2.000 Coins (Pass+: 700)")
 ok(F.saison(1796601600) == "2026-12", "Saison = Kalendermonat", F.saison(1796601600))
 ok(F.saisonTage(1797897600) == 10 and F.saisonTage(1798675200) == 1 and F.saisonTage(1798761600) == 31, "Saison: Resttage (22.12. = 10, 31.12. = 1, 1.1. = 31)", F.saisonTage(1797897600) .. "/" .. F.saisonTage(1798675200) .. "/" .. F.saisonTage(1798761600))
 -- Prestige und Skins

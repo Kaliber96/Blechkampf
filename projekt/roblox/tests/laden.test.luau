@@ -162,7 +162,7 @@ end
 -- ---------- 2) Kaufteile stecken nirgends drin, wo man etwas erspielt ----------
 if teil(2) then
 	local z = { #D.SKINS, #MD.HUETE, #Zier.AUREN, #Zier.SCHUESSE }
-	pruefe("Nachschlagen geht, Zählen sieht die Teile nicht", z[1] == 55 and z[2] == 27 and z[3] == 36 and z[4] == 21 and D.SKINS[1002].n == "Frische Farbe" and MD.HUETE[1002].n == "Grubenlampe" and Zier.stueck("a", 1002).n == "Warnlichter" and D.SKINS[1500] == nil and Zier.stueck("s", 1999) == nil, table.concat(z, "/"))
+	pruefe("Nachschlagen geht, Zählen sieht die Teile nicht", z[1] == 54 + #geladen["shared/Passmonat"].SKINS and z[2] == 27 and z[3] == 36 and z[4] == 21 and D.SKINS[1002].n == "Frische Farbe" and MD.HUETE[1002].n == "Grubenlampe" and Zier.stueck("a", 1002).n == "Warnlichter" and D.SKINS[1500] == nil and Zier.stueck("s", 1999) == nil, table.concat(z, "/"))
 	local drin = false
 	for _, liste in { D.SKINS, MD.HUETE, Zier.AUREN, Zier.SCHUESSE } do
 		for i in liste do

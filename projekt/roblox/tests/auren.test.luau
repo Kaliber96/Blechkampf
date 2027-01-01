@@ -16,6 +16,7 @@ local KAUF = {}
 for _, x in holen("shared/Kaufteile").TEILE do
 	if x.art == "aura" and AuraBau.BAU[x.n] then ALLE[x.nr] = Zi.AUREN[x.nr] table.insert(KAUF, x.nr) end
 end
+for _, x in holen("shared/Passmonat").TEILE do if x.art == "aura" then ALLE[x.nr] = Zi.AUREN[x.nr] end end -- und die aus dem Blech-Pass
 local gut, schlecht = 0, 0
 local function pruefe(was: string, ok: boolean, mehr: any?)
 	if ok then gut += 1 else schlecht += 1 end

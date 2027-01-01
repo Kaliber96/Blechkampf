@@ -579,13 +579,22 @@ end
 -- niemand verliert Erspieltes, nur weil er am Monatsletzten nicht mehr auf „Alles abholen“ gedrückt hat.
 local geben: (p: any, r: any) -> ()
 local saisonText: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any -- was gutgeschrieben wurde: steht bis zum Verlassen im Profil (Meldung und Pass-Seite)
--- Der mythische Skin kam mitten in der Saison dazu: Wer die letzte Stufe des Pass+ da schon abgeholt hatte, bekommt ihn nachträglich.
--- Genau einmal: Danach gehört er ihm, und seither gibt es diese Stufe nie ohne ihn.
-local function passSkinNach(p: any)
-	local B, nr = p.bp, tostring(F.PASS_SKIN)
-	if not B.own or not B.cp[tostring(FD.PASS.stufen)] or p.skins[nr] then return end
-	p.skins[nr] = true
-	saisonText[p] = "Neu im Pass+, Stufe " .. FD.PASS.stufen .. ": " .. F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN }) .. " gehört jetzt dir."
+-- Skin und Teil des Monats nachreichen: Wer die Stufe schon abgeholt hat, das Teil aber nicht besitzt, hat sie auf einem Server mit älterer Fassung geholt
+-- (beim Drachenfürsten: bevor es ihn gab; beim Monatswechsel: während noch alte Server liefen). Genau einmal: Danach gehört es ihm.
+-- Was er auf der Stufe damals bekommen hat, bleibt ihm.
+local function passTeileNach(p: any)
+	local B = p.bp
+	local texte: { string } = {}
+	local function nach(spur: string, stufe: number, weg: any, wo: string)
+		local r = if weg[tostring(stufe)] then F.passLohn(spur, stufe, nil, B.s) else nil
+		if not r or r.k ~= "i" or F.passBesitz(p)(r.i, r.t) then return end
+		local teil = { k = "i", t = r.t, i = r.i }
+		geben(p, teil)
+		table.insert(texte, "Neu im " .. wo .. ", Stufe " .. stufe .. ": " .. F.lohnText(teil) .. " gehört jetzt dir.")
+	end
+	nach("f", F.PASS_MITTE, B.cf, "Blech-Pass")
+	if B.own then nach("p", FD.PASS.stufen, B.cp, "Pass+") end
+	if #texte > 0 then saisonText[p] = table.concat(texte, " · ") end
 end
 -- So viele ungeöffnete Kisten hat er, alle Arten zusammen
 local function kistenZahl(p: any): number
@@ -593,24 +602,26 @@ local function kistenZahl(p: any): number
 	for _, art in F.KISTEN_ARTEN do n += p.boxes[art] or 0 end
 	return n
 end
--- Was seit `vor` (Coins, Juwelen, Kisten, mythischer Skin) dazugekommen ist, als Text
-local function zuwachs(p: any, vor: { any }): string
-	local was: { string } = {}
-	if p.skins[tostring(F.PASS_SKIN)] and not vor[4] then table.insert(was, F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN })) end
+-- Was seit `vor` (Coins, Juwelen, Kisten) dazugekommen ist, als Text. teile = Namen der Skins und anderen Teile, die dabei waren (reiheZahlen)
+local function zuwachs(p: any, vor: { any }, teile: { string }): string
+	local was: { string } = table.clone(teile)
 	if p.coins > vor[1] then table.insert(was, "+" .. F.punkte(p.coins - vor[1]) .. " Coins") end
 	if p.gems > vor[2] then table.insert(was, "+" .. F.punkte(p.gems - vor[2]) .. " Juwelen") end
 	local k = kistenZahl(p) - vor[3]
 	if k > 0 then table.insert(was, "Kisten: " .. k) end
 	return table.concat(was, " · ")
 end
--- Alle offenen Stufen einer Reihe gutschreiben. tok = Pass-Punkte, weg = schon abgeholt. Gibt die Anzahl zurück
-local function reiheZahlen(p: any, spur: string, tok: any, weg: any, alt: boolean, ohneZufall: boolean): number
+-- Alle offenen Stufen einer Reihe gutschreiben. saison = zu welcher sie gehört (deren Skin und Teil gibt es), tok = Pass-Punkte, weg = schon abgeholt.
+-- Gibt die Anzahl zurück, die Namen neuer Teile kommen in `teile`
+local function reiheZahlen(p: any, spur: string, saison: string, tok: any, weg: any, alt: boolean, ohneZufall: boolean, teile: { string }): number
 	local n = 0
 	for stufe = 1, F.passStufe(tonumber(tok) or 0) do
-		local r = F.passLohn(spur, stufe, alt)
+		local r = F.passLohn(spur, stufe, alt, saison)
 		if r and not (weg and weg[tostring(stufe)]) then
 			if ohneZufall then r = Verkauf.ohneZufall(r) end
-			geben(p, F.passGewinn(r, function(i: number): boolean return p.skins[tostring(i)] == true end))
+			r = F.passGewinn(r, F.passBesitz(p))
+			geben(p, r)
+			if r.k == "i" then table.insert(teile, F.lohnText({ k = "i", t = r.t, i = r.i })) end
 			n += 1
 		end
 	end
@@ -618,14 +629,14 @@ local function reiheZahlen(p: any, spur: string, tok: any, weg: any, alt: boolea
 end
 local function pass(p: any): any
 	local s = F.saison(os.time())
-	passSkinNach(p)
+	passTeileNach(p)
 	if p.bp.s ~= s then
 		local alt = p.bp
 		p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} }
-		local vor = { p.coins, p.gems, kistenZahl(p), p.skins[tostring(F.PASS_SKIN)] == true }
-		local n = reiheZahlen(p, "f", alt.tok, alt.cf, F.passAlt(alt), false)
+		local vor, teile = { p.coins, p.gems, kistenZahl(p) }, {} :: { string }
+		local n = reiheZahlen(p, "f", alt.s, alt.tok, alt.cf, F.passAlt(alt), false, teile)
 		if alt.own then
-			n += reiheZahlen(p, "p", alt.tok, alt.cp, F.passAlt(alt), alt.z == true and Verkauf.an())
+			n += reiheZahlen(p, "p", alt.s, alt.tok, alt.cp, F.passAlt(alt), alt.z == true and Verkauf.an(), teile)
 		elseif Verkauf.an() then
 			-- Vielleicht gehört ihm der Pass für Robux: Das weiß nur Roblox. Bis zur Antwort bleiben die offenen Stufen liegen (robuxPass)
 			local offen = false
@@ -637,7 +648,7 @@ local function pass(p: any): any
 				p.bpo[alt.s] = { tok = math.min(alt.tok, FD.PASS.stufen * FD.PASS.punkte), cp = alt.cp }
 			end
 		end
-		if n > 0 then saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. zuwachs(p, vor) end
+		if n > 0 then saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. zuwachs(p, vor, teile) end
 		p.bp.z = alt.z
 	end
 	return p.bp
@@ -657,11 +668,11 @@ local function robuxPass(sp: Player, p: any)
 		-- Bis zehn Minuten nach dem Monatswechsel warten: Ein Kauf auf der Webseite kommt beim laufenden Server verspätet an
 		if not Kauf.wartet(sp) and not p.bpo[F.saison(os.time() - 600)] then p.bpo = nil end
 	elseif sperre ~= nil then
-		local vor = { p.coins, p.gems, kistenZahl(p), p.skins[tostring(F.PASS_SKIN)] == true }
+		local vor, teile = { p.coins, p.gems, kistenZahl(p) }, {} :: { string }
 		local alles = p.bpo
 		p.bpo = nil
-		for _, x in alles do reiheZahlen(p, "p", x.tok, x.cp, false, sperre) end
-		sagen(sp, "Offene Pass+-Belohnungen gutgeschrieben: " .. zuwachs(p, vor))
+		for s, x in alles do reiheZahlen(p, "p", s, x.tok, x.cp, false, sperre, teile) end
+		sagen(sp, "Offene Pass+-Belohnungen gutgeschrieben: " .. zuwachs(p, vor, teile))
 	end
 end
 -- Darf er gerade keine Kisten für Coins oder Juwelen bekommen? Nur Käufer des Robux-Passes, bei denen Roblox bezahlten Zufall sperrt
@@ -732,7 +743,7 @@ local function hatSkin(p: any): (number) -> boolean
 		return p.skins[tostring(i)] == true
 	end
 end
--- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin, Hut, Aura, Schussfarbe)
+-- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin, Hut, Aura, Schussfarbe). dazu = was es mit dem Teil zusammen gibt (Passmonat.luau)
 function geben(p: any, r: any)
 	if r.k == "c" then
 		p.coins += r.v
@@ -745,6 +756,7 @@ function geben(p: any, r: any)
 	elseif r.k == "i" then
 		local z = Zier.SORTEN[F.ZIER_SORTE[r.t]] -- Aura oder Schussfarbe
 		if z then p[z.besitz][tostring(r.i)] = true elseif r.t == "h" then p.huete[tostring(r.i)] = true else p.skins[tostring(r.i)] = true end
+		if r.dazu then geben(p, r.dazu) end
 	end
 end
 local function aufgabenLohn(q: any): string
@@ -1299,7 +1311,9 @@ function AKTION.skin(sp: any, p: any, i: any)
 	local s = type(i) == "number" and D.SKINS[i + 1]
 	if not s then return end
 	if s.bp and not p.skins[tostring(i)] then return sagen(sp, "Diesen Skin gibt es nur über das Prestige.", false) end
-	if s.ps and not p.skins[tostring(i)] then return sagen(sp, "Diesen Skin gibt es nur auf Stufe " .. FD.PASS.stufen .. " im Pass+.", false) end
+	if s.ps and not p.skins[tostring(i)] then
+		return sagen(sp, if i == F.passSkin(pass(p).s) then "Diesen Skin gibt es nur auf Stufe " .. FD.PASS.stufen .. " im Pass+." else "Diesen Skin gibt es nur im Pass+, und gerade ist dort ein anderer dran.", false)
+	end
 	if not p.skins[tostring(i)] then
 		local preis = S.skinPreis(i)
 		if p.coins < preis then return sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false) end
@@ -1310,6 +1324,7 @@ function AKTION.skin(sp: any, p: any, i: any)
 	p.skin = i
 end
 
+local NUR_PASS = "Dieses Teil gibt es nur in der freien Reihe vom Blech-Pass."
 -- Hüte (R-0.7): Preise in Coins wie im Browser-Spiel. 0 = ohne Hut.
 function AKTION.hut(sp: any, p: any, i: any)
 	if i == 0 then
@@ -1317,6 +1332,7 @@ function AKTION.hut(sp: any, p: any, i: any)
 		return
 	end
 	local h = type(i) == "number" and MD.HUETE[i]
+	if h and h.pass and not p.huete[tostring(i)] then return sagen(sp, NUR_PASS, false) end
 	if not h or (not Neuheiten.offen("h", i) and not p.huete[tostring(i)]) then return end
 	if not p.huete[tostring(i)] then
 		local preis = MD.HUT_PREIS[i]
@@ -1338,6 +1354,7 @@ function AKTION.zier(sp: any, p: any, sorte: any, nr: any)
 		return
 	end
 	local x = Zier.stueck(sorte, nr)
+	if x and x.pass and not Zier.hat(p, sorte, nr) then return sagen(sp, NUR_PASS, false) end
 	if not x or (not Neuheiten.offen(sorte, nr) and not Zier.hat(p, sorte, nr)) then return end
 	if not Zier.hat(p, sorte, nr) then
 		if x.ab then return end -- nur erspielt: Wie viel noch fehlt, steht im Menü
@@ -1542,41 +1559,51 @@ local function passNehmen(p: any, spur: string, n: number, robux: boolean?, sper
 	local B = pass(p)
 	local weg = if spur == "f" then B.cf else B.cp
 	if n < 1 or n > F.passStufe(B.tok) or weg[tostring(n)] or (spur == "p" and not B.own and not robux) then return nil end
-	local r = F.passLohn(spur, n, F.passAlt(B))
+	local r = F.passLohn(spur, n, F.passAlt(B), B.s)
 	if not r then return nil end
 	if spur == "p" and r.k == "box" and Verkauf.an() then
 		if robux and sperre == nil then return nil end
 		if B.z then r = Verkauf.ohneZufall(r) end
 	end
-	r = F.passGewinn(r, hatSkin(p))
+	r = F.passGewinn(r, F.passBesitz(p))
 	weg[tostring(n)] = true
 	geben(p, r)
 	return r
 end
--- Der mythische Skin bekommt denselben großen Auftritt wie ein Fund aus einer Kiste (der Film in Kiste.luau; er zeigt nur, was schon gutgeschrieben ist)
-local function passFilm(sp: any, r: any)
-	if not r or r.k ~= "i" then return end
-	Netz.holen("Kiste"):FireClient(sp, { art = "pass", name = "Blech-Pass Stufe " .. FD.PASS.stufen,
-		inhalt = { { text = F.lohnText(r), art = "i", selten = F.teilSelten(r), t = r.t, i = r.i } } })
+-- Skin und Teil des Monats bekommen denselben großen Auftritt wie ein Fund aus einer Kiste (der Film in Kiste.luau; er zeigt nur, was schon gutgeschrieben ist).
+-- Ein Film für alles, was auf einmal abgeholt wurde
+local function passFilm(sp: any, funde: { { r: any, n: number } })
+	local zeilen = {}
+	local stufe = 0
+	for _, x in funde do
+		local r = x.r
+		if r.k == "i" then
+			stufe = math.max(stufe, x.n)
+			table.insert(zeilen, { text = F.lohnText({ k = "i", t = r.t, i = r.i }), art = "i", selten = F.teilSelten(r), t = r.t, i = r.i })
+			if r.dazu then table.insert(zeilen, { text = F.lohnText(r.dazu), art = r.dazu.k, selten = "c" }) end
+		end
+	end
+	if #zeilen > 0 then Netz.holen("Kiste"):FireClient(sp, { art = "pass", name = "Blech-Pass Stufe " .. stufe, inhalt = zeilen }) end
 end
 -- Eine Stufe abholen (n ≥ 1) oder alles, was bereitliegt (n = 0)
 local function passHolen(sp: any, p: any, spur: any, n: number, robux: boolean?)
 	local sperre = Kauf.gesperrt(sp)
 	if n == 0 then
-		local zahl = 0
+		local funde: { { r: any, n: number } } = {}
 		for k = 1, F.passStufe(pass(p).tok) do
-			if passNehmen(p, "f", k) then zahl += 1 end
-			local r = passNehmen(p, "p", k, robux, sperre)
-			if r then zahl += 1 end
-			passFilm(sp, r)
+			for _, r in { passNehmen(p, "f", k) or false, passNehmen(p, "p", k, robux, sperre) or false } do
+				if r then table.insert(funde, { r = r, n = k }) end
+			end
 		end
+		local zahl = #funde
+		passFilm(sp, funde)
 		return sagen(sp, if zahl > 0 then zahl .. " Belohnungen aus dem Blech-Pass abgeholt." else "Im Blech-Pass liegt gerade nichts bereit.", zahl > 0)
 	end
 	if spur ~= "f" and spur ~= "p" then return end
 	if spur == "p" and not pass(p).own and not robux then return sagen(sp, "Diese Reihe gehört zum Pass+.", false) end
 	local r = passNehmen(p, spur, n, robux, sperre)
 	if r then sagen(sp, "Blech-Pass Stufe " .. n .. ": " .. F.lohnText(r)) elseif robux and sperre == nil then sagen(sp, Kauf.AUSFALL, false) end
-	passFilm(sp, r)
+	if r then passFilm(sp, { { r = r, n = n } }) end
 end
 function AKTION.pass(sp: any, p: any, spur: any, n: any)
 	if type(n) ~= "number" then return end

@@ -23,13 +23,13 @@ function BO.anbinden(kampf: any) K = kampf end
 -- flieger: b.hoch bestimmt seine Höhe, tief = so dicht am Boden. auftritt: Sekunden, wenn länger als sonst. luft: so viel Platz ringsum braucht er. rand: so weit außen trifft eine Rakete noch voll.
 -- sc, breite, dmg, reich: wie bei den anderen Arten (Kampf.zombieArt). dreh: Bogenmaß je Sekunde. taten: Fähigkeiten, siehe unten.
 BO.ARTEN = {
-	koenig = { n = "Schrottkönig", hp = 46, dmg = 1, sc = 1, pts = 400, breite = 3.2, tempo = 0.62, reich = 1, belohnung = 1000, dreh = 4, nah = 6 },
-	saege = { n = "Sägewalze", hp = 31, dmg = 1, sc = 1, pts = 600, breite = 3.2, tempo = 0.95, reich = 1, belohnung = 1250, dreh = 5, nah = 12 },
-	magnet = { n = "Magnetkoloss", hp = 13, dmg = 1, sc = 1, pts = 700, breite = 3.2, tempo = 0.55, reich = 1, belohnung = 1500, dreh = 2.6, nah = 14 },
-	hornisse = { n = "Schrotthornisse", hp = 15, dmg = 1, sc = 1, pts = 700, breite = 3.2, tempo = 0.9, reich = 1, belohnung = 1500, dreh = 6, nah = 17, flieger = true, tief = 3.5, kreist = true },
-	ofen = { n = "Glutofen", hp = 18, dmg = 1, sc = 1, pts = 800, breite = 3.2, tempo = 0.5, reich = 1, belohnung = 1750, dreh = 2.4, nah = 13 },
-	drache = { n = "Schrottdrache", hp = 17, dmg = 1, sc = 1, pts = 1000, breite = 3.2, tempo = 0.8, reich = 1, belohnung = 2500, dreh = 2.6, nah = 15, flieger = true, tief = 4.2, auftritt = 3.6, rand = 5.5 },
-	titan = { n = "Haldentitan", hp = 26, dmg = 1, sc = 1, pts = 2000, breite = 3.2, tempo = 0.36, reich = 1, belohnung = 5000, dreh = 1.2, nah = 20, auftritt = 4.2, luft = 5.5, rand = 8.5,
+	koenig = { n = "Schrottkönig", hp = 49, dmg = 1, sc = 1, pts = 400, breite = 3.2, tempo = 0.62, reich = 1, belohnung = 1000, dreh = 4, nah = 6 },
+	saege = { n = "Sägewalze", hp = 35, dmg = 1, sc = 1, pts = 600, breite = 3.2, tempo = 0.95, reich = 1, belohnung = 1250, dreh = 5, nah = 12 },
+	magnet = { n = "Magnetkoloss", hp = 15, dmg = 1, sc = 1, pts = 700, breite = 3.2, tempo = 0.55, reich = 1, belohnung = 1500, dreh = 2.6, nah = 14 },
+	hornisse = { n = "Schrotthornisse", hp = 17, dmg = 1, sc = 1, pts = 700, breite = 3.2, tempo = 0.9, reich = 1, belohnung = 1500, dreh = 6, nah = 17, flieger = true, tief = 3.5, kreist = true },
+	ofen = { n = "Glutofen", hp = 20, dmg = 1, sc = 1, pts = 800, breite = 3.2, tempo = 0.5, reich = 1, belohnung = 1750, dreh = 2.4, nah = 13 },
+	drache = { n = "Schrottdrache", hp = 19, dmg = 1, sc = 1, pts = 1000, breite = 3.2, tempo = 0.8, reich = 1, belohnung = 2500, dreh = 2.6, nah = 15, flieger = true, tief = 4.2, auftritt = 3.6, rand = 5.5 },
+	titan = { n = "Haldentitan", hp = 29, dmg = 1, sc = 1, pts = 2000, breite = 3.2, tempo = 0.36, reich = 1, belohnung = 5000, dreh = 1.2, nah = 20, auftritt = 4.2, luft = 5.5, rand = 8.5,
 		-- sechs Arme, jeder mit eigenem Leben (Anteil am ganzen): abgeschossen fehlt ihm, was dieser Arm konnte
 		arme = { "saegeL", "saegeR", "faustL", "faustR", "rohrL", "rohrR" }, armLeben = 0.05 },
 } :: { [string]: any }
@@ -100,8 +100,27 @@ BO.KETTE_CHANCE = 0.5
 BO.KETTE_SEK = 0.45 -- so kurz ist die Lücke dazwischen
 BO.KETTE = { saegenwurf = true, kreisel = true, hagel = true, polschlag = true, umpolen = true, stachelregen = true, schwarmstern = true, windstoss = true, glutwurf = true, feuerstoss = true, dampfring = true, schaufel = true,
 	feueratem = true, schwanzhieb = true, biss = true, faustregen = true, rohrfeuer = true } :: { [string]: boolean }
+-- diese Angriffe malen schon viele Flächen auf einmal: kein Wurf hinterher
+local VIELE = { hagel = true, stachelregen = true, schwarmstern = true, glutwurf = true, himmelsfeuer = true, haldenbeben = true, kernlicht = true, flakhagel = true } :: { [string]: boolean }
 local VOLL = { ueberhitzen = true, armab = true } :: { [string]: boolean } -- die großen Lücken bleiben ganz
-BO.HOECHSTENS = 60 -- kein einzelner Treffer nimmt mehr (volles Leben: 100)
+BO.HOECHSTENS = 45 -- kein einzelner Treffer nimmt mehr (volles Leben: 100)
+BO.RUHE = 1 -- so viele Sekunden nach einem Treffer trifft kein Boss denselben Spieler noch einmal (Glut am Boden zählt nicht als Treffer, wartet dann aber auch)
+BO.FENSTER = { sek = 1.5, summe = 80 } -- alle Bosse zusammen nehmen einem Spieler in dieser Zeit höchstens so viel: Niemand fällt aus vollem Leben in einer Kette
+-- Druck je Welle. vor: so weit zielt er in die Laufrichtung voraus (Sekunden). nach: Anteil der Angriffe, denen er etwas hinterherwirft (BO.NACH). pause: Verschnaufen zwischen zwei Angriffen.
+-- Die Wellen 10 und 20 (Schrottkönig) bleiben zum Lernen: wenig voraus, seltener ein Wurf hinterher, und der mit längerer Warnung
+-- Hornisse und Titan trafen sonst deutlich seltener als die anderen: Sie zielen etwas weiter voraus und verschnaufen kürzer
+function BO.druck(r: number, id: string?): { vor: number, nach: number, pause: number, zahl: number, warn: number }
+	if r <= 10 then return { vor = 0.2, nach = 0.5, pause = 1, zahl = 3, warn = 1.2 } end
+	if r <= 20 then return { vor = 0.3, nach = 0.45, pause = 0.95, zahl = 4, warn = 1.1 } end
+	if id == "hornisse" or id == "titan" then return { vor = 0.65, nach = 1, pause = 0.8, zahl = 5, warn = 1.05 } end
+	return { vor = 0.45, nach = 0.9, pause = 0.85, zahl = 4, warn = 1.05 }
+end
+-- Folgeangriff: Läuft jemand gerade aus der Fläche, wirft der Boss ihm Kreise in den Weg. Sie schlagen kurz nach dem ersten Angriff ein und liegen so, dass immer eine Seite
+-- frei bleibt: Wer hinsieht, kommt heraus, wer blind weiterläuft, wird ab und zu getroffen. art: was fliegt (Bosseffekt.luau), r: Größe, schaden: bei Härte 1
+BO.NACH = {
+	koenig = { art = "brocken", r = 6.5, schaden = 24 }, saege = { art = "brocken", r = 6, schaden = 24 }, magnet = { art = "brocken", r = 6.5, schaden = 24 }, hornisse = { art = "stachel", r = 6.8, schaden = 22 },
+	ofen = { art = "glut", r = 6.5, schaden = 24 }, drache = { art = "glut", r = 6.5, schaden = 26 }, titan = { art = "brocken", r = 6.8, schaden = 26 }, waechter = { art = "brocken", r = 6, schaden = 24 },
+} :: { [string]: { art: string, r: number, schaden: number } }
 BO.AUFTRITT = 2.6
 BO.BOGEN = 11 -- so hoch springt er (Bossbild.luau zeichnet denselben Bogen)
 BO.UMBAU = 1.8
@@ -154,6 +173,11 @@ local function warnen(b: any, f: any, sek: number, halt: number?): any
 	f.nr, f.boss, f.sek, f.halt = naechsteFlaeche, b.k.id, sek, halt or 0
 	Effekt:FireAllClients("bossflaeche", f)
 	table.insert(b.flaechen, { f = f, glut = f.glut, ab = jetzt() + sek, bis = jetzt() + sek + (halt or 0) + 0.2 })
+	-- der erste Schlag dieses Angriffs ist gemalt: Der Wurf hinterher kommt, wenn das Ziel gerade davonläuft (nachsetzen)
+	if b.nachWill and not f.glut then
+		b.nachWill = false
+		b.nachMalen, b.nachSchlag = jetzt() + math.max(0.3, sek - b.druck.warn + 0.3), nil
+	end
 	return f
 end
 
@@ -165,9 +189,23 @@ local function spieler(): { any }
 	return l
 end
 
--- Trifft einen Spieler. basis = Schaden bei Härte 1
-local function treffen(b: any, z: any, basis: number, von: Vector3, stoss: number?)
-	K.schaden(z, math.min(BO.HOECHSTENS, basis * b.h) * z.werte.ruestung, b.k, false, z.wurzel.Position, { quelle = von })
+-- Trifft einen Spieler. basis = Schaden bei Härte 1. feuer: Glut am Boden (viele kleine Treffer)
+local function treffen(b: any, z: any, basis: number, von: Vector3, stoss: number?, feuer: boolean?)
+	local t = jetzt()
+	if t < (z.bossRuhe or 0) then return end -- eben erst getroffen, egal von welchem Boss
+	local summe, letzte = 0, {}
+	for _, x in z.bossTreffer or {} do
+		if t - x.t < BO.FENSTER.sek then
+			summe += x.n
+			table.insert(letzte, x)
+		end
+	end
+	local schaden = math.min(BO.HOECHSTENS, basis * b.h, BO.FENSTER.summe - summe)
+	if schaden < 1 then return end
+	table.insert(letzte, { t = t, n = schaden })
+	z.bossTreffer = letzte
+	if not feuer then z.bossRuhe = t + BO.RUHE end
+	K.schaden(z, schaden * z.werte.ruestung, b.k, false, z.wurzel.Position, { quelle = von, glut = feuer })
 	if stoss and z.lebt and z.spieler and z.wurzel then
 		z.stossBis = jetzt() + 1.2 -- der Schummel-Schutz rechnet diesen Weg nicht mit
 		Effekt:FireClient(z.spieler, "stoss", { v = richtung(z.wurzel.Position - von, b.blick) * stoss + Vector3.new(0, stoss * 0.45, 0) })
@@ -240,6 +278,16 @@ local function schau(b: any, dir: Vector3, tempo: number?)
 end
 local function steh(b: any) b.k.hum:Move(Vector3.zero) end
 local function tempo(b: any, v: number) b.k.hum.WalkSpeed = v end
+
+-- Wohin das Ziel gerade läuft (waagerecht, höchstens so schnell wie ein Läufer: Ein Stoß oder die Schnellbahn zählt nicht)
+local function lauf(z: any): Vector3
+	local v = flach(z.wurzel.AssemblyLinearVelocity)
+	return if v.Magnitude > 20 then v.Unit * 20 elseif v.Magnitude > 2 then v else Vector3.zero
+end
+-- Richtung zum Ziel, ein Stück in seine Laufrichtung voraus
+local function vorhalt(b: any, z: any): Vector3
+	return richtung(z.wurzel.Position + lauf(z) * b.druck.vor - b.k.wurzel.Position, b.blick)
+end
 
 -- Ein Schritt zum Ziel: durch breite Gassen, sonst auf dem gewöhnlichen Weg
 local function geh(b: any, ziel: Vector3)
@@ -343,6 +391,14 @@ local function luecke(b: any, sek: number)
 	kernOffen(b, false)
 end
 
+-- So weit kommt das Ziel in dieser Zeit, wenn es weiterläuft (vor einer Wand ist Schluss)
+local function voraus(z: any, sek: number): Vector3
+	local v = lauf(z) * sek
+	if v.Magnitude < 0.5 then return Vector3.zero end
+	local t = workspace:Raycast(z.wurzel.Position, v, Karten.strahlKarte())
+	return if t then v.Unit * math.max(0, t.Distance - 1) else v
+end
+
 -- Nach und nach mehrere Kreise auf die Spieler (der erste genau auf das Ziel, die übrigen drumherum oder ihm nach)
 local function hagel(b: any, o: any)
 	local fs = {}
@@ -360,6 +416,7 @@ local function hagel(b: any, o: any)
 				local weit = o.streu * (0.45 + 0.55 * math.random())
 				p += Vector3.new(math.cos(w) * weit, 0, math.sin(w) * weit)
 			end
+			if gesetzt % 3 == 2 then p += voraus(z, b.druck.vor) end -- jeder dritte dorthin, wo er gleich ist
 			gesetzt += 1
 			local y = standhoehe(Vector3.new(p.X, z.wurzel.Position.Y, p.Z))
 			local f = warnen(b, { form = "kreis", pos = Vector3.new(p.X, y, p.Z), r = o.r, glut = o.feld ~= nil }, o.sek, if o.feld then o.feld.halt else nil)
@@ -404,6 +461,34 @@ local function fliegen(b: any, fs: { any }, v: number, basis: number, zurueck: b
 		end
 	until jetzt() - t0 >= ganz
 end
+
+-- Folgeangriff (BO.NACH): erst malen, kurz nach dem ersten Schlag einschlagen. BO.denken ruft das in jedem Takt, neben dem eigentlichen Angriff
+local function nachsetzen(b: any)
+	local t = jetzt()
+	local o = BO.NACH[b.id]
+	if b.nachMalen and t >= b.nachMalen then
+		b.nachMalen = nil
+		local z = b.ziel
+		if not z or not z.lebt or not z.wurzel or z.imFlug then return end
+		local v = lauf(z)
+		local vorn = if v.Magnitude > 0 then v.Unit else drehen(Vector3.zAxis, math.random() * math.pi * 2)
+		local quer = Vector3.new(-vorn.Z, 0, vorn.X) * (if math.random() < 0.5 then 1 else -1)
+		local mitte = z.wurzel.Position + voraus(z, 0.5)
+		local fs = {}
+		for i = 1, b.druck.zahl do
+			local p = mitte + (if i == 1 then Vector3.zero elseif i == 2 then vorn * o.r * 1.5 elseif i == 3 then (vorn * 0.5 + quer) * o.r * 1.3 elseif i == 4 then (quer - vorn) * o.r * 1.1 else (vorn * 1.6 - quer * 0.9) * o.r)
+			local y = standhoehe(Vector3.new(p.X, z.wurzel.Position.Y, p.Z))
+			fs[i] = warnen(b, { form = "kreis", pos = Vector3.new(p.X, y, p.Z), r = o.r }, b.druck.warn)
+			Effekt:FireAllClients("bossgeschoss", { nr = b.k.id, art = o.art, von = fuss(b) + Vector3.new(0, BB.hoehe(b.id) + 3, 0), nach = fs[i].pos, sek = 0.8, warten = b.druck.warn - 0.8, i = i })
+		end
+		b.nachSchlag = { fs = fs, ab = t + b.druck.warn, schaden = o.schaden }
+	elseif b.nachSchlag and t >= b.nachSchlag.ab then
+		local n = b.nachSchlag
+		b.nachSchlag = nil
+		for _, f in n.fs do schlag(b, f, n.schaden) end
+	end
+end
+local function nachWeg(b: any) b.nachWill, b.nachMalen, b.nachSchlag = false, nil, nil end
 
 -- Feuer: Wer in dieser Zeit in der Fläche ist oder hineinläuft, wird einmal getroffen
 local function brennen(b: any, f: any, dauer: number, basis: number, stoss: number?)
@@ -459,14 +544,14 @@ local function felderBrennen(b: any)
 				-- mehrere Felder übereinander brennen nicht stärker als eines
 				if t >= (b.glutAb[z] or 0) and drin(x.f, z) then
 					b.glutAb[z] = t + BO.GLUTTAKT
-					treffen(b, z, x.basis, x.f.pos)
+					treffen(b, z, x.basis, x.f.pos, nil, true)
 				end
 			end
 		end
 	end
 end
 
-BO.bausteine = { brennen = brennen, fegen = fegen, glut = glut, kernOffen = kernOffen, warnen = warnen, warte = warte, melden = melden, schlag = schlag, strecke = strecke, rasen = rasen, hinsprung = hinsprung, luecke = luecke, hagel = hagel, fliegen = fliegen, freieLaenge = freieLaenge,
+BO.bausteine = { vorhalt = vorhalt, brennen = brennen, fegen = fegen, glut = glut, kernOffen = kernOffen, warnen = warnen, warte = warte, melden = melden, schlag = schlag, strecke = strecke, rasen = rasen, hinsprung = hinsprung, luecke = luecke, hagel = hagel, fliegen = fliegen, freieLaenge = freieLaenge,
 	schau = schau, steh = steh, geh = geh, tempo = tempo, fuss = fuss, richtung = richtung, drehen = drehen, flach = flach, spieler = spieler, treffen = treffen, drin = drin, standhoehe = standhoehe, absetzen = absetzen,
 	stelle = function(b: any, p: Vector3): Vector3?
 		-- Sperrwerk: In vollen Räumen gibt es nur einen einzigen ganz breiten Fleck, oft weit weg vom Ziel. Dann reicht ihm auch ein engerer Platz daneben
@@ -502,7 +587,7 @@ local function anschauen(b: any, z: any, sek: number)
 	steh(b)
 	local bis = jetzt() + sek
 	repeat
-		if z.lebt and z.wurzel then schau(b, zu(b, z), 9) end
+		if z.lebt and z.wurzel then schau(b, vorhalt(b, z), 9) end
 		coroutine.yield()
 	until jetzt() >= bis
 end
@@ -739,7 +824,7 @@ BO.TATEN.hornisse = {
 local function neu(k: any): any
 	local art = BO.ARTEN[k.art]
 	local r = k.welle or 30
-	local b: any = { k = k, art = art, id = k.art, h = BO.stufe(r) * Regelwerk.wert("haerte") / 100, eile = BO.eile(r), kette = false, sanft = r <= 10, phase = 1, flaechen = {}, ab = {}, blick = k.wurzel.CFrame.LookVector, wohin = Vector3.zAxis, offen = false, schild = false,
+	local b: any = { k = k, art = art, id = k.art, h = BO.stufe(r) * Regelwerk.wert("haerte") / 100, eile = BO.eile(r), druck = BO.druck(r, k.art), nachWill = false, kette = false, sanft = r <= 10, phase = 1, flaechen = {}, ab = {}, blick = k.wurzel.CFrame.LookVector, wohin = Vector3.zAxis, offen = false, schild = false,
 		lauf = k.tempo or 12, start = jetzt() + BO.AUFTRITT, pause = 0, festPos = k.wurzel.Position, festSeit = jetzt(), letzte = "", kreis = if math.random() < 0.5 then 1 else -1, hoch = BB.hoehe(k.art), felder = {}, glutAb = setmetatable({}, { __mode = "k" }), hitze = 0 }
 	b.start = jetzt() + (art.auftritt or BO.AUFTRITT)
 	b.phasen = BB.phasen(k.art)
@@ -785,6 +870,8 @@ local function losgehen(b: any, name: string, tat: Tat, ziel: any)
 	b.tat = name
 	-- nie zwei Ketten hintereinander, und nicht zu zweit (dann nutzt der Partner die Lücke)
 	b.kette = not b.kette and b.eile < 1 and b.phase >= 2 and BO.KETTE[name] == true and math.random() < BO.KETTE_CHANCE and BO.partner(b) == nil
+	-- (nach einem Sprung oder Hagel nicht: Da liegen schon genug Flächen)
+	b.nachWill = b.nachSchlag == nil and name ~= "sprung" and not VIELE[name] and math.random() < b.druck.nach
 	b.co = coroutine.create(function() tat.f(b, ziel) end)
 	b.ab[name] = jetzt() + tat.pause / (0.7 + 0.3 * b.h)
 end
@@ -809,6 +896,7 @@ local FRIEDLICH = { polschild = true, ruf = true, weckruf = true, umbau = true, 
 BO.DUETT = true -- nur die Prüfung „Nie festhängen“ schaltet das ab: Sie stellt alle sechs zugleich auf
 local function besetzt(b: any): boolean
 	local p = if BO.DUETT then partner(b) else nil
+	if p ~= nil and (p.nachMalen or p.nachSchlag) then return true end
 	return p ~= nil and p.co ~= nil and not (p.offen and not p.dauerOffen) and not FRIEDLICH[p.tat]
 end
 
@@ -818,6 +906,7 @@ local function abbrechen(b: any)
 	zurRuhe(b)
 	if co and coroutine.status(co) == "suspended" then coroutine.close(co) end
 	b.flaechen, b.felder = {}, {}
+	nachWeg(b)
 	Effekt:FireAllClients("bossflaecheweg", { nr = b.k.id })
 end
 BO.ARMLUECKE = 4
@@ -859,6 +948,7 @@ function BO.denken(k: any)
 	local t = jetzt()
 	hoeheMerken(b)
 	felderBrennen(b)
+	if k.lebt and k.figur then nachsetzen(b) end
 	if not k.lebt or not k.figur then return end
 	if b.armWeg then
 		local n = b.armWeg
@@ -876,7 +966,7 @@ function BO.denken(k: any)
 			BO.anhalten(k)
 		elseif b.co and coroutine.status(b.co) == "dead" then
 			zurRuhe(b)
-			b.pause = if b.kette then t else t + (if b.sanft then 2.6 else 1.5) / (0.6 + 0.4 * b.h) * b.eile
+			b.pause = if b.kette then t else t + (if b.sanft then 2.6 else 1.5) / (0.6 + 0.4 * b.h) * b.eile * b.druck.pause
 			b.festPos, b.festSeit = k.wurzel.Position, t
 		end
 		return
@@ -985,6 +1075,7 @@ function BO.anhalten(k: any)
 	zurRuhe(b)
 	if co and coroutine.status(co) == "suspended" then coroutine.close(co) end
 	b.felder, b.armWeg = {}, nil
+	nachWeg(b)
 	if #b.flaechen > 0 then
 		b.flaechen = {}
 		Effekt:FireAllClients("bossflaecheweg", { nr = k.id })

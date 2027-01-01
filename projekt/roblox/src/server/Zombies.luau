@@ -6,9 +6,11 @@ local RS = game:GetService("ReplicatedStorage")
 local F: any = require(RS.Shared.Fortschritt)
 local L = require(RS.Shared.ZmLaden)
 local ZombieBau = require(RS.Shared.ZombieBau)
+local H = require(RS.Shared.ZmHerein) -- wie sie hereinkommen: Fenster, Schacht, Gully, Schutt
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
 local ZmWege = require(script.Parent.ZmWege)
+local ZK = require(RS.Shared.ZmKarte)
 local Bosse = require(script.Parent.Bosse)
 local Kampf = require(script.Parent.Kampf)
 local Spielstand = require(script.Parent.Spielstand)
@@ -28,6 +30,8 @@ local st = {
 	werte = nil :: any, -- Zahlen der laufenden Welle
 	bosse = {} :: { any }, bossOffen = {} :: { string },
 	bereit = {} :: { [any]: boolean }, akkus = 0, laeuft = false, runde = 0, aufstehen = false,
+	kommen = {} :: { any }, -- gleich da: Am Einstieg wackelt es schon, die Figur gibt es noch nicht
+	frei = {} :: { [any]: number }, -- Einstieg → ab wann der Nächste hindurch kann
 	konto = {} :: { [number]: any }, -- UserId → sein Kämpfer in diesem Match: Wer das Spiel verlässt und wiederkommt, macht damit weiter
 }
 Zm.zustand = st -- (für die Prüfungen)
@@ -48,7 +52,7 @@ end
 -- ---------- Aufstellen ----------
 Zm.ABSTAND = 22 -- so weit weg vom nächsten Spieler entsteht ein Zombie mindestens (wenn der Rand es hergibt)
 Zm.NAEHE = 50 -- Welle 1 bis 9: aber auch nicht weiter weg, sonst wartet man auf sie
-Zm.ERSTER_HIEB = 0.5 -- wer eben erst aus dem Boden steigt, schlägt frühestens 1 s + so viele Sekunden später zu
+Zm.ERSTER_HIEB = 0.5 -- wer eben erst hereinkommt, schlägt frühestens 1 s + so viele Sekunden später zu
 local function dazu(art: any, pos: Vector3): any
 	local a = Kampf.zombieArt(art)
 	local w = st.werte
@@ -61,7 +65,7 @@ local function dazu(art: any, pos: Vector3): any
 	return k
 end
 Zm.dazu = dazu
-local einstieg: () -> Vector3
+local einstieg: (gross: number?) -> (Vector3, any)
 -- Wo stehen die Spieler?
 local function orte(): { Vector3 }
 	local l = {}
@@ -88,12 +92,65 @@ local function gesehen(ort: Vector3): boolean
 	end
 	return false
 end
-function einstieg(): Vector3
-	local p = ZmWege.einstieg(orte(), Zm.ABSTAND, if Z.runde <= 9 then Zm.NAEHE else Zm.WEIT, gesehen)
-	return (p or ZmWege.start()) + Vector3.new(0, if p then 3.4 else 0.2, 0)
+function einstieg(gross: number?): (Vector3, any)
+	local p, e = ZmWege.einstieg(orte(), Zm.ABSTAND, if Z.runde <= 9 then Zm.NAEHE else Zm.WEIT, gesehen, gross)
+	return (p or ZmWege.start()) + Vector3.new(0, if p then 3.4 else 0.2, 0), e
 end
 Zm.gesehen, Zm.einstieg = gesehen, einstieg -- (für die Prüfungen)
--- Die Karte ist groß: Wer weit zurückbleibt oder nicht vom Fleck kommt, und den gerade keiner sieht, steigt in der Nähe der Spieler neu ein. So zieht
+-- ---------- Hereinkommen ----------
+-- Die Figur steht sofort auf ihrem Platz im Raum und wartet dort; was man sieht, ist der Weg dorthin (ZmHerein.lage, gezeichnet von client/ZmEinbruch.luau).
+-- So kann sie nirgends stecken bleiben. In die Spur der Figur kommt derselbe Weg: Wer auf den Zombie im Fenster schießt, trifft ihn auch für den Server.
+-- platz: Mitte der Figur, schaut in den Raum. nr: Nummer des Einstiegs (0 = keiner). vorher: so lange hat es dort schon gewackelt
+local function hereinkommen(k: any, art: string, platz: CFrame, nr: number, vorher: number)
+	local jetzt = os.clock()
+	local s = k.groesse or 1
+	k.figur:PivotTo(platz)
+	k.wurzel.AssemblyLinearVelocity = Vector3.zero
+	k.kommtBis = jetzt + H.DAUER[art]
+	k.eileWeg = vorher + H.DAUER[art]
+	k.hum.WalkSpeed, k.eileBis = k.tempo, nil
+	k.figur:SetAttribute("EinArt", art)
+	k.figur:SetAttribute("EinOrt", platz)
+	k.figur:SetAttribute("EinNr", nr)
+	k.figur:SetAttribute("EinZahl", (k.figur:GetAttribute("EinZahl") or 0) + 1)
+	local spur = {}
+	for i = 0, 7 do table.insert(spur, { t = jetzt + H.DAUER[art] * i / 7, p = (platz * (H.lage(art, i / 7, s))).Position }) end
+	k.spur, k.spurFigur = spur, k.figur
+end
+-- Sein Platz im Raum, wenn er durch diesen Einstieg kommt. seite: so weit neben der Mitte
+local function platzVor(e: any, gross: number, seite: number): CFrame
+	local hoch = Vector3.new(0, H.STEHT * gross + 0.05, 0)
+	if e.art == "gully" then
+		local ziel, nah = e.pos, math.huge
+		for _, o in orte() do if (o - e.pos).Magnitude < nah then ziel, nah = o, (o - e.pos).Magnitude end end
+		local p = ZmWege.amGully(e.pos, ziel, H.RAND, H.DECKEL)
+		return CFrame.lookAt(p + hoch, p + hoch + (p - e.pos))
+	end
+	return CFrame.new(e.pos + hoch) * CFrame.Angles(0, math.rad(e.blick), 0) * CFrame.new(seite, 0, 0)
+end
+-- Einer kommt durch diesen Einstieg: Erst wackelt es dort, dann klettert er herein. seite: zwei Kleine passen nebeneinander. mit: zusammen mit dem davor
+local function herein(art: any, e: any, seite: number?, mit: boolean?)
+	local jetzt = os.clock()
+	local ab = math.max(jetzt + H.WARN, st.frei[e] or 0)
+	if mit and st.frei[e] then ab = math.max(jetzt + H.WARN, st.frei[e] - H.ABSTAND) end
+	st.frei[e] = ab + H.ABSTAND
+	local nr = table.find(ZK.EINSTIEGE, e) or 0
+	local x = { art = art, e = e, runde = Z.runde, ab = ab }
+	table.insert(st.kommen, x)
+	Effekt:FireAllClients("zmEin", { nr = nr, sek = ab - jetzt })
+	os.spaeter(ab - jetzt, function()
+		local i = table.find(st.kommen, x)
+		if not i then return end -- das Match ist aus
+		table.remove(st.kommen, i)
+		if not an() or not st.werte then return end
+		local gross = W.art(art).sc or 1
+		local platz = platzVor(e, gross, seite or 0)
+		local k = dazu(art, platz.Position - Vector3.new(0, 2.3 * (gross - 1), 0))
+		hereinkommen(k, e.art, platz, nr, ab - jetzt)
+	end)
+end
+Zm.herein, Zm.hereinkommen = herein, hereinkommen -- (für die Prüfungen)
+-- Die Karte ist groß: Wer weit zurückbleibt oder nicht vom Fleck kommt, und den gerade keiner sieht, kommt in der Nähe der Spieler durch ein anderes Loch wieder herein. So zieht
 -- sich keine Welle, weil der letzte Zombie noch drei Stockwerke entfernt ist
 Zm.NACHZUG = { weit = 130, sek = 5, fest = 9 }
 Zm.nachgezogen = 0 -- (für die Prüfungen)
@@ -114,9 +171,15 @@ local function nachziehen()
 		if (ki.weitSeit and jetzt - ki.weitSeit > Zm.NACHZUG.sek) or fest then
 			if gesehen(p) and not (fest and jetzt - ki.ortSeit > 2 * Zm.NACHZUG.fest) then continue end
 			if fest then Zm.festgesessen += 1 else Zm.nachgezogen += 1 end
-			local ort = einstieg() + Vector3.new(0, 2.3 * ((k.groesse or 1) - 1), 0)
-			k.figur:PivotTo(CFrame.new(ort) * k.wurzel.CFrame.Rotation)
-			k.wurzel.AssemblyLinearVelocity = Vector3.zero
+			local ort, e = einstieg(k.groesse)
+			if e then
+				Effekt:FireAllClients("zmEin", { nr = table.find(ZK.EINSTIEGE, e) or 0, sek = 0 })
+				hereinkommen(k, e.art, platzVor(e, k.groesse or 1, 0), table.find(ZK.EINSTIEGE, e) or 0, 0)
+				st.frei[e] = jetzt + H.ABSTAND
+			else
+				k.figur:PivotTo(CFrame.new(ort + Vector3.new(0, 2.3 * ((k.groesse or 1) - 1), 0)) * k.wurzel.CFrame.Rotation)
+				k.wurzel.AssemblyLinearVelocity = Vector3.zero
+			end
 			ki.ortAlt, ki.ortSeit, ki.weitSeit, ki.fussAb = nil, nil, nil, 0
 			ki.hieb = jetzt + Zm.ERSTER_HIEB
 			return -- höchstens einer je Schritt
@@ -140,8 +203,9 @@ end
 
 Zm.bossDazu = bossDazu -- (für die Prüfungen)
 
-local function lebende(): (number, number, number) -- Zombies, Menschen, Flicker
-	local z, m, f = 0, 0, 0
+local function lebende(): (number, number, number) -- Zombies (auch die, die gerade hereinkommen), Menschen, Flicker
+	local z, m, f = #st.kommen, 0, 0
+	for _, x in st.kommen do if x.art == 8 then f += 1 end end
 	for _, k in Kampf.liste do
 		if k.lebt then
 			if k.zombie then
@@ -295,17 +359,30 @@ function Zm.schritt(): string?
 		if art == 8 and flicker >= W.FLICKER_MAX then art = 1 end
 		-- Neue Art angekündigt: Der erste Zombie dieser Welle ist auch einer
 		if W.NEU[Z.runde] and Z.zmOffen == st.werte.zahl then art = W.NEUE_ART[W.block(Z.runde)] end
-		local ort = if ZmWege.an then einstieg() else Karten.randpunkt(orte(), Zm.ABSTAND, if Z.runde <= 9 then Zm.NAEHE else nil)
-		-- Rudel kommen gemeinsam aus einer Ecke
 		local n = math.min(Z.zmOffen, W.art(art).rudel or 1, platz)
+		if ZmWege.an then
+			-- Rudel kommen gemeinsam durch dasselbe Loch: Kleine zu zweit nebeneinander, die anderen dicht hintereinander
+			local gross = W.art(art).sc or 1
+			local _, e = einstieg(gross)
+			if not e then return nil end -- (gibt es auf dieser Karte immer)
+			for i = 1, n do
+				Z.zmOffen -= 1
+				local paar = n > 1 and gross < 0.9 and e.art ~= "gully"
+				herein(art, e, if paar then (if i % 2 == 1 then -1.05 else 1.05) else 0, paar and i % 2 == 0)
+			end
+			return nil
+		end
+		-- andere Karten (im Spiel kommen Zombies nur ins Sperrwerk): vom Rand des Felds
+		local ort = Karten.randpunkt(orte(), Zm.ABSTAND, if Z.runde <= 9 then Zm.NAEHE else nil)
 		for i = 1, n do
 			Z.zmOffen -= 1
 			local o = ort
 			if i > 1 then
-				local e = if ZmWege.an then ZmWege.neben(ort, 5) else Karten.endpunkt(ort + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
+				local e = Karten.endpunkt(ort + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
 				if e then o = Vector3.new(e.X, ort.Y, e.Z) end
 			end
-			dazu(art, o)
+			local k = dazu(art, o)
+			hereinkommen(k, "brocken", CFrame.new(k.wurzel.Position), 0, 0)
 		end
 	end
 	return nil
@@ -316,6 +393,7 @@ function Zm.beginn()
 	st.werte, st.bosse, st.bossOffen, st.bereit = nil, {}, {}, {}
 	st.akkus, st.laeuft, st.aufstehen = W.AKKU.start, false, false
 	st.konto = {}
+	st.kommen, st.frei = {}, {}
 	Kampf.zmPunkteMal = 1
 	bossAngaben()
 	ZmKauf.beginn() -- [B]
@@ -325,6 +403,7 @@ end
 -- Match aus: keine Balken mehr
 function Zm.aus()
 	st.bosse, st.bossOffen, st.laeuft, st.aufstehen = {}, {}, false, false
+	st.kommen, st.frei = {}, {}
 	Kampf.zmGnade = 0
 	bossAngaben()
 	ZmKauf.aus() -- [B]
@@ -477,6 +556,16 @@ end
 -- Eigenarten der Zombies, bei jedem Denkschritt vor dem Laufen gefragt; wahr = er bleibt stehen
 Kampf.zmDenken = function(k: any, ziel: any, abstand: number): boolean
 	local art, jetzt = k.art, os.clock()
+	if k.kommtBis then
+		if jetzt < k.kommtBis then return true end -- klettert gerade herein: läuft nicht, schlägt nicht, zündet nicht
+		k.kommtBis = nil
+		-- die Zeit am Eingang holt er mit ein paar schnellen Schritten wieder herein
+		local v, sek = H.eile(k.tempo, k.eileWeg or 0)
+		if sek > 0 and k.hum then k.hum.WalkSpeed, k.eileBis = v, jetzt + sek end
+	elseif k.eileBis and (jetzt >= k.eileBis or abstand < H.NAH) then
+		k.eileBis = nil
+		k.hum.WalkSpeed = k.tempo
+	end
 	if art == 4 or art == 7 then
 		-- Zünder: Neben dem Spieler bleibt er stehen, der Kreis am Boden füllt sich, dann knallt es. Wer wegläuft oder ihn vorher erledigt, bleibt heil
 		if k.zuendAb then
@@ -513,16 +602,32 @@ Kampf.zmDenken = function(k: any, ziel: any, abstand: number): boolean
 	return false
 end
 
--- Der Boss ruft: kleine Krabbler tauchen rund um ihn auf (nie mehr Zombies als erlaubt; allein ruft er einen, zu zweit zwei, ab drei Spielern drei)
-Kampf.beiRuf = function(boss: any, anzahl: number, wo: Vector3?) -- wo: nur dort, sonst rund um ihn
+-- Der Boss ruft: Kleine Krabbler kommen durch die nächsten Löcher in seinem Raum (sonst nebenan). Nie mehr Zombies als erlaubt; allein ruft er einen, zu zweit zwei,
+-- ab drei Spielern drei. wo: Einer saß in dem Brocken, der hier eingeschlagen ist, und faltet sich dort auf
+Kampf.beiRuf = function(boss: any, anzahl: number, wo: Vector3?)
 	if not an() or not boss.wurzel or not st.werte then return end
-	local mitte: Vector3 = wo or boss.wurzel.Position
-	local weit = if wo then 0 else 7
-	anzahl = math.min(anzahl, math.max(1, #menschen()))
-	for i = 1, math.min(anzahl, st.werte.zugleich - (lebende())) do
-		local w = i / anzahl * math.pi * 2 + math.random()
-		local ort = if ZmWege.an then ZmWege.neben(mitte, weit) else Karten.endpunkt(mitte + Vector3.new(math.cos(w) * weit, 0, math.sin(w) * weit))
-		if ort then dazu(2, Vector3.new(ort.X, (if ZmWege.an then ort.Y else 0) + 3.4, ort.Z)) end
+	anzahl = math.min(anzahl, math.max(1, #menschen()), st.werte.zugleich - (lebende()))
+	if anzahl < 1 then return end
+	if wo or not ZmWege.an then
+		for i = 1, anzahl do
+			local w = i / anzahl * math.pi * 2 + math.random()
+			local mitte: Vector3 = wo or boss.wurzel.Position + Vector3.new(math.cos(w) * 7, 0, math.sin(w) * 7)
+			local ort = if ZmWege.an then ZmWege.neben(mitte, 0) else Karten.endpunkt(mitte)
+			if ort then
+				local k = dazu(2, Vector3.new(ort.X, (if ZmWege.an then ort.Y else 0) + 2.35, ort.Z))
+				hereinkommen(k, "brocken", CFrame.new(k.wurzel.Position), 0, 0)
+			end
+		end
+		return
+	end
+	local l = ZmWege.einstiegeBei(boss.wurzel.Position, anzahl, orte(), 12)
+	for i = 1, anzahl do
+		local e = l[(i - 1) % math.max(1, #l) + 1]
+		if not e then
+			local _, x = einstieg()
+			e = x
+		end
+		if e then herein(2, e) end
 	end
 end
 

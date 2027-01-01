@@ -13,12 +13,12 @@ return function(BO: any)
 		steh(b)
 		local bis = jetzt() + sek
 		repeat
-			if z.lebt and z.wurzel then schau(b, zu(b, z), tempo or 9) end
+			if z.lebt and z.wurzel then schau(b, W.vorhalt(b, z), tempo or 9) end
 			coroutine.yield()
 		until jetzt() >= bis
 	end
 
-	BO.ARTEN.waechter = { id = "waechter", boss = true, n = "Kettenwächter", hp = 22, dmg = 1, sc = 1, pts = 1500, breite = 3.2, tempo = 0.72, reich = 1, belohnung = 3000, dreh = 3, nah = 15, auftritt = 3 }
+	BO.ARTEN.waechter = { id = "waechter", boss = true, n = "Kettenwächter", hp = 25, dmg = 1, sc = 1, pts = 1500, breite = 3.2, tempo = 0.72, reich = 1, belohnung = 3000, dreh = 3, nah = 15, auftritt = 3 }
 	local V = 34 -- Studs je Sekunde: So schnell fliegt der Anker
 	BO.TATEN.waechter = {
 		-- Der Anker rast an der Kette hinaus und wird wieder eingeholt: Er trifft auf beiden Wegen. In der zweiten Hälfte wirft er zwei auf einmal, dazwischen bleibt eine Gasse

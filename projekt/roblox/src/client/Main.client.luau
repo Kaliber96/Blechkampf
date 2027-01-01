@@ -18,6 +18,7 @@ local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
 local Zielbild = require(script.Parent.Zielbild)
+local Abschussgefuehl = require(script.Parent.Abschussgefuehl)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
 local GestenLeiste = require(script.Parent.GestenLeiste)
@@ -133,6 +134,7 @@ require(script.Parent.Feuerwerk).start(Gui.meldung, function()
 	if Gui.menuOffen then Gui.menu(false) end
 end)
 Boss.start()
+require(script.Parent.ZmEinbruch).start() -- Zombies kommen durch Fenster, Schächte, Gullys und Schutt
 Zmbild.start() -- Zombies: Zündkreise, Karte zwischen den Wellen, Meilensteine
 Zmbild.eingabe = Gui.eingabe
 Zmbild.bereitDruck = function() Netz.holen("Aktion"):FireServer("zmBereit") end
@@ -376,6 +378,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		end
 		if ichTaeter and not ichOpfer then
 			Waffe.abschussRuck(e.kopf == true)
+			Abschussgefuehl.los(if typeof(e.pos) == "Vector3" then e.pos else nil, e.kopf == true, e.zombie == true)
 			Zielbild.treffer(e.kopf == true, true)
 			Leben.jubel(if e.kopf then 2.6 else 1.8, if e.kopf then 1.25 else 1)
 			local serie = tonumber(e.serie) or 0
@@ -388,7 +391,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			local beendet = ausserBlitz and (tonumber(e.ende) or 0) >= 3
 			local meilenstein = ausserBlitz and (serie == 3 or serie == 5 or serie == 8 or serie == 12)
 			Klang.abschuss(true, e.kopf == true or rache or beendet or meilenstein)
-			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 elseif beendet or meilenstein then 1.12 else 1, 0.5) end
+			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 elseif beendet or meilenstein then 1.12 else 1, 0.3) end -- der Körper unter dem „Kling“
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
 				Waffe.ton("coin", 1, 0.5)

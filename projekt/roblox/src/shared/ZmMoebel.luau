@@ -533,11 +533,11 @@ function STATION.ruestung(z: Zeug, ware: string)
 		z.k(1.6, 4.4, 0.4, 0, 3.2, -0.6, f:Lerp(SCHWARZ, 0.45), METALL, { fest = true })
 		for _, s in { -1, 1 } do
 			z.k(0.9, 6.6, 0.9, s * 2.3, 3.7, -0.9, HELL, METALL, { fest = true })
-			z.q(1.0, s * 2.1, 5.6, -1.2, DUNKEL, METALL)
-			z.k(0.42, 0.42, 1.5, s * 1.9, 5.5, -1.8, f, METALL, { r = dreh(12, s * -14, 0) })
-			z.q(0.6, s * 1.7, 5.3, -2.5, DUNKEL, METALL)
-			z.k(0.26, 1.3, 0.26, s * 1.35, 4.8, -2.4, STAHL, METALL, { r = dreh(0, 0, s * -32) })
-			z.q(0.3, s * 0.98, 4.3, -2.4, rgb(190, 240, 255), NEON)
+			z.q(1.0, s * 2.1, 6.3, -1.2, DUNKEL, METALL)
+			z.k(0.42, 0.42, 1.5, s * 1.95, 6.25, -1.7, f, METALL, { r = dreh(12, s * -14, 0) })
+			z.q(0.6, s * 1.8, 6.1, -2.3, DUNKEL, METALL)
+			z.k(0.26, 1.0, 0.26, s * 1.42, 5.92, -2.25, STAHL, METALL, { r = dreh(0, 0, s * -64) }) -- hoch über dem Kopf: Wer in der Bucht steht, hat freie Sicht
+			z.q(0.3, s * 0.98, 5.7, -2.2, rgb(190, 240, 255), NEON)
 		end
 		z.k(5.4, 0.7, 1.4, 0, 7.4, -0.8, f:Lerp(SCHWARZ, 0.3), METALL)
 		schild(z, 5.2, 0.95, 8.35, 0.8, f)

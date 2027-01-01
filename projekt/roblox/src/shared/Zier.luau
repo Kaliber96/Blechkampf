@@ -9,7 +9,7 @@ local C = Color3.fromRGB
 
 -- n Name, r Seltenheit (c u r e l wie bei den Skins, m = Mythisch: über Legendär, bisher nur Auren), p Preis in Coins, f Farben, d ein Satz dazu, art = besondere Bewegung (Schüsse und Abschuss-Effekte)
 -- ab = nicht zu kaufen: gehört einem von selbst, sobald der Zähler k aus dem Spielstand (st) v erreicht
-export type Stueck = { n: string, r: string, p: number, f: { Color3 }, d: string, art: string?, ab: { k: string, v: number }? }
+export type Stueck = { n: string, r: string, p: number, f: { Color3 }, d: string, art: string?, ab: { k: string, v: number }?, pass: boolean? } -- pass = nur aus dem Blech-Pass (Passmonat.luau)
 
 Z.AUREN = {
 	{ n = "Staubwirbel", r = "c", p = 300, f = { C(222, 198, 158), C(166, 138, 104) }, d = "Ein kleiner Sandwirbel tanzt um deine Füße." },
@@ -54,7 +54,7 @@ Z.AUREN = {
 -- art: "wechsel" jede Kugel die nächste Farbe, "verlauf" vorn erste, hinten zweite Farbe, "funken" sprüht Funken, "schein" weicher Schein,
 -- "nach" Spur bleibt kurz stehen, "regenbogen" läuft durch alle Farben, "komet" langer Schweif mit Funken, "dunkel" dunkler Kern mit hellem Rand, "zacken" Blitz,
 -- "warnlicht" schwillt etwa einmal je Sekunde an, ein heller Abschnitt läuft hindurch,
--- "helix" zwei Bänder umeinander, "perlen" Kette aus hellen Stücken
+-- "helix" zwei Bänder umeinander, "perlen" Kette aus hellen Stücken, "stachel" vorn spitz, hinten breit, davon tropft es herab
 Z.SCHUESSE = {
 	{ n = "Kirschrot", r = "c", p = 200, f = { C(255, 66, 72) }, d = "Leuchtend rote Kugeln." },
 	{ n = "Himmelblau", r = "c", p = 200, f = { C(90, 180, 255) }, d = "Leuchtend blaue Kugeln." },

@@ -61,8 +61,9 @@ function K.karte(nr: number, pass: any)
 	end
 	satz("Spielen", "Die Belohnungen schaltest du durch Spielen frei: " .. F.D.PASS.stufen .. " Stufen je Saison.", gross)
 	local fest = pass.ersatz == true or r.s == "gesperrt" -- ohne Kisten; auch wer nicht kaufen kann, sieht vorher, was es bei ihm wäre
-	local I = Verkauf.inhalt(fest)
+	local I = Verkauf.inhalt(fest, pass.s)
 	satz("Inhalt", "Je Saison: " .. B.zahl(I.coins) .. " Coins · " .. B.zahl(I.juwelen) .. " Juwelen" .. (if I.kisten > 0 then " · Kisten: " .. I.kisten else ""), gross)
+	if I.skin then satz("Monat", "Der Skin auf der letzten Stufe wechselt jeden Monat.", gross) end
 	if I.skin then satz("Skin", "Auf Stufe " .. I.stufen .. " der Skin „" .. F.teilName({ k = "i", t = "s", i = I.skin }) .. "“. Hast du ihn schon: " .. I.ersatz .. " Juwelen.", gross) end
 	if fest then satz("Ersatz", "Für dein Konto gibt es im Pass+ feste Coins statt Kisten.", gross, W.GRAU) end
 	if r.s ~= "gehoert" and pass.saison == true then

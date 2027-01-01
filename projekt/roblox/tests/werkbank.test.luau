@@ -1442,15 +1442,15 @@ do
 		string.format("Reaktion %.2f s, danach %.2f s (leicht %.2f, normal %.2f)", a0.react, a1.react, leicht.react, normal.react))
 	level = 20
 	Kampf.koennenSetzen(sp, 1)
-	runde(6, 4)
+	runde(11, 5)
 	local gleich = Kampf.koennen(sp)
 	runde(100, 0)
 	local oben = Kampf.botWerte(bot, k)
 	runde(0, 100)
 	local unten = Kampf.botWerte(bot, k)
-	pruefe("Bot-Stärke: wer 1,5-mal so oft trifft wie er fällt, behält seine Bots; Siege machen sie stärker, Tode leichter, nie über „meister“ oder unter „leicht“",
-		math.abs(gleich - 1) < 0.01 and Kampf.MEISTER ~= nil and math.abs(oben.react - Kampf.MEISTER.react) < 1e-6 and math.abs(oben.err - D.BOTSTUFE.schwer.err / 2) < 1e-6 and oben.dm == D.BOTSTUFE.schwer.dm and math.abs(unten.react - leicht.react) < 1e-6,
-		string.format("Können nach 6:4 %.2f, Reaktion oben %.2f s, unten %.2f s", gleich, oben.react, unten.react))
+	pruefe("Bot-Stärke: wer 2,2-mal so oft trifft wie er fällt, behält seine Bots; Siege machen sie stärker, Tode leichter, nie ganz „meister“, unten noch leichter als „leicht“",
+		math.abs(gleich - 1) < 0.01 and Kampf.MEISTER ~= nil and oben.react < D.BOTSTUFE.schwer.react and oben.err < D.BOTSTUFE.schwer.err and oben.err > Kampf.MEISTER.err and oben.dm == D.BOTSTUFE.schwer.dm and math.abs(unten.react - Kampf.SANFT.react) < 1e-6 and unten.err > leicht.err,
+		string.format("Können nach 11:5 %.2f, Reaktion oben %.2f s, unten %.2f s", gleich, oben.react, unten.react))
 	Spielstand.level = echt
 	aufraeumen()
 end
@@ -1574,7 +1574,7 @@ do
 	local dm = Kampf.botWerte(a, b).react
 	Kampf.modus = "tdm"
 	local tdm = Kampf.botWerte(a, b).react
-	pruefe("Bots untereinander: in Deathmatch passend zu den Menschen, in Teams „normal“", math.abs(dm - D.BOTSTUFE.leicht.react) < 1e-6 and math.abs(tdm - D.BOTSTUFE.normal.react) < 1e-6, string.format("Reaktion %.2f s und %.2f s", dm, tdm))
+	pruefe("Bots untereinander: in Deathmatch passend zu den Menschen, in Teams „normal“", math.abs(dm - Kampf.SANFT.react) < 1e-6 and math.abs(tdm - D.BOTSTUFE.normal.react) < 1e-6, string.format("Reaktion %.2f s und %.2f s", dm, tdm))
 	Spielstand.level = echt
 	aufraeumen()
 	Kampf.modus = "dm"

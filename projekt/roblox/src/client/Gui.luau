@@ -27,6 +27,7 @@ local Kiste = require(script.Parent.Kiste)
 local Truhen = require(RS.Shared.Truhen)
 local Truhenfilm = require(script.Parent.Truhenfilm)
 local Rang = require(script.Parent.Rang)
+local Abschussgefuehl = require(script.Parent.Abschussgefuehl)
 local Punktetafel = require(script.Parent.Punktetafel)
 local PerkBild = require(script.Parent.PerkBild)
 local FD: any = F.D
@@ -206,6 +207,7 @@ local function nurRand(f: Frame)
 	local quer: Frame = neu("Frame", { Name = "Quer", BackgroundColor3 = f.BackgroundColor3, BackgroundTransparency = f.BackgroundTransparency, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = f.ZIndex, Active = false }, f)
 	neu("UIGradient", { Transparency = leer, Rotation = 90 }, quer)
 	f:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function() quer.BackgroundTransparency = f.BackgroundTransparency end)
+	f:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() quer.BackgroundColor3 = f.BackgroundColor3 end)
 end
 
 -- Wenig Leben (ein Viertel oder weniger): Die Bildränder pulsieren rot, bis man wieder mehr hat oder zerstört ist –
@@ -942,6 +944,11 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(karte
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui) -- hinter den Anzeigen
 nurRand(rotBild)
 Vollbild.flaeche(rotBild)
+-- Eigener Abschuss: dieselben Ränder in hellerer Glut, kürzer (Abschussgefuehl.luau)
+local glutBild: Frame = neu("Frame", { Name = "AbschussGlut", BackgroundColor3 = Abschussgefuehl.ROT, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui)
+nurRand(glutBild)
+Vollbild.flaeche(glutBild)
+Abschussgefuehl.rahmen(glutBild)
 -- winkel: Grad im Uhrzeigersinn von „vorne“ (0 = von vorn, 90 = von rechts); nil = Richtung unbekannt
 G.woher = Hud.woher
 function G.schaden(winkel: number?)
@@ -1391,6 +1398,9 @@ function seiten.pass()
 	nr += 1
 	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
 	nr += 1
+	-- Ausblick ohne Druck: kein Countdown, und dass jeder Skin wiederkommt, steht dabei
+	absatz(nr, "Jeden Monat liegt im Pass+ ein anderer mythischer Skin, und jeder kommt später wieder. Nächsten Monat: " .. F.teilName({ t = "s", i = F.passSkin(F.passDanach(B.s)) })).Name = "PassAusblick"
+	nr += 1
 	if #bereit > 0 then
 		absatz(nr, "Was am Saisonende noch offen ist, bekommst du von selbst. Danach beginnt der Pass von vorn.")
 	elseif B.stufe >= P0.stufen then
@@ -1643,7 +1653,7 @@ G.filmOffen = G.filmOffen == true
 G.kistenFilm = film
 G.kistenTempo = 1 -- nur für Tests: kleiner = schneller
 function G.kisteNeu(k: any)
-	if k.art == "pass" then -- der mythische Skin aus dem Pass+ nutzt denselben Film; eine Kiste ist er nicht (Liste „Aus der …“)
+	if k.art == "pass" then -- Skin und Teil des Monats aus dem Blech-Pass nutzen denselben Film; eine Kiste ist er nicht (Liste „Aus der …“)
 		if G.menuOffen or not G.stand or G.stand.phase ~= "spiel" then kisteFilm(k) end
 		return
 	end
@@ -1936,6 +1946,12 @@ function G.deckt(grund: string, an: boolean)
 	if an and grund ~= "sprache" then G.sprachwahl.zu() end -- nie zwei Fenster übereinander
 	verdeckt[grund] = if an then true else nil
 	Glas.unscharf(grund, an)
+	if grund == "modus" then -- Runden-Menü am Portal: Die Anzeige der Lobby geht so lange weg, sonst lägen „LOBBY“, Ziel-Pille und Gesten über seinen Knöpfen
+		G.modusOffen = an
+		hud.Visible = not an and not menuAuf
+		kreuzGui.Enabled = hud.Visible
+		Hud.chat("modus", an)
+	end
 	menuBild()
 	if menu.Visible then G.seiten.buehne.weiter() end -- die Bild-Schleife der Bühne endet, solange das Menü verdeckt ist
 end

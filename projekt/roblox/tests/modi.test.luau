@@ -418,9 +418,11 @@ abschnitt("Zombies", function()
 	-- Ruf des Bosses: so viele Krabbler, wie Menschen da sind
 	local function ruf(): number
 		raeumen()
-		local vor = lebendig()
+		-- Sie erscheinen nicht sofort, sondern klettern durch die nächsten Löcher herein (ZmHerein): Jeder meldet sich dort mit „zmEin“ an
+		local n = 0
+		local v = geladen["shared/Netz"].holen("Effekt").OnClientEvent:Connect(function(art: any) if art == "zmEin" then n += 1 end end)
 		Kampf.beiRuf({ wurzel = k1.wurzel }, 3)
-		local n = lebendig() - vor
+		v:Disconnect()
 		raeumen()
 		return n
 	end

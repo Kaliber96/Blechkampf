@@ -185,7 +185,7 @@ end
 
 local function pilleNeu()
 	local s = Gui.stand
-	local an = profil ~= nil and s ~= nil and s.phase == "pause" and not Gui.menuOffen
+	local an = profil ~= nil and s ~= nil and s.phase == "pause" and not Gui.menuOffen and not Gui.modusOffen
 	local t, farbe = "", WEISS
 	if an then
 		if profil.nachladen then

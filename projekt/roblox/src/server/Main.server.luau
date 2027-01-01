@@ -36,7 +36,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.12 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.13 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -209,7 +209,7 @@ local function senden(nur: Player?)
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = Regelwerk.ziel(MODI[Z.modus].ziel), stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = if pause then Z.wahl else {}, stimmen = if pause then stimmenZahl() else {}, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest, top = Z.top,
 		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp), zahl = #Zombies.zustand.bosse } else nil,
-		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
+		runde = Z.runde, zombies = zomb + Z.zmOffen + #Zombies.zustand.kommen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 		regeln = Regelwerk.kurz(), -- was in dieser Runde anders ist als sonst
 		pause = nil :: any,
 		serie = if Z.serie then { nr = Z.serie.nr, von = Z.serie.von } else nil,
@@ -473,12 +473,12 @@ local function botDazu(team: number?)
 		summe += Kampf.koennen(m.spieler)
 		zahl += 1
 	end
-	local mittel = (if zahl > 0 then summe / zahl else 1) + neigung
+	local mittel = (Regelwerk.botKoennen() or if zahl > 0 then summe / zahl else 1) + neigung
 	-- Bots führen die Skins vor: alle kaufbaren, keine Prestige-Skins
 	local skinNr = math.random(1, 43)
 	local skinFarbe, skinArm = SkinBild.farben(skinNr)
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = skinFarbe or Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), arm = skinArm, skin = skinNr,
-		hut = if math.random() < 0.4 then math.random(1, 27) else 0, aura = Kampf.botZier("a"), schuss = Kampf.botZier("s"), stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+		hut = if math.random() < 0.4 then math.random(1, 27) else 0, aura = Kampf.botZier("a"), schuss = Kampf.botZier("s"), stufe = if mittel < 0.7 then "leicht" elseif mittel < 1.8 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.neigung = neigung
 	Weise.geben(k, mittel - neigung) -- sein Spielstil: von Menschen abgeschaut oder, solange wenig gelernt ist, geschätzt
 	k.ups = {}

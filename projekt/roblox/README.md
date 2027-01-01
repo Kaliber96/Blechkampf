@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.12)
+# Blechduell für Roblox (Fassung R-4.13)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.12, 31.12.): 77 von 81 Reihen grün, vier Stellen danach berichtigt und die betroffenen 22 Reihen auf dem Endstand wiederholt: alle grün. Dazu acht lange Testspiele (Startwerte 1538 bis 1545): alle grün. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.13, 1.1.2027): 85 von 87 Reihen grün, zwei Prüfungen und die Ton-Liste danach berichtigt; die berichtigten und die davon betroffenen Reihen auf dem Endstand wiederholt: alle grün. Dazu acht lange Testspiele (Startwerte 1546 bis 1553): alle grün. In echtem Studio angesehen (1.1.2027, Zwischenstand): Arsenal, Reiter „Bots“, Abschuss-Effekt. Nicht dort angesehen: Zombie-Eingänge, Bosse und die neuen Pass-Skins. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,17 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.13: Plastisches Arsenal, leichtere Bots, „Kling“ beim Abschuss, Zombies aus Fenstern und Schächten, Pass-Skin je Monat (1.1.2027)
+
+- **Arsenal:** Die Waffenbilder zeigen genau die Modelle aus dem Match, jetzt mit eigenem Licht: warme Sonne von der Seite, kühler Schatten, und das Metall spiegelt den Himmel. Jede Waffe füllt ihre Kachel; ein kleines Schloss in der Ecke ersetzt den grauen Schleier. Links auf der Drehbühne ist keine Waffe mehr abgeschnitten, und sie trägt Lack und gekaufte Aufsätze (`Buehne.luau`, `Seiten.luau`, Prüfreihe `arsenal`).
+- **Bots leichter, in jeder Spielart:** Unter „leicht“ gibt es die Stufe „sanft“, und die Stärke steigt langsamer: „normal“ erst bei Können 1,6 statt 1, „schwer“ bei 2,6 statt 2. Gemessen (ein Bot gegen einen Spieler, der quer läuft, Schaden je Minute): Anfänger 201 → 64, mittlerer Spieler 503 → 184, guter Spieler 1.482 → 787. In Teams kämpfen Bots gegen Bots so stark wie bisher (Prüfreihe `botleicht`).
+- **Runden-Menü:** neuer Reiter „Bots“ gleich an zweiter Stelle: „Passend zu euch“, „Leicht“, „Mittel“ oder „Schwer“ und 1 bis 7 Bots. Beides kostet keine Coins und XP. Bei Zombies gibt es keine Bots. Solange das Menü offen ist, verschwindet die Anzeige der Lobby (sie lag in echtem Studio über den Knöpfen).
+- **Eigener Abschuss:** helles „Kling“ (Stimmgabel mit Quinte), das bei schnellen Folgen bis zu fünf Halbtöne steigt; die Bildränder glühen 0,38 s rot, bei Kopftreffern orange; das Trefferzeichen ist größer, am Gegner springen Ring und Licht auf. Bei Zombies leiser und seltener, auf „Niedrig“ ohne Filter und Lichter (`Abschussgefuehl.luau`, Prüfreihe `abschuss`).
+- **Zombies, Reparatur-Station:** Die Schweißarme hängen über dem Kopf und nehmen in der Bucht nicht mehr die Sicht.
+- **Zombies kommen aus dem Bau statt aus dem Boden:** Fenster mit splitternden Brettern, Luftschacht mit Gitter, Gully mit Deckel, Wandloch mit Schutthaufen. 0,45 s vorher wackelt und staubt es. Was ein Boss ruft, kommt durch das nächste Loch; beim Klettern sind sie treffbar und schlagen nicht (`ZmHerein.luau`, `ZmEinbruch.luau`, Prüfreihe `einstieg`).
+- **Blech-Pass wechselt jeden Monat:** Januar 2027 bleibt, wie er ist. Ab Februar liegt am Ende des Pass+ jeden Monat ein anderer mythischer Skin: Gletscherfürst, Tiefseetitan, Skorpionfürst, danach reihum alle vier. Auf Stufe 25 der freien Reihe gibt es dazu ein Teil des Monats (Aura „Eisbruch“, Hut „Anglerlaterne“, Schuss „Giftstachel“, Schuss „Drachenatem“). Offene Belohnungen behalten den Skin ihres Monats. Plan und Anleitung zum Erweitern: `Passmonat.luau`, Aussehen: `SkinTeil4.luau`, Prüfreihe `passmonat`.
+- **Bosse treffen auch mal:** Sie zielen in die Laufrichtung voraus. Ein gewöhnlicher Spieler wird in der Nachbildung von 4 bis 32 % der Angriffe getroffen (bisher 0 bis 2 %). Ein Treffer kostet höchstens 45 von 100 Leben, danach hat er 1 s Ruhe, und in 1,5 s nehmen alle Bosse zusammen höchstens 80 (Prüfreihe `bossdruck`).
 
 ## Neu in R-4.12: Flucht mit dem Hubschrauber, Parcours in der Lobby, Minimap, Pause, Raketenkrieg jeder gegen jeden (31.12.)
 
@@ -675,7 +686,7 @@ Eine unabhängige Durchsicht von R-3.7 bis R-4.0 (drei Prüfer, ein Gegenprüfer
 - **Alle 54 Skins neu gebaut:** Jeder hat eine eigene Figur statt nur einer anderen Farbe, zum Beispiel Panda mit rundem Kopf, Kaktus im Topf, Turm aus dem Schachspiel, Geburtstagstorte mit Kerzen. Namen, Preise, Seltenheit und Trefferzonen sind gleich geblieben.
   Vorher warfen 1.102 von 1.485 Paaren fast denselben Schatten, jetzt keines mehr.
 - Im Team tragen mindestens 32 % der sichtbaren Fläche die Teamfarbe, die Augen bleiben auch unter jedem Hut zu sehen. Hohe Skins sind im Menü nicht mehr abgeschnitten.
-- Für Entwickler: Die Skins stehen in `SkinTeil1.luau` (Tiere, Essen, Natur), `SkinTeil2.luau` (Metall, Edelstein, Prestige) und `SkinTeil3.luau` (Feuer, Strom, Weltall, Drachenfürst); `SkinBild.luau` setzt sie zusammen. `SkinWerk.luau` ist das Werkzeug: Es kann auch Teile des Grundroboters ausblenden, umformen und versetzen (`w.weg`, `w.setze`) und stellt sie beim Ausziehen zurück. `SkinForm.luau` enthält fertige Köpfe, Schultern, Platten, Stulpen, Ketten, Schwingen und Zahnräder. Neue Skins (`T.NEU`) dürfen 10/24/50 Teile je Grafikstufe tragen und werden in `tests/roboter.test.luau`, Abschnitt 8b, am Umriss verglichen.
+- Für Entwickler: Die Skins stehen in `SkinTeil1.luau` (Tiere, Essen, Natur), `SkinTeil2.luau` (Metall, Edelstein, Prestige), `SkinTeil3.luau` (Feuer, Strom, Weltall, Drachenfürst) und `SkinTeil4.luau` (die weiteren mythischen Skins aus dem Pass+); `SkinBild.luau` setzt sie zusammen. `SkinWerk.luau` ist das Werkzeug: Es kann auch Teile des Grundroboters ausblenden, umformen und versetzen (`w.weg`, `w.setze`) und stellt sie beim Ausziehen zurück. `SkinForm.luau` enthält fertige Köpfe, Schultern, Platten, Stulpen, Ketten, Schwingen und Zahnräder. Neue Skins (`T.NEU`) dürfen 10/24/50 Teile je Grafikstufe tragen und werden in `tests/roboter.test.luau`, Abschnitt 8b, am Umriss verglichen.
 
 ## Neu in R-3.7
 
@@ -698,7 +709,7 @@ Eine unabhängige Durchsicht von R-3.7 bis R-4.0 (drei Prüfer, ein Gegenprüfer
 
 - **Alle Auren sind neu animiert:** Jeder Kreis am Boden hat einen Ablauf in Runden von 5 bis 11 Sekunden: Ruhe, Ankündigung, Höhepunkt, Ausklang. Am Höhepunkt leuchtet der Boden deutlich heller, Funken brechen los,
   und der Körper macht mit. Beispiele: Beim Schattenrauch öffnet sich ein Auge und sieht sich um, die Schallplatte des Notenwirbels hat einen Tonarm, bei den Frostkristallen bricht das Eis.
-- **Mythischer Skin „Drachenfürst“** auf der letzten Stufe (50) im Pass+: schwarzer Panzer, glühende Schwingen, Dornen und Schwanz, dazu alle 7 Sekunden ein Ausbruch. Die Pass-Seite zeigt ihn groß mit dem Weg dorthin, beim Abholen läuft ein eigener Film.
+- **Mythischer Skin „Drachenfürst“** auf der letzten Stufe (50) im Pass+: schwarzer Panzer, glühende Schwingen, Dornen und Schwanz, dazu alle 7 Sekunden ein Ausbruch. Die Pass-Seite zeigt ihn groß mit dem Weg dorthin, beim Abholen läuft ein eigener Film. Seit Februar 2027 wechselt er jeden Monat: Gletscherfürst, Tiefseetitan, Skorpionfürst, dann wieder von vorn. Dazu liegt in der freien Reihe auf Stufe 25 jeden Monat ein anderes Teil. Der Plan steht in `Passmonat.luau` (neuer Monat = eine Zeile anhängen), Prüf-Reihe `sh tests/passmonat.sh`.
   Wer Stufe 50 schon geholt hatte, bekommt ihn nachträglich genau einmal.
 - Für Entwickler: Die Bauanleitungen der Auren waren zu groß für eine Datei. Muster stehen jetzt in `AuraWerk.luau`, die Auren in `AuraTeil1.luau` bis `AuraTeil4.luau`; `AuraBau.luau` setzt sie zusammen.
 - **Raketenkrieg immer dabei:** Das rechte Portal in der Lobby führt jetzt in jeder Runde dorthin, die anderen zwei zu zwei der sechs übrigen Spielarten. Vorher fehlte er in 4 von 7 Runden.
@@ -1167,7 +1178,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   - **Angebote des Tages:** 3 von 6, jedes einmal am Tag. Preise für Roblox stehen in `Fortschritt.luau` (`ANGEBOT_PREIS`), die Ersparnis wird ausgerechnet.
   - **Prestige:** auf Level 100 freiwillig zurück auf Level 1, bis Stufe 10; je Stufe 50 Juwelen (Stufe 10: 200), eine Mega-Kiste und ein eigener Skin – jede Belohnung genau einmal. Rang, Waffen-Sperren und Daily-Code hängen am Gesamtlevel.
   - **Bezahlt wird mit Coins und Juwelen aus dem Spiel.** Für Robux gibt es nur feste Teile zum Anschauen auf der Seite „Laden“, und nur, wenn der Verkauf eingeschaltet ist (`src/shared/Verkauf.luau`).
-- **55 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige, der „Drachenfürst“ nur am Ende von Pass+)
+- **58 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige, vier mythische nur am Ende von Pass+)
 - Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
 - Roboter auf Beinen (seit R-1.3): Knie, Stiefel, Schulterplatten, Hände mit Fingern, dunkles Gesicht mit zwei Leuchtaugen, Brustlampe und Tornister – 63 bis 93 Teile je Roboter, 28 bis 32 je Zombie; bei mehr als 10 Figuren lässt `schlicht` die feinsten Teile weg
 - Karten größer (Faktor 1,8, große Karten 1,28 – mit den 1,25 aus dem Browser-Spiel zusammen 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
@@ -1384,7 +1395,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.11.** `tools/pruefen.sh` lässt 73 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.13.** `tools/pruefen.sh` lässt 87 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -1393,6 +1404,12 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `spiel` | ganze Matches in allen Spielarten, Menüs, Handy, Controller, hängende Bots (3 bis 7 Minuten) |
 | `spielstand` | Speichern, Nachladen, Doppelklick, kaputte Stände, Kaufen mit zu wenig Coins |
 | `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände, Umweg unter dem Boden |
+| `botleicht` | wie viel Schaden ein Bot je Minute macht, nach Können, nach gewählter Stärke und in Teams; Vergleich mit R-4.12 |
+| `einstieg` | jeder Zombie erscheint in einem sichtbaren Loch, kommt heraus und läuft los; Trefferzonen klettern mit (mit Gegenprobe) |
+| `bossdruck` | Trefferquote der Bosse, höchster Einzeltreffer, Ruhe nach einem Treffer, Grenze in 1,5 s |
+| `passmonat` | Plan der Pass-Monate, Monatswechsel ohne Verlust und ohne Doppeltes, künftige Skins bleiben verborgen |
+| `abschuss` | Ton, Glut und Ring beim eigenen Abschuss; Zombies im Dutzend; „Niedrig“ |
+| `arsenal` | jede Waffe füllt ihre Kachel, ist auf der Drehbühne nie abgeschnitten, hat ihr Licht und ihre Aufsätze |
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkalle` | Raketenkrieg „Alle gegen alle“: acht Stellungen, eigener Schrott und Kern, Ziel nach Wahl, Punkte, neuer Kern nach 20 s; ganze Matches mit 1 Menschen + 7 Bots und mit 8 Bots, kein Bot hängt, kein Eigentreffer; mit Gegenproben |
 | `regelneu` | Die neueren Einstellungen des Rundenmenüs wirken im Match: Waffenart, von selbst heilen, Raketenpreis, Wetter, Kernleben, Zombie-Tempo, Startpunkte, Preise, Strom |

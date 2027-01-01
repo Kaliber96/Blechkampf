@@ -43,9 +43,9 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art, e)
 	elseif art == "bosstod" then table.insert(tode, e) end
 end)
 local schadenEcht = Kampf.schaden
-Kampf.schaden = function(z, betrag, von, ...)
-	if von and von.zombie and not z.zombie then table.insert(treffer, { z = z, betrag = betrag, von = von, zeit = M.jetzt(), pos = z.wurzel.Position }) end
-	return schadenEcht(z, betrag, von, ...)
+Kampf.schaden = function(z, betrag, von, kopf: any, pos: any, opt: any, ...)
+	if von and von.zombie and not z.zombie then table.insert(treffer, { z = z, betrag = betrag, glut = opt ~= nil and opt.glut == true, von = von, zeit = M.jetzt(), pos = z.wurzel.Position }) end
+	return schadenEcht(z, betrag, von, kopf, pos, opt, ...)
 end
 local function leeren()
 	table.clear(flaechen) table.clear(taten) table.clear(tode) table.clear(treffer)
@@ -271,6 +271,8 @@ abschnitt(3, "Treffer nur in der Warnfläche", function()
 						table.insert(leute, mensch(V3.new(math.sin(w) * d, 3.2, math.min(-weit + math.cos(w) * d, -tat.nah - 1))))
 					end
 				end
+				-- Zwei Anker fliegen links und rechts am Ziel vorbei: in jede Bahn einen stellen, sonst hängt es am Zufall, ob jemand dort steht
+				if name == "ankerwurf" then for _, w in { -0.3, 0.3 } do table.insert(leute, mensch(V3.new(math.sin(w) * 20, 3.2, -math.cos(w) * 20))) end end
 				if name ~= "sprung" and tat.nah == 0 then
 					for _ = 1, 20 do
 						local w, d = math.random() * math.pi * 2, 4 + math.random() * 10
@@ -390,8 +392,11 @@ abschnitt(4, "Ausweichen", function()
 				if M.jetzt() - ab > 52 and BB.phasen(id)[2] and k.hp > k.maxHp * 0.22 then k.hp = k.maxHp * 0.22 end
 			end)
 			sek += 75
-			n += #treffer
-			for _, t in treffer do table.insert(wer, if t.von.b then tostring(t.von.b.tat) else "?") end
+			-- Glut am Boden ist kein Treffer des Bosses, sondern Feuer, in dem jemand steht: steht in der Liste, zählt aber nicht
+			for _, t in treffer do
+				if not t.glut then n += 1 end
+				table.insert(wer, string.format("%s:%.0f%s", if t.von.b then tostring(t.von.b.tat) else "?", t.betrag, if t.glut then " Glut" else ""))
+			end
 			for _, e in taten do verschieden[e.tat] = (verschieden[e.tat] or 0) + 1 end
 		end
 		local zahl, alle = 0, {}
@@ -400,7 +405,8 @@ abschnitt(4, "Ausweichen", function()
 			table.insert(alle, t .. " " .. z)
 		end
 		table.sort(alle)
-		pruefe(Bosse.ARTEN[id].n .. ": Wer jeder Fläche ausweicht (0,4 s Schrecksekunde), wird in 150 Sekunden höchstens zweimal getroffen; der Boss greift dabei ständig an", n <= 2 and zahl >= (if id == "koenig" then 14 elseif id == "titan" then 16 else 20),
+		-- (bis zum 31.12. höchstens zweimal; seitdem zielen die Bosse voraus und werfen etwas hinterher, sie sollen ab und zu treffen: tests/bossdruck.sh)
+		pruefe(Bosse.ARTEN[id].n .. ": Wer jeder Fläche ausweicht (0,4 s Schrecksekunde), wird in 150 Sekunden höchstens fünfmal getroffen; der Boss greift dabei ständig an", n <= 5 and zahl >= (if id == "koenig" then 14 elseif id == "titan" then 16 else 20),
 			n .. " Treffer " .. table.concat(wer, ",") .. "; " .. table.concat(alle, ", "))
 	end
 end)

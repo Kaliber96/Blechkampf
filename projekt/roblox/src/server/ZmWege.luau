@@ -815,7 +815,9 @@ W.innen = { flaechen = function() return flaechen end, tore = function() return 
 -- Wo kommt der nächste Zombie herein? Nur in offenen Räumen, zu Fuß zwischen nah und weit entfernt vom nächsten Spieler, und möglichst dort, wo ihn keiner sieht.
 -- sieht(ort): Schaut gerade jemand auf diese Stelle?
 local zuletzt: { [any]: number } = {}
-function W.einstieg(orte: { Vector3 }, nah: number, weit: number, sieht: ((Vector3) -> boolean)?): (Vector3?, any)
+-- gross: Größe des Zombies. Der Koloss nimmt ein Loch, durch das er passt (Fenster, Schutt, Gully – keinen Schacht und keine Brüstung)
+W.BLICK = 40 -- näher als das kommt keiner herein, wo gerade jemand hinsieht; weiter weg darf man ihm dabei zusehen
+function W.einstieg(orte: { Vector3 }, nah: number, weit: number, sieht: ((Vector3) -> boolean)?, gross: number?): (Vector3?, any)
 	local best, bw = nil, math.huge
 	local jetzt = os.clock()
 	local moeglich: { { e: any, w: number, d: number } } = {}
@@ -831,12 +833,13 @@ function W.einstieg(orte: { Vector3 }, nah: number, weit: number, sieht: ((Vecto
 		if #orte == 0 then d, luft = weit, weit end
 		if luft < nah * 0.7 or d == math.huge then continue end
 		local w = math.max(0, nah - d) * 50 + math.max(0, d - weit) * 2 + math.random() * 30 + math.max(0, 6 - (jetzt - (zuletzt[e] or -99))) * 8
+		if gross and gross > 1.2 and (e.art == "schacht" or ZK.RAEUME[e.raum].ebene == 2) then w += 400 end
 		table.insert(moeglich, { e = e, w = w, d = luft })
 	end
 	-- Der beste, den keiner sieht (nachsehen kostet Strahlen, darum der Reihe nach und nur, bis einer passt). Sieht man alle, dann der am weitesten entfernte
 	table.sort(moeglich, function(x: any, y: any): boolean return x.w < y.w end)
 	for _, m in moeglich do
-		if m.d > 90 or not sieht or not sieht(m.e.pos) then
+		if m.d > W.BLICK or not sieht or not sieht(m.e.pos) then
 			best = m.e
 			break
 		end
@@ -845,9 +848,50 @@ function W.einstieg(orte: { Vector3 }, nah: number, weit: number, sieht: ((Vecto
 	if not best then
 		for _, m in moeglich do if -m.d <= bw then best = m.e end end
 	end
+	if not best then
+		-- alle zu nah oder zu Fuß nicht zu erreichen: der am weitesten entfernte in einem offenen Raum. Irgendwo mitten im Raum erscheint nie einer
+		local fern = -1
+		for _, e in ZK.EINSTIEGE do
+			local f = flaechen[e.raum]
+			if not f or not f.offen then continue end
+			local d = math.huge
+			for _, o in orte do d = math.min(d, (o - e.pos).Magnitude) end
+			if d < 1e6 and d > fern then best, fern = e, d end
+		end
+	end
 	if not best then return nil, nil end
 	zuletzt[best] = jetzt
 	return best.pos, best
+end
+-- Die nächsten Einstiege zu dieser Stelle, zuerst im selben Raum, sonst nebenan (der Boss ruft). fern: so weit weg von jedem dieser Orte
+function W.einstiegeBei(pos: Vector3, zahl: number, orte: { Vector3 }, fern: number): { any }
+	local hier2 = W.raumVon(pos)
+	local l: { { e: any, w: number } } = {}
+	for _, e in ZK.EINSTIEGE do
+		local f = flaechen[e.raum]
+		if not f or not f.offen or (e.pos - pos).Magnitude > 120 then continue end
+		local w = W.entfernung(pos, e.pos)
+		if w > 200 then continue end
+		if e.raum ~= hier2 then w += 30 end
+		for _, o in orte do if (o - e.pos).Magnitude < fern then w += 300 end end
+		table.insert(l, { e = e, w = w + math.random() * 8 })
+	end
+	table.sort(l, function(a: any, b: any): boolean return a.w < b.w end)
+	local r = {}
+	for i = 1, math.min(zahl, #l) do r[i] = l[i].e end
+	return r
+end
+-- Neben einem Gully: dort steht er, wenn er heraus ist, möglichst auf der Seite zum Ziel und nicht, wo der Deckel liegt
+function W.amGully(p: Vector3, ziel: Vector3, weit: number, deckel: Vector3): Vector3
+	local best, bw = p + Vector3.new(-weit, 0, 0), math.huge
+	for i = 0, 15 do
+		local r = Vector3.new(math.cos(i * math.pi / 8), 0, math.sin(i * math.pi / 8))
+		local q = p + r * weit
+		if r:Dot(deckel) > 0.5 or not W.freiHier(q) or not W.geradeFrei(p + r * 1.5, q) then continue end
+		local d = (q - ziel).Magnitude
+		if d < bw then best, bw = q, d end
+	end
+	return best
 end
 -- Platz für einen Boss: nur Räume, die dafür gedacht und offen sind, der nächste zu Fuß zwischen 30 und 90 Studs
 function W.bossort(orte: { Vector3 }, luft: number): Vector3?

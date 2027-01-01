@@ -71,8 +71,14 @@ end
 
 -- ---------- In die Listen des Spiels einhängen (nur zum Nachschlagen, siehe oben) ----------
 -- Der Preis in Coins ist unendlich: Selbst wenn eine Prüfung fehlte, kauft niemand so ein Teil mit Coins oder umsonst.
+-- (Manche Listen haben schon einen solchen Anhang: die Teile aus dem Pass, Passmonat.luau. Der bleibt dahinter.)
 local function anhaengen(liste: any, was: (number) -> any)
-	setmetatable(liste, { __index = function(_, nr: any): any return if type(nr) == "number" then was(nr) else nil end })
+	local mt = getmetatable(liste) :: any
+	local vorher = if mt then mt.__index else nil
+	setmetatable(liste, { __index = function(_, nr: any): any
+		local v = if type(nr) == "number" then was(nr) else nil
+		return if v == nil and vorher then vorher(liste, nr) else v
+	end })
 end
 local fertig: { [string]: any } = {}
 for id, x in T.TEILE do

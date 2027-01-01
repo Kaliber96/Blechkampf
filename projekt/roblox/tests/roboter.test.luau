@@ -1464,7 +1464,7 @@ do
 			for _, i in SKINNR do
 				local s = D.SKINS[i + 1]
 				local k = SB.anziehen(Bau.roboter({ name = "x", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm), skin = i, hut = 0 }), i, 3)
-				if k.anzahl > zahlen[3] then gut = false sagt ..= " " .. s.n end
+				if not s.ps and k.anzahl > zahlen[3] then gut = false sagt ..= " " .. s.n end
 			end
 			-- Ausbruch: Die Glut ist dann viel heller als in der Ruhe, danach wieder wie vorher; das Brustlicht macht mit
 			local f, k = zieh(3)
@@ -1710,9 +1710,12 @@ do
 			falsch ..= n
 			if not Werk.GRENZEN_EIGEN[D.SKINS[i + 1].n] then for s = 1, 3 do meiste[s] = math.max(meiste[s], zahl[s]) end end
 		end
-		local eigen = 0
-		for n in Werk.GRENZEN_EIGEN do eigen += if n == "Drachenfürst" then 1 else 99 end
-		if eigen ~= 1 then falsch ..= "mehr als ein Skin mit eigener Grenze; " end
+		-- eine eigene Grenze haben nur die mythischen Skins aus dem Pass+, und keiner von ihnen mehr als der Drachenfürst
+		for n, g in Werk.GRENZEN_EIGEN do
+			local ps = false
+			for _, s in D.SKINS do if s.n == n and s.ps then ps = true end end
+			if not ps or g[1] > 10 or g[2] > 34 or g[3] > 80 then falsch ..= n .. " mit eigener Grenze; " end
+		end
 		pruefe("Neue Skins: höchstens " .. table.concat(Werk.GRENZEN, "/") .. " Teile je Grafikstufe, und keines wird abgewiesen", falsch == "" and #neue > 0, falsch .. "höchstens " .. table.concat(meiste, "/"))
 		local gegen = ""
 		mitRezept(NR, function(w: any) for _ = 1, 30 do w.l("brust", "q", V(0.1, 0.1, 0.1), M.CFrame.new()) end end, function() gegen = zaehlt(NR) end)
@@ -2288,7 +2291,7 @@ do
 		SB.BAU["Drachenfürst"] = rezept
 		pruefe("Gegenprobe: Ein Drache aus Eiern und ohne Krallen fällt auf", a > 0.05 and ohne.krallen == 0 and ohne.zaehne == 0 and ohne.schuppen < 14, string.format("%.0f %% rund, %d Krallen, %d Schuppen", a * 100, ohne.krallen, ohne.schuppen))
 	end
-	-- Rechenzeit: Der Drachenfürst trägt mehr als die anderen, ein Bild darf trotzdem höchstens dreimal so lange dauern wie beim teuersten übrigen Skin (gemessen in der Nachbildung)
+	-- Rechenzeit: Die mythischen Skins aus dem Pass+ tragen mehr als die anderen, ein Bild darf trotzdem höchstens dreimal so lange dauern wie beim teuersten übrigen Skin (gemessen in der Nachbildung)
 	do
 		local function dauer(nr: number): number
 			local _, k = drache(nr, 3, false)
@@ -2300,14 +2303,18 @@ do
 			end
 			return best * 1e3
 		end
-		local fuerst, meist, wer = dauer(nummer("Drachenfürst")), 0, ""
+		local meist, wer = 0, ""
 		for i = 1, #D.SKINS - 1 do
-			if D.SKINS[i + 1].n ~= "Drachenfürst" and SB.BAU[D.SKINS[i + 1].n] then
+			if not D.SKINS[i + 1].ps and SB.BAU[D.SKINS[i + 1].n] then
 				local d = dauer(i)
 				if d > meist then meist, wer = d, D.SKINS[i + 1].n end
 			end
 		end
-		pruefe("Drachenfürst: Ein Bild kostet höchstens dreimal so viel wie beim teuersten übrigen Skin", fuerst <= meist * 3, string.format("%.3f ms gegen %.3f ms (%s)", fuerst, meist, wer))
+		for i = 1, #D.SKINS - 1 do
+			if not D.SKINS[i + 1].ps then continue end
+			local d = dauer(i)
+			pruefe(D.SKINS[i + 1].n .. ": Ein Bild kostet höchstens dreimal so viel wie beim teuersten übrigen Skin", d <= meist * 3, string.format("%.3f ms gegen %.3f ms (%s)", d, meist, wer))
+		end
 	end
 end
 
@@ -2883,6 +2890,7 @@ do
 	local HUTNR: { number } = {}
 	for i in holen("shared/ModellDaten").HUETE do table.insert(HUTNR, i) end
 	for _, x in holen("shared/Kaufteile").TEILE do if x.art == "hut" and holen("shared/HutBau").plan(x.nr) then table.insert(HUTNR, x.nr) end end
+	for _, x in holen("shared/Passmonat").TEILE do if x.art == "hut" then table.insert(HUTNR, x.nr) end end -- und die aus dem Blech-Pass
 	table.sort(HUTNR)
 	local HB, SL, Buehne = holen("shared/HutBau"), holen("client/SkinLeben"), holen("client/Buehne")
 	local MIT = { name = "H", farbe = C(214, 60, 52), akzent = C(61, 252, 255) }

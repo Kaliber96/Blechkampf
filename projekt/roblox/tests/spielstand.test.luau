@@ -577,7 +577,7 @@ do
 	q.xp, q.skins, q.boxes = 0, { ["0"] = true }, { b = 0, g = 0, m = 0, t = 0 }
 	for l = 1, 3 do q.xp += R.xpBedarf(l) end
 	q.xp += R.xpBedarf(4) - 1
-	q.es = R.tagNr(os.time())
+	q.es = R.tagNr(M.os.time())
 	local e5 = Spielstand.abrechnen(b, table.clone(MATCH))
 	local soll = 0
 	for l = e5.levelVor + 1, e5.levelNach do soll += F.levelLohn(l, F.D.ALLEIN).c end
@@ -603,7 +603,7 @@ do
 		return echt(e, an, a, ...)
 	end
 	local function frisch(p: any, own: boolean, stufen: number)
-		p.bp = { s = F.saison(os.time()), own = own, tok = stufen * F.D.PASS.punkte, cf = {}, cp = {} }
+		p.bp = { s = F.saison(M.os.time()), own = own, tok = stufen * F.D.PASS.punkte, cf = {}, cp = {} }
 		p.skins, p.skin, p.coins, p.gems = { ["0"] = true }, 0, 5000, 10
 		table.clear(filme)
 	end
@@ -645,7 +645,7 @@ do
 	local function nachtrag(own: boolean, geholt: boolean, vorigerMonat: boolean): (boolean, number, string)
 		local id = 1510 + (if own then 1 else 0) + (if geholt then 2 else 0) + (if vorigerMonat then 4 else 0)
 		local L = altStand()
-		L.bp = { s = if vorigerMonat then "2020-01" else F.saison(os.time()), own = own, tok = if geholt then voll else 3000, cf = {}, cp = if geholt then {} else {} }
+		L.bp = { s = if vorigerMonat then "2020-01" else F.saison(M.os.time()), own = own, tok = if geholt then voll else 3000, cf = {}, cp = if geholt then {} else {} }
 		if geholt then for n = 1, 50 do L.bp.cf[tostring(n)] = true if own then L.bp.cp[tostring(n)] = true end end else L.bp.cf = { ["1"] = true, ["2"] = true, ["3"] = true } L.bp.cp = { ["1"] = true, ["2"] = true, ["3"] = true } end
 		M.lager["u" .. id] = L
 		local a = kommt("Nachtrag" .. id, id, 1)
@@ -2965,7 +2965,7 @@ do (function()
 		local voll = F.sammlungVon(p)
 		geht(a)
 		local q = Spielstand.von(kommt("Zierkiste", 995004))
-		return alleA >= 30 and alleS >= 21 and n1 == alleA and n2 == alleS and mythisch == 0 and zahl(p.skins) == s0 and zahl(p.huete) == h0 and voll == 71 + alleA + alleS and zahl(q.auren) == alleA and zahl(q.schuesse) == alleS, n1 .. " Auren, " .. n2 .. " Schussfarben nach " .. kisten .. " Mega- und Titan-Kisten, mythisch " .. mythisch .. ", Sammlung " .. tostring(voll)
+		return alleA >= 30 and alleS >= 21 and n1 == alleA and n2 == alleS and mythisch == 0 and zahl(p.skins) == s0 and zahl(p.huete) == h0 and voll == 71 + #D.SKINS - 55 + alleA + alleS and zahl(q.auren) == alleA and zahl(q.schuesse) == alleS, n1 .. " Auren, " .. n2 .. " Schussfarben nach " .. kisten .. " Mega- und Titan-Kisten, mythisch " .. mythisch .. ", Sammlung " .. tostring(voll)
 	end)
 
 	probe("Sammlung: Ein alter Stand bekommt schon erreichte, nicht abgeholte Sammler-Kisten genau einmal; ein neuer Spieler nichts", function()

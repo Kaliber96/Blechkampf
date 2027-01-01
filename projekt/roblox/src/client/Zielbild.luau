@@ -157,8 +157,8 @@ function Z.treffer(kopf: boolean, tot: boolean)
 	local jetzt = os.clock()
 	if not tot and zTot and jetzt - zAb < 0.25 then return end -- das Abschusszeichen nicht gleich wieder überdecken
 	zAb, zTot = jetzt, tot
-	zDauer = if tot then 0.42 elseif kopf then 0.28 else 0.2
-	zKraft = if tot then 1.55 elseif kopf then 1.25 else 1
+	zDauer = if tot then 0.5 elseif kopf then 0.28 else 0.2
+	zKraft = if tot then 1.75 elseif kopf then 1.35 else 1.1
 	Z.zeichenArt = if tot then "tot" elseif kopf then "kopf" else "treffer"
 	local farbe = if tot then ROT elseif kopf then GELB else WEISS
 	zSplitter = tot or kopf
@@ -210,7 +210,7 @@ function Z.bild(tempo: number)
 			end
 		end
 		if zTot then
-			local g = 26 + 40 * raus
+			local g = 26 + 52 * raus
 			ring.Size = UDim2.fromOffset(g, g)
 			ringRand.Transparency = 0.15 + 0.85 * p
 		end

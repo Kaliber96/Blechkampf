@@ -18,7 +18,7 @@ return function(BO: any)
 		steh(b)
 		local bis = jetzt() + sek
 		repeat
-			if z.lebt and z.wurzel then schau(b, zu(b, z), tempo or 9) end
+			if z.lebt and z.wurzel then schau(b, W.vorhalt(b, z), tempo or 9) end
 			coroutine.yield()
 		until jetzt() >= bis
 	end
