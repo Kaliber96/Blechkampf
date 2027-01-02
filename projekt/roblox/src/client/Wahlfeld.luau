@@ -40,12 +40,14 @@ end
 export type Bauplan = {
 	eltern: Instance, nr: number, -- nr: LayoutOrder der Kacheln, die Beschreibung bekommt nr + 1
 	klein: boolean, -- kleines Handy: niedrigere Kacheln
+	hoch: number?, -- Höhe einer Kachel (die Seite „Spielart“ gehört ihnen ganz: dort so hoch, wie Platz ist)
 	knopf: (Instance, string, Color3?, () -> ()) -> TextButton,
 	waehlen: (number) -> (), passt: (any) -> boolean,
 }
 -- Baut die Kacheln und gibt zurück, womit man sie auf einen neuen Stand bringt
 function WF.kacheln(o: Bauplan, erster: any): (any) -> ()
-	local hoch = if o.klein then 57 else 88
+	local hoch = o.hoch or (if o.klein then 57 else 88)
+	local mehr = math.clamp(hoch / (if o.klein then 57 else 88), 1, 1.6) -- höhere Kacheln: Bild und Schrift wachsen mit
 	local feld = neu("Frame", { Name = "Abstimmung", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, hoch * 2 + 6), LayoutOrder = o.nr, ZIndex = 12 }, o.eltern)
 	local text = W.text(o.eltern, "", UDim2.new(), UDim2.new(1, 0, 0, if o.klein then 46 else 58), if o.klein then 12 else 14, W.GRAU, 12, true)
 	text.Name, text.LayoutOrder, text.TextYAlignment = "Beschreibung", o.nr + 1, Enum.TextYAlignment.Top
@@ -84,7 +86,7 @@ function WF.kacheln(o: Bauplan, erster: any): (any) -> ()
 		neu("UIGradient", { Rotation = 28, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, farbe:Lerp(DUNKEL, 0.38)), ColorSequenceKeypoint.new(0.45, farbe:Lerp(DUNKEL, 0.8)), ColorSequenceKeypoint.new(0.8, farbe:Lerp(DUNKEL, 0.62)), ColorSequenceKeypoint.new(1, farbe:Lerp(DUNKEL, 0.82)) }) }, b)
 		local rand = b:FindFirstChildOfClass("UIStroke") :: UIStroke
 		-- rechts die Waffe, im helleren Teil des Verlaufs
-		local bb, bh = if o.klein then 76 else 108, if o.klein then 42 else 62
+		local bb, bh = math.floor((if o.klein then 76 else 108) * mehr), math.floor((if o.klein then 42 else 62) * mehr)
 		local bild = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, if o.klein then -4 else -8), Size = UDim2.fromOffset(bb, bh), ZIndex = 12 }, b)
 		local art = WF.BILD[w.modus]
 		if art then Buehne.bild(bild, art[1], art[2], o.eltern) end

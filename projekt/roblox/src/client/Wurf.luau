@@ -16,6 +16,8 @@ local Orte = require(script.Parent.ZmOrte)
 local Hand = require(script.Parent.Wurfhand)
 local Ziel = require(script.Parent.Wurfziel)
 local Effekte = require(script.Parent.Effekte)
+local Knallbild = require(script.Parent.Knallbild)
+local Knallton = require(script.Parent.Knallton)
 
 local B = {}
 local spieler = Players.LocalPlayer
@@ -145,7 +147,7 @@ type Weg = { { t: number, p: Vector3 } }
 type Flug = {
 	m: Model, art: string, weg: Weg, dauer: number, von: number, echt: boolean, bis: number,
 	ab: Vector3, abSeit: number, abDauer: number, uhr: number, -- Abstand von der Bahn und von der Uhr, klingen ab
-	stoss: { W.Stoss }, naechster: number, wx: number, wy: number, p: Vector3?, trail: Trail?,
+	stoss: { W.Stoss }, naechster: number, wx: number, wy: number, p: Vector3?, trail: Trail?, gerollt: boolean?,
 }
 local fluege: { Flug } = {}
 local eigen: Flug? = nil
@@ -260,7 +262,16 @@ local function aufprall(f: Flug, s: W.Stoss)
 	local g = W.GRANATE[f.art]
 	if g.aufschlag then return end -- die geht dort hoch
 	Ton.ton("fx_blech", 0.9 + math.random() * 0.25, math.max(0.12, 0.5 - 0.1 * f.naechster), s.p, 45)
-	if Leistung.stufe >= 2 and f.naechster <= 2 then Effekte.funken(s.p, g.farbe, 0.28) end
+	if Leistung.stufe >= 2 and f.naechster <= 2 then
+		Effekte.funken(s.p, g.farbe, 0.28)
+		Knallbild.tupfer(s.p, Color3.fromRGB(176, 170, 160))
+	end
+end
+-- Sie rollt aus: leises Klackern, einmal je Wurf
+local function rollen(f: Flug, p: Vector3, tempo: number)
+	if f.gerollt or f.naechster < 3 or tempo < 1 or tempo > 16 or W.GRANATE[f.art].aufschlag then return end
+	f.gerollt = true
+	Ton.ton("kn_rollen", 0.95 + math.random() * 0.2, 0.32, p, 40)
 end
 local function flugBild(jetzt: number, dt: number)
 	for i = #fluege, 1, -1 do
@@ -282,6 +293,7 @@ local function flugBild(jetzt: number, dt: number)
 		local tempo = if f.p and dt > 0 then (p - f.p).Magnitude / dt else 30
 		f.wx += math.min(tempo, 60) * 0.2 * dt
 		f.wy += math.min(tempo, 60) * 0.09 * dt
+		rollen(f, p, tempo)
 		f.p = p
 		f.m:PivotTo(CFrame.new(p) * CFrame.Angles(f.wx, f.wy, 0))
 	end
@@ -291,12 +303,8 @@ end
 local zeitlich: { { t: Instance, bis: number, tun: ((number) -> ())? } } = {}
 local function kurz(t: Instance, sek: number, tun: ((number) -> ())?) table.insert(zeitlich, { t = t, bis = os.clock() + sek, tun = tun }) end
 local function kaelte(pos: Vector3, r: number, sek: number)
-	Zmbild.welle(pos + Vector3.new(0, 0.1, 0), r, Color3.fromRGB(190, 240, 255), 0.5)
-	Effekte.funken(pos + Vector3.new(0, 0.6, 0), Color3.fromRGB(214, 246, 255), r * 0.42)
-	Effekte.blitzlicht(pos + Vector3.new(0, 1, 0), Color3.fromRGB(150, 226, 255), 26, 0.45)
-	Effekte.splitter(pos + Vector3.new(0, 0.5, 0), Color3.fromRGB(214, 246, 255), if Leistung.stufe >= 3 then 8 else 4)
-	Ton.ton("schild", 1.5, 0.9, pos, 90)
-	Ton.ton("rk_dampf", 1.5, 0.5, pos, 70)
+	Zmbild.welle(pos + Vector3.new(0, 0.1, 0), r, Color3.fromRGB(190, 240, 255), 0.5) -- so weit wirkt sie: Die Scheibe bleibt, der Rest ist neu
+	Knallton.sonder("kaelte", pos, Effekte.sonderknall(pos, r, "kaelte").innen)
 	-- Eiszacken schießen aus dem Boden und schmelzen
 	local n = if Leistung.stufe <= 1 then 6 elseif Leistung.stufe == 2 then 12 else 20
 	for i = 1, n do
@@ -318,9 +326,7 @@ local function magnet(pos: Vector3, sek: number)
 	m:ScaleTo(1.1)
 	m.Parent = ordner()
 	local puls = 0
-	Ton.ton("rk_emp", 0.8, 0.7, pos, 90)
-	Effekte.blitzlicht(pos + Vector3.new(0, 1, 0), Color3.fromRGB(178, 92, 255), 22, 0.4)
-	Effekte.ring(pos + Vector3.new(0, 0.12, 0), Color3.fromRGB(206, 140, 255), 18, 0.45)
+	Knallton.sonder("magnet", pos, Effekte.sonderknall(pos, 9, "magnet").innen)
 	kurz(m, sek, function(rest)
 		m:PivotTo(CFrame.new(pos + Vector3.new(0, 1.6 + 0.2 * math.sin(rest * 5), 0)) * CFrame.Angles(0, rest * (4 + (sek - rest) * 1.5), 0))
 		if rest < sek - puls then
@@ -352,33 +358,24 @@ function B.effekt(art: string, e: any)
 	elseif art == "zmWirkung" and typeof(e.pos) == "Vector3" and W.GRANATE[e.art] then
 		local r, sek = tonumber(e.r) or 10, tonumber(e.sek) or 0
 		if e.art == "splitter" then
-			if B.explosion then B.explosion(e.pos, r) end
-			Effekte.splitter(e.pos + Vector3.new(0, 0.4, 0), Color3.fromRGB(255, 214, 140), if Leistung.stufe >= 3 then 9 else 4)
+			if B.explosion then B.explosion(e.pos, r) end -- Waffe.explosion: Feuer, Splitter mit Glutspur, Staub, Ton in Schichten
 		elseif e.art == "kaelte" then
 			kaelte(e.pos, r, sek)
 		elseif e.art == "brand" then
-			-- Sie zerplatzt: Blitz, Ring aus Hitze und spritzende Glut, dann brennt der Boden
-			Effekte.funken(e.pos + Vector3.new(0, 0.6, 0), Color3.fromRGB(255, 196, 96), r * 0.5)
-			Effekte.blitzlicht(e.pos + Vector3.new(0, 1, 0), Color3.fromRGB(255, 140, 50), 26, 0.4)
-			Effekte.ring(e.pos + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 170, 80), r * 2, 0.4)
-			Effekte.splitter(e.pos + Vector3.new(0, 0.5, 0), Color3.fromRGB(255, 130, 40), if Leistung.stufe >= 3 then 8 else 4)
+			-- Sie zerplatzt: Feuerball und spritzende Glut, dann brennt der Boden
+			Knallton.sonder("brand", e.pos, Effekte.sonderknall(e.pos, r, "brand").innen)
 			if B.feuer then B.feuer(e.pos, r, sek) end
-			Ton.ton("rk_feuer", 1, 0.8, e.pos, 90)
 		elseif e.art == "magnet" then
 			magnet(e.pos, sek)
 		elseif e.art == "flick" then
 			-- grüner Dunst, der einmal hochsteigt
 			Zmbild.welle(e.pos + Vector3.new(0, 0.1, 0), r, Color3.fromRGB(80, 232, 160), 0.8)
-			Effekte.funken(e.pos + Vector3.new(0, 0.8, 0), Color3.fromRGB(150, 255, 200), r * 0.4)
-			Effekte.blitzlicht(e.pos + Vector3.new(0, 1.5, 0), Color3.fromRGB(80, 232, 160), 24, 0.6)
-			Ton.ton("rk_dampf", 1.4, 0.6, e.pos, 80)
-			Ton.ton("medaille", 1.3, 0.4, e.pos, 60)
+			Knallton.sonder("flick", e.pos, Effekte.sonderknall(e.pos, r, "flick").innen)
 		elseif e.art == "stoss" then
-			-- Druckwelle: zwei Ringe hintereinander, kaum Funken
+			-- Druckwelle: fast nur Luft und Staub, kaum Funken; von der Decke rieselt es
 			Zmbild.welle(e.pos + Vector3.new(0, 0.1, 0), r, Color3.fromRGB(150, 190, 255), 0.35)
-			Effekte.ring(e.pos + Vector3.new(0, 0.3, 0), Color3.fromRGB(200, 220, 255), r * 2, 0.3)
-			Effekte.blitzlicht(e.pos + Vector3.new(0, 1, 0), Color3.fromRGB(110, 160, 255), 24, 0.25)
-			Ton.ton("rk_druck", 1.3, 0.8, e.pos, 100)
+			Effekte.ring(e.pos + Vector3.new(0, 0.3, 0), Color3.fromRGB(200, 212, 232), r * 2, 0.3, 0.35)
+			Knallton.sonder("stoss", e.pos, Effekte.sonderknall(e.pos, r, "stoss").innen)
 		end
 	end
 end

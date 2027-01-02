@@ -59,12 +59,6 @@ end
 local function walze(b: CFrame, h: number, d: number, x: number, y: number, z: number, f: Color3, m: Enum.Material): Part
 	return neu("Detail", WALZE, Vector3.new(h, d, d), b * CFrame.new(x, y, z) * CFrame.Angles(0, 0, PI / 2), f, m)
 end
--- Dreieck in der Ebene XY von b (t dick, Mitte bei z): Winkel bei (x, y), l lang in Richtung w spitz zu, q breit nach links davon (q < 0: nach rechts)
-local function eck(b: CFrame, t: number, x: number, y: number, z: number, w: number, l: number, q: number, f: Color3, m: Enum.Material): Part
-	local a, s = Vector3.new(math.cos(w), math.sin(w), 0), if q < 0 then -1 else 1
-	local e = Vector3.new(-a.Y * s, a.X * s, 0)
-	return neu("Detail", Enum.PartType.Wedge, Vector3.new(t, math.abs(q), l), b * CFrame.fromMatrix(Vector3.new(x, y, z) + a * (l / 2) + e * (math.abs(q) / 2), a:Cross(e), e, -a), f, m)
-end
 -- liegende Walze: Achse nach vorn (+Z) oder zur Seite
 local function rad(b: CFrame, l: number, d: number, x: number, y: number, z: number, f: Color3, m: Enum.Material): Part
 	return neu("Detail", WALZE, Vector3.new(l, d, d), b * CFrame.new(x, y, z) * CFrame.Angles(0, PI / 2, 0), f, m)
@@ -208,10 +202,10 @@ local function arsenal(b: CFrame)
 		kasten(b, 2.5, 0.2, 1.6, 2.6 + i * 3.3, 4.95, 2.4, c(66, 80, 46), M.Metal, nil, i * 0.2)
 		kasten(b, 1.4, 0.4, 0.06, 2.6 + i * 3.3, 4.3, 3.2, GOLD, M.SmoothPlastic, nil, i * 0.2)
 	end
-	-- Schießblech am Boden angelehnt: eine grinsende Fratze zum Draufhalten
+	-- Schießblech am Boden angelehnt: eine Zielscheibe mit zwei Ringen
 	rad(b, 0.14, 3.1, 10.2, 2.1, 5.25, c(150, 34, 32), M.Metal)
-	for _, s in { -1, 1 } do eck(b, 0.1, 10.2 + s * 1.12, 2.2, 5.36, if s > 0 then PI + 0.36 else -0.36, 1, -s * 0.5, c(14, 14, 20), M.SmoothPlastic) end
-	eck(b, 0.1, 9.3, 1.3, 5.36, 0.1, 1.9, 0.3, c(14, 14, 20), M.SmoothPlastic)
+	rad(b, 0.14, 2, 10.2, 2.1, 5.27, c(206, 200, 188), M.Metal)
+	rad(b, 0.14, 0.9, 10.2, 2.1, 5.29, c(150, 34, 32), M.Metal)
 end
 
 -- Laufsteg: drei Podeste; darauf zeigt der eigene Rechner lebende Roboter in seltenen Skins (client/Besucher.luau)
@@ -293,10 +287,6 @@ local function brett(b: CFrame)
 		local z = b * CFrame.new(x, y, 0.34) * CFrame.Angles(0, 0, dreh)
 		kasten(z, 2.3, 2.9, 0.06, 0, 0, 0, f, M.SmoothPlastic)
 		for k = 0, 2 do kasten(z, 1.5 - k * 0.3, 0.14, 0.04, -0.1 - k * 0.12, 0.7 - k * 0.5, 0.05, dunkler(f, 0.5), M.SmoothPlastic) end
-		if i % 3 == 0 then -- erledigt: mit zwei Krallenhieben durchgestrichen
-			eck(z, 0.08, 0.98, 1.05, 0.07, -PI / 2 - 0.5, 2.5, 0.3, c(206, 24, 34), M.Neon)
-			eck(z, 0.08, 0.42, 1.0, 0.07, -PI / 2 - 0.5, 2, 0.26, c(206, 24, 34), M.Neon)
-		end
 		kugel(z, 0.34, 0, 1.3, 0.14, if i % 2 == 0 then c(226, 58, 52) else c(52, 116, 226), M.SmoothPlastic)
 		table.insert(nadeln, (z * CFrame.new(0, 1.3, 0.2)).Position)
 	end
@@ -399,9 +389,8 @@ local function trophaeen(b: CFrame)
 		kasten(b, 5, 3.4, 0.2, x, 3, 0.1, HOLZ2, M.Wood)
 		kasten(b, 4.4, 2.8, 0.1, x, 3, 0.22, if i == 1 then c(18, 34, 66) else c(66, 14, 20), M.SmoothPlastic)
 		kasten(b, 4.4, 0.9, 0.12, x, 2.05, 0.24, if i == 1 then c(8, 14, 30) else c(24, 6, 10), M.SmoothPlastic)
-		-- Nachtbild: Unter dem Mond glühen zwei Augen aus dem Dunkel
+		-- Nachtbild: Mond über dunklem Land
 		kugel(b, 0.66, x + 1.5, 3.94, 0.2, if i == 1 then c(150, 214, 255) else c(255, 74, 50), M.Neon)
-		for _, s in { -1, 1 } do eck(b, 0.14, x + s * 1.3, 2.74, 0.26, if s > 0 then PI + 0.3 else -0.3, 1.15, -s * 0.52, if i == 1 then CYAN else c(255, 60, 44), M.Neon) end
 	end
 end
 

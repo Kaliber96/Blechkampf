@@ -88,16 +88,25 @@ local function taste(k: any)
 	M.lauf(0.05)
 end
 local PROBE = probe("【", "】")
-local knopfS, fenster = finde(pg, "Sprache"), finde(pg, "Sprachwahl")
+local fenster = finde(pg, "Sprachwahl")
+-- Das Feld mit der Weltkugel steht unter „Mehr“; die Seite wird bei jedem Wechsel neu gebaut, deshalb jedes Mal frisch suchen
+local function sprachfeld(): any
+	if Gui.reiter ~= "mehr" or not Gui.menuOffen then Gui.menu(true, "mehr") end
+	M.lauf(0.05)
+	return finde(Gui.grund, "Mehr_sprache")
+end
+local function eingestellt(): string
+	return sprachfeld():FindFirstChild("Eingestellt").Text
+end
 
 -- ---------- Zweiter Besuch: Spieler aus Frankreich, der beim letzten Mal Japanisch gewählt hat ----------
 if ZWEITER_BESUCH then
 	print("Zweiter Besuch (Roblox auf Französisch, gespeichert ist Japanisch):")
 	local p = Spielstand.von(ich)
-	pruefe("Beitritt: Die gespeicherte Sprache gilt, nicht die von Roblox", p.sprache == "ja" and Sprache.sprache == "ja" and Wahl.wahl == "ja" and knopfS.Text == "日本語", p.sprache .. " / " .. Sprache.sprache .. " / " .. Wahl.wahl .. " / " .. knopfS.Text)
+	pruefe("Beitritt: Die gespeicherte Sprache gilt, nicht die von Roblox", p.sprache == "ja" and Sprache.sprache == "ja" and Wahl.wahl == "ja" and eingestellt() == "日本語", p.sprache .. " / " .. Sprache.sprache .. " / " .. Wahl.wahl .. " / " .. eingestellt())
 	Gui.sprache("auto", true)
 	M.lauf(0.1)
-	pruefe("„Automatisch“ stellt auf die Sprache von Roblox um und wird gespeichert", p.sprache == "auto" and Sprache.sprache == "fr" and knopfS.Text == "Français", p.sprache .. " / " .. Sprache.sprache .. " / " .. knopfS.Text)
+	pruefe("„Automatisch“ stellt auf die Sprache von Roblox um und wird gespeichert", p.sprache == "auto" and Sprache.sprache == "fr" and eingestellt() == "Français", p.sprache .. " / " .. Sprache.sprache .. " / " .. eingestellt())
 	fehlerZeigen("Zweiter Besuch")
 	print(if ok then "Alle " .. n .. " Prüfungen beim zweiten Besuch bestanden" else "FEHLER beim zweiten Besuch")
 	if not ok then error("Sprachen-Prüfungen fehlgeschlagen") end
@@ -413,7 +422,7 @@ local function reste(wurzel: any): { string }
 end
 do
 	local offen, alt, anders, zurueck, geprueft = {}, {}, 0, 0, 0
-	local REITER = { "spielen", "arsenal", "skins", "aufgaben", "pass", "kisten", "fortschritt", "code" }
+	local REITER = { "spielen", "abstimmung", "arsenal", "skins", "aufgaben", "pass", "kisten", "kistenkauf", "tagesshop", "mehr", "fortschritt", "erfolge", "einstellungen", "code", "steuerung" }
 	for _, r in REITER do
 		Gui.menu(true, r)
 		M.lauf(0.02)
@@ -432,7 +441,7 @@ do
 		if alleTexte(pg) == vor then zurueck += 1 end
 	end
 	fehlerZeigen("Wechsel im Menü")
-	pruefe("Wechsel: In allen acht Reitern des Menüs bleibt kein deutscher Text stehen", #offen == 0, if #offen > 0 then #offen .. ": " .. table.concat(offen, " | ", 1, math.min(8, #offen)) else geprueft .. " Beschriftungen")
+	pruefe("Wechsel: Auf allen 15 Seiten des Menüs bleibt kein deutscher Text stehen", #offen == 0, if #offen > 0 then #offen .. ": " .. table.concat(offen, " | ", 1, math.min(8, #offen)) else geprueft .. " Beschriftungen")
 	pruefe("Wechsel: Von einer Sprache in die nächste bleibt nichts aus der vorigen stehen", #alt == 0 and anders == #REITER, anders .. " von " .. #REITER .. (if #alt > 0 then ", Reste in: " .. table.concat(alt, ", ") else ""))
 	pruefe("Wechsel: Zurück auf Deutsch steht überall wieder genau der alte Text", zurueck == #REITER, zurueck .. " von " .. #REITER)
 	-- Anzeige im Spiel, Lobby-Schilder und das Eingabefeld für den Code (gibt es ab Level 5)
@@ -569,8 +578,7 @@ do
 	local bild0 = cam.ViewportSize
 	local p = Spielstand.von(ich)
 	local raster, liste = finde(fenster, "Raster"), finde(fenster, "Liste")
-	local menue = knopfS.Parent
-	while menue and menue.Name ~= "Menue" do menue = menue.Parent end
+	local menue: any = finde(pg, "Menue")
 	local function feld(code: string): any return raster:FindFirstChild("Sprache_" .. code) end
 	local function gewaehlt(): string
 		local l = {}
@@ -580,9 +588,10 @@ do
 		return table.concat(l, ",")
 	end
 	Gui.sprache("auto")
-	Gui.menu(true, "spielen")
-	pruefe("Fenster: Der Knopf im Menü zeigt die Weltkugel und die eingestellte Sprache, das Fenster ist noch zu", knopfS.Text == "Deutsch" and knopfS:FindFirstChild("Weltkugel") ~= nil and #knopfS.Weltkugel:GetDescendants() > 5 and not fenster.Visible and menue.Visible, knopfS.Text)
-	druck(knopfS)
+	Gui.menu(true, "mehr")
+	pruefe("Fenster: Das Feld unter „Mehr“ zeigt die Weltkugel und die eingestellte Sprache, das Fenster ist noch zu", eingestellt() == "Deutsch" and sprachfeld():FindFirstChild("Bild") ~= nil and #sprachfeld().Bild:GetDescendants() > 5 and not fenster.Visible and menue.Visible, eingestellt())
+	local deutsch = #reste(menue) -- so viele deutsche Wörter stehen auf der Seite
+	druck(sprachfeld())
 	-- Felder: jede Sprache in ihrem eigenen Namen, dazu „Automatisch“
 	local falsch, zahl = {}, 0
 	for _, l in Sprache.LISTE do
@@ -653,23 +662,23 @@ do
 	M.lauf(0.05)
 
 	-- Wählen: alles wechselt sofort, das Fenster geht zu, das Menü ist wieder da, der Server merkt es sich
-	druck(knopfS)
+	druck(sprachfeld())
 	druck(feld("es"))
 	local l = reste(menue)
 	pruefe("Fenster: Nach der Wahl ist alles sofort umgestellt, das Fenster zu und das Menü wieder da; der Server merkt sie sich",
-		Sprache.sprache == "es" and knopfS.Text == "Español" and not fenster.Visible and menue.Visible and p.sprache == "es" and #l == 0, Sprache.sprache .. " / " .. knopfS.Text .. " / " .. p.sprache .. " " .. table.concat(l, " | "))
-	druck(knopfS)
+		Sprache.sprache == "es" and eingestellt() == "Español" and not fenster.Visible and menue.Visible and p.sprache == "es" and #l == 0, Sprache.sprache .. " / " .. eingestellt() .. " / " .. p.sprache .. " " .. table.concat(l, " | "))
+	druck(sprachfeld())
 	pruefe("Fenster: Die gewählte Sprache ist hervorgehoben, Überschrift und „Automatisch“ sind mit übersetzt", gewaehlt() == "es" and fenster:FindFirstChild("Titel").Text == P("Sprache wählen") and feld("auto").Text == P("Automatisch (wie in Roblox eingestellt)") and feld("fr").Text == "Français",
 		gewaehlt() .. " / " .. fenster:FindFirstChild("Titel").Text)
 	druck(feld("de"))
-	pruefe("Fenster: Zurück auf Deutsch", Sprache.sprache == "de" and p.sprache == "de" and knopfS.Text == "Deutsch" and #reste(menue) > 50, p.sprache)
+	pruefe("Fenster: Zurück auf Deutsch", Sprache.sprache == "de" and p.sprache == "de" and eingestellt() == "Deutsch" and deutsch >= 10 and #reste(menue) == deutsch, p.sprache .. ", " .. #reste(menue) .. " von " .. deutsch .. " Wörtern")
 	-- Schließen ohne Wahl: ×
-	druck(knopfS)
+	druck(sprachfeld())
 	druck(fenster:FindFirstChild("Zu"))
 	pruefe("Fenster: „×“ schließt es, ohne etwas zu ändern", not fenster.Visible and not Wahl.offen and menue.Visible and p.sprache == "de" and Sprache.sprache == "de")
 	-- Doppeltipp: Der zweite Tipp landet nicht auf dem Feld, das gerade aufgegangen ist
 	Gui.klickZeit = -1
-	knopfS.Activated:Fire()
+	sprachfeld().Activated:Fire()
 	feld("fr").Activated:Fire()
 	M.lauf(0.05)
 	pruefe("Fenster: Ein Doppeltipp auf den Knopf wählt nicht gleich eine Sprache", fenster.Visible and Sprache.sprache == "de" and p.sprache == "de", Sprache.sprache)
@@ -677,7 +686,7 @@ do
 	Gui.deckt("kiste", true)
 	local vorKiste = fenster.Visible
 	Gui.deckt("kiste", false)
-	druck(knopfS)
+	druck(sprachfeld())
 	local wiederAuf = fenster.Visible
 	Gui.menu(false)
 	pruefe("Fenster: Öffnet sich ein anderes Fenster oder schließt man das Menü, ist es zu", not vorKiste and wiederAuf and not fenster.Visible and not Gui.menuOffen, tostring(vorKiste) .. " / " .. tostring(wiederAuf) .. " / " .. tostring(fenster.Visible))
@@ -687,17 +696,19 @@ do
 	local eingabe0 = Gui.eingabe
 	Gui.eingabe = function() return "pad" end
 	Gui.menu(true, "spielen")
-	druck(knopfS)
+	druck(sprachfeld())
 	local erst = GuiService.SelectedObject
 	local zuText = fenster:FindFirstChild("Zu").Text
 	taste(K1.ButtonB)
 	local nachB, menueDa, danach = fenster.Visible, Gui.menuOffen and menue.Visible, GuiService.SelectedObject
-	druck(knopfS)
+	local danachGut = danach == sprachfeld()
+	druck(sprachfeld())
 	druck(feld("fr"))
-	druck(knopfS)
+	local nachWahl = GuiService.SelectedObject
+	druck(sprachfeld())
 	local gewaehltFr = GuiService.SelectedObject
-	pruefe("Controller: Die aktuelle Wahl ist beim Öffnen schon ausgewählt; B schließt nur das Fenster, danach ist wieder der Knopf im Menü gewählt", erst == feld("de") and gewaehltFr == feld("fr") and zuText == "× (B)" and not nachB and menueDa and danach == knopfS,
-		tostring(erst and erst.Name) .. " / " .. tostring(gewaehltFr and gewaehltFr.Name) .. " / " .. zuText .. " / " .. tostring(danach and danach.Name))
+	pruefe("Controller: Die aktuelle Wahl ist beim Öffnen schon ausgewählt; B schließt nur das Fenster, danach (auch nach einer neuen Wahl) ist wieder das Feld im Menü gewählt", nachWahl ~= nil and nachWahl.Name == "Mehr_sprache" and erst == feld("de") and gewaehltFr == feld("fr") and zuText == "× (B)" and not nachB and menueDa and danachGut,
+		tostring(erst and erst.Name) .. " / " .. tostring(gewaehltFr and gewaehltFr.Name) .. " / " .. zuText .. " / " .. tostring(danach and danach.Name) .. " " .. tostring(danachGut) .. " / " .. tostring(nachWahl and nachWahl.Name))
 	taste(K1.Escape)
 	local nachEsc = fenster.Visible
 	taste(K1.ButtonB)
@@ -708,12 +719,12 @@ do
 	Orte.RobloxLocaleId = "es-mx"
 	M.lauf(0.05)
 	local eigene = Sprache.sprache
-	druck(knopfS)
+	druck(sprachfeld())
 	druck(feld("auto"))
 	local a, sa = Sprache.sprache, p.sprache
 	Orte.RobloxLocaleId = "de-at"
 	M.lauf(0.05)
-	pruefe("Automatisch: Es gilt die Einstellung von Roblox, auch wenn sie sich im Spiel ändert; eine eigene Wahl bleibt davon unberührt", eigene == "fr" and a == "es" and sa == "auto" and Sprache.sprache == "de" and p.sprache == "auto" and knopfS.Text == "Deutsch",
+	pruefe("Automatisch: Es gilt die Einstellung von Roblox, auch wenn sie sich im Spiel ändert; eine eigene Wahl bleibt davon unberührt", eigene == "fr" and a == "es" and sa == "auto" and Sprache.sprache == "de" and p.sprache == "auto" and eingestellt() == "Deutsch",
 		eigene .. " / " .. a .. " / " .. sa .. " / " .. Sprache.sprache)
 	-- Ist die Roblox-Einstellung nicht zu lesen, zählt das Gebiet des Kontos
 	Orte.RobloxLocaleId = ""
@@ -739,7 +750,7 @@ do
 		cam.ViewportSize = M.Vector2.new(b, h)
 		Gui.menu(false)
 		M.lauf(0.1)
-		Gui.menu(true, "spielen")
+		Gui.menu(true, "abstimmung")
 		M.lauf(0.05)
 		local feld, l = pg:FindFirstChild("Abstimmung", true), pg:FindFirstChild("Beschreibung", true)
 		if not feld or not l then return 0, 0, "fehlt", false end
@@ -791,7 +802,7 @@ end
 -- ---------- 7c. Bedienung: Controller, Handy, Meldungen, Uhren ----------
 do
 	local mb: any = finde(pg, "Menue")
-	local seiteB: any = mb:FindFirstChildOfClass("ScrollingFrame")
+	local seiteB: any = finde(mb, "Inhalt")
 	local bildB0, eingabeB0 = cam.ViewportSize, Gui.eingabe
 	local function geraetB(b: number, h: number)
 		cam.ViewportSize = M.Vector2.new(b, h)
@@ -818,6 +829,7 @@ do
 		end
 		local warum = {}
 		for was = 0, 23 do warum[tostring(was)] = "" end
+		if rep > 0 then warum["4"] = "warte" end -- Reparatur: So sagt es auch der Server (Raketen.warum)
 		return { seiten = { seite(), seite() }, team = 0, schrott = 1234, plus = 14, endspurt = false, funk = { o = 0, c = 1, p = 60 }, raketen = 0, warum = warum, heilen = "", heilPreis = 45 }
 	end
 	do -- bedienung-1
@@ -830,7 +842,7 @@ do
 		Gui.menu(false)
 		Gui.menu(true, "skins")
 		M.lauf(0.05)
-		local vorschau: any = mb:FindFirstChild("Vorschau")
+		local vorschau: any = finde(mb, "Vorschau")
 		local kacheln = {}
 		for _, o in seiteB:GetDescendants() do if o.Name == "Kachel" then table.insert(kacheln, o) end end
 		druck(kacheln[4])
@@ -957,34 +969,25 @@ do
 		M.lauf(0.05)
 		pruefe("Handy: Am kleinen Bildschirm ist „BLECHDUELL“ 24 statt 28 hoch, Level und Coins stehen daneben", handyMenue and gross == 24, tostring(handyMenue) .. " / " .. gross)
 	end
-	do -- bedienung-8
-		local l = {}
+	do -- bedienung-8: das Feld „Sprache“ unter „Mehr“ zeigt den Namen der Sprache, ganz und in einer Zeile
+		local vor, l = Sprache.sprache, {}
 		for _, g in { { 667, 375 }, { 1280, 720 } } do
 			geraetB(g[1], g[2])
-			for _, code in { "ru", "de" } do
-				Gui.sprache(code)
-				M.lauf(0.05)
-				table.insert(l, knopfS.Text)
+			local wer = {}
+			for _, x in Sprache.LISTE do
+				Gui.sprache(x.code)
+				M.lauf(0.02)
+				local o: any = sprachfeld():FindFirstChild("Eingestellt")
+				if o.Text ~= x.name then table.insert(l, x.code .. ": „" .. o.Text .. "“") end
+				if wer[o.Text] then table.insert(l, wer[o.Text] .. " und " .. x.code .. " gleich") end
+				wer[o.Text] = x.code
+				if Sprache.breite(o.Text) * 0.6 * o.TextSize > o.AbsoluteSize.X then table.insert(l, g[1] .. " " .. x.code .. " zu breit") end
 			end
-		end
-		cam.ViewportSize = bildB0
-		M.lauf(0.05)
-		local s = table.concat(l, " / ")
-		pruefe("Sprachknopf: Am Handy steht neben der Weltkugel das Kürzel (der Name bräche mitten im Wort um), sonst der Name", s == "RU / DE / Русский / Deutsch", s)
-	end
-	do -- jede Sprache hat am Handy ihr eigenes Kürzel
-		geraetB(667, 375)
-		local vor, wer, doppelt = Sprache.sprache, {}, {}
-		for _, x in Sprache.LISTE do
-			Gui.sprache(x.code)
-			M.lauf(0.02)
-			if wer[knopfS.Text] then table.insert(doppelt, wer[knopfS.Text] .. " und " .. x.code .. ": " .. knopfS.Text) end
-			wer[knopfS.Text] = x.code
 		end
 		Gui.sprache(vor)
 		cam.ViewportSize = bildB0
 		M.lauf(0.05)
-		pruefe("Sprachknopf: Am Handy hat jede Sprache ihr eigenes Kürzel (auch die beiden chinesischen Schriften)", #doppelt == 0, table.concat(doppelt, " | "))
+		pruefe("Sprachfeld: Am Handy und am PC steht unter der Weltkugel der ganze Name jeder der 22 Sprachen, in einer Zeile, keiner doppelt", #l == 0, table.concat(l, " | "))
 	end
 	do -- bedienung-9
 		local l, gut = {}, true
@@ -995,14 +998,14 @@ do
 			M.lauf(0.05)
 			local y = Hud.teile.meldungen.Position.Y.Offset
 			local hoch = math.min(mb:FindFirstChildOfClass("UISizeConstraint").MaxSize.Y, mb.Size.Y.Scale * g[2] + mb.Size.Y.Offset)
-			local reiter = math.floor(g[2] / 2 + mb.Position.Y.Offset - hoch / 2 + 52) -- eine Meldung ist 34 hoch, die Reiter beginnen 52 unter dem Rand des Menüs
+			local reiter = math.floor(g[2] / 2 + mb.Position.Y.Offset - hoch / 2 + finde(mb, "Bereich_spielen").AbsolutePosition.Y - mb.AbsolutePosition.Y) -- eine Meldung ist 34 hoch
 			if y + 34 > reiter then gut = false end
 			table.insert(l, g[1] .. "×" .. g[2] .. ": Meldung bis " .. y + 34 .. ", Reiter ab " .. reiter)
 		end
 		Gui.menu(false)
 		cam.ViewportSize = bildB0
 		M.lauf(0.05)
-		pruefe("Meldungen: Bei offenem Menü liegen sie auch am PC und Tablet über den Reitern, nicht darauf", gut, table.concat(l, " | "))
+		pruefe("Meldungen: Bei offenem Menü liegen sie auch am PC und Tablet über der Leiste, nicht darauf", gut, table.concat(l, " | "))
 	end
 	do -- bedienung-10
 		local E = geladen["client/Einstieg"]
@@ -1034,6 +1037,7 @@ do
 		local BM = geladen["client/Basismenue"]
 		BM.stand(Gui.stand)
 		BM.zeigen(true, 4)
+		for i, z in BM.ABTEILE[4].zeilen do if z.id == "rep" then BM.waehlen(i) end end
 		local function uhr(): string
 			for _, o in beschriftungen(pg:FindFirstChild("Basismenue", true)) do
 				local t = string.match(o.Text, "wieder in (%d+) s")
@@ -1071,7 +1075,7 @@ do
 			p.coins, p.gems = coins, gems
 			Gui.profilNeu(p)
 			local n = 0
-			for _, s in { "pass", "kisten" } do
+			for _, s in { "pass", "kistenkauf", "tagesshop" } do
 				Gui.menu(false)
 				Gui.menu(true, s)
 				for _, b in knoepfeB() do
@@ -1098,17 +1102,18 @@ do
 				Gui.menu(false)
 				Gui.profilNeu(p)
 				Gui.menu(true, "kisten")
-				local shop, kiste, geschenk = finde(seiteB, "ShopKopf").LayoutOrder, 999, finde(seiteB, "GeschenkZeile").LayoutOrder
+				local sammler, kiste, geschenk = finde(seiteB, "SammlerZeile").LayoutOrder, 999, finde(seiteB, "GeschenkZeile").LayoutOrder
 				for _, b in knoepfeB() do if b.Text == "Öffnen" then kiste = b.Parent.LayoutOrder end end
-				if kiste > shop or (da and geschenk > kiste) then gut = false end
-				table.insert(l, geschenk .. "/" .. kiste .. "/" .. shop)
+				-- der Tagesshop hat seit dem Umbau seinen eigenen Reiter daneben: Auf dieser Seite wird nichts verkauft
+				if kiste > sammler or (da and geschenk > kiste) or finde(seiteB, "ShopKopf") ~= nil or finde(mb, "Seite_tagesshop") == nil then gut = false end
+				table.insert(l, geschenk .. "/" .. kiste .. "/" .. sammler)
 			end
 		end
 		Gui.menu(false)
 		Gui.profilNeu(p0)
 		cam.ViewportSize = bildB0
 		M.lauf(0.05)
-		pruefe("Seite „Kisten“: Eine Kiste, die bereitliegt, steht über dem Tagesshop (und ein wartendes Geschenk darüber)", gut, "Plätze Geschenk/Kiste/Shop: " .. table.concat(l, "  "))
+		pruefe("Seite „Kisten“: Eine Kiste, die bereitliegt, steht ganz oben (ein wartendes Geschenk darüber), der Tagesshop liegt im Reiter daneben", gut, "Plätze Geschenk/Kiste/Sammlung: " .. table.concat(l, "  "))
 	end
 	do -- bedienung-15
 		local gesendet = {}
@@ -1198,7 +1203,7 @@ do
 			druck(kacheln[welche])
 			M.lauf(0.5)
 			local ab, n = #M.gespielt, 0
-			druck(finde(mb:FindFirstChild("Vorschau"), "Kaufen"))
+			druck(finde(finde(mb, "Vorschau"), "Kaufen"))
 			M.lauf(0.6)
 			for i = ab + 1, #M.gespielt do if M.gespielt[i].name == "kauf" then n += 1 end end
 			return n
@@ -1222,7 +1227,7 @@ do
 		local weiss = umriss()
 		Hud.teile.muni.Visible = muniDa
 		local rang = geladen["client/Werk"].umriss(M.Color3.fromRGB(255, 90, 78)) -- „Titanenbrecher“, Level 40 bis 49
-		pruefe("Rote Zahl bei wenig Leben und leerem Magazin: dunkler Umriss wie bei aller roten Schrift auf Glas, weiße Zahlen bleiben zart", rot == "0.3 0.3" and weiss == "0.8 0.8" and rang == 0.3, rot .. " / " .. weiss .. " / Rang " .. rang)
+		pruefe("Rote Zahl bei wenig Leben und leerem Magazin: kräftiger dunkler Umriss wie bei aller roten Schrift auf Glas, bei weißen Zahlen ein feinerer", rot == "0.2 0.2" and weiss == string.format("%.1f %.1f", geladen["client/Glas"].UMRISS, geladen["client/Glas"].UMRISS) and rang == 0.3, rot .. " / " .. weiss .. " / Rang " .. rang)
 	end
 	fehlerZeigen("Bedienung")
 end

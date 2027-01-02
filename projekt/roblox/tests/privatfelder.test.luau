@@ -107,6 +107,12 @@ for _, m in Fe.MODI do
 	pruefe(m .. ": private Runde beginnt", da and v ~= nil)
 	if not (da and v) then continue end
 	local j = messen()
+	if m == "zm" then -- Zombies sind immer endlos und für alle gleich: Kampf und Bewegung sind dort nicht einstellbar
+		pruefe("zm: Leben, Tempo, Sprung, Magazin und Nachladen bleiben, wie sie sind, auch wenn jemand sie an der Anzeige vorbei schickt", j.leben == v.leben and j.tempo == v.tempo and j.sprung == v.sprung and j.schwer == v.schwer and j.mag == v.mag and j.laden == v.laden,
+			string.format("%g/%g Leben, %g/%g Tempo, %g/%g Magazin", j.leben, v.leben, j.tempo, v.tempo, j.mag, v.mag))
+		schluss()
+		continue
+	end
 	pruefe(m .. ": " .. (if m == "bz" then "Leben unverändert" else "doppeltes Leben") .. ", Tempo 130 %, Sprung 200 %, halbe Schwerkraft", math.abs(j.leben - v.leben * (if m == "bz" then 1 else 2)) < 1e-6 and math.abs(j.tempo - v.tempo * 1.3) < 1e-6 and math.abs(j.sprung - v.sprung * 2) < 1e-6 and math.abs(j.schwer - v.schwer / 2) < 1e-6,
 		string.format("%g/%g Leben, %g/%g Tempo, %g/%g Sprung", j.leben, v.leben, j.tempo, v.tempo, j.sprung, v.sprung))
 	pruefe(m .. ": doppeltes Magazin, halbe Nachladezeit", math.abs(j.mag - v.mag * 2) < 1e-6 and math.abs(j.laden - v.laden / 2) < 1e-6, j.mag .. " / " .. j.laden)
@@ -241,30 +247,20 @@ do
 		schluss()
 		return e
 	end
-	local a, b = welle({ modus = "zm" }), welle({ modus = "zm", haerte = 200 })
+	local a, b = welle({ modus = "zm" }), welle({ modus = "zm", haerte = 200, startWelle = 10, leben = 300 })
 	pruefe("zm: normal beginnt es mit Welle 1 und 500 Punkten", a.r == 1 and a.punkte == 500 and a.da, a.r .. " / " .. a.punkte)
-	pruefe("zm: Härte 200 % verdoppelt Leben und Hieb der Zombies", math.abs(b.leben - a.leben * 2) < 1e-6 and math.abs(b.hieb - a.hieb * 2) < 1e-6 and b.echt == b.hieb, string.format("%g statt %g, %g statt %g", b.leben, a.leben, b.hieb, a.hieb))
-	local c, d = welle({ modus = "zm", startWelle = 10 }), welle({ modus = "zm", startWelle = 10, bosse = "keine" })
+	pruefe("zm: Härte und erste Welle sind nicht mehr einstellbar, auch nicht an der Anzeige vorbei", math.abs(b.leben - a.leben) < 1e-6 and math.abs(b.hieb - a.hieb) < 1e-6 and b.r == 1 and b.punkte == 500, string.format("%g statt %g, Welle %d", b.leben, a.leben, b.r))
 	local Wel = holen("server/Wellen")
-	pruefe("zm: Start mit Welle 10, dafür das Startgeld, das ein Neuer dort bekäme", c.r == 10 and c.punkte == Wel.startgeld(10) and c.punkte > 2000, c.r .. " / " .. c.punkte)
-	pruefe("zm: Vor der späteren ersten Welle ist das Geld schon da und Zeit zum Einkaufen", (c.kaufen.pause or 0) >= 15 and c.kaufen.punkte == c.punkte and a.kaufen.pause == nil, tostring(c.kaufen.pause) .. " s, " .. c.kaufen.punkte)
-	pruefe("zm: Welle 10 hat einen Boss, mit „keine“ nicht", c.boss == 1 and d.r == 10 and d.boss == 0, c.boss .. " / " .. d.boss)
-	local g = welle({ modus = "zm", startWelle = 10, haerte = 50 })
-	pruefe("zm: Härte gilt auch für den Boss (halbes Leben, halbe Wucht)", c.bossHp and g.bossHp and math.abs(g.bossHp * 2 - c.bossHp) < 1e-6 and math.abs(g.bossH * 2 - c.bossH) < 1e-6, tostring(g.bossHp) .. " statt " .. tostring(c.bossHp))
-	-- „Viele Bosse“: jede dritte Welle; die Höhepunkte bleiben. Danach (normale Regeln) ist der Plan wieder der alte
 	local function plan(): string
 		local t = {}
 		for r = 1, 100 do if Wel.bosse(r)[1] then table.insert(t, r) end end
 		return table.concat(t, " ")
 	end
 	local normal = plan()
-	G.beginn("zm", { bosse = "oft" }, true)
-	local oft, drei, titan = plan(), true, Wel.bosse(100)[1] == "titan" and #Wel.bosse(75) == 2
-	for r = 1, 100 do drei = drei and (Wel.bosse(r)[1] ~= nil) == (r % 3 == 0 or r == 50 or r == 75 or r == 100) end
 	G.beginn("zm", { bosse = "keine" }, true)
 	local keine = plan()
 	G.ende()
-	pruefe("zm: „Viele Bosse“ bringt jede dritte Welle einen, 50, 75 und 100 bleiben; „Ohne Bosse“ gar keinen; danach gilt wieder der gewohnte Plan", drei and titan and keine == "" and plan() == normal and string.sub(normal, 1, 14) == "10 20 30 35 40", string.sub(oft, 1, 30) .. " …")
+	pruefe("zm: Die Bosse kommen immer nach demselben Plan", keine == normal and string.sub(normal, 1, 9) == "10 20 30 ", normal)
 end
 
 -- ---------- Danach ist öffentlich alles Zahl für Zahl wie vorher ----------

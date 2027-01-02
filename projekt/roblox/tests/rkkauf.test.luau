@@ -533,7 +533,28 @@ abschnitt("Raketen", function()
 	pruefe("Koloss: fliegt lange und hält viel aus", r ~= nil and r.hp >= 8 and r.T >= 12, r and r.T)
 	landen()
 	local d = A.mhp - A.hp
-	pruefe("Koloss: gewaltiger Schaden, aber ein voller Kern übersteht ihn", d > 2000 and d < A.mhp * 0.5, d .. " von " .. A.mhp)
+	pruefe("Koloss: teuer und stark, aber ein voller Kern verliert höchstens ein gutes Drittel", d > 1400 and d < A.mhp * 0.4 and Wa.VON.koloss.p[1] >= 2800, d .. " von " .. A.mhp .. " für " .. Wa.VON.koloss.p[1] .. " Schrott")
+	-- Kleiner Kern (Alle gegen alle): Auch Koloss und Titan reißen ihn nie mit einem Treffer
+	do
+		local RD2 = holen("shared/RaketenDaten")
+		local voll, titan = A.mhp, 0
+		for i, r in RD2.RAKETEN do if r.id == "titan" then titan = i end end
+		leer()
+		A.mhp, A.hp = 1500, 1500
+		schiessen("koloss", gegner)
+		landen()
+		local k1 = 1500 - A.hp
+		leer()
+		A.mhp, A.hp = 1500, 1500
+		gegner.schrott = 9000
+		RKs.kaufen(gegner, 4 + titan)
+		local bezahlt = 9000 - gegner.schrott
+		landen()
+		local k2 = 1500 - A.hp
+		pruefe("Kleiner Kern (1.500): Koloss nimmt höchstens 60 %, Titan höchstens 50 %", k1 > 300 and k1 <= 901 and k2 > 300 and k2 <= 751, k1 .. " / " .. k2)
+		pruefe("Titan: kostet mindestens 1.900 Schrott", titan > 0 and bezahlt >= 1900, bezahlt)
+		A.mhp, A.hp = voll, voll
+	end
 	-- Täuschziel
 	leer()
 	Wa.VON.taeusch.lockt = { 1, 1, 1 }

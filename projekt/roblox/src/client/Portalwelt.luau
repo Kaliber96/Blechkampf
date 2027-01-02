@@ -1,16 +1,18 @@
 --!strict
--- Portalwelt: das Reiseziel im Riss. Jede Kartenwelt ist eine Handvoll Schattenrisse in drei Entfernungen, die vor einem glühenden Himmel stehen und nach hinten im Dunst
--- verblassen – wie die gemalten Kulissen in alten Filmen. Portalbild schiebt die Entfernungen gegeneinander, wenn man daran vorbeigeht: Das Auge sieht eine weite Landschaft.
+-- Portalwelt: das Reiseziel im Riss. Jede Kartenwelt ist eine Handvoll Umrisse in drei Entfernungen, die am Grund des Wirbels stehen und nach hinten im Dunst
+-- verblassen – wie die gemalten Kulissen in alten Filmen. Seit der fünften Fassung (02.01.) gehört die Mitte dem Wirbel und dem Motiv der Spielart: Die Umrisse sind auf
+-- die untere Hälfte gestaucht (W.FLACH), und die hohen schwarzen Pfosten am Rand fallen weg (W.auswahl). Portalbild schiebt die Entfernungen gegeneinander, wenn man daran vorbeigeht: Das Auge sieht eine weite Landschaft.
 -- Die Farben kommen von der Spielart (Portalstoff: himmel), nur die Lichter darin (a, b) von der Karte: So erkennt man von fern die Spielart und von nah die Karte.
 -- Ein Schattenriss: { Entfernung 1 fern … 3 nah, Form, x, y, Breite, Höhe, Drehung in Grad, Ton }
 --   Form: b Kasten · k Keil, rechts hoch · j Keil, links hoch · o Scheibe    Ton: nichts = Schatten, 1 = a, 2 = b, 3 = gleißend
--- Die Reihenfolge zählt: „Niedrig“ nimmt die ersten 5, „Mittel“ 12, „Hoch“ alle (höchstens 18).
+-- Die Reihenfolge zählt: W.auswahl nimmt zuerst den Boden davor, dann fern und mittel abwechselnd in dieser Reihenfolge.
 local W = {}
 local rgb = Color3.fromRGB
 
 export type Riss = { any }
 export type Szene = { a: Color3, b: Color3, sonne: { number }, teile: { Riss } } -- sonne: x, y, Größe
-W.MENGE = { 5, 11, 18 }
+W.MENGE = { 0, 2, 10 }
+W.FLACH = 0.62 -- so stark sind die Umrisse zum Boden hin gestaucht
 
 W.SZENEN = {
 	-- Werkhalle: Stützen und Streben in die Tiefe, Kranhaken, hinten das offene, glühende Tor
@@ -85,11 +87,10 @@ W.SZENEN = {
 		{ 3, "k", -5.2, 14.6, 2.8, 3 }, { 2, "j", 3.4, 10.9, 2.4, 2.6 }, { 1, "k", -1.9, 11, 2.6, 2.2 }, { 3, "b", 3.9, 5.4, 0.7, 10, -5 }, { 3, "b", 3.2, 10.4, 0.4, 4, 38 }, { 3, "b", 5, 11, 0.4, 5, -34 }, { 3, "b", -4.6, 8.2, 1, 1.4, 0, 1 },
 		{ 3, "b", 4.4, 13.4, 0.3, 4, 12 }, { 3, "b", 2.3, 12.2, 0.24, 2.6, 66 }, { 2, "b", 3.1, 6.6, 0.8, 1.1, 0, 1 }, { 1, "b", -2.4, 7.6, 0.7, 0.9, 0, 1 }, { 3, "j", -2.8, 1.3, 7.5, 2.6, 5 }, { 2, "b", -2.6, 4.4, 1.7, 1.3, 7 },
 	} },
-	-- Startplatz (Raketenkrieg): Eine Rakete hebt ab, Rampentürme, Startwolke
-	rk = { a = rgb(255, 176, 60), b = rgb(255, 240, 200), sonne = { 0.2, 7, 10 }, teile = {
-		{ 2, "b", 0.2, 11.6, 1.9, 7 }, { 2, "j", -0.3, 5.7, 1, 5.4, 180, 3 }, { 3, "b", -5, 8, 1.7, 16 }, { 3, "b", 5.4, 7, 1.7, 14 }, { 3, "j", -2.4, 1, 9.5, 2.2, 2 },
-		{ 2, "k", -0.28, 16.3, 0.95, 2.6 }, { 2, "j", 0.68, 16.3, 0.95, 2.6 }, { 2, "k", -1.3, 9.2, 1.1, 2.6 }, { 2, "j", 1.7, 9.2, 1.1, 2.6 }, { 2, "k", 0.7, 5.7, 1, 5.4, 180, 3 }, { 1, "o", -2.4, 4.4, 4.8, 4.8, 0, 1 }, { 1, "o", 2.8, 4.2, 5, 5, 0, 1 }, { 3, "b", -3.4, 12, 3, 0.6 },
-		{ 1, "o", 0.2, 3.4, 5, 5, 0, 1 }, { 3, "b", -4.9, 5, 2.6, 0.4, 40 }, { 3, "b", -4.9, 9, 2.6, 0.4, -40 }, { 3, "k", 3, 1, 8, 2.2, -3 }, { 2, "b", 0.2, 12.6, 1.95, 0.5, 0, 1 },
+	-- Startplatz (Raketenkrieg): Gittertürme mit Lampen, Tanks, Hügel. Die Rakete selbst steht davor (Portalmotiv.luau)
+	rk = { a = rgb(255, 176, 60), b = rgb(255, 226, 170), sonne = { 0.2, 7, 10 }, teile = {
+		{ 3, "j", -2.4, 1, 9.5, 2.2, 2 }, { 3, "k", 3, 1, 8, 2.2, -3 }, { 1, "b", -4.9, 8, 1.2, 15 }, { 2, "b", 4.9, 7, 1.5, 14 }, { 1, "k", -2.9, 3.6, 5, 4.4 }, { 2, "b", 3.7, 11.4, 2.6, 0.7 },
+		{ 1, "b", 2.9, 4.4, 1.8, 6.4 }, { 2, "b", -4.9, 10.6, 2.6, 0.6, 0, 1 }, { 1, "j", 3.9, 3, 4, 3.6 }, { 2, "b", 4.9, 13.4, 1.6, 0.5, 0, 1 },
 	} },
 } :: { [string]: Szene }
 
@@ -97,4 +98,32 @@ function W.szene(th: string?): Szene
 	return (if th then W.SZENEN[th] else nil) or W.SZENEN.hall
 end
 
+-- Die ersten n Umrisse für ein Portal: der Boden ganz vorn (höchstens zwei), dann abwechselnd fern und mittel. Nahe Pfosten und was von oben hängt, bleibt draußen
+function W.auswahl(sz: Szene, n: number): { Riss }
+	local wer: { { Riss } } = { {}, {}, {} }
+	for _, q in sz.teile do
+		-- (ganz dünne Striche quer durchs Bild sähen hinter dem Motiv wie ein Fehler aus)
+		if (q[1] < 3 or q[4] <= 3) and math.min(q[5], q[6]) > 0.3 then table.insert(wer[q[1]], q) end
+	end
+	local l: { Riss } = {}
+	local function nimm(e: number)
+		local q = wer[e][1]
+		if not q or #l >= n then return end
+		table.remove(wer[e], 1)
+		local x = table.clone(q)
+		x[4] = 0.5 + (q[4] - 0.5) * W.FLACH
+		x[6] = q[6] * W.FLACH
+		if q[2] == "o" then x[5] = q[5] * W.FLACH end
+		table.insert(l, x)
+	end
+	nimm(3)
+	nimm(1)
+	nimm(2)
+	nimm(3)
+	while #l < n and (#wer[1] > 0 or #wer[2] > 0) do
+		nimm(1)
+		nimm(2)
+	end
+	return l
+end
 return W

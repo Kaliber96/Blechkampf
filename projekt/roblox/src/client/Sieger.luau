@@ -740,7 +740,7 @@ local function bewegen(b: Lauf, h: Held, i: number, seit: number, t: number)
 	local z = h.zuege[h.nr]
 	if h.da and z and seit - h.ab >= z.ab then
 		h.nr += 1
-		Regung.geste(h.figur, z.geste)
+		Regung.geste(h.figur, z.geste, true)
 		if z.sprung then h.sprungAb = t + 0.1 end
 		if i == 1 and h.nr == 3 then salve(b, 10) end -- zu seiner eigenen Geste knallt es noch einmal
 	end

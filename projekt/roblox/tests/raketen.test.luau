@@ -862,7 +862,7 @@ do
 				RKs.kernSchaden(s, 1e9, nil)
 				if not RKs.vorbei or M.jetzt() - RKs.vorbeiAb > 0.1 then table.insert(fall, "Server: Ende nicht gemerkt") end
 				local flogen, wand, weit, blick, sah = 0, 0, 0, 0, 0
-				lauf(2.8, nil, function()
+				lauf(4.6, nil, function()
 					flogen = math.max(flogen, BB.brockenZahl())
 					if BB.kamera(cam) then
 						sah += 1
@@ -874,7 +874,7 @@ do
 					end
 				end)
 				local name = "Stufe " .. stufe .. ", Seite " .. seite .. ": "
-				if sah < 80 or wand > 0 or weit > 50 or blick > 25 then table.insert(fall, name .. string.format("Kamera %d Bilder, %d verdeckt, %.0f Studs weit, %.0f Grad daneben", sah, wand, weit, blick)) end
+				if sah < 140 or wand > 0 or weit > 50 or blick > 25 then table.insert(fall, name .. string.format("Kamera %d Bilder, %d verdeckt, %.0f Studs weit, %.0f Grad daneben", sah, wand, weit, blick)) end
 				if stufe > 1 and flogen < 20 then table.insert(fall, name .. "nur " .. flogen .. " Stücke fliegen") end
 				if BB.ruinenZahl() ~= 1 or #bauten("kern", seite) ~= 0 then table.insert(fall, name .. BB.ruinenZahl() .. " Ruinen") end
 				if boden(0) ~= 2 or boden(1) ~= 2 then table.insert(fall, name .. "der Boden der Basis fehlt") end
@@ -885,7 +885,7 @@ do
 				RB.alleWeg()
 			end
 		end
-		pruefe("Kern fällt: Stücke fliegen, eine Ruine bleibt, Boden, Schacht und Lager stehen noch; die Kamera zeigt es 2,8 s lang aus höchstens 50 Studs, nichts verdeckt den Kern", #fall == 0, liste(fall))
+		pruefe("Kern fällt: Stücke fliegen, eine Ruine bleibt, Boden, Schacht und Lager stehen noch; die Kamera zeigt es 4,6 s lang aus höchstens 50 Studs, nichts verdeckt den Kern", #fall == 0, liste(fall))
 
 		-- j) Nach dem Match ist alles wieder frei
 		RKs.abbauen()
@@ -1070,6 +1070,44 @@ do
 		pruefe("Feld: Zu jedem Waffenständer, zum Funkturm und zu jedem Schrotthaufen steht auf allen drei Grafik-Stufen ein Modell; höchstens 1.400 / 750 / 420 Teile", #fehlt == 0, if #fehlt > 0 then liste(fehlt) else table.concat(zahlen, " / ") .. " Teile")
 		pruefe("Feld: Sockel und Mast sind fest, Schrott ist zum Durchlaufen; die Modelle selbst stoßen nirgends an", #offen == 0, liste(offen))
 		pruefe("Feld: Was man sieht, ist fest – nichts Großes ragt mehr als 0,75 Studs aus seinem Klotz", #raus == 0, if #raus > 0 then liste(raus) else string.format("höchstens %.2f", weitest))
+		-- a2) In jedem Graben, Trichter und im Flussbett liegt der Schrott auf dem Grund (bis R-4.13 schwebte er auf Höhe des Feldes darüber)
+		do
+			local Fd, RK = holen("shared/RkFeld"), holen("server/Raketen")
+			Lei.stufe = 3
+			local neue, schwebt, tiefste = {}, {}, 0
+			for _, s in Fd.SENKEN do
+				local x, z = (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2
+				local h = Fd.senkeHoehe(s, x, z)
+				if h > -1 then continue end
+				RK.haufenLegen(V3.new(x, h, z), 10)
+				table.insert(neue, { q = RK.haufen[#RK.haufen], h = h, s = s })
+				tiefste = math.min(tiefste, h)
+			end
+			for _ = 1, 12 do -- (je Bild entsteht höchstens ein Modell)
+				lauf(1)
+				local alle = true
+				for _, e in neue do alle = alle and BB.bauten[e.q.modell] ~= nil end
+				if alle then break end
+			end
+			for _, e in neue do
+				local b = BB.bauten[e.q.modell]
+				local unten = math.huge
+				for _, p in if b then b.modell:GetDescendants() else {} do
+					if p:IsA("BasePart") then
+						for _, v in rand(p) do unten = math.min(unten, v.Y) end
+					end
+				end
+				if math.abs(unten - e.h) > 0.6 then table.insert(schwebt, string.format("%s: Grund %.1f, Schrott ab %.1f", tostring(e.s.art), e.h, unten)) end
+			end
+			pruefe("Schrott: In jedem Graben und Trichter liegt er auf dem Grund, nirgends schwebt er darüber", #neue >= 5 and #schwebt == 0, #neue .. string.format(" Stellen bis %.1f tief ", tiefste) .. liste(schwebt))
+			for _, e in neue do
+				local i = table.find(RK.haufen, e.q)
+				if i then table.remove(RK.haufen, i) end
+				e.q.modell:Destroy()
+			end
+			lauf(1)
+			Lei.stufe = 1
+		end
 		pruefe("Waffenständer: Bots gehen außen herum – an jedem der 16 Sockel ist der Weg gesperrt", offenVor == 16 and offenDa == 0, offenVor .. " offen vorher, " .. offenDa .. " danach")
 		pruefe("Schrott: Der Server legt Haufen hin, durch die man laufen und schießen kann", echte >= 3 and echtFest == 0, echte .. " Haufen, " .. echtFest .. " davon fest")
 
@@ -1498,7 +1536,7 @@ do
 		RKs.kernSchaden(es, 1e9, k)
 		Kampf.schaden(k, 20, g)
 		pruefe("Kern gefallen: Bis zur Siegerehrung nimmt niemand mehr Schaden", vorFall > 0 and RKs.vorbei and k.hp == k.maxHp, string.format("vorher %.0f, danach %.0f", vorFall, k.maxHp - k.hp))
-		-- … und die Bots bleiben stehen: Ein Laufbefehl gilt, bis der nächste kommt. Bis R-3.3 liefen 30 von 40 die ganzen 2,8 s geradeaus weiter, bis 44 Studs weit.
+		-- … und die Bots bleiben stehen: Ein Laufbefehl gilt, bis der nächste kommt. Bis R-3.3 liefen 30 von 40 die ganzen Sekunden bis zur Siegerehrung geradeaus weiter, bis 44 Studs weit.
 		do
 			local rennt, wach = 0, {}
 			Kampf.laeuft = true

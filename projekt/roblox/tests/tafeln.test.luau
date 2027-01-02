@@ -248,6 +248,7 @@ abschnitt("Kisten-Seite", function()
 		Spielstand.senden(ich)
 		M.lauf(0.05)
 		local l = seite("kisten")
+		for _, x in seite("kistenkauf") do table.insert(l, x) end -- dort steht, was die Titan-Kiste verspricht
 		local e = { titan = finde(l, "10 Plätze") or "", glueck = finde(l, "Jede geöffnete Kiste füllt") or finde(l, "Du hast alle Teile der Sammlung") or finde(l, "Du hast schon alle Teile") or "", leg = 0, teil = 0, coins = nil :: string?, n = 0 }
 		for _ = 1, KISTEN do
 			besitz(menge)
@@ -440,7 +441,7 @@ for _, fall in { { "zm", "Zombies" }, { "rk", "Raketenkrieg" } } do
 			lauf(0.3)
 			for _, sprache in { "de", "en" } do
 				Gui.sprache(sprache)
-				local text = table.concat(seite("spielen", true), "\n")
+				local text = table.concat(seite("spielen", true), "\n") .. "\n" .. table.concat(seite("steuerung", true), "\n") -- die Tasten stehen seit dem Umbau auf ihrer eigenen Seite
 				if hat(text, if sprache == "de" then "Schrott" else "crap") then gelesen += 1 end
 				if hat(text, "Taste B") or hat(text, "key B") then table.insert(falsch, (if art == "touch" then "Handy" else "Controller") .. " " .. sprache) end
 			end
@@ -459,22 +460,22 @@ abschnitt("Eingabe und Tafel", function()
 	GS.SelectedObject = nil
 	eingabe("pad")
 	Gui.touch = true
-	local text = table.concat(seite("spielen"), "\n")
+	local text = table.concat(seite("steuerung"), "\n")
 	local knopf = GS.SelectedObject
 	Gui.menu(false)
-	pruefe("Handy mit Controller: Im Menü ist gleich ein Knopf gewählt, und die Steuerung nennt die Tasten des Controllers", da and knopf ~= nil and hat(text, "linker Stick laufen") and not hat(text, "linker Daumen"), "gewählt: " .. (if knopf then knopf.Name else "nichts"))
+	pruefe("Handy mit Controller: Auf der Seite „Steuerung“ ist gleich ein Knopf gewählt, und sie nennt die Tasten des Controllers", da and knopf ~= nil and hat(text, "linker Stick laufen") and not hat(text, "linker Daumen"), "gewählt: " .. (if knopf then knopf.Name else "nichts"))
 	-- b) Steuerung im Menü: Ducken am PC, Sprint am Handy, im Match und auf Englisch
 	eingabe("tastatur")
-	local pc = table.concat(seite("spielen"), "\n")
+	local pc = table.concat(seite("steuerung"), "\n")
 	eingabe("touch")
-	local handy = table.concat(seite("spielen"), "\n")
+	local handy = table.concat(seite("steuerung"), "\n")
 	Gui.sprache("en")
-	local handyEn = table.concat(seite("spielen", true), "\n")
+	local handyEn = table.concat(seite("steuerung", true), "\n")
 	eingabe("tastatur")
-	local pcEn = table.concat(seite("spielen", true), "\n")
+	local pcEn = table.concat(seite("steuerung", true), "\n")
 	Gui.sprache("de")
 	Gui.menu(false)
-	pruefe("Steuerung im Menü: Am PC steht das Ducken dabei, am Handy der Sprint, auf Deutsch und Englisch", hat(pc, "C ducken") and hat(handy, "DUCKEN und SPRINT") and hat(pcEn, "C crouch") and hat(handyEn, "CROUCH and SPRINT"))
+	pruefe("Steuerung im Menü: Am PC steht das Ducken dabei, am Handy der Sprint, auf Deutsch und Englisch", hat(pc, "C ducken") and hat(handy, "DUCKEN und SPRINT") and hat(pcEn, "C crouch") and hat(handyEn, "CROUCH and SPRINT"), tostring(hat(pc, "C ducken")) .. " " .. tostring(hat(handy, "DUCKEN und SPRINT")) .. " " .. tostring(hat(pcEn, "C crouch")) .. " " .. tostring(hat(handyEn, "CROUCH and SPRINT")) .. " | " .. string.gsub(string.match(pcEn, "WASD.-Tab[^\n]*") or "keine Tasten", "\n", " / "))
 	-- c) Punktetafel: hinter jedem Bot steht „Bot“, hinter keinem Menschen
 	Gui.tafelNeu()
 	local bots, menschen, falsch = 0, 0, 0

@@ -17,6 +17,8 @@ local Form = require(RS.Shared.Form)
 local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)
 local Raketenbild = require(script.Parent.Raketenbild)
+local Rkfinale = require(script.Parent.Rkfinale)
+local Knallbild = require(script.Parent.Knallbild)
 local Rkregung = require(script.Parent.Rkregung)
 local Ton = require(script.Parent.Ton)
 local Wappen = require(script.Parent.Wappen)
@@ -1568,7 +1570,8 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 	local g = k.Size
 	local liegt = art == "silo" -- die Walze steht hochkant: ihre Höhe ist die Länge
 	local hoch, breit = if liegt then g.X else g.Y, if liegt then g.Y else g.X
-	local fuss = Vector3.new(k.Position.X, if PLAN[art].luft then k.Position.Y - g.Y / 2 else 0, k.Position.Z)
+	-- Was auf dem Feld liegt (Schrott, Kiste, Ständer), steht dort, wo der Server es hingestellt hat: auch unten im Graben oder Trichter, nicht darüber
+	local fuss = Vector3.new(k.Position.X, if PLAN[art].feld and art ~= "funk" then k.Position.Y - g.Y / 2 else 0, k.Position.Z)
 	local team = (k:GetAttribute("Team") or -1) :: number
 	local T = if team >= 0 then Bau.farbe(D.TEAMFARBEN[team + 1][1]) else HELL
 	local m = Instance.new("Model")
@@ -1625,12 +1628,22 @@ function BB.entwurf(m: Model, T: Color3, stufe: number, gu: number): any
 end
 
 -- ---------- Zerbrechen ----------
--- Fällt ein Bauwerk, fliegen seine großen Stücke auseinander, prallen auf und verschwinden nach kurzer Zeit
+-- Fällt ein Bauwerk, kippen seine hohen Stücke um wie gefällte Bäume, die übrigen fliegen auseinander, prallen auf, rollen aus und legen sich flach hin.
+-- Im Gefecht räumen sie sich nach kurzer Zeit weg; fällt eine ganze Basis, bleiben sie liegen, bis das Match vorbei ist (Rkfinale.luau)
 local brocken: { any } = {}
 BB.BROCKEN = { 0, 12, 22 } -- so viele Stücke je Bauwerk (Niedrig, Mittel, Hoch); der Kern doppelt so viele
-local function zerbrechen(b: any)
+BB.TRUEMMERFELD = { 0, 60, 120 } -- fällt eine Basis: so viele Stücke zusammen
+BB.KIPPEN = { 0, 2, 4 } -- so viele davon kippen um; der Kern doppelt so viele
+local LIEGT_ENDE = 9 -- so lange liegen die Stücke einer gefallenen Basis höchstens (die Karte wird meist vorher abgebaut)
+local SCHWER = 62
+local function zerbrechen(b: any, lang: boolean?)
 	local n = BB.BROCKEN[b.guete] * (if b.art == "kern" then 2 else 1)
-	if n == 0 then return end
+	if lang then
+		-- Der Kern bekommt seine Stücke ganz, die Bauwerke teilen sich den Rest
+		local rest = BB.TRUEMMERFELD[b.guete] - #brocken - (if b.art == "kern" then 0 else BB.BROCKEN[b.guete] * 2)
+		n = math.min(n, if b.art == "kern" then rest else math.max(3, math.floor(rest / 5)), math.max(0, rest))
+	end
+	if n <= 0 then return end
 	local liste: { BasePart } = {}
 	for _, p in b.modell:GetDescendants() do
 		if p:IsA("BasePart") and p.Name == "Basis" and p.Transparency < 0.5 then
@@ -1641,14 +1654,37 @@ local function zerbrechen(b: any)
 	table.sort(liste, function(x: BasePart, y: BasePart) return x.Size.X * x.Size.Y * x.Size.Z > y.Size.X * y.Size.Y * y.Size.Z end)
 	local o = W.ordner()
 	local mitte = b.ort.Position + Vector3.new(0, b.hoch * 0.4, 0)
+	local kippen = BB.KIPPEN[b.guete] * (if b.art == "kern" then 2 else 1)
 	for i = 1, math.min(n, #liste) do
 		local p = liste[i]
 		local halt = p:FindFirstChildOfClass("Weld")
 		if halt then halt:Destroy() end
 		local g = p.Size
-		local gross = math.max(g.X, g.Y, g.Z)
-		-- Riesige Platten als Ganzes durch die Luft fliegen zu lassen sähe albern aus: Sie werden kleiner
-		if gross > 4 then p.Size = g * (4 / gross) end
+		local weg = p.Position - mitte
+		local v = Vector3.new(weg.X, 0, weg.Z)
+		v = if v.Magnitude > 0.2 then v.Unit else Vector3.new(math.cos(i * 2.4), 0, math.sin(i * 2.4))
+		-- Hohe, schmale Stücke (Türme, Masten, Wände) bleiben ganz und kippen nach außen um
+		local cf = p.CFrame
+		local kipp: any = nil
+		if kippen > 0 and g.Y >= 3 and g.Y >= 1.3 * math.min(g.X, g.Z) and cf.UpVector.Y > 0.9 then
+			kippen -= 1
+			if math.max(g.X, g.Z) > 7 then
+				g = Vector3.new(math.min(g.X, 7), g.Y, math.min(g.Z, 7))
+				p.Size = g
+			end
+			-- Es kippt über seine untere Kante, und zwar über die, die am weitesten nach außen zeigt: So liegt es am Ende flach
+			local r, l = cf.RightVector, cf.LookVector
+			local quer = math.abs(r:Dot(v)) > math.abs(l:Dot(v))
+			local seite = if quer then r * math.sign(r:Dot(v)) else l * (if l:Dot(v) < 0 then -1 else 1)
+			seite = Vector3.new(seite.X, 0, seite.Z).Unit
+			local halb = (if quer then g.X else g.Z) / 2
+			local fuss = cf.Position + seite * halb - Vector3.new(0, g.Y / 2, 0)
+			kipp = { fuss = fuss, rest = cf - fuss, achse = Vector3.yAxis:Cross(seite), w = 0, dw = 0.5 + math.random() * 0.9, seite = seite, v = 2 + math.random() * 5, vy = 0, lang = g.Y }
+		else
+			local gross = math.max(g.X, g.Y, g.Z)
+			-- Riesige Platten als Ganzes durch die Luft fliegen zu lassen sähe albern aus: Sie werden kleiner
+			if gross > 4 then p.Size = g * (4 / gross) end
+		end
 		p.Anchored = true
 		p.CastShadow = false
 		p.Name = "Brocken"
@@ -1656,14 +1692,46 @@ local function zerbrechen(b: any)
 		p.Color = p.Color:Lerp(SCHWARZ, 0.45)
 		p.Material = if p.Material == NEON then METALL else p.Material
 		p.Parent = o
-		local weg = p.Position - mitte
-		local v = Vector3.new(weg.X, 0, weg.Z)
-		v = if v.Magnitude > 0.2 then v.Unit else Vector3.new(math.cos(i * 2.4), 0, math.sin(i * 2.4))
-		table.insert(brocken, { teil = p, lage = p.CFrame, v = v * (7 + math.random() * 13) + Vector3.new(0, 16 + math.random() * 22, 0), achse = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit,
-			dreh = 3 + math.random() * 7, t = 0, halb = math.min(p.Size.X, p.Size.Y, p.Size.Z) / 2 + 0.1, bis = 2.2 + math.random() })
+		local dreh = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.49)
+		table.insert(brocken, { teil = p, lage = cf, v = v * (7 + math.random() * 13) + Vector3.new(0, 16 + math.random() * 22, 0), achse = dreh.Unit, dreh = 3 + math.random() * 7, t = 0,
+			halb = math.min(p.Size.X, p.Size.Y, p.Size.Z) / 2 + 0.05, bis = (if lang then LIEGT_ENDE else 2.6) + math.random() * 0.9, kipp = kipp, ruht = nil, dicht = false })
 	end
 end
 function BB.brockenZahl(): number return #brocken end
+-- Drehung, in der das Stück flach liegt: Seine dünnste Seite zeigt nach oben, die Richtung bleibt
+local function flach(lage: CFrame, g: Vector3): CFrame
+	local auf, seit = lage.UpVector, lage.RightVector -- welche eigene Achse nach oben soll
+	if g.X <= g.Y and g.X <= g.Z then auf, seit = lage.RightVector, lage.UpVector elseif g.Z <= g.Y then auf, seit = lage.LookVector, lage.RightVector end
+	local ziel = if auf.Y >= 0 then Vector3.yAxis else -Vector3.yAxis
+	local achse = auf:Cross(ziel)
+	if achse.Magnitude < 1e-3 then return CFrame.fromAxisAngle(if seit.Magnitude > 0.5 then seit else Vector3.xAxis, 0) * lage.Rotation end
+	return CFrame.fromAxisAngle(achse.Unit, math.acos(math.clamp(auf:Dot(ziel), -1, 1))) * lage.Rotation
+end
+local function kippBild(x: any, dt: number)
+	local k = x.kipp
+	-- Der Fuß rutscht nach außen und sackt ab, oben fällt es immer schneller
+	if k.fuss.Y > 0.05 then
+		k.vy -= SCHWER * dt
+		k.fuss += Vector3.new(0, k.vy * dt, 0)
+		if k.fuss.Y < 0.05 then k.fuss = Vector3.new(k.fuss.X, 0.05, k.fuss.Z) end
+	end
+	k.v *= math.exp(-2.4 * dt)
+	k.fuss += k.seite * (k.v * dt)
+	k.dw += (1.5 * SCHWER / math.max(3, k.lang)) * math.sin(k.w) * dt
+	k.w += k.dw * dt
+	if k.w >= PI / 2 then
+		k.w = PI / 2
+		if k.dw > 0.9 then
+			k.dw *= -0.22 -- schlägt auf, federt einmal nach
+			if k.lang > 5 then Knallbild.tupfer(k.fuss + k.seite * k.lang * 0.6, BETON) end -- Staub, wo es aufschlägt
+		elseif k.fuss.Y <= 0.06 and k.v < 0.3 then
+			x.ruht = true
+		else
+			k.dw = 0
+		end
+	end
+	x.lage = CFrame.new(k.fuss) * CFrame.fromAxisAngle(k.achse, k.w) * k.rest
+end
 local function brockenBild(dt: number)
 	local cam = workspace.CurrentCamera
 	local auge = if cam then cam.CFrame.Position else Vector3.zero
@@ -1675,17 +1743,40 @@ local function brockenBild(dt: number)
 			table.remove(brocken, i)
 			continue
 		end
-		if x.dreh > 0 or x.v.Magnitude > 0.1 then
-			x.v += Vector3.new(0, -62 * dt, 0)
-			local p = x.lage.Position + x.v * dt
-			if p.Y < x.halb then
-				p = Vector3.new(p.X, x.halb, p.Z)
-				x.v = if x.v.Y < -7 then Vector3.new(x.v.X * 0.55, -x.v.Y * 0.32, x.v.Z * 0.55) else Vector3.zero
-				x.dreh = if x.v.Magnitude > 0 then x.dreh * 0.5 else 0
+		if x.ruht == nil then
+			if x.kipp then
+				kippBild(x, dt)
+			else
+				x.v += Vector3.new(0, -SCHWER * dt, 0)
+				local p = x.lage.Position + x.v * dt
+				if p.Y < x.halb then
+					p = Vector3.new(p.X, x.halb, p.Z)
+					local eben = Vector3.new(x.v.X, 0, x.v.Z)
+					if x.v.Y < -12 then
+						x.v = eben * 0.6 + Vector3.new(0, -x.v.Y * 0.32, 0)
+						x.dreh *= 0.6
+					elseif eben.Magnitude > 2 then
+						-- rollt aus: Die Achse liegt quer zur Richtung, und es dreht sich so schnell, wie es vorankommt
+						x.v = eben * math.exp(-4.5 * dt)
+						x.achse = Vector3.yAxis:Cross(eben.Unit)
+						x.dreh = math.min(7, eben.Magnitude / (x.halb * 2.4))
+					else
+						x.ruht = 0 -- jetzt legt es sich flach hin
+						x.von, x.zu = CFrame.new(p) * x.lage.Rotation, CFrame.new(p.X, x.halb, p.Z) * flach(x.lage, x.teil.Size)
+					end
+				end
+				x.lage = CFrame.new(p) * CFrame.fromAxisAngle(x.achse, x.dreh * dt) * x.lage.Rotation
 			end
-			x.lage = CFrame.new(p) * CFrame.fromAxisAngle(x.achse, x.dreh * dt) * x.lage.Rotation
 			x.teil.CFrame = x.lage
-			x.teil.LocalTransparencyModifier = if (auge - p).Magnitude < 12 then 1 else 0 -- eine Platte direkt vor der Kamera verdeckte alles
+		elseif x.ruht ~= true then
+			x.ruht = math.min(1, x.ruht + dt * 5)
+			x.teil.CFrame = x.von:Lerp(x.zu, x.ruht * (2 - x.ruht))
+			if x.ruht >= 1 then x.ruht = true end
+		end
+		local dicht = (auge - x.lage.Position).Magnitude < 12 -- eine Platte direkt vor der Kamera verdeckte alles (auch eine, die schon liegt: Die Kamera fährt zurück)
+		if dicht ~= x.dicht then
+			x.dicht = dicht
+			x.teil.LocalTransparencyModifier = if dicht then 1 else 0
 		end
 		if x.t > x.bis then x.teil.Transparency = math.min(1, (x.t - x.bis) * 2) end
 	end
@@ -1758,24 +1849,38 @@ local function warZerstoert(b: any): boolean
 	return ja
 end
 
-local function abraeumen(k: Instance, kaputt: boolean, o: Instance?)
+local function abraeumen(k: Instance, kaputt: boolean, o: Instance?, lang: boolean?)
 	local b = BB.bauten[k]
 	if not b then return end
 	BB.bauten[k] = nil
 	if PLAN[b.art].feld then BB.feldteile -= b.zahl else BB.teile -= b.zahl end
 	if b.weg then b.weg(o ~= nil and k.Parent == nil) end
 	if kaputt then
-		zerbrechen(b)
+		zerbrechen(b, lang)
 		if b.art == "kern" then ruine(b, o) end
 	end
 	b.modell:Destroy()
 	if k.Parent then verhuellen(k :: BasePart, false) end
 end
 
+-- Eine ganze Basis fällt: Rkfinale.luau sagt, wann welches Bauwerk dran ist. So lange bleibt sein Bild stehen, auch wenn der Klotz des Servers schon weg ist
+Rkfinale.beiFall = function(pos: Vector3)
+	local o = basen()
+	if not o then return end
+	for k, b in BB.bauten do
+		local p = b.ort.Position
+		if Vector3.new(p.X - pos.X, 0, p.Z - pos.Z).Magnitude < 2 then
+			if k.Parent == o then BB.zerstoert(pos) else abraeumen(k, true, o, true) end
+			return
+		end
+	end
+end
+
 -- ---------- Ein Kern fällt: Alle sehen hin ----------
 -- Das Match ist entschieden. Der Server wartet noch RK.NACHSPIEL Sekunden, so lange zeigt die Kamera die untergehende Basis; danach übernimmt das Siegertreppchen
 local fall: { pos: Vector3, weg: Vector3, quer: Vector3, ab: number, ruhig: boolean }? = nil
-BB.FALLSEK = 2.9 -- so lange dauert die Fahrt; sie läuft weiter, bis die Siegerehrung ihre Kamera hat (höchstens 4,8 s)
+BB.FALLSEK = 4.7 -- so lange dauert die Fahrt; sie läuft weiter, bis die Siegerehrung ihre Kamera hat (höchstens BB.FALLENDE)
+BB.FALLENDE = 6.6
 function BB.kernfall(pos: any)
 	if typeof(pos) ~= "Vector3" then return end
 	local p: Vector3 = pos
@@ -1792,17 +1897,25 @@ function BB.kamera(cam: Camera): boolean
 	local f = fall
 	if not f then return false end
 	local t = os.clock() - f.ab
-	if t > 4.8 then
+	if t > BB.FALLENDE then
 		fall = nil
 		return false
 	end
 	local x = t / BB.FALLSEK
-	local von = f.pos + f.weg * (39 - 6 * x) + f.quer * (9 - 12 * x) + Vector3.new(0, 15 + 5 * x, 0)
-	local nach = f.pos + Vector3.new(0, 7 + 5 * x, 0)
-	local s = if f.ruhig then 0 elseif t < 0.7 then 0.35 else math.exp((0.7 - t) * 2.6) -- der große Schlag kommt nach 0,7 s
-	nach += Vector3.new(math.sin(t * 61) * 0.7, math.sin(t * 53) * 0.55, math.sin(t * 47) * 0.7) * s
+	-- Erst schiebt sich die Kamera langsam heran, der große Schlag drückt sie zurück, dann hebt sich der Blick mit der Rauchsäule
+	local s = t - Rkfinale.HAUPT
+	local nachher = if s > 0 then 1 - math.exp(-1.9 * s) else 0
+	local weit = 39 - 5 * math.clamp(t / Rkfinale.HAUPT, 0, 1) + 8 * nachher
+	local von = f.pos + f.weg * weit + f.quer * (9 - 12 * x) + Vector3.new(0, 15 + 5 * x, 0)
+	local nach = f.pos + Vector3.new(0, 7 + 2 * x + 5 * nachher, 0)
+	if not f.ruhig then
+		-- Vor dem Schlag ein Grollen, das wächst; danach ein Ruck, der weich ausklingt: je später, desto langsamer schwankt es
+		local stark = if s < 0 then 0.1 + 0.28 * (t / Rkfinale.HAUPT) ^ 2 else 1.1 * math.exp(-1.5 * s)
+		local w = if s < 0 then t * 50 else 50 * (1 - math.exp(-0.9 * s)) / 0.9 + 50 * Rkfinale.HAUPT
+		nach += Vector3.new(math.sin(w * 1.15) * 0.7, math.sin(w) * 0.6, math.sin(w * 0.87) * 0.7) * stark
+	end
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 66
+	cam.FieldOfView = 66 + (if f.ruhig or s < 0 then 0 else 7 * math.exp(-2.6 * s))
 	cam.CFrame = CFrame.lookAt(von, nach)
 	cam.Focus = CFrame.new(f.pos) -- sonst zeichnet Roblox nur die Gegend um die eigene Figur
 	return true
@@ -1814,6 +1927,7 @@ function BB.pruefen(): boolean
 	local o = basen()
 	for k, b in BB.bauten do
 		if not o or k.Parent ~= o then
+			if o and Rkfinale.haelt(b.ort.Position) then continue end -- der Klotz ist weg, das Bild ist noch nicht an der Reihe
 			abraeumen(k, o ~= nil and warZerstoert(b), o)
 			continue
 		end
@@ -1836,6 +1950,8 @@ function BB.pruefen(): boolean
 		end
 	end
 	if not o then
+		for _, x in brocken do x.teil:Destroy() end -- die Karte ist weg: Ihre Trümmer auch
+		table.clear(brocken)
 		BB.fallAus()
 		return true
 	end
@@ -1945,7 +2061,7 @@ function BB.bild(dt: number)
 		if lesen and type(b.leben) == "number" then schaden(b, b.leben) end
 		-- Strom: beim EMP aus, nur ab und zu zuckt etwas auf; schwer beschädigt flackert es
 		local an = true
-		if tot[b.seite] or b.still then an, zuckt = zuck, true elseif b.schaden == 2 then an, zuckt = not zuck, true end
+		if tot[b.seite] or b.still or Rkfinale.haelt(b.ort.Position) then an, zuckt = zuck, true elseif b.schaden == 2 then an, zuckt = not zuck, true end
 		strom(b, an)
 		if b.bruchPlan then Rkregung.bruchBild(b) end
 		b.weit = (auge - b.ort.Position).Magnitude

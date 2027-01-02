@@ -11,6 +11,7 @@ local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
 local Kampf: any = require(script.Parent.Kampf)
 local Raketen: any = require(script.Parent.Raketen)
+local RkWege = require(script.Parent.RkWege)
 
 local K = {}
 local WZ = Raketen.werkzeug
@@ -363,7 +364,7 @@ local WIRKT: { [string]: (any, any, any, number, number) -> () } = {
 		if #l == 0 then return end
 		b.warte = q.takt[n]
 		local p: Vector3 = l[math.random(1, #l)].wurzel.Position
-		local da = Vector3.new(p.X, 0, p.Z)
+		local da = Vector3.new(p.X, if RkWege.an then RkWege.bodenBei(p) else 0, p.Z) -- im Graben schlägt es unten ein
 		melde(b, "moerser", { nach = da, sek = q.warn })
 		H.kreis("moerser", da, q.r, q.warn, function()
 			H.anAlle("explosion", { pos = da + Vector3.new(0, 1, 0), r = q.r })
@@ -676,7 +677,7 @@ function K.botWahl(k: any, es: any, w: { number })
 	w[V.streu.rk] = if bauten >= 6 then 1.8 elseif bauten >= 4 then 0.9 else 0
 	w[V.bunker.rk] = if stark >= 450 then 1.2 elseif stark >= 350 then 0.5 else 0
 	w[V.stoerung.rk] = if technikDa >= 3 and k.stufe ~= "leicht" then 0.8 else 0
-	w[V.koloss.rk] = if c >= 1400 and T > 120 then 2.5 elseif c >= 900 and T > 120 and Raketen.rest() > 120 then 0.8 else 0
+	w[V.koloss.rk] = if c >= 2200 and T > 120 then 2.5 elseif c >= 1500 and T > 120 and Raketen.rest() > 150 then 0.8 else 0
 	if nur then
 		for _, q in W.LISTE do
 			if q.rk then w[q.rk] = if nur.seite == k.team and nur.waren[q.id] then (if q.id == "koloss" then (if T < 200 then 4 else 0) else 4) else 0 end

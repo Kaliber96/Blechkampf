@@ -56,8 +56,8 @@ local gross: TextLabel = schrift(gui, "Countdown", 100, AKZENT, { Font = TITEL, 
 local grossMass: UIScale = neu("UIScale", { Scale = 1 }, gross)
 A.countdownText = gross
 
-local slot: Frame = neu("Frame", { Name = "Ansage", BackgroundColor3 = BG, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Visible = false }, gui)
--- der dunkle Streifen läuft zu beiden Seiten weich aus
+local slot: Frame = neu("Frame", { Name = "Ansage", BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KLAR, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Visible = false }, gui)
+-- der klare Streifen läuft zu beiden Seiten weich aus
 neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.1), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, slot)
 -- oben und unten eine Lichtkante in der Farbe der Meldung
 local kanten: { Frame } = {}
@@ -70,6 +70,7 @@ local slotTitel: TextLabel = schrift(slot, "Titel", 30, AKZENT, { Font = TITEL, 
 local slotUnter: TextLabel = schrift(slot, "Unter", 14, WEISS, { Position = UDim2.fromScale(0, 0.62), Size = UDim2.new(1, 0, 0.32, 0) })
 passend(slotTitel, 30)
 passend(slotUnter, 14)
+Glas.umrisse(slot)
 A.slot, A.slotTitel, A.slotUnter = slot, slotTitel, slotUnter
 
 -- Startkarte: Spielart, Karte, Team, Ziel

@@ -8,7 +8,7 @@ local ALLE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
 do
 	local n, hin, sauber, grob, serie = 0, "", "", "", ""
 	for _, m in ALLE do
-		for _, r in SW.runden(m, true) do
+		for _, r in SW.runden(m, true) or { 0 } do
 			for _, z in SW.zeiten(m) or { 0 } do
 				for _, l in SW.leute(m, true) :: any do
 					for _, b in if SW.botsWaehlbar(m) then { true, false } else { false } do
@@ -26,6 +26,11 @@ do
 		end
 	end
 	pruefe("Alle Mischungen des Menüs kommen unverändert durch den Satz für das Match und zurück", n > 1000 and hin == "" and sauber == "", n .. " Mischungen; " .. string.sub(hin .. sauber, 1, 200))
+	local wunsch = SW.sauber("zm", { runden = 20, mehr = { startWelle = 20, zmPreise = 50, leben = 300, tempo = 150 } }, true)
+	local satz = Fe.sauber({ modus = "zm", wellen = 20, startWelle = 20, zmPreise = 50, leben = 300, tempo = 150, spieler = 3 })
+	pruefe("Zombies laufen immer ohne Ende: keine letzte Welle, keine Reiter Wellen, Kaufen, Kampf, Bewegung; auch ein gefälschter Wunsch ändert nichts",
+		SW.runden("zm", true) == nil and #SW.reiter("zm") == 0 and wunsch.runden == 0 and next(wunsch.mehr) == nil and Fe.VON.wellen == nil
+		and satz.startWelle == 1 and satz.zmPreise == 100 and satz.leben == 100 and satz.tempo == 100 and satz.spieler == 3 and not Fe.veraendert(satz))
 	pruefe("Keine davon gilt als „geänderte Regeln“: Es gibt weiter Coins und XP", grob == "" and serie == "", string.sub(grob .. serie, 1, 100))
 	local unsinn = 0
 	for _, m in ALLE do
@@ -61,14 +66,18 @@ do
 	end
 	local wenig = false
 	for _, m in ALLE do
-		if felder[m] < 10 or felder[m] > 16 then wenig = true end
+		if m == "zm" then
+			if felder[m] ~= 0 then wenig = true end -- Zombies: immer endlos, nichts einzustellen
+		elseif felder[m] < 10 or felder[m] > 16 then
+			wenig = true
+		end
 		local je = {}
 		for _, q in SW.MEHR[m] do
 			je[q.seite] = (je[q.seite] or 0) + 1
 			if je[q.seite] > 4 then wenig = true end
 		end
 	end
-	pruefe("Regeln: zehn bis sechzehn Einstellungen je Spielart, jeder Wert kommt im Match an; was den Kampf ändert, kostet Coins und XP", not wenig and zahl > 200 and weg == "", zahl .. " Werte; " .. string.sub(weg, 1, 300))
+	pruefe("Regeln: zehn bis sechzehn Einstellungen je Spielart (Zombies: keine), jeder Wert kommt im Match an; was den Kampf ändert, kostet Coins und XP", not wenig and zahl > 200 and weg == "", zahl .. " Werte; " .. string.sub(weg, 1, 300))
 	local falsch = SW.sauber("dm", { mehr = { leben = 9999, tempo = "schnell", karte = 999, haerte = 50, unsinn = {}, nurKopf = 1 } }, false)
 	pruefe("Regeln: Gefälschte Werte und Regeln anderer Spielarten fallen weg", next(falsch.mehr) == nil)
 	local stark, normal = SW.sauber("dm", { mehr = { leben = 300, karte = 4 } }, false), SW.normal("dm")
@@ -176,8 +185,8 @@ abschnitt("Aussehen", function()
 				seitenZahl += 1 + #SW.reiter(m)
 				for seite = 1, 9 do
 				local reiter = knopf("Seite_" .. seite)
-				if not reiter then continue end
-				reiter.Activated:Fire()
+				if not reiter and (seite > 1 or #SW.reiter(m) > 0) then continue end -- gibt es nur eine Seite, steht kein Reiter da
+				if reiter then reiter.Activated:Fire() end
 				lauf(0.1)
 				local f = fensterDa()
 				if not f then mist ..= bild[1] .. " " .. m .. " geht nicht auf; " continue end

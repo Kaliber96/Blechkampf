@@ -816,6 +816,7 @@ W.innen = { flaechen = function() return flaechen end, tore = function() return 
 -- sieht(ort): Schaut gerade jemand auf diese Stelle?
 local zuletzt: { [any]: number } = {}
 -- gross: Größe des Zombies. Der Koloss nimmt ein Loch, durch das er passt (Fenster, Schutt, Gully – keinen Schacht und keine Brüstung)
+W.GULLYWEIT = 3 -- so weit neben dem Gully steht er, wenn er heraus ist (etwa)
 W.BLICK = 40 -- näher als das kommt keiner herein, wo gerade jemand hinsieht; weiter weg darf man ihm dabei zusehen
 function W.einstieg(orte: { Vector3 }, nah: number, weit: number, sieht: ((Vector3) -> boolean)?, gross: number?): (Vector3?, any)
 	local best, bw = nil, math.huge
@@ -825,10 +826,11 @@ function W.einstieg(orte: { Vector3 }, nah: number, weit: number, sieht: ((Vecto
 		local f = flaechen[e.raum]
 		if not f or not f.offen then continue end
 		local d, luft = math.huge, math.huge
+		local vor = if e.art == "gully" then W.GULLYWEIT else 0 -- aus dem Gully steigt er zur Seite des Ziels heraus: So viel näher steht er dann
 		for _, o in orte do
-			luft = math.min(luft, (o - e.pos).Magnitude)
+			luft = math.min(luft, (o - e.pos).Magnitude - vor)
 			if luft < nah * 0.7 then break end
-			d = math.min(d, W.entfernung(o, e.pos))
+			d = math.min(d, W.entfernung(o, e.pos) - vor)
 		end
 		if #orte == 0 then d, luft = weit, weit end
 		if luft < nah * 0.7 or d == math.huge then continue end

@@ -8,6 +8,8 @@ local RunService = game:GetService("RunService")
 local Buehne = require(script.Parent.Buehne)
 local Leistung = require(script.Parent.Leistung)
 local Raketenbild = require(script.Parent.Raketenbild)
+local Gestenbild = require(script.Parent.Gestenbild)
+local Gesten = require(game:GetService("ReplicatedStorage").Shared.Gesten)
 local Form = require(game:GetService("ReplicatedStorage").Shared.Form)
 
 local PB = {}
@@ -2075,118 +2077,6 @@ function M.r_zwei(t) -- Zweikampf: zwei Roboter Stirn an Stirn, zwischen ihnen k
 end
 local T: { [number]: (Bau) -> () } = {}
 PB.TEILE = T
--- Gesten (81 bis 88, Reihenfolge wie shared/Gesten.luau): kleiner Roboter von vorn. Winkel in Grad: Arme 0 = hängt, 90 = zur Seite, 180 = hoch;
--- unterarm = Knick im Ellbogen; bein = Spreizung; kipp = der ganze Kerl gedreht; r = Größe
-local function kerl(t: Bau, o: any)
-	local r = o.r or 1
-	local ganz = CFrame.new(o.x or 0, o.y or 0, 0) * grad(0, 0, o.kipp or 0)
-	local function an(cf: CFrame): (number, number, number, CFrame)
-		local w = ganz * cf
-		return w.X, w.Y, w.Z, w.Rotation
-	end
-	local function quader(a: number, b: number, c: number, cf: CFrame, farbe: Color3, mat: Enum.Material?)
-		local x, y, z, d = an(cf)
-		t.q(a * r, b * r, c * r, x, y, z, farbe, mat, d)
-	end
-	local function kugel(d: number, cf: CFrame, farbe: Color3, mat: Enum.Material?)
-		local x, y, z = an(cf)
-		t.k(d * r, x, y, z, farbe, mat)
-	end
-	local function ort(x: number, y: number, z: number): CFrame return CFrame.new(x * r, y * r, z * r) end
-	local neig = grad(0, 0, o.neig or 0) -- Oberkörper kippt zur Seite
-	local rumpf = ort(0, -0.25, 0) * neig
-	quader(1, 1.05, 0.7, rumpf * ort(0, 0.35, 0), o.farbe or CYAN)
-	kugel(0.3, rumpf * ort(0, 0.42, 0.36), AKZENT, NEON)
-	local kopf = rumpf * ort(0, 1.3, 0) * grad(0, 0, o.kopf or 0)
-	quader(0.95, 0.72, 0.75, kopf, WEISS)
-	quader(0.76, 0.34, 0.1, kopf * ort(0, 0, 0.38), DUNKEL)
-	for _, s in { -1, 1 } do quader(0.27, 0.13, 0.08, kopf * ort(0.19 * s, 0.01, 0.44) * grad(0, 0, 20 * s), GLUT, NEON) end -- böser Blick
-	quader(0.62, 0.16, 0.12, kopf * ort(0, -0.35, 0.36), STAHL, METALL)
-	for i = -1, 1 do quader(0.06, 0.16, 0.04, kopf * ort(0.17 * i, -0.35, 0.43), DUNKEL) end
-	quader(0.07, 0.36, 0.07, kopf * ort(0.26, 0.5, 0), STAHL)
-	kugel(0.2, kopf * ort(0.26, 0.72, 0), ORANGE, NEON)
-	for i, s in { -1, 1 } do
-		local arm = (o.arm or { 20, 20 })[i]
-		local knick = (o.unterarm or { 0, 0 })[i]
-		local schulter = rumpf * ort(0.62 * s, 0.72, 0) * grad(0, 0, arm * s)
-		quader(0.46, 0.34, 0.56, schulter * ort(0, 0, 0), ((o.farbe or CYAN) :: Color3):Lerp(SCHWARZ, 0.35), METALL)
-		quader(0.26, 0.7, 0.26, schulter * ort(0, -0.35, 0), STAHL, METALL)
-		local ell = schulter * ort(0, -0.68, 0) * grad(0, 0, knick * s)
-		quader(0.3, 0.6, 0.3, ell * ort(0, -0.28, 0.02), o.farbe or CYAN)
-		kugel(0.36, ell * ort(0, -0.62, 0.02), WEISS)
-		local huefte = ort(0.28 * s, -0.42, 0) * grad(0, 0, (o.bein or { 6, 6 })[i] * s)
-		quader(0.3, 0.72, 0.3, huefte * ort(0, -0.36, 0), STAHL, METALL)
-		local knie = huefte * ort(0, -0.72, 0) * grad(0, 0, -(o.knie or { 6, 6 })[i] * s)
-		quader(0.36, 0.62, 0.36, knie * ort(0, -0.26, 0), o.farbe or CYAN)
-		quader(0.42, 0.2, 0.6, knie * ort(0, -0.62, 0.1), DUNKEL)
-	end
-end
-T[81] = function(t: Bau) -- Winken: Unterarm und Hand ziehen zwei Nachbilder
-	kerl(t, { arm = { 15, 150 }, unterarm = { 0, 25 }, neig = 4, kopf = 8, y = 0.05 })
-	for i = 1, 2 do
-		local r = grad(0, 0, -20 * i)
-		local o = CFrame.new(0.86, 1.18, -0.1 * i) * r
-		local hand = o * Vector3.new(-0.02, 0.72, 0)
-		t.q(0.3, 0.62, 0.3, (o * Vector3.new(0, 0.32, 0)).X, (o * Vector3.new(0, 0.32, 0)).Y, -0.1 * i, CYAN, GLATT, r, 0.35 + 0.25 * i)
-		t.k(0.36, hand.X, hand.Y, -0.1 * i, WEISS, GLATT, 0.35 + 0.25 * i)
-	end
-end
-T[82] = function(t: Bau) -- Tanzen: auf der Leuchtfläche zwischen zwei Lautsprechern
-	kerl(t, { arm = { 125, 60 }, unterarm = { 40, -70 }, neig = -12, kopf = 14, bein = { 24, 4 }, knie = { 30, 4 }, farbe = LILA, y = 0.12 })
-	for i = 0, 5 do t.q(0.86, 0.12, 0.86, -1.1 + 0.55 * (i % 3) * 2 - (if i > 2 then 0.1 else 0), -1.95, if i > 2 then 0.45 else -0.45, ({ ROT, CYAN, AKZENT, LILA, GRUEN, ORANGE })[i + 1], NEON) end
-	for _, s in { -1, 1 } do
-		t.q(0.9, 2.3, 0.8, 2.05 * s, -0.8, -0.5, SCHWARZ, METALL)
-		t.z(0.74, 0.12, 2.05 * s, -1.3, -0.08, STAHL, "z", METALL)
-		t.z(0.46, 0.18, 2.05 * s, -1.3, -0.06, if s < 0 then ROT else CYAN, "z", NEON)
-		t.z(0.52, 0.12, 2.05 * s, -0.2, -0.08, STAHL, "z", METALL)
-		t.z(0.28, 0.18, 2.05 * s, -0.2, -0.06, if s < 0 then ROT else CYAN, "z", NEON)
-	end
-end
-T[83] = function(t: Bau) -- Jubeln
-	kerl(t, { arm = { 155, 155 }, bein = { 20, 20 }, knie = { 10, 10 }, farbe = GRUEN, y = 0.1 })
-	for i, p: any in { { -1.7, 1.7 }, { 1.7, 1.75 }, { -1.9, 0.6 }, { 1.95, 0.55 }, { 0, 2.35 } } do t.q(0.22, 0.22, 0.1, p[1], p[2], 0, ({ AKZENT, ROT, CYAN, ORANGE, LILA })[i], NEON, grad(0, 0, i * 25)) end
-end
-T[84] = function(t: Bau) -- Verbeugen
-	kerl(t, { neig = -52, kopf = -14, arm = { 60, -20 }, unterarm = { 0, -60 }, x = -0.35, y = 0.1, farbe = GOLD })
-	-- den Zylinder in der Hand, im Licht zweier Scheinwerfer
-	t.z(1.15, 0.12, -1.72, 1.4, 0.1, SCHWARZ, "y", METALL, grad(0, 0, 30))
-	t.z(0.76, 0.8, -1.92, 1.76, 0.1, SCHWARZ, "y", METALL, grad(0, 0, 30))
-	t.z(0.8, 0.16, -1.8, 1.54, 0.1, ROT, "y", NEON, grad(0, 0, 30))
-	t.z(3.6, 0.16, -0.2, -2.1, 0, STAHLBLAU, "y", METALL)
-	t.reif(CFrame.new(-0.2, -2.02, 0) * grad(90, 0, 0), 1.7, 0.1, ROT, 0.1, 14)
-end
-T[85] = function(t: Bau) -- Roboter-Tanz: alles im rechten Winkel, an den Gelenken glühen die Servos
-	kerl(t, { arm = { 90, 90 }, unterarm = { 90, -90 }, bein = { 14, 14 }, knie = { 14, 14 }, farbe = STAHL })
-	for _, s in { -1, 1 } do
-		t.z(0.44, 0.44, 1.3 * s, 0.47, 0.02, ORANGE, "z", NEON)
-		t.z(0.4, 0.5, 0.62 * s, 0.47, 0.02, ORANGE, "z", NEON)
-		t.z(0.36, 0.48, 0.46 * s, -1.1, 0.02, ORANGE, "z", NEON)
-		for i, e in { { 28, 1.1 }, { 58, 0.8 }, { 96, 1 }, { 132, 0.7 } } do t.zacke(0.2, e[2], 0.12, (1.55 + 0.1 * (i % 2)) * s, 0.5, 0, if i % 2 == 0 then AKZENT else ORANGE, NEON, grad(0, 0, -e[1] * s)) end -- Funken sprühen aus den Gelenken
-	end
-	t.z(2.8, 0.16, 0, -2, 0, STAHLBLAU, "y", METALL)
-	t.reif(CFrame.new(0, -1.92, 0) * grad(90, 0, 0), 1.3, 0.1, ORANGE, 0.1, 12)
-end
-T[86] = function(t: Bau) -- Wirbelwind: Er dreht sich in einem Trichter aus Luftringen
-	kerl(t, { arm = { 90, 90 }, bein = { 2, 2 }, knie = { 2, 2 }, farbe = CYAN, r = 0.9 })
-	for i = 0, 4 do t.reif(CFrame.new(0.12 * math.sin(i * 1.9), -1.75 + 0.72 * i, 0) * grad(90 + 5 * (i % 2), 0, 6 * (i % 3 - 1)), 0.85 + 0.33 * i, 0.11, if i % 2 == 0 then CYAN else WEISS, 0.15 + 0.1 * i, 14) end
-end
-T[87] = function(t: Bau) -- Luftgitarre: zackige Gitarre, durchscheinend, weil sie nur in der Luft ist
-	kerl(t, { arm = { 78, 28 }, unterarm = { 40, -75 }, neig = 10, kopf = -16, bein = { 22, 16 }, knie = { 14, 6 }, farbe = ROT })
-	local r = grad(0, 0, -24)
-	t.q(2.3, 0.2, 0.14, -0.75, 0.24, 0.6, AKZENT, NEON, r, 0.3)
-	t.q(0.42, 0.36, 0.14, -1.98, 0.79, 0.6, ORANGE, NEON, r, 0.3)
-	for _, s in { -1, 1 } do t.zacke(0.85, 1.55, 0.2, 0.28, -0.22, 0.62, GLUT, NEON, r * grad(0, 0, -90 + 27 * s), 0.35) end
-	t.q(0.5, 0.36, 0.1, 0.42, -0.28, 0.76, WEISS, NEON, r, 0.2)
-end
-T[88] = function(t: Bau) -- Rückwärts-Salto: kopfüber in der Luft, die Flugbahn verglüht hinter ihm
-	kerl(t, { kipp = 155, arm = { 60, 60 }, unterarm = { 40, 40 }, bein = { 40, 40 }, knie = { 80, 80 }, farbe = ORANGE, r = 0.85, y = 0.5 })
-	for i = 0, 11 do
-		local w = math.rad(262 + 15 * i)
-		t.q(0.1 + 0.022 * i, 0.56, 0.1 + 0.022 * i, math.cos(w) * 2.05, math.sin(w) * 2.05, -0.5, if i < 6 then GLUT else AKZENT, NEON, CFrame.Angles(0, 0, w), 0.86 - 0.07 * i)
-	end
-	t.z(2.4, 0.16, 0.1, -2.25, 0, STAHL, "y", METALL)
-	t.reif(CFrame.new(0.1, -2.1, 0) * grad(90, 0, 0), 1, 0.08, AKZENT, 0.35, 12)
-end
 T[10] = function(t: Bau) -- Kimme und Korn: schwere Klötze mit Leuchtpunkten
 	schiene(t, -1.4, -0.28)
 	t.q(1, 0.7, 1, 1.35, -0.9, 0, STAHLBLAU, METALL)
@@ -2423,6 +2313,7 @@ PB.werkzeug = werkzeug -- damit bauen auch andere ihre kleinen Modelle (Basismen
 PB.RAKETE = 100 -- Bild 101, 102 …: die Raketen des Raketenkriegs (Nummern wie in RaketenDaten)
 function PB.gibt(nr: number): boolean return T[nr] ~= nil or nr > PB.RAKETE end
 Buehne.teil = function(vp: any, nr: number): any
+	if nr > Gesten.BILD then return Gestenbild.zeichnen(vp, nr - Gesten.BILD) end
 	if nr > PB.RAKETE then return Raketenbild.zeichnen(vp, nr - PB.RAKETE) end
 	local bauen = T[nr]
 	if not bauen then return nil end
@@ -2435,7 +2326,7 @@ end
 -- ---------- Ins Bild bringen ----------
 local WEIT, HOCH, WINKEL = 12, 2.6, 0.38
 type Sicht = { ziel: Vector3, fov: number }
-type Lage = { kam: Camera, vp: any, ab: number, ziel: Vector3 }
+type Lage = { kam: Camera, vp: any, ab: number, ziel: Vector3, weit: number }
 local schwenkt: { Lage } = {}
 local lauf: RBXScriptConnection? = nil
 local function blick(winkel: number, ziel: Vector3): CFrame
@@ -2501,7 +2392,7 @@ local function einpassen(m: Model, winkel: { number }): Sicht
 	return { ziel = ziel, fov = fov }
 end
 -- Jedes Bild wird nur einmal gerechnet und danach kopiert: Karte, Anzeige und Menü bauen dasselbe Modell sonst jedes Mal neu
-type Fertig = { m: Model, ruhig: Sicht?, bewegt: Sicht? }
+type Fertig = { m: Model, ruhig: Sicht?, bewegt: { [number]: Sicht } }
 local fertig: { [string]: Fertig } = {}
 local function schwenken()
 	local jetzt = os.clock()
@@ -2510,7 +2401,7 @@ local function schwenken()
 		if not l.vp.Parent or not l.vp:IsDescendantOf(game) then
 			table.remove(schwenkt, i)
 		else
-			kamera(l.kam, WINKEL * math.cos((jetzt - l.ab) * 1.3), l.ziel)
+			kamera(l.kam, l.weit * math.cos((jetzt - l.ab) * 1.3 * math.sqrt(WINKEL / l.weit)), l.ziel)
 		end
 	end
 	if #schwenkt == 0 and lauf then
@@ -2519,7 +2410,9 @@ local function schwenken()
 	end
 end
 -- Legt das Bild der Fähigkeit in den Kasten. bewegt = leicht hin und her schwenken (nicht auf „Niedrig“). Unbekannte Fähigkeit: kein Bild.
-function PB.bild(kasten: any, id: string, bewegt: boolean?): any
+-- schwung = so weit dreht es sich nach jeder Seite (Bogenmaß): Das große Bild im Nachschlagewerk dreht sich weiter als die Karten. Ganz herum
+-- nicht: Viele Modelle sind hinten glatt.
+function PB.bild(kasten: any, id: string, bewegt: boolean?, schwung: number?): any
 	local bauen = M[id]
 	if not bauen then return nil end
 	local vp, kam = Buehne.viewport(nil, kasten.ZIndex)
@@ -2530,19 +2423,20 @@ function PB.bild(kasten: any, id: string, bewegt: boolean?): any
 	if not f then
 		local m = Instance.new("Model")
 		bauen(werkzeug(m))
-		local neues: Fertig = { m = m, ruhig = nil, bewegt = nil }
+		local neues: Fertig = { m = m, ruhig = nil, bewegt = {} }
 		fertig[id] = neues
 		f = neues
 	end
 	f.m:Clone().Parent = vp
 	local lebt = bewegt == true and Leistung.stufe > 1
-	local sicht = if lebt then f.bewegt or einpassen(f.m, { -WINKEL, 0, WINKEL }) else f.ruhig or einpassen(f.m, { WINKEL })
-	if lebt then f.bewegt = sicht else f.ruhig = sicht end
+	local weit = schwung or WINKEL
+	local sicht = if lebt then f.bewegt[weit] or einpassen(f.m, { -weit, 0, weit }) else f.ruhig or einpassen(f.m, { WINKEL })
+	if lebt then f.bewegt[weit] = sicht else f.ruhig = sicht end
 	kam.FieldOfView = sicht.fov
-	kamera(kam, WINKEL, sicht.ziel)
+	kamera(kam, if lebt then weit else WINKEL, sicht.ziel)
 	vp.Parent = kasten
 	if lebt then
-		table.insert(schwenkt, { kam = kam, vp = vp, ab = os.clock(), ziel = sicht.ziel })
+		table.insert(schwenkt, { kam = kam, vp = vp, ab = os.clock(), ziel = sicht.ziel, weit = weit })
 		if not lauf then lauf = RunService.RenderStepped:Connect(schwenken) end
 	end
 	return vp

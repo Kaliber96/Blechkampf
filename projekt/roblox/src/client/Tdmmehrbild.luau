@@ -14,6 +14,7 @@ local Bau = require(RS.Shared.Bau)
 local G = require(script.Parent.Tdmgestalt)
 local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)
+local Knallton = require(script.Parent.Knallton)
 local Ton = require(script.Parent.Ton)
 local Hud = require(script.Parent.Hud)
 local Glas = require(script.Parent.Glas)
@@ -27,6 +28,7 @@ M.gui = nil :: any
 M.heim = nil :: Instance? -- PlayerGui
 local rgb = Color3.fromRGB
 local WEISS, GRAU, ROT, GLUT = rgb(240, 244, 252), rgb(154, 166, 191), Glas.AKZENT, rgb(255, 176, 64)
+local BLASS = rgb(214, 223, 241) -- Nebensächliches auf klarem Glas
 local FETT, ZAHL = Enum.Font.GothamBold, Enum.Font.GothamBlack
 
 -- ---------- Töne (Nummern: frei/modi/toene-teams.md) ----------
@@ -147,12 +149,12 @@ end
 
 -- Serienlohn: vier Kacheln (antippen setzt ein), darunter der Weg zum nächsten; daneben der Akku aus Marken
 local leiste: Frame = neu("Frame", { Name = "Lohn", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1) }, gui)
-type Kachel = { b: TextButton, kante: UIStroke, noch: TextLabel, wort: TextLabel, taste: Frame, tasteWort: TextLabel, fuss: Frame, balken: Frame, bild: ViewportFrame?, schleier: Frame }
+type Kachel = { b: TextButton, kante: UIStroke, noch: TextLabel, wort: TextLabel, taste: Frame, tasteWort: TextLabel, fuss: Frame, balken: Frame, bild: ViewportFrame? }
 local kacheln: { Kachel } = {}
 local akku: Frame = neu("Frame", { Name = "Akku" }, leiste)
 local akkuKante: UIStroke = Glas.tafel(akku, 8, nil, 0.3)
 local akkuZellen: { Frame } = {}
-local akkuWort: TextLabel = schrift(akku, "Wort", 11, GRAU, { Text = "MARKEN", TextXAlignment = Enum.TextXAlignment.Center })
+local akkuWort: TextLabel = schrift(akku, "Wort", 11, BLASS, { Text = "MARKEN", TextXAlignment = Enum.TextXAlignment.Center })
 local chips: Frame = neu("Frame", { Name = "Laufend", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1) }, leiste)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom }, chips)
 type Chip = { f: Frame, wort: TextLabel, zahl: TextLabel }
@@ -171,12 +173,12 @@ local pilleKante: UIStroke = Glas.tafel(pille, 13, nil, 0.24)
 local pilleBalken: Frame = neu("Frame", { Name = "Balken", BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -3), Size = UDim2.new(0, 0, 0, 3) }, pille)
 local pilleBuch: TextLabel = fest(schrift(pille, "Buchstabe", 17, WEISS, { Font = ZAHL, Position = UDim2.new(0, 9, 0.1, 0), Size = UDim2.new(0, 20, 0.74, 0) }))
 local pilleWort: TextLabel = schrift(pille, "Wort", 14, WEISS, { Position = UDim2.new(0, 34, 0.14, 0), Size = UDim2.new(1, -78, 0.66, 0), TextXAlignment = Enum.TextXAlignment.Left })
-local pilleUhr: TextLabel = fest(schrift(pille, "Uhr", 14, GRAU, { Font = ZAHL, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -11, 0.14, 0), Size = UDim2.new(0, 32, 0.66, 0), TextXAlignment = Enum.TextXAlignment.Right }))
+local pilleUhr: TextLabel = fest(schrift(pille, "Uhr", 14, BLASS, { Font = ZAHL, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -11, 0.14, 0), Size = UDim2.new(0, 32, 0.66, 0), TextXAlignment = Enum.TextXAlignment.Right }))
 local gsPille: Frame = neu("Frame", { Name = "Gesucht", AnchorPoint = Vector2.new(0.5, 0), Visible = false }, gui)
 Glas.tafel(gsPille, 13, ROT, 0.24)
 schrift(gsPille, "Wort", 13, rgb(255, 140, 132), { Text = "GESUCHT", Position = UDim2.new(0, 12, 0.16, 0), Size = UDim2.new(0.4, -12, 0.68, 0), TextXAlignment = Enum.TextXAlignment.Left })
 local gsName: TextLabel = fest(schrift(gsPille, "Name", 13, WEISS, { Position = UDim2.new(0.42, 0, 0.16, 0), Size = UDim2.new(0.58, -46, 0.68, 0), TextXAlignment = Enum.TextXAlignment.Left }))
-local gsUhr: TextLabel = fest(schrift(gsPille, "Uhr", 13, GRAU, { Font = ZAHL, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -11, 0.16, 0), Size = UDim2.new(0, 28, 0.68, 0), TextXAlignment = Enum.TextXAlignment.Right }))
+local gsUhr: TextLabel = fest(schrift(gsPille, "Uhr", 13, BLASS, { Font = ZAHL, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -11, 0.16, 0), Size = UDim2.new(0, 28, 0.68, 0), TextXAlignment = Enum.TextXAlignment.Right }))
 
 -- Wo die Zone ist: ein Zeichen, das man auch durch Mauern sieht. Es hängt am unsichtbaren Teil des Servers
 local zeiger: BillboardGui = neu("BillboardGui", { AutoLocalize = false, Name = "TdmZeiger", Size = UDim2.fromOffset(44, 58), StudsOffsetWorldSpace = Vector3.new(0, T.ZONE.HOCH + 4.4, 0), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 1e5, Enabled = false })
@@ -364,8 +366,6 @@ end
 for i, l in T.LOHN do
 	local b: TextButton = neu("TextButton", { Name = l.id, Text = "", AutoButtonColor = false, ClipsDescendants = false }, leiste)
 	local kante = Glas.tafel(b, 11, nil, 0.32)
-	local schleier: Frame = neu("Frame", { Name = "Schleier", BackgroundColor3 = rgb(10, 13, 21), BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 3 }, b)
-	neu("UICorner", { CornerRadius = UDim.new(0, 11) }, schleier)
 	local balken: Frame = neu("Frame", { Name = "Weg", BackgroundColor3 = ROT, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.1, 0, 1, -4), Size = UDim2.new(0, 0, 0, 3), ZIndex = 4 }, b)
 	-- dunkler Streifen hinter dem Wort: Das Bild darunter ist manchmal hell
 	local fuss: Frame = neu("Frame", { Name = "Fuss", BackgroundColor3 = rgb(10, 13, 21), BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -3), Size = UDim2.new(1, -6, 0.24, 0), Visible = false, ZIndex = 3 }, b)
@@ -373,7 +373,7 @@ for i, l in T.LOHN do
 	-- die Taste als helles Schild an der Ecke
 	local taste: Frame = neu("Frame", { Name = "Taste", BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 5, 0, -7), Size = UDim2.fromOffset(19, 19), Visible = false, ZIndex = 5 }, b)
 	neu("UICorner", { CornerRadius = UDim.new(0, 5) }, taste)
-	kacheln[i] = { b = b, kante = kante, schleier = schleier, balken = balken, fuss = fuss, taste = taste,
+	kacheln[i] = { b = b, kante = kante, balken = balken, fuss = fuss, taste = taste,
 		noch = fest(schrift(b, "Noch", 21, WEISS, { Font = ZAHL, Position = UDim2.fromScale(0.2, 0.2), Size = UDim2.fromScale(0.6, 0.5), ZIndex = 4 })),
 		wort = schrift(b, "Wort", 10, WEISS, { Text = l.kurz, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(0.94, 0, 0.2, 0), ZIndex = 4 }, 6),
 		tasteWort = fest(schrift(taste, "Wort", 13, rgb(20, 24, 34), { Font = ZAHL, TextStrokeTransparency = 1, Position = UDim2.fromScale(0.1, 0.12), Size = UDim2.fromScale(0.8, 0.76), ZIndex = 6 })) }
@@ -401,11 +401,10 @@ function M.zeigen()
 			x.bild = lohnBild(x.b, i)
 		end
 		x.b.Active = da or eingabe ~= "touch" -- am Handy läuft hier der linke Daumen: Eine leere Kachel hält ihn nicht auf
-		x.schleier.Visible = not da
-		x.schleier.BackgroundTransparency = if mehr.naechster == i then 0.45 else 0.2
+		if x.bild then x.bild.ImageTransparency = if da then 0 elseif mehr.naechster == i then 0.3 else 0.6 end -- noch nicht verdient: blass im klaren Glas, kein grauer Belag
 		local naechster = mehr.naechster == i and not da
 		x.noch.Visible = not da
-		x.noch.TextColor3 = if naechster then WEISS else GRAU
+		x.noch.TextColor3 = if naechster then WEISS else BLASS
 		setze(x.noch, tostring(if naechster then mehr.noch or 0 else (if mehr.hilfe == mehr.team and mehr.team ~= nil then T.LOHN[i].frueh else T.LOHN[i].ab)))
 		x.wort.Visible = da and not klein()
 		x.fuss.Visible = x.wort.Visible
@@ -861,8 +860,9 @@ function M.effekt(art: any, e: any)
 		if typeof(e.pos) ~= "Vector3" then return end
 		local g = G.einschlag(effekte(), guete())
 		table.insert(kurz, { g = g, ort = e.pos, seit = jetzt, dauer = 0.6 })
-		Effekte.explosion(e.pos, T.ORBITAL.R)
-		Effekte.ring(e.pos + Vector3.new(0, 0.15, 0), rgb(255, 120, 90), T.ORBITAL.R * 2.6, 0.7)
+		local lage = Effekte.explosion(e.pos, T.ORBITAL.R)
+		Effekte.ring(e.pos + Vector3.new(0, 0.15, 0), rgb(226, 206, 184), T.ORBITAL.R * 2.6, 0.7, 0.5)
+		Knallton.explosion(e.pos, T.ORBITAL.R, lage.innen)
 		ton("tdm_strahl", 1, 1, e.pos, 220)
 		local cam = workspace.CurrentCamera
 		if cam then Effekte.beben = math.max(Effekte.beben, math.clamp(1 - (cam.CFrame.Position - e.pos).Magnitude / 90, 0, 1) * 0.9) end

@@ -121,9 +121,9 @@ if not Verkauf.an() then
 	M.lauf(0.1)
 	local t = texte(pg)
 	pruefe("Aus: keine Kaufkarte, kein Wort von Robux, der Satz „nie mit echtem Geld“ steht da", karte() == nil and not string.find(t, "Robux", 1, true) and string.find(t, "nie mit echtem Geld", 1, true) ~= nil)
-	Gui.menu(true, "kisten")
+	Gui.menu(true, "kistenkauf")
 	M.lauf(0.1)
-	pruefe("Aus: Auch auf der Seite „Kisten“ steht der Satz", string.find(texte(pg), "nie mit echtem Geld", 1, true) ~= nil)
+	pruefe("Aus: Auch auf der Seite „Kisten kaufen“ steht der Satz", string.find(texte(pg), "nie mit echtem Geld", 1, true) ~= nil)
 	-- Kauf auf der Webseite, gefälschtes Signal und gefälschte Aktionen: alles ohne Wirkung
 	X.fertig(s, "ja")
 	local zuvor = #(meldungen[s] or {})

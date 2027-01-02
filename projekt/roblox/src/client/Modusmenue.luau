@@ -132,7 +132,7 @@ local function einstellen(m: string)
 	end
 	local tx = rechts
 	titel.Size = UDim2.fromOffset(rechts - 24, 32)
-	for i = 1, seiten do
+	for i = 1, if seiten > 1 then seiten else 0 do -- (Zombies haben nur eine Seite: kein Reiter)
 		local tb = (breit - rechts - 82) * lang[i] / summe
 		taste("Seite_" .. i, worte[i], M.seite == i, UDim2.fromOffset(tx, 6), UDim2.fromOffset(tb - LUFT, 36), function()
 			M.seite = i

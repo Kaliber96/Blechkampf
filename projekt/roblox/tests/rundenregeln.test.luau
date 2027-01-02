@@ -143,7 +143,7 @@ pruefe("Private Runde startet mit eigenen Regeln", privat({ modus = "tdm", leben
 M.lauf(1, ruhe)
 do
 	local k, s = Kampf.von(ich), stand[ich]
-	pruefe("Privat: Leben 200, Schwerkraft halb, Ziel 3, 2 Minuten, genau ein Bot", k.maxHp == 200 and k.hp == 200 and workspace.Gravity == 93.75 * 0.5 and s.ziel == 3 and s.rest <= 120 and s.rest > 110 and zahl(function(q) return q.bot end) == 1,
+	pruefe("Privat: Leben 200, Schwerkraft halb, Ziel 3, 2 Minuten; ein Bot bestellt, bei zwei Menschen kommen zwei, damit kein Team einen mehr hat", k.maxHp == 200 and k.hp == 200 and workspace.Gravity == 93.75 * 0.5 and s.ziel == 3 and s.rest <= 120 and s.rest > 110 and zahl(function(q) return q.bot end) == 2 and zahl(function(q) return q.team == 0 end) == 2,
 		k.maxHp .. ", " .. zahl(function(q) return q.bot end) .. " Bot, " .. s.rest .. " s")
 	local w = R.waffe(k.wi)
 	pruefe("Privat: Alle tragen die erlaubte Waffe, Tempo, Sprung und Nachladen stimmen", D.WAFFEN[k.wi].id == "sniper" and math.abs(k.werte.spd - w.spd * 1.3) < 1e-9 and math.abs(k.hum.JumpHeight - 7.7) < 1e-9 and math.abs(k.werte.reload - w.reload / 2) < 1e-9)

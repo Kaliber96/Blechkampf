@@ -1,9 +1,12 @@
 --!strict
 -- Raketenkrieg: das Basis-Menü am Bildrand. Die schmale Leiste ist im Match immer da: eigener Schrott, der Knopf zum Kaufen (die Zahl daran sagt, wie viel
--- man sich gerade leisten kann) und die beste Rakete, die bereit ist. Ein Druck auf „Kaufen“ (Taste B, Steuerkreuz runter, Knopf BASIS) klappt das Fenster
--- am Rand auf; das Spiel läuft daneben weiter, laufen geht auch. Darin fünf Reiter, jeder in seiner Farbe, und je Ware eine Karte: Bild, Nutzen, was sie
--- jetzt und auf der nächsten Stufe kann, ein grüner Knopf zum Kaufen und einer zum Ausbauen – oder der Grund, warum es gerade nicht geht.
--- Gekauft wird mit den Tasten 1 bis 9 und 0, einem Klick, einem Tipp oder dem Steuerkreuz und A (X baut aus).
+-- man sich gerade leisten kann) und die beste Rakete, die bereit ist. Ein Druck auf „Kaufen“ (Taste B, Steuerkreuz runter, Knopf BASIS) klappt an
+-- derselben Stelle das Fenster auf; das Spiel läuft daneben weiter, laufen geht auch.
+-- Aufbau: oben immer Schrott, Kern und Basis-Stufe. Darunter sechs Reiter; ganz vorn „Empfohlen“ mit höchstens vier Käufen, die jetzt sinnvoll sind.
+-- Links kurze Kacheln (Bild, Name, Preis, Stufe), rechts EIN großes Feld für die gewählte Ware: was sie tut, jetzt und danach, ein großer Knopf –
+-- und darauf der Grund, warum es gerade nicht geht. Was geht, steht vorn; was nicht geht, gedimmt dahinter; Fertiges als kleine Bilder am Ende.
+-- Bedienung: Kachel wählt, großer Knopf kauft. Tasten 1 bis 9 und 0 kaufen sofort, Q wechselt den Reiter. Controller: Steuerkreuz wählt, A kauft,
+-- X baut aus, LB und RB wechseln den Reiter, Y das Ziel, B schließt.
 -- Ob ein Kauf geht, sagt immer der Server (s.rk.warum). Geändert wird nur, was sich mit einem neuen Stand wirklich ändert; je Bild rechnet hier nichts.
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -26,11 +29,13 @@ local Raketenbild = require(script.Parent.Raketenbild)
 
 local B = {}
 B.offen = false
-B.abteil = 1 -- 1 Raketen, 2 Verteidigung, 3 Luftabwehr, 4 Versorgung, 5 Verbesserungen
-B.wahl = 1 -- Controller: gewählte Zeile
+local RATEN = 6 -- das Abteil „Empfohlen“: steht vorn, hat aber die letzte Nummer, damit die anderen ihre behalten
+B.abteil = RATEN -- 1 Raketen, 2 Verteidigung, 3 Luftabwehr, 4 Versorgung, 5 Verbesserungen, 6 Empfohlen
+B.wahl = 1 -- gewählte Ware: Platz in ABTEILE[…].zeilen
 local neu, rund, zahl = Werk.neu, Werk.rund, Hud.zahl
 local rgb = Color3.fromRGB
-local WEISS, GRAU, ROT, GRUEN = Werk.WEISS, Werk.GRAU, Glas.AKZENT, Werk.GRUEN
+local WEISS, GRAU, ROT, GRUEN = Werk.WEISS, rgb(224, 232, 247), Glas.AKZENT, Werk.GRUEN -- (Nebenschrift heller als sonst: Sie steht auf klarem Glas)
+local GRUEN_TIEF = rgb(30, 166, 88) -- Knopf „Kaufen“
 local GOLD = rgb(255, 210, 58) -- Schrott, wie überall im Raketenkrieg
 local DUNKEL, STAHL, HELL, GLUT, NEON, METALL = rgb(46, 52, 68), rgb(150, 162, 186), rgb(206, 216, 232), rgb(255, 96, 40), Enum.Material.Neon, Enum.Material.Metal
 local Aktion = Netz.holen("Aktion")
@@ -44,6 +49,9 @@ Glas.ZEICHEN.ausbau = { { "s", 0.5, 0.16, 0.44, 0.34 }, { "b", 0.5, 0.52, 0.44, 
 Glas.ZEICHEN.radar = { { "b", 0.42, 0.36, 0.78, 0.3, 40, 0.5 }, { "x", 0.5, 0.27, 0.66, 0.2, 40, 0.5 }, { "b", 0.66, 0.24, 0.3, 0.07, -50, 0.3 }, { "b", 0.77, 0.12, 0.15, 0.15, 0, 0.5 }, { "b", 0.42, 0.68, 0.12, 0.34 }, { "b", 0.42, 0.9, 0.66, 0.13, 0, 0.3 } } :: any -- Schüssel
 Glas.ZEICHEN.versorgung = { { "b", 0.5, 0.6, 0.92, 0.62, 0, 0.12 }, { "x", 0.5, 0.46, 0.92, 0.06 }, { "b", 0.5, 0.22, 0.4, 0.18, 0, 0.3 }, { "x", 0.5, 0.25, 0.24, 0.12, 0, 0.2 }, { "x", 0.5, 0.5, 0.2, 0.24, 0, 0.2 }, { "b", 0.5, 0.52, 0.1, 0.12, 0, 0.3 } } :: any -- Werkzeugkiste
 Glas.ZEICHEN.schrott = { { "b", 0.5, 0.5, 0.74, 0.74, 0, 0.18 }, { "b", 0.5, 0.5, 0.74, 0.74, 45, 0.18 }, { "x", 0.5, 0.5, 0.36, 0.36, 0, 0.5 }, { "x", 0.8, 0.24, 0.2, 0.09, -40 } } :: any -- verbogene Mutter
+
+Glas.ZEICHEN.liste = { { "b", 0.5, 0.55, 0.76, 0.86, 0, 0.12 }, { "b", 0.5, 0.12, 0.34, 0.16, 0, 0.3 }, { "x", 0.5, 0.2, 0.44, 0.05, 0, 0.5 }, -- Klemmbrett mit drei Aufträgen
+	{ "x", 0.27, 0.38, 0.13, 0.13, 0, 0.25 }, { "x", 0.61, 0.38, 0.38, 0.08, 0, 0.5 }, { "x", 0.27, 0.59, 0.13, 0.13, 0, 0.25 }, { "x", 0.61, 0.59, 0.38, 0.08, 0, 0.5 }, { "x", 0.27, 0.8, 0.13, 0.13, 0, 0.25 }, { "x", 0.61, 0.8, 0.38, 0.08, 0, 0.5 } } :: any
 
 -- ---------- Kleine Modelle: Bauwerke und Verbesserungen (Raketen gibt es schon, Raketenbild.zeichnen) ----------
 local function grad(x: number?, y: number?, z: number?): CFrame
@@ -342,6 +350,7 @@ local ABTEILE: { { name: string, zeichen: string, farbe: Color3, zeilen: { Zeile
 	{ name = "Luftabwehr", zeichen = "radar", farbe = rgb(84, 172, 255), zeilen = {} },
 	{ name = "Versorgung", zeichen = "versorgung", farbe = rgb(66, 206, 128), zeilen = {} },
 	{ name = "Verbesserungen", zeichen = "ausbau", farbe = rgb(176, 124, 255), zeilen = {} },
+	{ name = "Empfohlen", zeichen = "liste", farbe = rgb(236, 242, 255), zeilen = {} }, -- Nummer 6, gefüllt von raten()
 }
 local WOHIN = { 2, 3, 3, 4, 4 } -- in welchem Abteil stehen Geschützturm, Raketenabwehr, Schildgenerator, Schrottpresse und Reparatur
 do
@@ -371,9 +380,11 @@ do
 	for i = 1, 3 do table.insert(ABTEILE[5].zeilen, { was = 60 + i, id = X.KOM[i].id, name = X.KOM[i].n, text = X.KOM[i].d, preis = 0, kom = i, zusatz = true }) end
 end
 B.ABTEILE = ABTEILE
+local ABTEIL_VON: { [Zeile]: number } = {} -- zu welchem Abteil gehört eine Ware (auch wenn sie gerade bei „Empfohlen“ steht)
+for a = 1, 5 do for _, z in ABTEILE[a].zeilen do ABTEIL_VON[z] = a end end
 -- Ohne „Extras“ (private Runde) gibt es die neuen Zeilen nicht. Alle gegen alle: Was eigene Plätze braucht, passt nicht in eine kleine Stellung
 local ALLE: { { Zeile } } = {}
-for a, A in ABTEILE do ALLE[a] = A.zeilen end
+for a = 1, 5 do ALLE[a] = ABTEILE[a].zeilen end
 local mitZusatz, fuerAlle = true, false
 local function zusatzZeilen(an: boolean, alle: boolean): boolean
 	if an == mitZusatz and alle == fuerAlle then return false end
@@ -393,10 +404,12 @@ local KURZ: { [string]: string } = { voll = "Steht schon", platz = "Kein Platz",
 
 -- ---------- Aufbau ----------
 local leiste: any, feld: any, fang: any = nil, nil, nil
-local L: any = {} -- Teile der Leiste
-local seiten: { any } = {} -- je Abteil: Rollbereich und Zeilen
+local L: any = {} -- Teile der Leiste und der Kopfzeile
+local D: any = {} -- das große Feld rechts: die ausgewählte Ware
+local seiten: { any } = {} -- je Abteil: Rollbereich und Kacheln
 local stand: any = nil
-local masse: { klein: boolean, touch: boolean, team: number? } = { klein = false, touch = false }
+-- b, h: Platz für Liste und Feld; links: Breite der Liste
+local masse: { klein: boolean, touch: boolean, team: number?, b: number, h: number, links: number, oben: number } = { klein = false, touch = false, b = 0, h = 0, links = 0, oben = 0 }
 -- Stand einer Ware aus RkWaren: { Anzahl, Stufe, Kaufgrund, Ausbaugrund, Wartezeit }
 local function warenstand(z: Zeile): any
 	local k = stand and stand.mehr and stand.mehr.kauf
@@ -433,6 +446,29 @@ local function preisVon(z: Zeile): number
 	local p = stand.mehr and stand.mehr.preise
 	return (p and p[tostring(z.was)]) or z.preis
 end
+-- Alles, was Kachel, Feld und „Empfohlen“ über eine Ware wissen müssen, an einer Stelle gerechnet
+local function lageVon(z: Zeile): any
+	local rk = stand.rk
+	local my = rk.seiten[rk.team + 1]
+	local w, q = warenstand(z), if z.ware then Wa.LISTE[z.ware] else nil
+	local n, lv = wieviel(z)
+	local hof, rakete = q ~= nil and q.art == "hof", q ~= nil and q.art == "rakete"
+	local l: any = { n = n, q = q, hof = hof, grund = grundVon(z), preis = preisVon(z), stufe = if hof and n == 0 then 0 else lv, aus = "aus", ausPreis = 0 }
+	l.max = if q then q.max elseif z.bau then RD.BAUWERKE[z.bau :: number].max else 1
+	l.da = n > 0 or rakete -- es gibt etwas, das man ausbauen kann
+	if z.aus then l.aus, l.ausPreis = ausbau(z) end
+	l.geht, l.ausGeht = l.grund == "", l.aus == ""
+	l.warte = if w then w[5] elseif z.id == "rep" then my.rep or 0 elseif z.id == "netz" and stand.mehr and stand.mehr.netz then stand.mehr.netz.warte else 0
+	if l.grund == "geld" or l.grund == "voll" or l.geht then l.warte = 0 end
+	l.hat = z.verb ~= nil and my.rkv ~= nil and my.rkv[z.verb] == true
+	l.gewaehlt = l.grund == "gewaehlt"
+	l.voll = l.grund == "voll" and (z.bau ~= nil or hof)
+	l.fertig = l.hat or (l.grund == "voll" and z.id == "stoer") or (l.voll and l.stufe >= 3)
+	l.emp = if (my.emp or 0) > 0 and z.bau and n > 0 and (ABTEIL_VON[z] == 3 or z.bau == 1) then my.emp else 0
+	-- 1 = geht gerade, 2 = geht gerade nicht, 3 = fertig ausgebaut, 4 = Kommando (eigene Überschrift)
+	l.rang = if z.kom then 4 elseif l.fertig then 3 elseif l.geht or l.ausGeht then 1 else 2
+	return l
+end
 local function setze(o: any, was: string, wert: any)
 	if o[was] ~= wert then o[was] = wert end
 end
@@ -441,58 +477,226 @@ local function schrift(eltern: Instance, name: string, t: string, pos: UDim2, gr
 	l.Name = name
 	return l
 end
+local function legen(o: any, x: number, y: number, b: number, h: number, hoch: number?) -- Ort, Maß und größte Schrift
+	o.Position, o.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(b, h)
+	if hoch then
+		local g = o:FindFirstChildOfClass("UITextSizeConstraint")
+		if g then g.MaxTextSize = hoch end
+	end
+end
 local function schrottZahl(eltern: Instance, pos: UDim2, gr: UDim2, hoch: number, z: number): (any, any) -- Mutter und Zahl nebeneinander
 	local k = neu("Frame", { Name = "Schrott", BackgroundTransparency = 1, Position = pos, Size = gr, ZIndex = z }, eltern)
-	local s = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, hoch, 1, 0), ZIndex = z }, k)
+	local s = neu("Frame", { Name = "Mutter", BackgroundTransparency = 1, Size = UDim2.new(0, hoch, 1, 0), ZIndex = z }, k)
 	Glas.symbol(s, "schrott", hoch - 1, GOLD, z)
 	local l = schrift(k, "Zahl", "", UDim2.fromOffset(hoch + 3, 0), UDim2.new(1, -hoch - 3, 1, 0), hoch, GOLD, true, z)
 	l:SetAttribute("Fest", true)
 	return l, k
 end
 
--- aus: der Knopf zum Ausbauen. Die ganze Karte und die Zifferntaste kaufen; steht schon alles, bauen sie aus
+-- ---------- Großer Knopf: oben der Preis, darunter was er tut – oder warum es gerade nicht geht ----------
+local function knopfBauen(f: any, name: string, farbe: Color3, hoch: number): any
+	local k: any = { farbe = farbe, hoch = hoch }
+	k.b = neu("TextButton", { Name = name, Text = "", AutoButtonColor = true, BackgroundColor3 = farbe, BorderSizePixel = 0, ZIndex = 7, Selectable = false }, f)
+	rund(k.b, 11)
+	neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(WEISS, rgb(176, 186, 200)) }, k.b)
+	k.rand = Werk.strich(k.b, WEISS, 1, 0.7)
+	k.preis, k.preisK = schrottZahl(k.b, UDim2.fromOffset(0, 4), UDim2.fromOffset(60, hoch + 2), hoch, 8)
+	k.tun = schrift(k.b, "Tun", "", UDim2.fromOffset(4, hoch + 6), UDim2.new(1, -8, 1, -hoch - 9), 12, WEISS, nil, 8)
+	-- Controller: welche Taste
+	k.taste = schrift(k.b, "Padtaste", if name == "Ausbauen" then "X" else "A", UDim2.fromOffset(4, 4), UDim2.fromOffset(16, 16), 11, WEISS, nil, 9)
+	k.taste.BackgroundTransparency, k.taste.BackgroundColor3, k.taste.Visible = 0.2, Werk.BG, false
+	k.taste:SetAttribute("Fest", true)
+	Werk.kreis(k.taste)
+	return k
+end
+local function knopfOrt(k: any, x: number, y: number, b: number, h: number)
+	k.breit = b
+	k.b.Position, k.b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(b, h)
+	k.tunOben = k.hoch + (if h >= 52 then 9 elseif h >= 46 then 6 else 4)
+	k.rund = if h >= 52 then 7 elseif h >= 46 then 4 else 3
+end
+local KLAR = rgb(150, 190, 255) -- gerade nicht möglich: klares Glas mit einem Hauch Blau statt Grau
+-- p: Preis oder nil (kostet nichts oder es geht um etwas anderes) · geht: farbig und hell
+local function knopfNeu(k: any, p: number?, geht: boolean, tun: string, rot: boolean, billig: boolean)
+	setze(k.b, "BackgroundColor3", if geht then k.farbe else KLAR)
+	setze(k.b, "BackgroundTransparency", if geht then 0.04 else 0.84)
+	setze(k.rand, "Transparency", if geht then 0.5 else 0.78)
+	setze(k.preisK, "Visible", p ~= nil)
+	if p then
+		local t = zahl(p)
+		setze(k.preis, "Text", t)
+		setze(k.preis, "TextColor3", if geht then WEISS elseif rot then rgb(255, 168, 148) else GRAU)
+		local b = k.hoch + 4 + #string.gsub(t, "%.", "") * k.hoch * 0.7 + (if #t > 3 then k.hoch * 0.3 else 0) + 2 -- Mutter und Zahl zusammen in die Mitte
+		setze(k.preisK, "Position", UDim2.fromOffset(math.max(4, math.floor((k.breit - b) / 2)), k.rund))
+		setze(k.preisK, "Size", UDim2.fromOffset(math.min(k.breit - 6, math.ceil(b)), k.hoch + 2))
+	end
+	setze(k.tun, "Text", tun)
+	setze(k.tun, "TextColor3", if geht and billig then rgb(220, 255, 160) elseif geht then WEISS elseif rot then rgb(255, 196, 178) else HELL)
+	setze(k.tun, "Position", if p then UDim2.fromOffset(4, k.tunOben) else UDim2.fromOffset(6, 3))
+	setze(k.tun, "Size", if p then UDim2.new(1, -8, 1, -k.tunOben - 3) else UDim2.new(1, -12, 1, -6))
+end
+
+-- ---------- Empfohlen: höchstens vier Käufe, die jetzt sinnvoll sind ----------
+type Rat = { z: Zeile, aus: boolean, art: string, text: string }
+local RAT: { Rat } = {}
+local function zeileVon(id: string): Zeile?
+	for a = 1, 5 do
+		for _, z in ABTEILE[a].zeilen do if z.id == id then return z end end
+	end
+	return nil
+end
+local function kernAnteil(): number
+	local my = stand.rk.seiten[stand.rk.team + 1]
+	return if my.mhp and my.mhp > 0 then my.hp / my.mhp else 1
+end
+local function steht(...: string): boolean
+	for _, id in { ... } do
+		local z = zeileVon(id)
+		if z and (wieviel(z)) > 0 then return true end
+	end
+	return false
+end
+-- Stimmt der Rat noch? (gekauft, repariert, kein Platz mehr: nein)
+local function ratGilt(r: Rat): boolean
+	local g = if r.aus then ausbau(r.z) else grundVon(r.z)
+	if g ~= "" and g ~= "geld" then return false end
+	if r.art == "rep" then return kernAnteil() < 0.85 end
+	if r.art == "luft" then return not steht("flak", "abfang", "schnellflak") end
+	if r.art == "turm" then return not steht("tur", "mg") end
+	if r.art == "bau" then return (wieviel(r.z)) == 0 end
+	return true
+end
+local function raeteSammeln(): { Rat }
+	local l: { Rat }, schrott = {}, stand.rk.schrott
+	local function dazu(z: Zeile?, art: string, text: string?, aus: boolean?)
+		if not z then return end
+		local r: Rat = { z = z, aus = aus == true, art = art, text = text or z.text }
+		if ratGilt(r) then table.insert(l, r) end
+	end
+	local function erste(ids: { string }): Zeile? -- das Erste, das man bezahlen kann, sonst das Erste, das es gibt
+		local sonst: Zeile? = nil
+		for _, id in ids do
+			local z = zeileVon(id)
+			if not z then continue end
+			local g = grundVon(z)
+			if g == "" then return z end
+			if g == "geld" and not sonst then sonst = z end
+		end
+		return sonst
+	end
+	if kernAnteil() < 0.7 then dazu(zeileVon("rep"), "rep", "Dein Kern ist beschädigt") end
+	dazu(erste({ "flak", "schnellflak", "abfang" }), "luft", "Noch keine Luftabwehr")
+	dazu(erste({ "tur", "mg" }), "turm", "Noch kein Turm in deiner Basis")
+	dazu(zeileVon("mine"), "bau")
+	-- die stärkste Rakete, die man bezahlen kann; sonst die billigste
+	local rakete: Zeile? = nil
+	for _, z in ABTEILE[1].zeilen do
+		local Rk = RD.RAKETEN[z.nr :: number]
+		if (Rk.dmg or 0) <= 0 or Rk.nebel then continue end
+		if grundVon(z) == "" and preisVon(z) <= schrott or not rakete then rakete = z end
+	end
+	dazu(rakete, "rakete", if rakete and grundVon(rakete) == "" then "Genug Schrott für den Start" else nil)
+	-- Steht das Wichtigste, lohnt sich der Ausbau
+	for _, id in { "mine", "flak", "tur" } do
+		local z = zeileVon(id)
+		if z and (ausbau(z)) == "" then dazu(z, "ausbau", z.danach, true) end
+	end
+	dazu(zeileVon("shd"), "bau", "Schützt deinen Kern")
+	dazu(zeileVon("schrott"), "bau", "Für jeden im Team")
+	for _, id in { "mine", "flak", "tur", "shd" } do
+		local z = zeileVon(id)
+		if z and (ausbau(z)) == "geld" then dazu(z, "ausbau", z.danach, true) end
+	end
+	return l
+end
+-- frisch: beim Aufklappen neu sortiert. Solange das Abteil offen ist, bleibt jeder Rat an seinem Platz, bis er nicht mehr stimmt – sonst kauft man aus Versehen das Falsche
+local function raten(frisch: boolean)
+	local alle = raeteSammeln()
+	local geld = {}
+	for _, r in alle do geld[r] = (if r.aus then ausbau(r.z) else grundVon(r.z)) == "" end
+	local neue: { any } = {}
+	local drin: { [string]: boolean } = {}
+	local function key(r: Rat): string return r.z.id .. (if r.aus then "+" else "") end
+	if not frisch then
+		for i, r in RAT do
+			if ratGilt(r) then
+				neue[i] = r
+				drin[key(r)] = true
+			end
+		end
+	end
+	-- höchstens vier aus der Liste nach Wichtigkeit; was man bezahlen kann, steht vorn
+	local wahl: { Rat } = {}
+	for _, r in alle do
+		if #wahl < 4 and not drin[key(r)] then
+			local doppelt = false -- dieselbe Ware nicht einmal zum Kaufen und einmal zum Ausbauen
+			for _, x in wahl do if x.z == r.z then doppelt = true end end
+			for i = 1, 4 do if neue[i] and neue[i].z == r.z then doppelt = true end end
+			if not doppelt then table.insert(wahl, r) end
+		end
+	end
+	local folge: { Rat } = {}
+	local function gefahr(r: Rat): boolean return r.art == "rep" and kernAnteil() < 0.5 end -- der Kern ist in Gefahr: steht ganz vorn, auch wenn man noch sparen muss
+	for _, r in wahl do if gefahr(r) then table.insert(folge, r) end end
+	for _, bezahlbar in { true, false } do
+		for _, r in wahl do if geld[r] == bezahlbar and not gefahr(r) then table.insert(folge, r) end end
+	end
+	local n = 1
+	for i = 1, 4 do
+		if not neue[i] and folge[n] then
+			neue[i] = folge[n]
+			n += 1
+		end
+	end
+	local z: { Zeile } = {}
+	table.clear(RAT)
+	for i = 1, 4 do
+		if neue[i] then
+			table.insert(RAT, neue[i])
+			table.insert(z, neue[i].z)
+		end
+	end
+	if #RAT == 0 and ABTEILE[1].zeilen[1] then -- gerade geht gar nichts: Die erste Rakete nennt den Grund
+		local erste = ABTEILE[1].zeilen[1]
+		RAT[1], z[1] = { z = erste, aus = false, art = "rest", text = erste.text }, erste
+	end
+	ABTEILE[RATEN].zeilen = z
+end
+B.rat = RAT
+
+-- ---------- Kaufen ----------
+local druck: { [Zeile]: number } = {}
+-- aus: ausbauen. Ohne aus kauft es; steht schon alles, baut es aus
 function B.kaufen(i: number, aus: boolean?)
 	local z = ABTEILE[B.abteil].zeilen[i]
 	local s = seiten[B.abteil]
 	if not B.offen or not z or not stand or not s then return end
 	local e = s.zeilen[i]
 	local jetzt = os.clock()
-	if jetzt - (e.druck or -9) < 0.25 then return end -- Doppelklick
-	e.druck = jetzt
+	if jetzt - (druck[z] or -9) < 0.25 or jetzt < (e.ab or 0) then return end -- Doppelklick; oder hier steht erst seit eben etwas anderes
+	druck[z] = jetzt
 	local grund = grundVon(z)
+	if B.abteil == RATEN and RAT[i] and RAT[i].aus then aus = true end
 	if z.aus and (aus or grund == "voll" or grund == "platz") then
 		grund = ausbau(z)
 		if aus or grund ~= "voll" then Aktion:FireServer("rkKauf", z.aus) end
 	elseif z.kom then Aktion:FireServer("mehr", "komWahl", z.kom) else Aktion:FireServer("rkKauf", z.was) end -- der Server hat das letzte Wort; er meldet auch den Grund, wenn es nicht geht
-	-- Rückmeldung sofort: geht es, leuchtet die Zeile auf, sonst zuckt sie nur
-	e.blitz.BackgroundColor3 = if grund == "" then GRUEN else ROT
-	e.blitz.BackgroundTransparency = if grund == "" then 0.35 else 0.6
-	Werk.tween(e.blitz, 0.45, { BackgroundTransparency = 1 })
+	-- Rückmeldung sofort: geht es, leuchtet die Kachel auf, sonst zuckt sie nur
+	for _, blitz in { e.blitz, D.blitz } do
+		blitz.BackgroundColor3 = if grund == "" then GRUEN else ROT
+		blitz.BackgroundTransparency = if grund == "" then 0.45 else 0.7
+		Werk.tween(blitz, 0.45, { BackgroundTransparency = 1 })
+	end
 	if grund == "" then
 		Ton.spiele("kauf")
-		e.kasten.Size = UDim2.fromOffset(e.kb * 1.16, e.kh * 1.16)
-		Werk.tween(e.kasten, 0.3, { Size = UDim2.fromOffset(e.kb, e.kh) }, Enum.EasingStyle.Back)
+		e.kasten.Size = UDim2.fromOffset(e.kg * 1.16, e.kg * 1.16)
+		Werk.tween(e.kasten, 0.3, { Size = UDim2.fromOffset(e.kg, e.kg) }, Enum.EasingStyle.Back)
 	else
 		Ton.spiele("klick")
 	end
 end
 
-local function wahlZeigen()
-	local s = seiten[B.abteil]
-	if not s then return end
-	local pad = Gui.eingabe() == "pad"
-	for i, e in s.zeilen do setze(e.rand, "Transparency", if pad and i == B.wahl then 0 else 1) end
-	if pad and s.zeilen[B.wahl] then
-		local y = s.zeilen[B.wahl].f.Position.Y.Offset
-		local hoch = s.roll.AbsoluteSize.Y
-		if y < s.roll.CanvasPosition.Y then
-			s.roll.CanvasPosition = Vector2.new(0, y)
-		elseif y + s.zeilen[B.wahl].hoch > s.roll.CanvasPosition.Y + hoch then
-			s.roll.CanvasPosition = Vector2.new(0, y + s.zeilen[B.wahl].hoch - hoch)
-		end
-	end
-end
-
+-- ---------- Bilder ----------
 local bauAn = false
 local offeneBilder: { () -> () } = {}
 local function bilderBauen() -- eines je Bild, damit das Aufklappen nicht ruckelt
@@ -507,51 +711,63 @@ local function bilderBauen() -- eines je Bild, damit das Aufklappen nicht ruckel
 		bauAn = false
 	end)
 end
-
--- Ein Knopf mit Preis: hell und farbig, wenn es geht; sonst dunkel, und der Grund steht in der zweiten Zeile
-local function preisKnopf(f: any, name: string, y: number, b: number, h: number, farbe: Color3): any
-	local klein = masse.klein
-	local k: any = { farbe = farbe }
-	k.b = neu("TextButton", { Name = name, Text = "", AutoButtonColor = true, BackgroundColor3 = farbe, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, y), Size = UDim2.fromOffset(b, h), ZIndex = 7, Selectable = false }, f)
-	rund(k.b, 8)
-	neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(WEISS, rgb(172, 180, 192)) }, k.b)
-	local g = if klein then 14 else 16
-	k.preis, k.preisK = schrottZahl(k.b, UDim2.new(0, 7, 0, 3), UDim2.new(1, -12, 0, h * 0.5 - 2), g, 8)
-	k.tun = schrift(k.b, "Tun", "", UDim2.new(0, 5, 0.5, 1), UDim2.new(1, -10, 0.5, -4), if klein then 11 else 12, WEISS, nil, 8)
-	return k
+-- Bild einer Ware in der jetzigen Stufe; wird sie höher oder steht hier etwas anderes, kommt ein neues. zuerst: vor allen, die noch warten
+local function bildNeu(e: any, z: Zeile, stufe: number, zuerst: boolean?)
+	local was = z.id .. stufe
+	if e.bildStufe == was then return end
+	e.bildStufe = was
+	local function f()
+		if not e.kasten.Parent or e.bildStufe ~= was then return end
+		local alt = e.kasten:FindFirstChild("Bild3D")
+		e.bild = bauBild(e.kasten, z.id, z.nr, stufe, stand and stand.rk.team or 0)
+		e.bild.ImageTransparency = if e.matt then 0.55 else 0
+		if alt then alt:Destroy() end
+	end
+	if zuerst then table.insert(offeneBilder, 1, f) else table.insert(offeneBilder, f) end
+	bilderBauen()
 end
-local STUMPF = rgb(58, 64, 80)
-local function knopfNeu(k: any, preis: number, grund: string, tun: string, billig: boolean, frei: boolean?)
-	local geht = grund == ""
-	setze(k.b, "BackgroundColor3", if geht then k.farbe else STUMPF)
-	setze(k.preisK, "Visible", not frei)
-	setze(k.preis, "Text", zahl(preis))
-	setze(k.preis, "TextColor3", if geht then WEISS elseif grund == "geld" then rgb(255, 150, 130) else GRAU)
-	setze(k.tun, "Text", tun)
-	setze(k.tun, "TextColor3", if geht and billig then rgb(220, 255, 160) elseif geht then WEISS else GRAU)
-	setze(k.tun, "Position", if frei then UDim2.fromOffset(5, 3) else UDim2.new(0, 5, 0.5, 1))
-	setze(k.tun, "Size", if frei then UDim2.new(1, -10, 1, -6) else UDim2.new(1, -10, 0.5, -4))
+local function matt(e: any, an: boolean) -- gerade nicht zu haben: Das Bild tritt zurück
+	if e.matt == an then return end
+	e.matt = an
+	if e.bild then e.bild.ImageTransparency = if an then 0.55 else 0 end
 end
 
--- Alle gegen alle: Über den Raketen wählt man, wessen Kern sie treffen sollen. „Von selbst“ nimmt den, der gerade vorn liegt
-local function zielBauen(s: any, roll: any): number
+-- ---------- Alle gegen alle: Wessen Kern sollen die Raketen treffen? „Von selbst“ nimmt den, der gerade vorn liegt ----------
+-- Am Handy steht dort nur ein Knopf mit dem jetzigen Ziel; ein Tipp klappt die Auswahl auf
+local function zielBauen(s: any, roll: any)
 	local klein = masse.klein
-	local hoch, kopf = if klein then 34 else 36, if klein then 16 else 20
-	schrift(roll, "Zielwort", "Ziel der Raketen", UDim2.fromOffset(4, 0), UDim2.new(1, -8, 0, kopf - 2), if klein then 12 else 14, WEISS, true)
+	s.zielWort = schrift(roll, "Zielwort", "Ziel der Raketen", UDim2.new(), UDim2.new(), if klein then 11 else 13, WEISS, true)
+	s.zielAuf = not klein
+	if klein then
+		local b = neu("TextButton", { Name = "Zielwahl", Text = "", AutoButtonColor = true, BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KNOPF, BorderSizePixel = 0, ZIndex = 5, Selectable = false }, roll)
+		rund(b, 10)
+		s.zielKnopf = { b = b, farbe = neu("Frame", { Name = "Farbe", BackgroundColor3 = WEISS, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 8), Size = UDim2.new(0, 5, 1, -16), ZIndex = 6 }, b) }
+		rund(s.zielKnopf.farbe, 2)
+		s.zielWort.Parent, s.zielWort.ZIndex = b, 6 -- steht klein über dem Namen im Knopf
+		s.zielKnopf.name = schrift(b, "Name", "", UDim2.fromOffset(16, 20), UDim2.new(1, -24, 1, -24), 14, WEISS, true, 6)
+		b.Activated:Connect(function()
+			s.zielAuf = not s.zielAuf
+			Ton.spiele("klick")
+			B.legen()
+		end)
+	end
 	s.ziele = {}
 	for i = 0, RkAlle.ZAHL - 1 do
-		local b = neu("TextButton", { Name = "Ziel" .. i, Text = "", AutoButtonColor = true, BackgroundColor3 = Werk.BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5, Selectable = false,
-			Position = UDim2.new((i % 4) / 4, 2, 0, kopf + (i // 4) * (hoch + 4)), Size = UDim2.new(0.25, if i % 4 == 3 then -8 else -4, 0, hoch) }, roll)
-		rund(b, 8)
+		local b = neu("TextButton", { Name = "Ziel" .. i, Text = "", AutoButtonColor = true, BackgroundColor3 = Werk.BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5, Selectable = false }, roll)
+		rund(b, 9)
 		local z: any = { b = b, rand = Werk.strich(b, WEISS, 2, 1) }
 		z.farbe = neu("Frame", { Name = "Farbe", BackgroundColor3 = WEISS, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 6), Size = UDim2.new(0, 5, 1, -12), ZIndex = 6 }, b)
 		rund(z.farbe, 2)
-		z.name = schrift(b, "Name", "", UDim2.fromOffset(12, 2), UDim2.new(1, -15, 0.55, -2), if klein then 11 else 13, WEISS, true, 6)
-		z.stand = schrift(b, "Stand", "", UDim2.new(0, 12, 0.55, 0), UDim2.new(1, -15, 0.45, -3), if klein then 10 else 11, GRAU, true, 6)
-		b.Activated:Connect(function() B.zielen(z.nr) end)
+		z.name = schrift(b, "Name", "", UDim2.fromOffset(12, 3), UDim2.new(1, -15, 0.5, -3), if klein then 11 else 12, WEISS, true, 6)
+		z.name.TextSize, z.name.TextWrapped, z.name.TextTruncate = if klein then 11 else 12, false, Enum.TextTruncate.AtEnd
+		z.stand = schrift(b, "Stand", "", UDim2.new(0, 12, 0.5, 0), UDim2.new(1, -15, 0.5, -3), 11, GRAU, true, 6)
+		b.Activated:Connect(function()
+			if masse.klein then s.zielAuf = false end
+			B.zielen(z.nr)
+			if masse.klein then B.legen() end
+		end)
 		s.ziele[i + 1] = z
 	end
-	return kopf + 2 * (hoch + 4) + 6
 end
 -- nr: Nummer der Stellung, false = von selbst
 function B.zielen(nr: any)
@@ -579,9 +795,10 @@ local function zieleNeu(s: any)
 		n += 1
 		if not z then return end
 		z.nr = nr
-		setze(z.b, "Visible", true)
+		setze(z.b, "Visible", s.zielAuf)
 		if z.fest ~= fest then
 			z.fest = fest
+			z.name.TextScaled = not fest -- lange Spielernamen enden mit „…“, statt winzig zu werden
 			z.name:SetAttribute("Fest", if fest then true else nil) -- Spielernamen werden nie übersetzt
 		end
 		setze(z.name, "Text", name)
@@ -589,6 +806,11 @@ local function zieleNeu(s: any)
 		setze(z.farbe, "BackgroundColor3", farbe)
 		setze(z.rand, "Transparency", if an then 0 else 1)
 		setze(z.b, "BackgroundTransparency", if an then 0.1 else 0.45)
+		if an and s.zielKnopf then
+			s.zielKnopf.name:SetAttribute("Fest", if fest then true else nil)
+			setze(s.zielKnopf.name, "Text", name)
+			setze(s.zielKnopf.farbe, "BackgroundColor3", farbe)
+		end
 	end
 	local jetzt = if rk.ziel then rk.seiten[rk.ziel + 1] else nil
 	zeigen(false, "Von selbst", false, if rk.wahl == nil and jetzt then "Kern " .. zahl(jetzt.hp) else "", if jetzt then Hud.TEAM[rk.ziel + 1] else GRAU, rk.wahl == nil)
@@ -602,195 +824,364 @@ local function zieleNeu(s: any)
 	end
 end
 
-local function abteilBauen(a: number): any
-	local klein = masse.klein
-	local A = ABTEILE[a]
-	local oben = if klein then 46 else 88
-	local roll = neu("ScrollingFrame", { Name = "Abteil" .. a, BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(6, oben), Size = UDim2.new(1, -8, 1, -oben - 6), ScrollBarThickness = if klein then 3 else 5,
-		ScrollBarImageColor3 = A.farbe, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false, ZIndex = 4 }, feld)
-	local s: any = { roll = roll, zeilen = {} }
-	local y = 0
-	if a == 1 and fuerAlle then y = zielBauen(s, roll) end
-	for i, z in A.zeilen do
-		-- Karte: links das Bild auf der Farbe der Gruppe, in der Mitte Name, Nutzen und Werte, rechts die Knöpfe. Ohne Ausbau ist sie flacher
-		local zwei = z.aus ~= nil
-		-- Am kleinen Handy liegen die Werte als Streifen über die ganze Breite unter Bild und Knöpfen
-		local streifen = if not klein then 0 elseif zwei then 29 elseif z.werte then 15 else 0
-		local hoch = (if zwei then (if klein then 82 else 104) else (if klein then 58 else 74)) + streifen
-		local kb, kh = if klein then 54 else 78, hoch - 10 - streifen
-		local knopfB = if klein then 82 else 100
-		local f = neu("TextButton", { Name = "Zeile" .. i, Text = "", AutoButtonColor = true, BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, if klein then -5 else -8, 0, hoch), ZIndex = 4, Selectable = false }, roll)
-		y += hoch + 5
-		rund(f, 10)
-		local rand = Werk.strich(f, A.farbe, 2, 1)
-		local blitz = neu("Frame", { Name = "Blitz", BackgroundColor3 = GRUEN, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, f)
-		rund(blitz, 10)
-		local kasten = neu("Frame", { Name = "Bild", BackgroundColor3 = A.farbe, BackgroundTransparency = 0.5, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(5 + kb / 2, 5 + kh / 2), Size = UDim2.fromOffset(kb, kh), ZIndex = 5 }, f)
-		rund(kasten, 8)
-		neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(WEISS, rgb(70, 74, 88)) }, kasten)
-		local e: any = { f = f, rand = rand, blitz = blitz, kasten = kasten, kb = kb, kh = kh, hoch = hoch }
-		if i <= 10 then
-			e.taste = schrift(f, "Taste", tostring(i % 10), UDim2.fromOffset(7, 7), UDim2.fromOffset(17, 17), 12, WEISS, nil, 8)
-			e.taste.BackgroundTransparency, e.taste.BackgroundColor3 = 0.1, Werk.BG
-			e.taste:SetAttribute("Fest", true)
-			rund(e.taste, 4)
-		end
-		local x = kb + 12
-		local w = UDim2.new(1, -x - knopfB - 10, 0, 0)
-		local g = if klein then 11 else 12
-		e.name = schrift(f, "Titel", z.name, UDim2.fromOffset(x, if klein then 4 else 6), w + UDim2.fromOffset(0, if klein then 16 else 19), if klein then 14 else 16, WEISS, true)
-		e.name.TextWrapped = false
-		local ty = if klein then 20 else 26
-		local th = if klein then kh - 16 elseif zwei then 30 elseif z.werte then 28 else 42
-		e.text = schrift(f, "Wirkung", z.text, UDim2.fromOffset(x, ty), w + UDim2.fromOffset(0, th), g, GRAU, true)
+-- ---------- Kacheln ----------
+-- Eine Kachel: links das Bild, rechts Name und Preis (oder zwei Worte, warum nicht), unten rechts die Stufe. Mehr steht im großen Feld.
+-- Bei „Empfohlen“ steht statt dessen der Anlass da und rechts gleich ein Knopf zum Kaufen.
+local function kachelBauen(s: any, a: number, i: number): any
+	local klein, A = masse.klein, ABTEILE[a]
+	local f = neu("TextButton", { Name = "Zeile" .. i, Text = "", AutoButtonColor = true, BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, ZIndex = 4, Selectable = false }, s.roll)
+	rund(f, 11)
+	local e: any = { f = f, rand = Werk.strich(f, A.farbe:Lerp(WEISS, 0.25), 2, 1) }
+	e.blitz = neu("Frame", { Name = "Blitz", BackgroundColor3 = GRUEN, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, f)
+	rund(e.blitz, 11)
+	e.kasten = neu("Frame", { Name = "Bild", BackgroundColor3 = A.farbe, BackgroundTransparency = 0.55, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(40, 40), ZIndex = 5 }, f)
+	rund(e.kasten, 9)
+	e.name = schrift(f, "Titel", "", UDim2.new(), UDim2.new(), if klein then 11 else 13, WEISS, true)
+	if a == RATEN then
+		e.text = schrift(f, "Anlass", "", UDim2.new(), UDim2.new(), if klein then 11 else 12, HELL, true)
 		e.text.Font = Werk.NORMAL
 		e.text.TextYAlignment = Enum.TextYAlignment.Top
-		if z.werte or zwei then -- Werte: „Jetzt“ und auf der nächsten Stufe „Danach“
-			e.jetzt = schrift(f, "Werte", z.werte or "", if klein then UDim2.fromOffset(8, kh + 7) else UDim2.fromOffset(x, ty + th), if klein then UDim2.new(1, -14, 0, 14) else w + UDim2.fromOffset(0, 15), g, rgb(255, 196, 150), true)
-			e.jetzt.Font = Werk.NORMAL
-		end
-		if zwei then
-			e.danach = schrift(f, "Danach", "", if klein then UDim2.fromOffset(8, kh + 21) else UDim2.fromOffset(x, ty + th + 16), if klein then UDim2.new(1, -14, 0, 14) else w + UDim2.fromOffset(0, 15), g, rgb(130, 236, 160), true)
-			e.danach.Font = Werk.NORMAL
-			-- Drei Kästchen im Bild: so viele Stufen sind erreicht
-			e.punkte = {}
-			for j = 1, 3 do
-				e.punkte[j] = neu("Frame", { Name = "Stand", BackgroundColor3 = WEISS, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromOffset(10 + (j - 1) * (if klein then 12 else 15), kh - 4), Size = UDim2.fromOffset(if klein then 10 else 13, 5), ZIndex = 8 }, f)
-				rund(e.punkte[j], 2)
-			end
-			e.zahl = schrift(f, "Anzahl", "", UDim2.fromOffset(kb - 27, 7), UDim2.fromOffset(29, 15), 12, WEISS, nil, 8) -- so viele stehen schon
-			e.zahl.BackgroundTransparency, e.zahl.BackgroundColor3 = 0.25, Werk.BG
-			e.zahl:SetAttribute("Fest", true)
-			rund(e.zahl, 5)
-		end
-		local kh2 = if zwei then (kh - 4) / 2 else kh
-		e.kauf = preisKnopf(f, "Kaufen", 5, knopfB, if zwei then kh2 else math.min(kh2, 56), rgb(34, 164, 90))
+		e.kauf = knopfBauen(f, "Sofort", GRUEN_TIEF, if klein then 13 else 16)
 		e.kauf.b.Activated:Connect(function()
-			B.wahl = i
+			B.waehlen(i)
 			B.kaufen(i)
 		end)
-		if zwei then
-			e.aus = preisKnopf(f, "Ausbauen", 9 + kh2, knopfB, kh2, rgb(44, 120, 214))
-			e.aus.b.Activated:Connect(function()
-				B.wahl = i
-				B.kaufen(i, true)
-			end)
+	else
+		e.preis, e.preisK = schrottZahl(f, UDim2.new(), UDim2.fromOffset(60, 16), if klein then 12 else 14, 6)
+		e.wort = schrift(f, "Lage", "", UDim2.new(), UDim2.new(), if klein then 11 else 12, GRAU, true, 6)
+		-- drei Striche: so viele Stufen sind erreicht
+		e.punkte = {}
+		for j = 1, 3 do
+			e.punkte[j] = neu("Frame", { Name = "Stand", BackgroundColor3 = WEISS, BorderSizePixel = 0, Visible = false, ZIndex = 8 }, f)
+			rund(e.punkte[j], 2)
 		end
-		f.Activated:Connect(function()
-			B.wahl = i
-			B.kaufen(i)
-		end)
-		s.zeilen[i] = e
+		e.zahl = schrift(f, "Anzahl", "", UDim2.new(), UDim2.new(), 11, WEISS, nil, 8) -- so viele stehen schon
+		e.zahl.BackgroundTransparency, e.zahl.BackgroundColor3, e.zahl.Visible = 0.25, Werk.BG, false
+		e.zahl:SetAttribute("Fest", true)
+		rund(e.zahl, 5)
 	end
-	roll.CanvasSize = UDim2.fromOffset(0, y - 5)
+	if i <= 10 and not masse.touch then -- PC: Diese Taste kauft sofort
+		e.taste = schrift(f, "Taste", tostring(i % 10), UDim2.fromOffset(5, 5), UDim2.fromOffset(15, 15), 11, WEISS, nil, 8)
+		e.taste.BackgroundTransparency, e.taste.BackgroundColor3 = 0.2, Werk.BG
+		e.taste:SetAttribute("Fest", true)
+		rund(e.taste, 5)
+	end
+	f.Activated:Connect(function()
+		if B.wahl ~= i then Ton.spiele("klick") end
+		B.waehlen(i)
+	end)
+	return e
+end
+local function kopfzeile(s: any, name: string, text: string): any
+	local l = schrift(s.roll, name, text, UDim2.new(), UDim2.new(), if masse.klein then 11 else 13, HELL, true)
+	l.Visible = false
+	return l
+end
+local function abteilBauen(a: number): any
+	local roll = neu("ScrollingFrame", { Name = "Abteil" .. a, BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(6, masse.oben), Size = UDim2.fromOffset(masse.links, masse.h), ScrollBarThickness = if masse.klein then 3 else 4,
+		ScrollBarImageColor3 = ABTEILE[a].farbe, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false, ZIndex = 4 }, feld)
+	local s: any = { roll = roll, zeilen = {}, folge = {}, rang = {} }
+	if a == 1 and fuerAlle then zielBauen(s, roll) end
+	for i = 1, if a == RATEN then 4 else #ABTEILE[a].zeilen do s.zeilen[i] = kachelBauen(s, a, i) end
+	if a ~= RATEN then s.fertig = kopfzeile(s, "Fertig", "Fertig") end
+	if a == 5 then s.kommando = kopfzeile(s, "Kommando", "Kommando") end
 	return s
 end
--- Bild einer Karte in der jetzigen Stufe; wird sie höher, kommt ein neues
-local function bildNeu(e: any, z: Zeile, stufe: number)
-	if e.bildStufe == stufe then return end
-	e.bildStufe = stufe
-	table.insert(offeneBilder, function()
-		if not e.kasten.Parent or e.bildStufe ~= stufe then return end
-		local alt = e.kasten:FindFirstChild("Bild3D")
-		bauBild(e.kasten, z.id, z.nr, stufe, stand and stand.rk.team or 0)
-		if alt then alt:Destroy() end
-	end)
-	bilderBauen()
+-- Wo steht welche Kachel? Gerechnet beim Aufklappen und Wechseln, nicht dauernd: Während man schaut, springt nichts.
+-- Vorn steht, was gerade geht, dahinter gedimmt, was gerade nicht geht; ganz hinten als kleine Bilder, was fertig ausgebaut ist
+local function ordnen(s: any, a: number)
+	table.clear(s.folge)
+	for i, z in ABTEILE[a].zeilen do s.rang[i] = if a == RATEN then 1 else lageVon(z).rang end
+	for _, r in { 1, 2, 4, 3 } do
+		for i in ABTEILE[a].zeilen do
+			if s.rang[i] == r then table.insert(s.folge, i) end
+		end
+	end
 end
-
--- Den Stand auf die Karten des offenen Abteils übertragen
-local function zeilenNeu()
+local function kacheln(s: any, a: number)
+	local klein, touch = masse.klein, masse.touch
+	local luft = if klein then (if a == RATEN then 2 else 3) else 5
+	local b = masse.links - (if klein then 7 else 10) -- links Platz für den Rahmen der gewählten Kachel, rechts daneben der Rollbalken
+	local y = 2
+	if s.ziele then
+		local hoch = if touch then 44 else 36
+		if s.zielKnopf then
+			legen(s.zielWort, 16, 4, b - 24, 15)
+			legen(s.zielKnopf.b, 2, y, b, 44)
+			y += 44 + luft
+		else
+			legen(s.zielWort, 4, 0, b - 4, 18)
+			y = 21
+		end
+		if s.zielAuf then
+			local je = if b >= 280 then 4 else 2
+			for i, z in s.ziele do
+				legen(z.b, 2 + ((i - 1) % je) * (b + luft) / je, y + ((i - 1) // je) * (hoch + luft), (b + luft) / je - luft, hoch)
+			end
+			y += math.ceil(#s.ziele / je) * (hoch + luft) + 4
+		end
+	end
+	if a == RATEN then
+		local hoch = math.min(if klein then 44 else 92, math.floor((masse.h - 4 - 3 * luft) / 4))
+		local kb = if b < 160 then 0 elseif b < 220 then 60 elseif klein then 66 else 92 -- ganz schmal: ohne eigenen Knopf, der große reicht
+		for i, e in s.zeilen do
+			legen(e.f, 2, y, b, hoch)
+			local g = hoch - 8
+			e.kg, e.kasten.Size, e.kasten.Position = g, UDim2.fromOffset(g, g), UDim2.fromOffset(4 + g / 2, hoch / 2)
+			local x = g + (if klein then 8 else 12)
+			if klein then
+				legen(e.name, x, 2, b - x - kb - 3, 14)
+				legen(e.text, x, 16, b - x - kb - 3, hoch - 17)
+			else
+				local oben = math.floor((hoch - 52) / 2)
+				legen(e.name, x, oben, b - x - kb - 12, 20, 15)
+				legen(e.text, x, oben + 21, b - x - kb - 12, hoch - oben - 23)
+			end
+			e.kauf.b.Visible = kb > 0
+			knopfOrt(e.kauf, b - kb - (if klein then 0 else 7), if klein then 0 else math.floor((hoch - 52) / 2), kb, if klein then hoch else 52)
+			y += hoch + luft
+		end
+		s.roll.CanvasSize = UDim2.fromOffset(0, y - luft + 2)
+		return
+	end
+	local hoch = if touch or klein then 44 else 54
+	local sp = math.max(1, math.floor((b + luft) / (150 + luft)))
+	local kb = math.floor((b + luft) / sp) - luft
+	local spalte, art = 0, 1
+	local function zeileEnde()
+		if spalte > 0 then y += (if art == 3 then 44 else hoch) + luft end
+		spalte = 0
+	end
+	if s.fertig then s.fertig.Visible = false end
+	for _, i in s.folge do
+		local e, r = s.zeilen[i], s.rang[i]
+		if r >= 3 and art ~= r then
+			zeileEnde()
+			local l = if r == 3 then s.fertig else s.kommando
+			l.Visible = true
+			legen(l, 6, y + 2, b - 8, 16)
+			y += 20
+		end
+		art = r
+		local zu = r == 3 -- nur das Bild
+		local tb, th = if zu then 44 else kb, if zu then 44 else hoch
+		local n = if zu then math.floor((b + luft) / (44 + luft)) else sp
+		legen(e.f, 2 + spalte * (tb + luft), y, tb, th)
+		local g = th - 8
+		e.zu, e.kg, e.kasten.Size, e.kasten.Position = zu, g, UDim2.fromOffset(g, g), UDim2.fromOffset(4 + g / 2, th / 2)
+		e.name.Visible = not zu
+		local x = g + (if klein then 8 else 7)
+		legen(e.name, x, if klein then 2 else 4, tb - x - 1, if th >= 54 then 27 else 24)
+		legen(e.preisK, x, th - 19, tb - x - 30, 16)
+		legen(e.wort, x, th - 19, tb - x - 4, 16)
+		for j, p in e.punkte do
+			p.Size = UDim2.fromOffset(if zu then 9 else 7, 4)
+			p.Position = if zu then UDim2.fromOffset(tb / 2 - 16 + (j - 1) * 11, th - 9) else UDim2.fromOffset(tb - 31 + (j - 1) * 9, th - 12)
+		end
+		legen(e.zahl, 5 + g - 22, 5 + g - 15, 21, 13)
+		spalte += 1
+		if spalte >= n then zeileEnde() end
+	end
+	zeileEnde()
+	s.roll.CanvasSize = UDim2.fromOffset(0, y - luft + 2)
+end
+function B.legen()
 	local s = seiten[B.abteil]
 	if not s or not stand then return end
-	local rk = stand.rk
+	kacheln(s, B.abteil)
 	zieleNeu(s)
-	local my = rk.seiten[rk.team + 1]
-	local tasten = Gui.eingabe() == "tastatur"
-	for i, z in ABTEILE[B.abteil].zeilen do
-		local e = s.zeilen[i]
-		local grund = grundVon(z)
-		local preis, name, text = preisVon(z), z.name, z.text
-		local n, lv = wieviel(z)
-		local w = warenstand(z)
-		local q = if z.ware then Wa.LISTE[z.ware] else nil
-		local warte = if w then w[5] else 0
-		if z.id == "rep" and my.rep > 0 then warte = my.rep end
-		if z.id == "netz" and stand.mehr and stand.mehr.netz then warte = stand.mehr.netz.warte end
-		local hat = z.verb ~= nil and my.rkv ~= nil and my.rkv[z.verb] == true
-		local gewaehlt = grund == "gewaehlt"
-		local voll = grund == "voll" and (z.bau ~= nil or (q ~= nil and q.art == "hof"))
-		local rot = false
-		-- Zeile unter dem Namen: der Nutzen; nur wenn etwas nicht geht, das man nicht am Knopf sieht, steht da der Grund
-		if hat then
-			text = if fuerAlle then "Eingebaut" else "Eingebaut, gilt fürs ganze Team"
-		elseif grund == "voll" and (z.id == "stoer" or z.id == "netz") then
-			text = if z.id == "netz" then "Hängt über deinem Kern" else "Steht schon in deiner Basis"
-		elseif grund == "voll" and z.id == "rep" then
-			text = "Dein Kern ist heil"
-		elseif gewaehlt then
-			text = if tasten then GRUND.gewaehlt else "Gewählt"
-		elseif warte > 0 and grund ~= "geld" and grund ~= "voll" then
-			text, rot = z.name .. "  (wieder in " .. warte .. " s)", true
-		elseif grund ~= "" and grund ~= "geld" and not voll then
-			text, rot = GRUND[grund] or grund, true
-		end
-		if my.emp > 0 and z.bau and n > 0 and (B.abteil == 3 or z.bau == 1) then text, rot = "EMP! Abwehr liegt " .. my.emp .. " s lahm", true end
-		setze(e.name, "Text", name)
-		setze(e.text, "Text", text)
-		setze(e.text, "TextColor3", if hat or gewaehlt then GRUEN elseif rot then rgb(255, 176, 150) else GRAU)
-		local geht = grund == ""
-		-- Werte jetzt und danach
-		local stufe = if q and q.art == "hof" and n == 0 then 0 else lv
-		if e.danach then
-			if q then
-				setze(e.jetzt, "Text", (if n > 0 or q.art == "rakete" then "Jetzt: " else "Stufe 1: ") .. Wa.zeile(q, math.max(1, stufe)))
-				setze(e.danach, "Text", if stufe < 3 then "Danach: " .. Wa.zeile(q, math.max(1, stufe) + 1) else "Höchste Stufe erreicht")
-			elseif z.hp then
-				setze(e.jetzt, "Text", "Jetzt: Leben " .. zahl(z.hp[lv]))
-				setze(e.danach, "Text", if lv < 3 then "Danach: " .. (z.danach or "") else "Höchste Stufe erreicht")
-			end
-			for j, p in e.punkte do
-				setze(p, "BackgroundColor3", if j <= stufe then rgb(255, 214, 64) else Werk.BG)
-				setze(p, "BackgroundTransparency", if j <= stufe then 0 else 0.25)
-			end
-			local max = if q then q.max else RD.BAUWERKE[z.bau :: number].max
-			setze(e.zahl, "Visible", max > 1)
-			setze(e.zahl, "Text", n .. "/" .. max)
-		end
-		bildNeu(e, z, math.max(1, stufe))
-		-- Knöpfe
-		local fehlt = "Es fehlen " .. zahl(math.max(1, math.ceil(preis - rk.schrott)))
-		knopfNeu(e.kauf, preis, grund, if hat then "Eingebaut" elseif geht then (if z.kom then "Wählen" elseif z.nr then "Starten" else "Kaufen") elseif warte > 0 and grund ~= "voll" and grund ~= "geld" then warte .. " s" elseif grund == "geld" then fehlt elseif voll and n > 1 then "Alle stehen" elseif grund == "voll" and z.id == "rep" then "Nicht nötig" else KURZ[grund] or "–", preis < z.preis, z.kom ~= nil or hat or (voll and n > 0))
-		if e.aus then
-			local g2, p2 = ausbau(z)
-			local fertig = stufe >= 3
-			knopfNeu(e.aus, p2, g2, if fertig then "Höchste Stufe" elseif g2 == "" then "Zu Stufe " .. stufe + 1 elseif g2 == "geld" then "Es fehlen " .. zahl(math.max(1, math.ceil(p2 - rk.schrott))) else KURZ[g2] or "–", false, fertig)
-		end
-		setze(e.name, "TextColor3", if geht or hat or gewaehlt or n > 0 then WEISS else GRAU)
-		setze(e.f, "BackgroundTransparency", if geht then 0.82 else 0.92)
-		if e.taste then setze(e.taste, "Visible", tasten) end
+end
+
+-- ---------- Was dasteht ----------
+local ROSA = rgb(255, 176, 150)
+-- Zwei Worte, warum etwas gerade nicht geht (Kachel, halber Knopf); lang = ein ganzer Satz (breiter Knopf)
+local function warumText(z: Zeile, l: any, lang: boolean): string
+	if l.hat then return "Eingebaut" end
+	if l.fertig then return if z.id == "stoer" then "Steht schon" else "Höchste Stufe" end
+	if l.grund == "voll" and z.id == "rep" then return "Nicht nötig" end
+	if l.voll and l.n > 1 then return "Alle stehen" end
+	return (if lang then GRUND[l.grund] else KURZ[l.grund]) or KURZ[l.grund] or "–"
+end
+local function fehlt(preis: number): string
+	return "Es fehlen " .. zahl(math.max(1, math.ceil(preis - stand.rk.schrott)))
+end
+local function kaufKnopf(k: any, z: Zeile, l: any, lang: boolean)
+	local frei = z.kom ~= nil or l.hat or l.fertig or not (l.geht or l.grund == "geld")
+	knopfNeu(k, if frei then nil else l.preis, l.geht,
+		if l.geht then (if z.kom then "Wählen" elseif z.nr then "Starten" else "Kaufen")
+			elseif l.warte > 0 then (if lang then GRUND.warte else l.warte .. " s") -- die Sekunden stehen im Satz darüber
+			elseif l.grund == "geld" then fehlt(l.preis)
+			else warumText(z, l, lang),
+		l.grund == "geld", l.preis < z.preis)
+end
+local function ausKnopf(k: any, l: any)
+	local frei = not (l.ausGeht or l.aus == "geld")
+	knopfNeu(k, if frei then nil else l.ausPreis, l.ausGeht, if l.ausGeht then "Zu Stufe " .. l.stufe + 1 elseif l.aus == "geld" then fehlt(l.ausPreis) else KURZ[l.aus] or "–", l.aus == "geld", false)
+end
+local function punkteNeu(punkte: { any }, l: any, an: boolean)
+	for j, p in punkte do
+		setze(p, "Visible", an)
+		setze(p, "BackgroundColor3", if j <= l.stufe then rgb(255, 214, 64) else WEISS)
+		setze(p, "BackgroundTransparency", if j <= l.stufe then 0 else 0.72)
 	end
 end
 
+-- Das große Feld: eine Ware, ein Satz, jetzt und danach, ein großer Knopf (zwei nur, wenn man wirklich beides tun kann)
+local function feldNeu()
+	local z = ABTEILE[B.abteil].zeilen[B.wahl]
+	setze(D.f, "Visible", z ~= nil)
+	if not z or not stand then return end
+	local l = lageVon(z)
+	local farbe = ABTEILE[ABTEIL_VON[z]].farbe
+	setze(D.name, "Text", z.name)
+	setze(D.kasten, "BackgroundColor3", farbe)
+	if D.kasten.Visible then bildNeu(D, z, math.max(1, l.stufe), true) end
+	-- der Satz: was es tut; nur wenn etwas Besonderes ist, steht das da
+	local text, ton = z.text, HELL
+	if l.emp > 0 then text, ton = "EMP! Abwehr liegt " .. l.emp .. " s lahm", ROSA
+	elseif l.hat then text, ton = if fuerAlle then "Eingebaut" else "Eingebaut, gilt fürs ganze Team", GRUEN
+	elseif l.grund == "voll" and z.id == "stoer" then text, ton = "Steht schon in deiner Basis", GRUEN
+	elseif l.grund == "voll" and z.id == "netz" then text, ton = "Hängt über deinem Kern", GRUEN
+	elseif l.grund == "voll" and z.id == "rep" then text, ton = "Dein Kern ist heil", GRUEN
+	elseif l.gewaehlt and Gui.eingabe() == "tastatur" then text, ton = GRUND.gewaehlt, GRUEN
+	elseif l.warte > 0 then text, ton = z.name .. "  (wieder in " .. l.warte .. " s)", ROSA end
+	setze(D.text, "Text", text)
+	setze(D.text, "TextColor3", ton)
+	-- Werte jetzt und danach
+	local jetzt, danach = z.werte or "", ""
+	if l.q then
+		jetzt = (if l.da then "Jetzt: " else "Stufe 1: ") .. Wa.zeile(l.q, math.max(1, l.stufe))
+		danach = if l.stufe < 3 then "Danach: " .. Wa.zeile(l.q, math.max(1, l.stufe) + 1) else "Höchste Stufe erreicht"
+	elseif z.hp then
+		jetzt = (if l.da then "Jetzt: Leben " else "Stufe 1: Leben ") .. zahl(z.hp[math.max(1, l.stufe)])
+		danach = if l.stufe < 3 then "Danach: " .. (z.danach or "") else "Höchste Stufe erreicht"
+	end
+	setze(D.jetzt, "Text", jetzt)
+	setze(D.danach, "Text", danach)
+	setze(D.jetzt, "TextColor3", farbe:Lerp(WEISS, 0.55))
+	punkteNeu(D.punkte, l, z.aus ~= nil and l.da)
+	setze(D.zahl, "Visible", l.max > 1)
+	setze(D.name, "Size", UDim2.fromOffset(D.nameB - (if z.aus ~= nil and l.da then D.punkteB else 0) - (if l.max > 1 then 27 else 0), D.name.Size.Y.Offset)) -- Platz bis zu Stand und Anzahl
+	setze(D.zahl, "Position", UDim2.fromOffset(if z.aus ~= nil and l.da then D.zahlX else D.zahlR, D.zahl.Position.Y.Offset))
+	setze(D.zahl, "Text", l.n .. "/" .. l.max)
+	-- Knöpfe: Ausbauen erst, wenn etwas dasteht; Kaufen nicht mehr, wenn alles steht
+	local zweit = z.aus ~= nil and l.da and not l.fertig and l.stufe < 3
+	local erst = not (zweit and l.voll)
+	local m = D.masse
+	local halb = if erst and zweit then math.floor((m.b - 5) / 2) else m.b
+	setze(D.kauf.b, "Visible", erst)
+	setze(D.aus.b, "Visible", zweit)
+	if erst then
+		knopfOrt(D.kauf, m.x, m.y, halb, m.h)
+		kaufKnopf(D.kauf, z, l, not zweit)
+	end
+	if zweit then
+		knopfOrt(D.aus, if erst then m.x + halb + 5 else m.x, m.y, halb, m.h)
+		ausKnopf(D.aus, l)
+	end
+	local pad = Gui.eingabe() == "pad"
+	setze(D.kauf.taste, "Visible", pad)
+	setze(D.aus.taste, "Visible", pad)
+	D.aus.taste.Text = if erst then "X" else "A"
+end
+
+-- Den Stand auf die Kacheln des offenen Abteils übertragen
+local function kachelnNeu()
+	local s = seiten[B.abteil]
+	if not s or not stand then return end
+	zieleNeu(s)
+	local tasten = Gui.eingabe() == "tastatur"
+	local A = ABTEILE[B.abteil]
+	for i, e in s.zeilen do
+		local z = A.zeilen[i]
+		setze(e.f, "Visible", z ~= nil)
+		if not z then continue end
+		local l = lageVon(z)
+		local hell = l.geht or l.ausGeht or l.gewaehlt
+		local da = i == B.wahl
+		setze(e.name, "Text", z.name)
+		setze(e.name, "TextColor3", if hell or l.fertig then WEISS else GRAU)
+		setze(e.f, "BackgroundColor3", if da then A.farbe else WEISS)
+		setze(e.f, "BackgroundTransparency", if da then 0.62 elseif hell then 0.84 else 0.94)
+		setze(e.rand, "Transparency", if da then 0 else 1)
+		setze(e.kasten, "BackgroundColor3", ABTEILE[ABTEIL_VON[z]].farbe)
+		setze(e.kasten, "BackgroundTransparency", if hell then 0.5 else 0.8)
+		matt(e, not hell and not l.fertig)
+		bildNeu(e, z, math.max(1, l.stufe))
+		if e.taste then setze(e.taste, "Visible", tasten and not e.zu) end
+		if e.kauf then -- Empfohlen
+			local r = RAT[i]
+			if e.war ~= z.id then
+				if e.war then e.ab = os.clock() + 0.4 end
+				e.war = z.id
+			end
+			setze(e.text, "Text", if r then r.text else z.text)
+			if r and r.aus then ausKnopf(e.kauf, l) else kaufKnopf(e.kauf, z, l, false) end
+			continue
+		end
+		-- Preis von dem, was man hier als Nächstes tut: kaufen, sonst ausbauen
+		local aus = z.aus ~= nil and l.da and not l.geht and (l.ausGeht or (l.grund ~= "geld" and l.aus == "geld"))
+		local grund = if aus then l.aus else l.grund
+		local mitPreis = not z.kom and not l.fertig and (grund == "" or grund == "geld")
+		setze(e.preisK, "Visible", mitPreis)
+		setze(e.wort, "Visible", not mitPreis and not e.zu)
+		if mitPreis then
+			setze(e.preis, "Text", zahl(if aus then l.ausPreis else l.preis))
+			setze(e.preis, "TextColor3", if grund == "" then (if not aus and l.preis < z.preis then rgb(190, 255, 130) else GOLD) else rgb(255, 150, 130))
+		else
+			setze(e.wort, "Text", if z.kom and l.geht then "Wählen" elseif l.warte > 0 then l.warte .. " s" else warumText(z, l, false))
+			setze(e.wort, "TextColor3", if l.gewaehlt then GRUEN elseif z.kom and l.geht then WEISS else GRAU)
+		end
+		punkteNeu(e.punkte, l, z.aus ~= nil and l.da)
+		setze(e.zahl, "Visible", l.max > 1 and l.n > 0 and not e.zu)
+		setze(e.zahl, "Text", l.n .. "/" .. l.max)
+	end
+end
+
+local function wahlZeigen() -- die gewählte Kachel ins Bild rollen
+	local s = seiten[B.abteil]
+	local e = s and s.zeilen[B.wahl]
+	if not e then return end
+	local y, hoch, h = e.f.Position.Y.Offset, e.f.Size.Y.Offset, masse.h
+	local da = s.roll.CanvasPosition.Y
+	if s.folge[1] == B.wahl then y, hoch = 0, e.f.Position.Y.Offset + hoch end -- ganz vorn: auch was darüber steht
+	if y < da then s.roll.CanvasPosition = Vector2.new(0, y) elseif y + hoch > da + h then s.roll.CanvasPosition = Vector2.new(0, y + hoch - h) end
+end
+local gemerkt: { [number]: Zeile } = {} -- zuletzt gewählte Ware je Abteil
+function B.waehlen(i: number)
+	local z = ABTEILE[B.abteil].zeilen[i]
+	if not z then return end
+	B.wahl = i
+	gemerkt[B.abteil] = z
+	if not B.offen or not stand then return end
+	kachelnNeu()
+	feldNeu()
+end
+
+-- Reiter: das Zeichen der Gruppe in ihrer Farbe, darauf die Zahl der Waren, die man sich gerade leisten kann
+local REIHE = { RATEN, 1, 2, 3, 4, 5 } -- „Empfohlen“ steht ganz vorn
 local function leisteNeu()
 	if not stand then return end
 	local rk = stand.rk
 	setze(L.schrott, "Text", zahl(rk.schrott))
-	setze(L.kassenzahl, "Text", zahl(rk.schrott))
 	setze(L.plus, "Text", "+" .. rk.plus .. " / s")
 	setze(L.plus, "TextColor3", if rk.endspurt then GRUEN else WEISS)
 	local alle = 0
 	for a, A in ABTEILE do
 		local n = 0
-		for _, z in A.zeilen do
-			if not z.kom and (grundVon(z) == "" or (z.aus and ausbau(z) == "")) then n += 1 end
+		for i, z in A.zeilen do
+			if a == RATEN then
+				local r = RAT[i]
+				if r and (if r.aus then ausbau(z) else grundVon(z)) == "" then n += 1 end
+			elseif not z.kom and (grundVon(z) == "" or (z.aus and ausbau(z) == "")) then n += 1 end
 		end
-		alle += n
+		if a ~= RATEN then alle += n end
 		local k = L.reiter[a]
 		local da = B.abteil == a
 		setze(k.marke, "Visible", n > 0)
 		setze(k.marke, "Text", tostring(n))
-		setze(k.b, "BackgroundTransparency", if da then 0.35 else 0.86)
+		setze(k.b, "BackgroundTransparency", if da then (if a == RATEN then 0.7 else 0.3) else 0.88)
+		setze(k.rand, "Transparency", if da then 0.35 else 0.88)
 		if k.da ~= da then
 			k.da = da
 			Glas.faerben(k.sym, if da then WEISS else A.farbe)
@@ -800,8 +1191,7 @@ local function leisteNeu()
 	local kk = L.knopf
 	setze(kk.marke, "Visible", alle > 0)
 	setze(kk.marke, "Text", tostring(alle))
-	setze(kk.b, "BackgroundColor3", if B.offen then ROT elseif alle > 0 then rgb(34, 160, 88) else rgb(70, 78, 96))
-	setze(kk.wort, "Text", if B.offen then "Schließen" else "Kaufen")
+	setze(kk.b, "BackgroundColor3", if alle > 0 then rgb(34, 160, 88) else rgb(70, 78, 96))
 	setze(kk.taste, "Visible", womit == "tastatur")
 	setze(kk.pad, "Visible", womit == "pad")
 	-- Welche Rakete steht bereit? Die teuerste, die man bezahlen kann; sonst füllt sich der Balken bis zur billigsten
@@ -824,10 +1214,19 @@ local function leisteNeu()
 	setze(L.licht, "BackgroundColor3", if best then GRUEN else rgb(120, 40, 36))
 	L.fuell.Size = UDim2.fromScale(if best then 1 else math.clamp(rk.schrott / preisVon(z), 0, 1), 1)
 	setze(L.fuell, "BackgroundColor3", if best then GRUEN else GOLD)
+	-- Kopfzeile des Menüs: eigener Schrott und wie es der Basis geht
+	setze(L.kassenzahl, "Text", zahl(rk.schrott))
+	setze(L.kassePlus, "Text", "+" .. rk.plus .. " / s")
+	setze(L.kassePlus, "TextColor3", if rk.endspurt then GRUEN else HELL)
+	if not masse.klein then setze(L.kassePlus, "Position", UDim2.fromOffset(46 + math.max(3, #L.kassenzahl.Text) * 15, 13)) end
+	local my = rk.seiten[rk.team + 1]
+	local teil = kernAnteil()
+	setze(L.kernZahl, "Text", (if L.kernWeit then "Kern " else "") .. zahl(my.hp))
+	L.kernFuell.Size = UDim2.fromScale(math.clamp(teil, 0, 1), 1)
+	setze(L.kernFuell, "BackgroundColor3", if teil > 0.6 then rgb(74, 200, 96) elseif teil > 0.3 then Glas.ACHTUNG else ROT)
 	-- Stufe der ganzen Basis: wächst mit allem, was das Team ausgibt
 	local st = stand.mehr and stand.mehr.stufe
-	setze(L.basis, "Visible", st ~= nil)
-	setze(L.titel, "Size", UDim2.new(1, if st then -170 else -60, 0, 26)) -- lange Namen werden kleiner statt unter die Basis-Stufe zu laufen
+	setze(L.basis, "Visible", st ~= nil and not masse.klein)
 	if st then
 		setze(L.basisText, "Text", if st.ab then "Basis Stufe " .. st.n else "Basis Stufe " .. st.n .. " (voll)")
 		L.basisFuell.Size = UDim2.fromScale(if st.ab then math.clamp((st.aus - st.von) / math.max(1, st.ab - st.von), 0, 1) else 1, 1)
@@ -835,8 +1234,99 @@ local function leisteNeu()
 end
 
 -- ---------- Platz ----------
--- PC und Controller: rechter Rand, zwischen der Abschuss-Liste und der Munition. Handy und Tablet: linker Rand, über dem Daumen zum Laufen
--- (rechts liegen dort alle Knöpfe). Das aufgeklappte Fenster sitzt neben der Leiste.
+-- PC und Controller: rechter Rand, zwischen der Abschuss-Liste und der Munition, höchstens bis kurz vor das Fadenkreuz. Handy und Tablet: linker
+-- Rand, über dem Daumen zum Laufen (rechts liegen dort alle Knöpfe). Das offene Fenster nimmt den Platz der Leiste mit.
+local function seitenWeg()
+	for a, s in seiten do
+		s.roll:Destroy()
+		seiten[a] = nil
+	end
+end
+local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Feld auf die Größe des Fensters legen
+	local klein = masse.klein
+	local w, rh, rand = 0, 0, 6
+	L.zu.AnchorPoint = Vector2.new(1, 0)
+	if klein then
+		-- eine Zeile: Reiter (nur Bilder), Schrott und Kern, Schließen
+		local zu = if fb >= 340 then 44 else 38
+		local kasse = if fb >= 340 then math.min(150, fb - 12 - 6 * 46 - zu - 8) else 52
+		w, rh = math.min(50, math.floor((fb - 2 * rand - zu - kasse - 8) / 6)), 44
+		L.zu.Position, L.zu.Size = UDim2.new(1, -4, 0, 4), UDim2.fromOffset(zu, 44)
+		local x, b = fb - zu - 8 - kasse, kasse - 2
+		local weit = b > 100
+		L.kernWeit = weit
+		L.kernZahl:SetAttribute("Fest", if weit then nil else true)
+		legen(L.kasse, x, 5, if weit then b - 46 else b, 18)
+		L.kassePlus.Visible = weit
+		if weit then legen(L.kassePlus, x + b - 46, 6, 46, 16, 11) end
+		L.kernWort.Visible = false
+		legen(L.kern, x, 27, b, 16)
+		legen(L.kernZahl, 0, 0, b, 16, 11)
+		L.kernZahl.TextXAlignment = Enum.TextXAlignment.Center
+		legen(L.kernSpur, 0, 0, b, 16)
+		masse.oben = 52
+	else
+		legen(L.kasse, 12, 7, 94, 30)
+		L.kassePlus.Visible = true
+		legen(L.kassePlus, 108, 12, 56, 20, 12)
+		local stufe = if fb >= 560 then 128 else 104
+		local x = 172
+		local b = fb - x - stufe - 60
+		L.kernWort.Visible = true
+		L.kernWeit = false
+		L.kernZahl:SetAttribute("Fest", true)
+		legen(L.kern, x, 6, b, 32)
+		legen(L.kernWort, 0, 0, b * 0.6, 17, 12)
+		legen(L.kernZahl, b * 0.5, 0, b * 0.5, 17, 13)
+		L.kernZahl.TextXAlignment = Enum.TextXAlignment.Right
+		legen(L.kernSpur, 0, 20, b, 8)
+		legen(L.basis, x + b + 14, 6, stufe - 14, 32)
+		L.zu.Position, L.zu.Size = UDim2.new(1, -6, 0, 6), UDim2.fromOffset(40, 34)
+		w, rh = (fb - 2 * rand + 4) / 6, 50
+		masse.oben = 46 + rh + 7
+	end
+	for n, a in REIHE do
+		local k = L.reiter[a]
+		legen(k.b, rand + (n - 1) * w, if klein then 4 else 46, w - (if not klein then 4 elseif w < 47 then 2 else 3), rh)
+		local g = if klein then math.min(28, w - 8) else 26
+		k.sym.Size = UDim2.fromOffset(g, g)
+		k.sym.Position = UDim2.new(0.5, 0, if klein then 0.52 else 0.36, 0)
+		k.wort.Visible = not klein
+	end
+	-- Liste links, Feld rechts
+	local rechts = if klein then (if fb < 340 then 150 elseif fb < 450 then 176 else 184) elseif fb < 560 then 208 else 226
+	masse.b, masse.h = fb - 2 * rand, fh - masse.oben - rand
+	masse.links = masse.b - rechts - 6
+	local h = masse.h
+	legen(D.f, fb - rand - rechts, masse.oben, rechts, h)
+	local p = if klein then 7 else 9
+	local b = rechts - 2 * p
+	local kh = if not klein then 54 elseif h < 170 then 40 else 46
+	D.masse = { x = p - 2, y = h - kh - (if klein then 5 else 7), b = b + 4, h = kh }
+	local y = 5
+	local bildH = if klein then 0 else math.min(170, h - 196)
+	D.kasten.Visible = bildH > 50
+	if bildH > 50 then
+		D.kasten.Position, D.kasten.Size = UDim2.fromOffset(6 + (rechts - 12) / 2, 6 + bildH / 2), UDim2.fromOffset(rechts - 12, bildH)
+		D.bildStufe = nil
+		y = bildH + 12
+	end
+	local eng = h < 170
+	D.nameB, D.punkteB = b, if klein then 27 else 37
+	legen(D.name, p, y, b - 58, if klein then 17 else 22, if klein then 14 else 17)
+	for j, q in D.punkte do
+		q.Position, q.Size = UDim2.fromOffset(rechts - p - (if klein then 25 else 34) + (j - 1) * (if klein then 9 else 12), y + (if klein then 7 else 9)), UDim2.fromOffset(if klein then 7 else 10, 5)
+	end
+	D.zahlX, D.zahlR = rechts - p - (if klein then 53 else 64), rechts - p - 26
+	legen(D.zahl, rechts - p - (if klein then 56 else 64), y + (if klein then 1 else 3), 26, if klein then 15 else 16, if klein then 11 else 12)
+	y += if klein then 19 else 25
+	local th = if eng then 26 elseif klein then 39 else 46
+	legen(D.text, p, y, b, th, if klein then 11 else 13)
+	y += th + (if eng then 1 else 3)
+	local wh = if eng then 13 elseif klein then 26 else 30
+	legen(D.jetzt, p, y, b, wh, if klein then 11 else 12)
+	legen(D.danach, p, y + wh + 1, b, wh, if klein then 11 else 12)
+end
 local function anordnen()
 	local hud: any = leiste.Parent
 	local g: Vector2 = hud.AbsoluteSize
@@ -863,29 +1353,25 @@ local function anordnen()
 	L.key = key
 	leiste.AnchorPoint = Vector2.new(if links then 0 else 1, 0)
 	leiste.Position = UDim2.new(if links then 0 else 1, if links then 8 else -16, 0, oben)
-	-- Kleines Handy: Das offene Fenster nimmt den Platz der Leiste mit, der Schrott steht dann in seiner Kopfzeile
-	local statt = klein and touch
-	L.statt = statt
-	local x0 = if statt then 0 else b + 6
-	local fb = math.min(if klein then 316 else 384, g.X - x0 - 40)
-	local fh = if touch then hoch + (if klein then 40 else 0) else math.max(hoch, math.min(g.Y - oben - 90, 520)) -- PC: darf bis zur Munition reichen, so passt mehr hinein
+	local fb = if touch and klein then 516 elseif touch then math.min(600, g.X / 2 - 32) else math.min(640, g.X / 2 - 60)
+	local fh = if touch then (if klein then 246 else 400) else math.max(hoch, math.min(g.Y - oben - 90, 540)) -- PC: darf bis zur Munition reichen, so passt mehr hinein
 	if touch then
-		-- Kleines Handy: nicht über die Lebensanzeige und nicht unter die Knöpfe rechts
+		-- nicht über die Lebensanzeige und nicht unter die Knöpfe rechts
 		for _, name in { "leben", "muni", "sprint", "ducken", "zielen", "laden", "feuer", "nutzen", "kommando" } do
 			local o = T[name]
 			if not o then continue end
 			local p, q = o.AbsolutePosition - hud.AbsolutePosition, o.AbsoluteSize
-			if p.X < 8 + x0 + fb and p.X + q.X > 8 and p.Y + q.Y > oben and p.Y < oben + fh then
-				if p.Y > oben + 150 and p.X < 8 + x0 + 200 then fh = p.Y - 6 - oben else fb = math.max(200, p.X - 14 - x0) end
+			if p.X < 8 + fb and p.X + q.X > 8 and p.Y + q.Y > oben and p.Y < oben + fh then
+				if p.Y > oben + 150 and p.X < 208 then fh = p.Y - 6 - oben else fb = math.max(200, p.X - 14) end
 			end
 		end
 		hoch = math.min(hoch, fh)
 	end
+	fb, fh = math.floor(fb), math.floor(fh)
 	feld.AnchorPoint = leiste.AnchorPoint
-	feld.Position = UDim2.new(if links then 0 else 1, if links then 8 + x0 else -16 - b - 6, 0, oben)
+	feld.Position = leiste.Position
 	feld.Size = UDim2.fromOffset(fb, fh)
-	leiste.Size = UDim2.fromOffset(b, hoch)
-	-- Leiste innen: Schrott, drei Abteile, bereite Rakete
+	-- Leiste innen: Schrott, Knopf zum Kaufen, bereite Rakete
 	local kopf, fuss = if klein then 36 else 48, if klein then 58 else 84
 	hoch = math.min(hoch, kopf + fuss + (if klein then 70 else 92)) -- ein Knopf statt dreier: Die Leiste ist kürzer geworden
 	leiste.Size = UDim2.fromOffset(b, hoch)
@@ -898,47 +1384,44 @@ local function anordnen()
 		k.sym.Size = UDim2.fromOffset(s, s)
 		k.sym.Position = UDim2.new(0.5, 0, 0.4, 0)
 	end
-	-- Fenster innen: PC und Tablet haben Titel und Reiter mit Namen untereinander, das kleine Handy nur eine Zeile aus Reitern
-	local n = #ABTEILE
-	local w = if klein then (fb - 12 - 38 - (if statt then 56 else 0)) / n else (fb - 12) / n
-	L.kasse.Visible = statt
-	L.kasse.Position = UDim2.new(1, -98, 0, 5)
-	for a, k in L.reiter do
-		k.b.Position = UDim2.fromOffset(6 + (a - 1) * w, if klein then 5 else 36)
-		k.b.Size = UDim2.fromOffset(w - 4, if klein then 36 else 46)
-		k.sym.Size = if klein then UDim2.fromOffset(24, 24) else UDim2.fromOffset(26, 26)
-		k.sym.Position = UDim2.new(0.5, 0, if klein then 0.5 else 0.37, 0)
-		k.wort.Visible = not klein
-	end
-	L.titel.Visible = not klein
-	L.zu.Position = UDim2.new(1, -5, 0, 5)
-	L.zu.Size = UDim2.fromOffset(36, if klein then 36 else 26)
-	L.basis.Parent = if klein then leiste else feld
-	L.basis.Position = if klein then UDim2.new(1, 0, 1, 4) else UDim2.new(1, -48, 0, 6)
-	L.basis.Size = UDim2.fromOffset(if klein then b else 104, 22)
-	L.basis.BackgroundTransparency = if klein then 0.45 else 1
 	L.fuss.Position = UDim2.new(0, 5, 1, -fuss)
 	L.fuss.Size = UDim2.new(1, -10, 0, fuss - 6)
-	if masse.klein ~= klein or masse.touch ~= touch then -- andere Größe der Zeilen
+	local mass = table.concat({ fb, fh, tostring(klein), tostring(touch) }, "|")
+	if L.mass ~= mass then -- andere Größe: Die Kacheln werden neu gebaut
+		L.mass = mass
 		masse.klein, masse.touch = klein, touch
-		for a, s in seiten do
-			s.roll:Destroy()
-			seiten[a] = nil
-		end
+		innen(fb, fh)
+		seitenWeg()
 	end
-	L.titel.TextSize = if klein then 15 else 19
-	L.titelMass.MaxTextSize = L.titel.TextSize
 end
 
-local function abteilZeigen()
-	if not seiten[B.abteil] then seiten[B.abteil] = abteilBauen(B.abteil) end
-	for a, s in seiten do setze(s.roll, "Visible", a == B.abteil) end
-	L.titel.Text = ABTEILE[B.abteil].name
-	L.titel.TextColor3 = ABTEILE[B.abteil].farbe:Lerp(WEISS, 0.45)
-	B.wahl = math.clamp(B.wahl, 1, #ABTEILE[B.abteil].zeilen)
-	zeilenNeu()
+-- neu: gerade aufgeklappt oder Abteil gewechselt – dann wird auch neu geordnet
+local function abteilZeigen(frisch: boolean)
+	local a = B.abteil
+	if a == RATEN then raten(frisch) end
+	if not seiten[a] then
+		seiten[a] = abteilBauen(a)
+		frisch = true
+	end
+	local s = seiten[a]
+	for n, q in seiten do setze(q.roll, "Visible", n == a) end
+	if frisch then
+		if masse.klein then s.zielAuf = false end
+		ordnen(s, a)
+		kacheln(s, a)
+		s.roll.CanvasPosition = Vector2.new(0, 0)
+		-- zuletzt Gewähltes ist wieder gewählt, sonst das Erste
+		local erster = 1 -- „Empfohlen“: der erste Rat, den man bezahlen kann
+		if a == RATEN then
+			for i = #RAT, 1, -1 do if (if RAT[i].aus then ausbau(RAT[i].z) else grundVon(RAT[i].z)) == "" then erster = i end end
+		end
+		B.wahl = if a == RATEN then erster else table.find(ABTEILE[a].zeilen, gemerkt[a]) or s.folge[1] or 1
+	end
+	B.wahl = math.clamp(B.wahl, 1, math.max(1, #ABTEILE[a].zeilen))
+	kachelnNeu()
+	feldNeu()
 	leisteNeu()
-	wahlZeigen()
+	if frisch then wahlZeigen() end
 end
 
 -- ---------- Auf und zu ----------
@@ -948,61 +1431,85 @@ local function darf(): boolean
 end
 B.kernWeg = false -- ein Kern ist gefallen und das Match entschieden: Hier gibt es nichts mehr zu kaufen
 local STEUER = "BlechduellBasis"
+-- Controller: Welche Kachel liegt in dieser Richtung? nil = dort ist keine mehr
+local function nachbar(dx: number, dy: number): number?
+	local s = seiten[B.abteil]
+	local e = s and s.zeilen[B.wahl]
+	if not e then return nil end
+	local function mitte(f: any): (number, number) return f.Position.X.Offset + f.Size.X.Offset / 2, f.Position.Y.Offset + f.Size.Y.Offset / 2 end
+	local x, y = mitte(e.f)
+	local best, weit = nil :: number?, math.huge
+	for _, i in s.folge do
+		if i == B.wahl then continue end
+		local p, q = mitte(s.zeilen[i].f)
+		local vor, quer = (p - x) * dx + (q - y) * dy, math.abs((p - x) * dy) + math.abs((q - y) * dx)
+		if vor < 6 or (dx ~= 0 and quer > 6) then continue end
+		if vor * 100 + quer < weit then best, weit = i, vor * 100 + quer end
+	end
+	return best
+end
+local function weiter(um: number) -- nächster Reiter
+	local n = table.find(REIHE, B.abteil) or 1
+	B.zeigen(true, REIHE[(n - 1 + um) % #REIHE + 1])
+end
 local function steuern(_: string, zustand: Enum.UserInputState, ein: InputObject): Enum.ContextActionResult
 	if zustand == Enum.UserInputState.Begin and B.offen then
 		local k = ein.KeyCode
-		local n = #ABTEILE[B.abteil].zeilen
-		if k == Enum.KeyCode.DPadDown then
-			B.wahl = B.wahl % n + 1
+		local s = seiten[B.abteil]
+		local function hin(i: number?)
+			if not i then return end
+			B.waehlen(i)
 			wahlZeigen()
-		elseif k == Enum.KeyCode.DPadUp then
-			B.wahl = (B.wahl - 2) % n + 1
-			wahlZeigen()
-		elseif k == Enum.KeyCode.DPadLeft or k == Enum.KeyCode.DPadRight then
-			B.zeigen(true, (B.abteil - 1 + (if k == Enum.KeyCode.DPadRight then 1 else #ABTEILE - 1)) % #ABTEILE + 1)
-		elseif k == Enum.KeyCode.ButtonA then
-			B.kaufen(B.wahl)
-		elseif k == Enum.KeyCode.ButtonX then
-			B.kaufen(B.wahl, true)
-		elseif k == Enum.KeyCode.ButtonY then
-			B.zielWeiter()
-		elseif k == Enum.KeyCode.ButtonB then
-			B.zeigen(false)
 		end
+		if k == Enum.KeyCode.DPadDown then hin(nachbar(0, 1) or (s and s.folge[1]))
+		elseif k == Enum.KeyCode.DPadUp then hin(nachbar(0, -1) or (s and s.folge[#s.folge]))
+		elseif k == Enum.KeyCode.DPadLeft or k == Enum.KeyCode.DPadRight then
+			-- zur Seite in der Liste; am Rand weiter zum nächsten Abteil
+			local um = if k == Enum.KeyCode.DPadRight then 1 else -1
+			local i = nachbar(um, 0)
+			if i then hin(i) else weiter(um) end
+		elseif k == Enum.KeyCode.ButtonL1 then weiter(-1)
+		elseif k == Enum.KeyCode.ButtonR1 then weiter(1)
+		elseif k == Enum.KeyCode.ButtonA then B.kaufen(B.wahl)
+		elseif k == Enum.KeyCode.ButtonX then B.kaufen(B.wahl, true)
+		elseif k == Enum.KeyCode.ButtonY then B.zielWeiter()
+		elseif k == Enum.KeyCode.ButtonB then B.zeigen(false) end
 	end
 	return Enum.ContextActionResult.Sink
 end
 function B.zeigen(an: boolean, abteil: number?)
 	if an and not darf() then return end
-	if abteil then
-		if abteil ~= B.abteil then B.wahl = 1 end
-		B.abteil = abteil
-	end
+	local anders = abteil ~= nil and abteil ~= B.abteil
+	if abteil and ABTEILE[abteil] then B.abteil = abteil end
 	local war = B.offen
 	B.offen = an
 	if not leiste then return end
 	if an then
 		anordnen()
-		abteilZeigen()
+		abteilZeigen(anders or not war)
 	end
 	local maus = an and Gui.eingabe() == "tastatur"
 	fang.Visible = maus -- gibt den Mauszeiger frei; ein Klick daneben klappt zu, statt zu schießen
 	B.maus = maus
-	if war == an then return end
+	if war == an then
+		if anders then Ton.spiele("klick") end
+		return
+	end
 	feld.Visible = an
-	if stand and not Lenkbild.an and not B.kernWeg then leiste.Visible = not (an and L.statt == true) end
+	Gui.kreuzZu = an and Gui.touch == true and leiste.Position.X.Offset + feld.Size.X.Offset > leiste.Parent.AbsoluteSize.X / 2 - 16 -- am Handy liegt das Menü darüber
+	if stand and not Lenkbild.an and not B.kernWeg then leiste.Visible = not an end
 	if Gui.touch then Hud.platzNeu() else Hud.toasts() end
 	leisteNeu()
 	if an then
 		Ton.spiele("klick")
 		if L.key then -- hat schon einen Platz
-			local ziel = feld.Position
+			local ziel = leiste.Position
 			feld.Position = ziel + UDim2.fromOffset(if Gui.touch then -26 else 26, 0)
 			Werk.tween(feld, 0.16, { Position = ziel })
 		end
-		-- Controller: Steuerkreuz, A und B gehören jetzt dem Menü, der linke Stick läuft weiter
+		-- Controller: Steuerkreuz, Schultertasten, A, B und X gehören jetzt dem Menü, der linke Stick läuft weiter
 		pcall(function()
-			CAS:BindActionAtPriority(STEUER, steuern, false, 3000, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
+			CAS:BindActionAtPriority(STEUER, steuern, false, 3000, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX)
 			if fuerAlle then CAS:BindActionAtPriority(STEUER .. "Ziel", steuern, false, 3000, Enum.KeyCode.ButtonY) end
 		end)
 	else
@@ -1025,37 +1532,64 @@ function B.stand(s: any)
 	if leiste then B.sicht() end
 	if da and s.rk.team ~= masse.team then -- andere Seite: Die Bilder haben jetzt die andere Farbe
 		masse.team = s.rk.team
-		for a, q in seiten do
-			q.roll:Destroy()
-			seiten[a] = nil
-		end
+		D.bildStufe = nil
+		seitenWeg()
 	end
 	if da and zusatzZeilen(s.mehr ~= nil and s.mehr.art == "rk", s.alle == true) then
-		for a, q in seiten do
-			q.roll:Destroy()
-			seiten[a] = nil
-		end
+		seitenWeg()
+		raten(true)
 		L.bereitId = nil
 	end
 	if not da or not leiste then return end
 	anordnen()
-	leisteNeu()
-	if B.offen then
-		if not seiten[B.abteil] then abteilZeigen() end -- Bildschirm gedreht oder Fenster verkleinert: Die Zeilen haben jetzt eine andere Größe
-		zeilenNeu()
-		wahlZeigen()
+	if not B.offen then
+		if B.abteil ~= RATEN then raten(false) end
+		leisteNeu()
+	else -- Bildschirm gedreht oder Fenster verkleinert: Dann sind die Kacheln weg und werden in der neuen Größe gebaut
+		if B.abteil ~= RATEN then raten(false) end
+		abteilZeigen(false)
 	end
 end
 -- Leiste nur, wo man etwas mit ihr anfangen kann: im laufenden Match, nicht beim Lenken einer Rakete, nicht wenn ein Kern fällt
 function B.sicht()
 	local an = stand ~= nil and not Lenkbild.an and not B.kernWeg
-	local zeig = an and not (B.offen and L.statt == true)
+	local zeig = an and not B.offen
 	if leiste and leiste.Visible ~= zeig then
 		leiste.Visible = zeig
 		Hud.platzNeu()
 	end
 	if Gui.schrottText then setze(Gui.schrottText, "Visible", not an) end -- dieselbe Zahl steht schon in der Leiste
 	if not an and B.offen then B.zeigen(false) end
+end
+
+local function feldBauen() -- das große Feld rechts
+	D.f = neu("Frame", { Name = "Auswahl", BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, ZIndex = 4 }, feld)
+	rund(D.f, 13)
+	Werk.strich(D.f, WEISS, 1, 0.82)
+	D.blitz = neu("Frame", { Name = "Blitz", BackgroundColor3 = GRUEN, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, D.f)
+	rund(D.blitz, 13)
+	D.kasten = neu("Frame", { Name = "Bild", BackgroundColor3 = WEISS, BackgroundTransparency = 0.55, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 5 }, D.f)
+	rund(D.kasten, 10)
+	neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(WEISS, rgb(92, 100, 124)) }, D.kasten)
+	D.name = schrift(D.f, "Titel", "", UDim2.new(), UDim2.new(), 17, WEISS, true, 6)
+	D.text = schrift(D.f, "Wirkung", "", UDim2.new(), UDim2.new(), 13, HELL, true, 6)
+	D.jetzt = schrift(D.f, "Werte", "", UDim2.new(), UDim2.new(), 12, WEISS, true, 6)
+	D.danach = schrift(D.f, "Danach", "", UDim2.new(), UDim2.new(), 12, rgb(140, 240, 168), true, 6)
+	for _, l in { D.text, D.jetzt, D.danach } do
+		l.Font = Werk.NORMAL
+		l.TextYAlignment = if l == D.jetzt then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Top -- „Jetzt“ und „Danach“ stehen dicht untereinander
+	end
+	D.punkte = {}
+	for j = 1, 3 do
+		D.punkte[j] = neu("Frame", { Name = "Stand", BackgroundColor3 = WEISS, BorderSizePixel = 0, Visible = false, ZIndex = 8 }, D.f)
+		rund(D.punkte[j], 2)
+	end
+	D.zahl = schrift(D.f, "Anzahl", "", UDim2.new(), UDim2.new(), 12, HELL, nil, 6)
+	D.zahl:SetAttribute("Fest", true)
+	D.kauf = knopfBauen(D.f, "Kaufen", GRUEN_TIEF, 18)
+	D.kauf.b.Activated:Connect(function() B.kaufen(B.wahl) end)
+	D.aus = knopfBauen(D.f, "Ausbauen", rgb(44, 120, 214), 18)
+	D.aus.b.Activated:Connect(function() B.kaufen(B.wahl, true) end)
 end
 
 function B.bauen()
@@ -1065,16 +1599,16 @@ function B.bauen()
 	leiste = neu("Frame", { Name = "Basisleiste", Active = true, ZIndex = 3, Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(0, 0) }, hud) -- Ort und Größe setzt anordnen()
 	Hud.menueLinks = function(): number
 		if Gui.touch or not feld or not feld.Visible then return math.huge end
-		return feld.Parent.AbsoluteSize.X + leiste.Position.X.Offset - leiste.Size.X.Offset - 6 - feld.Size.X.Offset
+		return feld.Parent.AbsoluteSize.X + leiste.Position.X.Offset - feld.Size.X.Offset
 	end
 	-- am Handy richten sich Ansagen und Meldungen danach (Hud.frei); das Menü gleitet herein, es zählt sein Platz danach
 	Hud.imWeg.basisleiste = { rang = 1, o = leiste }
 	Hud.imWeg.basismenue = { rang = 1, o = function(): (number?, number, number, number)
 		if not Gui.touch or not feld or not feld.Visible then return nil, 0, 0, 0 end
-		local x, y = feld.Position.X.Offset, leiste.Position.Y.Offset
+		local x, y = leiste.Position.X.Offset, leiste.Position.Y.Offset
 		return x, y, x + feld.Size.X.Offset, y + feld.Size.Y.Offset
 	end }
-	Glas.tafel(leiste, 14, ROT, Glas.FENSTER)
+	Glas.tafel(leiste, 14, ROT)
 	local kopf = neu("Frame", { Name = "Kopf", BackgroundTransparency = 1, ZIndex = 4 }, leiste)
 	L.kopf = kopf
 	local sym = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 5, 0.12, 0), Size = UDim2.new(0, 13, 0.46, 0), ZIndex = 5 }, kopf)
@@ -1088,7 +1622,7 @@ function B.bauen()
 		rund(b, 10)
 		neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(WEISS, rgb(150, 160, 172)) }, b)
 		local k: any = { b = b, sym = Glas.symbol(b, "ausbau", 30, WEISS, 5) }
-		k.wort = schrift(b, "Wort", "Kaufen", UDim2.new(0, 2, 1, -20), UDim2.new(1, -4, 0, 16), 13, WEISS)
+		schrift(b, "Wort", "Kaufen", UDim2.new(0, 2, 1, -20), UDim2.new(1, -4, 0, 16), 13, WEISS)
 		k.marke = schrift(b, "Bezahlbar", "", UDim2.new(1, -17, 0, 0), UDim2.fromOffset(17, 17), 12, WEISS, nil, 7)
 		k.marke.BackgroundTransparency, k.marke.BackgroundColor3 = 0, GRUEN:Lerp(Color3.new(0, 0, 0), 0.42)
 		k.marke:SetAttribute("Fest", true)
@@ -1108,7 +1642,7 @@ function B.bauen()
 		b.Activated:Connect(function() B.zeigen(not B.offen) end)
 		L.knopf = k
 	end
-	local fuss = neu("TextButton", { Name = "Bereit", Text = "", AutoButtonColor = true, BackgroundColor3 = Werk.BG, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 4, Selectable = false }, leiste)
+	local fuss = neu("TextButton", { Name = "Bereit", Text = "", AutoButtonColor = true, BackgroundColor3 = WEISS, BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = 4, Selectable = false }, leiste)
 	rund(fuss, 10)
 	fuss.Activated:Connect(function() B.zeigen(not (B.offen and B.abteil == 1), 1) end) -- führt gleich zu den Raketen
 	L.fuss = fuss
@@ -1118,39 +1652,52 @@ function B.bauen()
 	L.bereit = schrift(fuss, "Name", "", UDim2.new(0, 2, 1, -20), UDim2.new(1, -4, 0, 13), 12, WEISS, nil, 7)
 	local _, f = Werk.balken(fuss, UDim2.new(0, 5, 1, -6), UDim2.new(1, -10, 0, 3), 0, GOLD, 6)
 	L.fuell = f
+
+	-- ---------- das Fenster ----------
 	feld = neu("Frame", { Name = "Basismenue", Active = true, Visible = false, ZIndex = 3 }, hud)
-	Glas.tafel(feld, 14, ROT, 0.16) -- dichter als sonst: Dahinter läuft das Match weiter, und hier wird gelesen
-	L.titel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -60, 0, 26), Text = "", TextSize = 19, TextScaled = true, Font = Werk.FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, feld)
-	L.titelMass = neu("UITextSizeConstraint", { MinTextSize = 9, MaxTextSize = 19 }, L.titel)
-	-- rechts neben dem Titel: Stufe der Basis mit einem schmalen Balken bis zur nächsten
-	L.basis = neu("Frame", { Name = "Basisstufe", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -48, 0, 6), Size = UDim2.fromOffset(104, 22), Visible = false, ZIndex = 4 }, feld)
-	L.basis.BackgroundColor3, L.basis.BorderSizePixel = Werk.BG, 0
-	rund(L.basis, 6)
-	L.basisText = schrift(L.basis, "Stufe", "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 14), 12, rgb(255, 190, 150))
-	local _, bf = Werk.balken(L.basis, UDim2.new(0, 4, 0, 17), UDim2.new(1, -8, 0, 4), 0, GOLD, 5)
+	Glas.tafel(feld, 18, WEISS, 0.24)
+	feld.BackgroundColor3 = rgb(56, 92, 164) -- klares, blaues Glas statt Grau
+	local verlauf = feld:FindFirstChild("Verlauf")
+	if verlauf then verlauf.Color = ColorSequence.new(WEISS, rgb(74, 88, 124)) end
+	-- Licht, das oben über das Glas läuft
+	local glanz = neu("Frame", { Name = "Glanz", BackgroundColor3 = WEISS, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 64), ZIndex = 3 }, feld)
+	rund(glanz, 18)
+	neu("UIGradient", { Rotation = 90, Transparency = Glas.kurve(0, 0.82, 0.5, 0.94, 1, 1) }, glanz)
+	-- Kopfzeile, immer da: Schrott, Kern, Stufe der Basis
+	L.kassenzahl, L.kasse = schrottZahl(feld, UDim2.new(), UDim2.fromOffset(60, 20), if Hud.klein then 15 else 24, 6)
+	L.kassePlus = schrift(feld, "Plus", "", UDim2.new(), UDim2.new(), 12, HELL, true, 6)
+	L.kassePlus:SetAttribute("Fest", true)
+	L.kern = neu("Frame", { Name = "Kern", BackgroundTransparency = 1, ZIndex = 5 }, feld)
+	L.kernWort = schrift(L.kern, "Wort", "Dein Kern", UDim2.new(), UDim2.new(), 12, HELL, true, 6)
+	L.kernSpur, L.kernFuell = Werk.balken(L.kern, UDim2.new(), UDim2.fromOffset(60, 8), 0, GRUEN, 5)
+	L.kernZahl = schrift(L.kern, "Zahl", "", UDim2.new(), UDim2.new(), 13, WEISS, nil, 8)
+	L.kernZahl:SetAttribute("Fest", true)
+	L.basis = neu("Frame", { Name = "Basisstufe", BackgroundTransparency = 1, Visible = false, ZIndex = 5 }, feld)
+	L.basisText = schrift(L.basis, "Stufe", "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 17), 12, HELL, true, 6)
+	local _, bf = Werk.balken(L.basis, UDim2.fromOffset(0, 20), UDim2.new(1, 0, 0, 8), 0, GOLD, 5)
 	L.basisFuell = bf
-	-- Reiter: das Zeichen der Gruppe in ihrer Farbe, darauf die Zahl der Waren, die man sich gerade leisten kann
 	L.reiter = {}
 	for a, A in ABTEILE do
-		local b = neu("TextButton", { Name = "Reiter" .. a, Text = "", AutoButtonColor = true, BackgroundColor3 = A.farbe, BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = 5, Selectable = false }, feld)
-		rund(b, 9)
-		local k: any = { b = b, sym = Glas.symbol(b, A.zeichen, 20, A.farbe, 6) }
-		k.wort = schrift(b, "Wort", A.name, UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 12), 10, WEISS, nil, 6)
-		k.marke = schrift(b, "Bezahlbar", "", UDim2.new(1, -15, 0, -3), UDim2.fromOffset(16, 16), 11, WEISS, nil, 8)
+		local b = neu("TextButton", { Name = "Reiter" .. a, Text = "", AutoButtonColor = true, BackgroundColor3 = A.farbe, BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 5, Selectable = false }, feld)
+		rund(b, 12)
+		local k: any = { b = b, rand = Werk.strich(b, WEISS, 1, 0.88), sym = Glas.symbol(b, A.zeichen, 26, A.farbe, 6) }
+		k.wort = schrift(b, "Wort", A.name, UDim2.new(0, 3, 1, -17), UDim2.new(1, -6, 0, 14), 11, WEISS, nil, 6)
+		k.marke = schrift(b, "Bezahlbar", "", UDim2.new(1, -18, 0, 2), UDim2.fromOffset(16, 16), 11, WEISS, nil, 8)
 		k.marke.BackgroundTransparency, k.marke.BackgroundColor3 = 0, GRUEN:Lerp(Color3.new(0, 0, 0), 0.42)
 		k.marke:SetAttribute("Fest", true)
 		Werk.kreis(k.marke)
 		b.Activated:Connect(function() B.zeigen(true, a) end)
 		L.reiter[a] = k
 	end
-	local zu = neu("TextButton", { Name = "Zu", Text = "×", TextSize = 22, Font = Werk.FETT, TextColor3 = WEISS, BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KNOPF, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(34, 24), ZIndex = 6, Selectable = false }, feld)
+	local zu = neu("TextButton", { Name = "Zu", Text = "×", TextSize = 24, Font = Werk.FETT, TextColor3 = WEISS, BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KNOPF, BorderSizePixel = 0, ZIndex = 6, Selectable = false }, feld)
 	L.zu = zu
-	L.kassenzahl, L.kasse = schrottZahl(feld, UDim2.new(1, -98, 0, 5), UDim2.fromOffset(56, 36), 15, 6)
 	zu:SetAttribute("Fest", true)
-	rund(zu, 8)
+	rund(zu, 12)
 	zu.Activated:Connect(function() B.zeigen(false) end)
-	L.key = nil
+	feldBauen()
+	L.key, L.mass = nil, nil
 	masse.klein, masse.touch = Hud.klein, Gui.touch == true
+	innen(if masse.klein then 516 else 580, if masse.klein then 246 else 460) -- Anfangswerte, falls der Bildschirm noch keine Größe meldet
 	anordnen()
 end
 
@@ -1173,11 +1720,9 @@ function B.start(gui: any)
 		if not B.offen or verarbeitet or UIS:GetFocusedTextBox() then return end
 		local k = ein.KeyCode
 		if ZIFFERN[k] then
-			B.wahl = ZIFFERN[k]
+			B.waehlen(ZIFFERN[k])
 			B.kaufen(ZIFFERN[k])
-		elseif k == Enum.KeyCode.Q then
-			B.zeigen(true, B.abteil % #ABTEILE + 1)
-		end
+		elseif k == Enum.KeyCode.Q then weiter(1) end
 	end)
 end
 

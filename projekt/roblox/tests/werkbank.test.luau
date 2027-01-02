@@ -812,6 +812,9 @@ do
 	local botA, botB = 0, 0
 	lage({ { 100, 20, 1, 80, 0, 14 } }, 10, { V3.new(-60, 2.3, 40), V3.new(-1.6, 2.3, 0), V3.new(2.4, 2.3, 0) })
 	local bot = Kampf.neu({ name = "Blechbot", bot = true, stufe = "leicht", botWaffe = 10 }) -- zielt ungenau: Viele Raketen gehen neben A in die Wand
+	-- Raketen reißen seit R-4.14 Löcher in dünne Wände, und durch ein Loch trifft die nächste Rakete auch dahinter. Hier bleibt die Wand heil; die Löcher prüft tests/sprengung.sh
+	local Spreng = holen("server/Sprengung")
+	Spreng.an = false
 	bot.ups = {}
 	Kampf.aufstellen(bot, V3.new(-56, 2.3, 0))
 	Kampf.waffeSetzen(bot, 10)
@@ -824,8 +827,9 @@ do
 		M.lauf(0.2)
 		botA, botB = botA + 1e6 - a.hp, botB + 1e6 - b.hp
 	end
+	Spreng.an = true
 	k.lebt = true
-	pruefe("Durch Wände: Raketen schaden hinter einer Wand niemandem – die eines Spielers (auch mitten in der Luft gezündet) und die der Bots; davor schon", rakB == 0 and luft == 0 and botB == 0 and rakA > 20 and botA > 100,
+	pruefe("Durch Wände: Raketen schaden hinter einer heilen Wand niemandem – die eines Spielers (auch mitten in der Luft gezündet) und die der Bots; davor schon", rakB == 0 and luft == 0 and botB == 0 and rakA > 20 and botA > 100,
 		string.format("Spieler: davor bis %.0f, dahinter %.0f (%d Raketen), in der Luft %.0f | Bot: davor %.0f, dahinter %.0f", rakA, rakB, n4, luft, botA, botB))
 
 	-- 6) Ehrlich und weiter gültig: Sprung in einer Tür (das Auge steckt im Türsturz), Rakete an den Kopf über einer dünnen Deckung, unter einem Dach

@@ -1,10 +1,12 @@
 --!strict
--- Portalriss (26.12., vierte Fassung): baut den Riss eines Portals – ein Loch in der Wirklichkeit, durch das man in eine andere Welt sieht. Hier steht nur, was wo hängt;
+-- Portalriss (02.01., fünfte Fassung der Mitte): baut den Riss eines Portals – ein Loch in der Wirklichkeit, durch das man in eine andere Welt sieht. Hier steht nur, was wo hängt;
 -- bewegt wird in Portalbild.luau. Der Riss steht mitten im Rahmen (server/Portalbau.luau) und man läuft durch ihn hindurch.
 --   Bruchkante: Klötze und Scherben aus dem Stoff der Spielart, jede anders groß, dick und gekippt – kein Strich, keine Linie. Das Licht kommt aus dem Bruch dahinter:
 --               Glutstücke stecken zwischen den Scherben, mal breit, mal nur ein Spalt. Von der Seite sieht man in dieselbe glühende Fuge
---   Welt:       ein Himmel, davor Schattenrisse in drei Entfernungen (Portalwelt.luau), Dunst dazwischen. Portalbild schiebt sie gegen den Blick.
---               Sie stehen immer hinter der Öffnung, von welcher Seite man auch schaut: von hinten ist es derselbe Blick wie von vorn
+--   Welt:       ein dunkler Himmel (zwei feste Flächen), darin das glimmende Auge des Wirbels, am Boden die Umrisse der Karte (Portalwelt.luau) im Dunst. Portalbild schiebt alles gegen den Blick.
+--               Es steht immer hinter der Öffnung, von welcher Seite man auch schaut: von hinten ist es derselbe Blick wie von vorn
+--   Wirbel:     drei Scheiben aus gebogenen Lichtbahnen, hinten enger als vorn (Portalwirbel.luau)
+--   Motiv:      das Wahrzeichen der Spielart als Standbild aus echten Körpern mit Lichtkante (Portalmotiv.luau)
 --   Haut:       ein dünner, wabernder Schleier in der Öffnung, der sich einem entgegenwölbt
 --   Krone:      das Wahrzeichen der Spielart (Portalkrone.luau) · Splitter: was darum schwebt
 -- Achsen wie auf dem Server: X quer, Y hoch, −Z zur Mitte der Halle.
@@ -13,11 +15,12 @@ local Leistung = require(script.Parent.Leistung)
 local ST = require(script.Parent.Portalstoff)
 local Krone = require(script.Parent.Portalkrone)
 local Welt = require(script.Parent.Portalwelt)
+local Wirbel = require(script.Parent.Portalwirbel)
+local Motiv = require(script.Parent.Portalmotiv)
 local R = {}
 
 local traeger = ST.traeger
 local FLECK, FLAMME, RAUCH = ST.FLECK, ST.FLAMME, ST.RAUCH
-local WEISS = Color3.new(1, 1, 1)
 local V = Vector3.new
 local PI = math.pi
 local BLOCK, KEIL, WALZE = Enum.PartType.Block, Enum.PartType.Wedge, Enum.PartType.Cylinder
@@ -25,6 +28,9 @@ local BLOCK, KEIL, WALZE = Enum.PartType.Block, Enum.PartType.Wedge, Enum.PartTy
 R.MITTE = V(0, 9, 0)
 R.HINTEN = 1.5 -- so weit hinter der Öffnung steht der Himmel (die Randsteine sind dicker)
 R.TIEFE = { 1.12, 0.66, 0.2 } -- Schattenrisse: fern, mittel, nah
+-- Der Himmel: zwei feste Flächen, eine Platte und darüber ein auf die Spitze gestelltes Quadrat – zusammen der Umriss der Öffnung (Portalmass.UMRISS), gut einen halben Stud größer.
+-- Feste Flächen statt Lichtbahnen: Durchsichtiges zeichnet Roblox nach Entfernung sortiert, dabei deckten Stücke des Himmels die Arme des Wirbels zu (waagerechte Kanten im Bild)
+R.HIMMEL = { { V(15.4, 14.2, 0.1), CFrame.new(0, 7.2, 0) }, { V(10.6, 10.6, 0.1), CFrame.new(0.3, 13.1, 0.02) * CFrame.Angles(0, 0, math.pi / 4) } }
 -- Zahlen je Stufe („Niedrig“, „Mittel“, „Hoch“)
 R.SCHERBEN = { 0, 16, 34 }
 R.KLOETZE = { 0, 7, 10 }
@@ -37,8 +43,8 @@ export type Knoten = { a: Attachment, x: number, y: number, z: number }
 export type Splitter = { t: BasePart, lage: CFrame, aussen: Vector3, achse: Vector3, i: number, u: number, k: number, seite: number, gluht: boolean, kreis: number, gross: number, aus: number, hoch: number, dreh: number, fest: boolean }
 export type Schatten = { t: BasePart, x: number, y: number, dreh: CFrame, e: number }
 export type Riss = {
-	leer: Part, basis: CFrame, himmel: { Beam }, sonne: { Beam }, himmelteil: Part, weltteil: Part, dunst: { Beam }, haut: { Beam }, hautteil: Part, naht: { Knoten }, hof: { Beam }, aura: Beam, boden: Beam?,
-	glut: { BasePart }, felsen: { BasePart }, kante: { Splitter }, krone: { Splitter }, splitter: { Splitter }, ruhende: { Splitter }, kreisende: { Splitter }, zier: { BasePart }, schatten: { Schatten }, szene: string?, weit: number,
+	leer: Part, basis: CFrame, himmel: { Part }, sonne: { Beam }, himmelteil: Part, weltteil: Part, weltlage: CFrame, dunst: { Beam }, haut: { Beam }, hautteil: Part, naht: { Knoten }, hof: { Beam }, aura: Beam, boden: Beam?,
+	glut: { BasePart }, felsen: { BasePart }, kante: { Splitter }, krone: { Splitter }, splitter: { Splitter }, ruhende: { Splitter }, kreisende: { Splitter }, zier: { BasePart }, schatten: { Schatten }, szene: string?, weit: number, wirbel: Wirbel.Wirbel, motiv: Motiv.Stand?,
 }
 
 local saat = 1
@@ -207,42 +213,41 @@ function R.bauen(basis: CFrame, nr: number, o: Instance): Riss
 	local s = math.clamp(Leistung.stufe, 1, 3)
 	saat = 41 + nr * 977
 	local leer = traeger("Rissleere", basis, V(1, 1, 1), o)
-	local himmelteil = traeger("Risshimmel", basis, V(1, 1, 1), o)
-	local weltteil = traeger("Rissdunst", basis, V(1, 1, 1), o)
-	local r: Riss = { leer = leer, weltteil = weltteil, basis = basis, himmel = {}, sonne = {}, himmelteil = himmelteil, dunst = {}, haut = {}, hautteil = leer, naht = {}, hof = {}, aura = nil :: any, boden = nil, glut = {}, felsen = {}, kante = {}, krone = {},
-		splitter = {}, ruhende = {}, kreisende = {}, zier = {}, schatten = {}, szene = nil, weit = -1 }
-	-- Himmel: Trapeze von Ecke zu Ecke, etwas größer als die Öffnung (den Überstand decken die Randsteine)
-	local vor: Attachment?, vq: { number }? = nil, nil
-	for i, q in PM.UMRISS do
-		local breit = if i == #PM.UMRISS then 0.4 else 0.75
-		local h = { if i == 1 then 0.2 elseif i == #PM.UMRISS then q[1] + 0.6 else q[1], q[2] - breit, q[3] + breit }
-		local a = punkt(himmelteil, (h[2] + h[3]) / 2, h[1], 0)
-		if vor and vq then table.insert(r.himmel, strahl(himmelteil, vor, a, vq[3] - vq[2], h[3] - h[2], 0, -0.5)) end
-		vor, vq = a, h
+	local himmel: { Part } = {}
+	for i, q in R.HIMMEL do
+		local h = teil("Risshimmel", o)
+		h.Material = Enum.Material.Neon -- unabhängig vom Licht der Halle; dunkel gefärbt glüht es nicht
+		h.Size, h.CFrame = q[1] :: Vector3, basis * q[2] :: CFrame
+		himmel[i] = h
 	end
-	for _, b in r.himmel do b.LightEmission, b.Brightness = 0, 1 end
-	-- Sonne oder Glut am Horizont: weicher Fleck, im Himmel, hinter allen Schattenrissen
+	-- „Niedrig“ bewegt nichts: Dort trägt die Platte auch, was sonst am eigenen Träger hängt
+	local weltteil = if s == 1 then himmel[1] else traeger("Rissdunst", basis, V(1, 1, 1), o)
+	local weltlage = if s == 1 then (R.HIMMEL[1][2] :: CFrame):Inverse() * CFrame.new(0, 0, -0.2) else CFrame.new()
+	local r: Riss = { leer = leer, weltteil = weltteil, weltlage = weltlage, basis = basis, himmel = himmel, sonne = {}, himmelteil = himmel[1], dunst = {}, haut = {}, hautteil = leer, naht = {}, hof = {}, aura = nil :: any, boden = nil, glut = {}, felsen = {}, kante = {}, krone = {},
+		splitter = {}, ruhende = {}, kreisende = {}, zier = {}, schatten = {}, szene = nil, weit = -1, wirbel = nil :: any, motiv = nil }
+	-- Das Auge des Wirbels: ein weiter Schein und darin ein kleiner, heller – ganz hinten, hinter Umrissen und Armen
 	for i = 1, if s == 1 then 1 else 2 do
 		local g = strahl(weltteil, punkt(weltteil, 0, 2, 0.1), punkt(weltteil, 0, 12, 0.1), 10, 10, 0.1, -0.3)
 		bild(g, FLECK, 1, 0)
 		table.insert(r.sonne, g)
 	end
 	-- Haut: wabernder Schleier, wölbt sich nach vorn
-	if s >= 2 then
+	if s >= 3 then
 		local h = traeger("Risshaut", basis, V(1, 1, 1), o)
 		r.hautteil = h
-		for i = 1, 3 do
+		for i = 1, 3, 2 do
 			local x = (i - 2) * 3.7
-			local a, b = punkt(h, x * 0.8, 0.8, 0), punkt(h, x * 0.55 + 0.1, if i == 2 then 18.6 else 15.8, 0)
+			local a, b = punkt(h, x * 0.8, 0.8, 0), punkt(h, x * 0.55 + 0.1, 15.8, 0)
 			a.CFrame *= CFrame.Angles(0, 0.6, 0) -- die Bahn verlässt den Boden schräg nach vorn und kommt oben zurück
 			b.CFrame *= CFrame.Angles(0, -0.6, 0)
 			local b1 = strahl(h, a, b, 5.6, 4.2, ST.reihe(0, 1, 0.18, 0.62, 0.7, 0.66, 1, 1), 0.1)
 			b1.Segments = 6
 			b1.CurveSize0, b1.CurveSize1 = 5, 5
-			bild(b1, if i == 2 then RAUCH else FLAMME, 1.7, if i % 2 == 0 then 0.07 else -0.11)
-			b1.Brightness = 1.4
+			bild(b1, FLAMME, 1.7, if i == 1 then 0.07 else -0.11)
 			table.insert(r.haut, b1)
 		end
+	end
+	if s >= 2 then
 		-- Dunst zwischen fern und nah
 		for i = 1, s do
 			local x = ({ -2.6, 2.8, 0.2 })[i]
@@ -250,6 +255,7 @@ function R.bauen(basis: CFrame, nr: number, o: Instance): Riss
 			local b2 = strahl(weltteil, punkt(weltteil, x, 0.6, z - R.HINTEN), punkt(weltteil, x * 0.7, ({ 9, 10.5, 5.6 })[i], z - R.HINTEN), if i == 3 then 11.5 else 7.4, if i == 3 then 10 else 5,
 				if i == 3 then ST.reihe(0, 0.12, 0.4, 0.5, 1, 1) else ST.reihe(0, 0.35, 0.4, 0.55, 1, 1), 0) -- der vorderste liegt als Bodennebel über Geröll und Füßen der Umrisse
 			b2.LightEmission = 0.35
+			b2.Segments = 3 -- (sonst zeigte Roblox vom Verlauf nur Anfang und Ende)
 			bild(b2, RAUCH, 1, ({ 0.03, -0.04, 0.02 })[i])
 			table.insert(r.dunst, b2)
 		end
@@ -281,6 +287,7 @@ function R.bauen(basis: CFrame, nr: number, o: Instance): Riss
 		bild(l, FLECK, 1, 0)
 		r.boden = l
 	end
+	r.wirbel = Wirbel.bauen(basis, s, o, weltteil, weltlage * CFrame.new(0, 0, -R.HINTEN + 0.2))
 	kanteBauen(r, s, o)
 	zierBauen(r, nr, s, o)
 	for i = 1, Welt.MENGE[s] do
@@ -291,40 +298,32 @@ function R.bauen(basis: CFrame, nr: number, o: Instance): Riss
 	return r
 end
 
--- Der Himmel und die Schattenrisse einer Kartenwelt, in den Farben der Spielart
+-- Der Himmel, das Auge des Wirbels und die Umrisse einer Kartenwelt, in den Farben der Spielart
 function R.welt(r: Riss, th: string?, st: ST.Stoff)
 	local sz = Welt.szene(th)
 	r.szene = th
 	local licht, mitte, oben = st.himmel[3], st.himmel[2], st.himmel[1]
-	local H = PM.HORIZONT
-	local function himmel(y: number): Color3
-		if y < H then return licht:Lerp(mitte, math.clamp((H - y) / 6.5, 0, 1) * 0.75) end
-		local t = (y - H) / (20 - H)
-		return if t < 0.42 then licht:Lerp(mitte, t / 0.42) else mitte:Lerp(oben, math.min(1, (t - 0.42) / 0.5))
-	end
-	for _, b in r.himmel do
-		local a0, a1 = b.Attachment0, b.Attachment1
-		local y0, y1 = if a0 then a0.Position.Y else 0, if a1 then a1.Position.Y else 1
-		b.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, himmel(y0)), ColorSequenceKeypoint.new(0.5, himmel((y0 + y1) / 2)), ColorSequenceKeypoint.new(1, himmel(y1)) })
-	end
+	local A = Wirbel.MITTE
+	-- Der Grund ist dunkel, das Auge legt seinen Schein darauf: Der Blick fällt in die Tiefe, und nichts ist weiß
+	for _, h in r.himmel do h.Color = mitte:Lerp(oben, 0.5) end
 	for i, b in r.sonne do
-		local g = sz.sonne[3] * (if i == 1 then 1.5 else 0.75)
+		local g = if i == 1 then 21 else 8
 		local a0, a1 = b.Attachment0, b.Attachment1
-		if a0 and a1 then
-			a0.CFrame, a1.CFrame = CFrame.new(sz.sonne[1], math.max(0.6, sz.sonne[2] - g / 2), 0.1) * HOCH, CFrame.new(sz.sonne[1], math.min(18.5, sz.sonne[2] + g / 2), 0.1) * HOCH
-		end
-		b.Width0, b.Width1 = math.min(g, 11.5), math.min(g, 10)
-		b.Color, b.Brightness = ein(if i == 1 then licht:Lerp(mitte, 0.3) else licht:Lerp(WEISS, 0.4)), if i == 1 then 0.9 else 1.2
+		if a0 and a1 then a0.CFrame, a1.CFrame = r.weltlage * CFrame.new(0, A - g / 2, 0.1) * HOCH, r.weltlage * CFrame.new(0, A + g / 2, 0.1) * HOCH end
+		b.Width0, b.Width1 = math.min(g, 15.4), math.min(g, 15.4)
+		b.Color = ein(if i == 1 then mitte:Lerp(licht, 0.3) else licht:Lerp(mitte, 0.12))
 	end
-	for i, b in r.dunst do b.Color, b.Brightness = ein(mitte:Lerp(licht, if i == 3 then 0.55 else 0.25)), 0.9 end
+	for i, b in r.dunst do b.Color, b.Brightness = ein(mitte:Lerp(if i == 3 then licht else oben, if i == 3 then 0.3 else 0.2)), 0.8 end
 	local team = st.kante2
+	local teile = Welt.auswahl(sz, #r.schatten)
 	for i, x in r.schatten do
-		local q = sz.teile[i]
+		local q = teile[i]
 		local t = x.t :: Part
 		if not q then t.Transparency = 1; continue end
 		local e, form, w, ton = q[1] :: number, q[2] :: string, math.rad(q[7] or 0), q[8]
 		x.e, x.x, x.y = e, q[3], q[4]
-		local tief = 0.3
+		local tief = 0.3 - i * 0.01 -- jedes anders tief: Zwei Flächen an derselben Stelle flimmerten ineinander
+		if ton then tief += 0.2 end -- Lichter stehen vor ihrem Haus
 		if form == "o" then
 			t.Shape, t.Size = WALZE, V(tief * 0.6, q[5], q[6])
 			x.dreh = CFrame.Angles(0, PI / 2, 0)
@@ -335,8 +334,9 @@ function R.welt(r: Riss, th: string?, st: ST.Stoff)
 			t.Shape, t.Size = KEIL, V(tief, q[6], q[5])
 			x.dreh = CFrame.Angles(0, 0, w) * CFrame.Angles(0, if form == "k" then PI / 2 else -PI / 2, 0)
 		end
-		local f = himmel(math.clamp(q[4] :: number, H - 1, 21)):Lerp(st.schatten, ({ 0.6, 0.83, 0.97 })[e]) -- so hell wie der Himmel dahinter, mit der Nähe immer dunkler
-		if ton == 1 then f = sz.a:Lerp(st.kante, 0.22) elseif ton == 2 then f = sz.b:Lerp(st.kante, 0.22) elseif ton == 3 then f = licht:Lerp(WEISS, 0.12)
+		-- Luftperspektive: das Ferne fast so hell wie der Himmel dahinter, das Nahe dunkel – aber nie schwarz
+		local f = mitte:Lerp(st.schatten, ({ 0.34, 0.54, 0.78 })[e])
+		if ton == 1 then f = sz.a:Lerp(st.kante, 0.35) elseif ton == 2 then f = sz.b:Lerp(st.kante, 0.35) elseif ton == 3 then f = mitte:Lerp(licht, 0.25)
 		elseif team then f = f:Lerp(if x.x < 0 then st.kante else team, 0.2 * (3 - e) + 0.06) end
 		t.Color, t.Transparency = f, 0
 	end
@@ -353,7 +353,8 @@ end
 
 -- 0 = die Welt ist zu sehen, 1 = man schaut hindurch in die Halle dahinter (solange man selbst oder die Kamera im Riss steckt)
 function R.oeffnen(r: Riss, wie: number)
-	for _, l in { r.himmel, r.sonne, r.dunst } do
+	for _, h in r.himmel do h.LocalTransparencyModifier = wie end
+	for _, l in { r.sonne, r.dunst } do
 		for _, b in l do b.LocalTransparencyModifier = wie end
 	end
 	for _, b in r.haut do b.LocalTransparencyModifier = if wie > 0.95 then 0.94 else wie * 0.75 end
@@ -361,11 +362,13 @@ function R.oeffnen(r: Riss, wie: number)
 	r.aura.LocalTransparencyModifier = if wie > 0.95 then 1 else wie * 0.8
 	for _, b in r.hof do b.LocalTransparencyModifier = if wie > 0.95 then 0.8 else 0 end
 	for _, x in r.schatten do x.t.LocalTransparencyModifier = wie end
+	Wirbel.oeffnen(r.wirbel, wie)
+	if r.motiv then Motiv.oeffnen(r.motiv, wie) end
 end
 
 -- Feinheiten, die man aus der Ferne nicht sieht
 function R.fein(r: Riss, an: boolean)
-	for i, b in r.haut do b.Enabled = an or i == 2 end
+	for _, b in r.haut do b.Enabled = an end
 end
 
 -- Farben, Stoffe und Wahrzeichen der Spielart
@@ -389,6 +392,8 @@ function R.faerben(r: Riss, st: any, modus: string?)
 	for _, t in r.zier do
 		if t.Name == "Zierglut" then t.Color = if r.basis:PointToObjectSpace(t.Position).X < 0 then k1 else k2 end
 	end
+	Wirbel.faerben(r.wirbel, st)
+	r.motiv = Motiv.bauen(modus or "dm", st, math.clamp(Leistung.stufe, 1, 3), r.leer.Parent :: Instance, r.motiv)
 	for i, x in r.krone do
 		local q = Krone.zacke(modus, i)
 		local t = x.t :: Part

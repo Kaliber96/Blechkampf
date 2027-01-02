@@ -153,103 +153,23 @@ do
 	for _, f in l do f:Destroy() end
 end
 
--- ---------- 3. Neonkreuzung: Leuchttafeln, Ventilatoren, Kleinkram ----------
+-- ---------- 3. Neonkreuzung: Ventilatoren, Kleinkram ----------
 do
-	local Zier, Tafel, MW = holen("client/Zierwerk"), holen("client/Leuchttafel"), holen("client/Mauerwerk")
+	local Zier, MW = holen("client/Zierwerk"), holen("client/Mauerwerk")
 	local daK, Klein = pcall(holen, "client/Kleinkram")
-	-- mitzählen, wie viele Tafeln in einem Bild dran sind und wie viele in einem Durchgang gemalt werden
-	local dran, gemalt = 0, 0
-	local mitBauzeit, alleGemalt = 0, 0
-	local haengen = Tafel.haengen
-	Tafel.haengen = function(...)
-		gemalt += 1
-		alleGemalt += 1
-		if select(5, ...) ~= nil then mitBauzeit += 1 end
-		local g, takt = haengen(...)
-		return g, function(zeit: number)
-			dran += 1
-			takt(zeit)
-		end
-	end
 	Lei.setze(1)
 	Zier.start()
 	MW.start()
 	if daK then Klein.start() end
 	Karten.bauen(2)
 	cam.CFrame = CFr.lookAt(V3(0, 9, 0), V3(40, 9, 12))
-	local malt, meistTakt, takte, n = 0, 0, 0, 0
-	local function bild()
-		dran, gemalt = 0, 0
-		RunService.Heartbeat:Fire(1 / 60)
-		malt = math.max(malt, gemalt)
-		meistTakt = math.max(meistTakt, dran)
-		takte += dran
-		n += 1
-	end
+	local function bild() RunService.Heartbeat:Fire(1 / 60) end
 	local t0 = 0
 	while not MW.fertig and t0 < 90 do
 		M.lauf(1, bild)
 		t0 += 1
 	end
 	M.lauf(12, bild)
-	meistTakt, takte, n = 0, 0, 0
-	-- einmal rundherum
-	M.lauf(12, function()
-		local w = n / 400 * 2 * math.pi
-		cam.CFrame = CFr.lookAt(V3(0, 9, 0), V3(math.cos(w) * 40, 9, math.sin(w) * 40))
-		bild()
-	end)
-	pruefe("Leuchttafeln: je Bild wird höchstens eine gemalt, und höchstens drei bewegen sich im selben Bild", malt == 1 and meistTakt >= 1 and meistTakt <= 3, string.format("gemalt %d, bewegt höchstens %d, Mittel %.2f", malt, meistTakt, takte / math.max(1, n)))
-	-- Das große Bild steht still, solange nichts reißt: Nur der Balken auf seiner eigenen Oberfläche wandert
-	local platte = M.Instance.new("Part")
-	platte.Size = V3(9, 5, 0.3)
-	platte.Parent = workspace
-	local g, takt = haengen(platte, 3, platte, nil)
-	local ruhe, bewegt = 0, 0
-	for i = 0, 91 do -- ein ganzer Durchgang von 4,6 s
-		local im = zaehle(function() takt(100 + i * 0.05) end, function(s: any): boolean return s:IsDescendantOf(g) end)
-		if im == 0 then ruhe += 1 end
-		bewegt += zaehle(function() takt(100 + i * 0.05 + 0.01) end)
-	end
-	pruefe("Leuchttafeln: Zwischen den Störungen ändert sich im großen Bild nichts (Roblox müsste es sonst ganz neu rechnen), der Balken wandert daneben", ruhe >= 40 and bewegt >= 92, ruhe .. " von 92 Zeitpunkten ohne Änderung")
-	platte:Destroy()
-	-- Gemalt wird in Häppchen: Zwischen zwei Fragen an die Bauzeit entstehen nur wenige Stücke, und das Zierwerk fragt auch wirklich
-	local platte2 = M.Instance.new("Part")
-	platte2.Size = V3(9, 5, 0.3)
-	platte2.Parent = workspace
-	local neuGesamt, neuSeit, meistNeu, fragen = 0, 0, 0, 0
-	local altNeu = M.Instance.new
-	M.Instance.new = function(...)
-		neuGesamt += 1
-		neuSeit += 1
-		meistNeu = math.max(meistNeu, neuSeit)
-		return altNeu(...)
-	end
-	local function gefragt(): boolean
-		fragen += 1
-		neuSeit = 0
-		return true
-	end
-	local altBau = Lei.bauzeit
-	Lei.bauzeit = function(gilt)
-		local z = altBau(gilt)
-		return { weiter = function(): boolean gefragt() return z.weiter() end, warten = z.warten, sekunden = z.sekunden }
-	end
-	local g2, takt2 = haengen(platte2, 5, platte2, nil, gefragt)
-	-- Auch die beiden Doppelgänger beim ersten Aufreißen (mitten im Match) entstehen in Häppchen – und sind danach da
-	local tafelTeile, doppel = #g2:GetDescendants(), 0
-	for i = 0, 183 do
-		neuSeit = 0
-		takt2(100 + i * 0.05)
-		M.lauf(0.05)
-	end
-	doppel = #g2:GetDescendants() - tafelTeile
-	Lei.bauzeit = altBau
-	M.Instance.new = altNeu
-	pruefe("Leuchttafeln: Gemalt wird in Häppchen – zwischen zwei Blicken auf die Bauzeit entstehen höchstens 40 Stücke", mitBauzeit > 0 and mitBauzeit == alleGemalt and neuGesamt > 40 and meistNeu <= 40 and doppel >= 20,
-		string.format("%d Stücke, höchstens %d am Stück, %d-mal gefragt, %d davon Doppelgänger; %d von %d Tafeln mit Bauzeit", neuGesamt, meistNeu, fragen, doppel, mitBauzeit, alleGemalt))
-	platte2:Destroy()
-
 	-- Ventilatoren hinter der Kamera
 	local function dreht(ort: any, ziel: any): number
 		cam.CFrame = CFr.lookAt(ort, ziel)
@@ -317,7 +237,6 @@ do
 	else
 		pruefe("Kleinkram: winzige Zierde in der Ferne wird bei Entlastung ausgeblendet", false, "gibt es nicht")
 	end
-	Tafel.haengen = haengen
 end
 
 -- ---------- 4. Leben: Neues nach und nach, Fernes seltener ----------

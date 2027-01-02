@@ -11,6 +11,7 @@ local W = require(RS.Shared.ZmWaren)
 local Moebel = require(RS.Shared.ZmMoebel)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
+local Sprengung = require(script.Parent.Sprengung)
 local Kampf: any = require(script.Parent.Kampf)
 local Regelwerk = require(script.Parent.Rundenregeln) -- private Runden: Leben in Prozent
 local Spielstand = require(script.Parent.Spielstand)
@@ -731,6 +732,9 @@ function Zk.schritt()
 	if st.gebaut ~= Karten.ordner and Karten.ordner and Karten.aktuell == karte.PLAN then -- Main baut die Karte erst nach beginn()
 		st.gebaut = Karten.ordner
 		Moebel.aufstellen(st.plaetze, Karten.ordner)
+		local stellen: { Vector3 } = {}
+		for _, p in st.plaetze do table.insert(stellen, p.pos + Vector3.new(0, 3, 0)) end
+		Sprengung.kaufen = stellen -- hinter Waffen und Automaten bleibt die Wand heil
 		if Regelwerk.wert("zmStrom") then -- Regel „Strom von Anfang an“
 			st.strom = true
 			Moebel.strom(Karten.ordner)

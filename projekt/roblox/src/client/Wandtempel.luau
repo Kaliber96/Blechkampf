@@ -6,7 +6,7 @@
 local Wandbau = require(script.Parent.Wandbau)
 
 local c = Color3.fromRGB
-local GLATT, NEON, STEIN, BETON, HOLZ, BRETTER, STOFF, LAUB = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Limestone, Enum.Material.Concrete, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Fabric, Enum.Material.LeafyGrass
+local GLATT, NEON, STEIN, BETON, HOLZ, BRETTER, LAUB = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Limestone, Enum.Material.Concrete, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.LeafyGrass
 
 return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.Aussehen }
 	local k, z, wahl, dunkler, heller = w.k, w.z, w.wahl, w.dunkler, w.heller
@@ -38,36 +38,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 			w.rohr(x, u + 0.35 + H * 0.34, u + 0.35 + H * 0.56, B * 0.17, dunkler(f, 0.08), GLATT, 0.12)
 			k(x, u + 0.35 + H * 0.57, B * 0.3, 0.12, 0.38, heller(f, 0.12), GLATT)
 			if w.stufe() >= 3 then k(x, u + 0.35 + H * 0.28, B * 0.4, 0.12, 0.375, heller(f, 0.3), GLATT) end
-		end
-	end
-	-- Gemeißelte Tafel: ein Kranz aus Blättern um eine runde Mitte
-	local function blattrelief(stein: Color3, blatt: Color3): Wandbau.Malt
-		return function(x: number, y: number, bb: number, hh: number)
-			local g = math.min(bb, hh, 3.6) - 0.5
-			k(x, y, g, g, 0.119, stein, STEIN)
-			local n = if w.stufe() >= 3 then 9 else 5 -- ungerade: nie vier gleiche Arme
-			for i = 1, n do
-				local a = i * 2 * math.pi / n
-				k(x + math.cos(a) * g * 0.27, y + math.sin(a) * g * 0.27, g * 0.26, g * 0.12, 0.15 + (i % 2) * 0.016, blatt, STEIN, a)
-			end
-			w.rund(x, y, g * 0.26, 0.21, heller(blatt, 0.12), STEIN)
-			for _, s in { -1, 1 } do
-				k(x, y + s * (g / 2 - 0.08), g + 0.06, 0.2, 0.17, heller(stein, 0.08), STEIN)
-				k(x + s * (g / 2 - 0.08), y, 0.2, g - 0.3, 0.17, heller(stein, 0.08), STEIN)
-			end
-		end
-	end
-	-- Lange Stoffbahn an einer Holzstange, zwei schlichte Streifen
-	local function stoffbahn(farben: { Color3 }, streifen: Color3): Wandbau.Malt
-		return function(x: number, y: number, bb: number, hh: number)
-			local B, H = math.min(bb, 2.2) - 0.4, math.min(hh, 6) - 0.4
-			local f = wahl(farben)
-			w.liegt(y + H / 2, x - B / 2 - 0.2, x + B / 2 + 0.2, 0.18, c(110, 84, 60), HOLZ, 0.06)
-			k(x, y, B, H - 0.2, 0.05, f, STOFF, nil, 0.118)
-			for _, v in { 0.32, -0.34 } do k(x, y + v * H, B - 0.05, 0.24, 0.05, streifen, STOFF, nil, 0.132) end
-			if w.stufe() >= 3 then
-				for i = -2, 2 do k(x + i * B / 5, y - H / 2 + 0.02, 0.1, 0.34, 0.05, streifen, STOFF, nil, 0.125) end
-			end
 		end
 	end
 	-- Mitte eines Blatts so, dass es auch gedreht in seinem Platz bleibt (halb = halbe Breite des Platzes, g = Größe des Blatts)
@@ -228,8 +198,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 	local HOF: { Wandbau.Ding } = {
 		{ n = "stabfenster", f = stabfenster(HSTEIN, c(112, 86, 62), c(80, 72, 60), 0.5), b = 2.4, h = 2.8, B = 3.4, H = 3.8, oft = 1.6 },
 		{ n = "krugnische", f = krugnische(HSTEIN, { c(168, 104, 76), c(182, 132, 92), c(120, 128, 112) }), b = 2.2, h = 3.4, B = 2.8, H = 4.4, oft = 1.6 },
-		{ n = "blattrelief", f = blattrelief(c(186, 168, 136), c(206, 190, 158)), b = 2.6, h = 2.6, B = 3.6, H = 3.6, oft = 1.6 },
-		{ n = "stoffbahn", f = stoffbahn({ c(164, 98, 74), c(194, 166, 118), c(122, 130, 96) }, c(216, 200, 166)), b = 1.8, h = 3.8, B = 2.2, H = 6, oft = 1.2 },
 		{ n = "rankgitter", f = w.malt.rankgitter, b = 2.6, h = 4.2, B = 4, H = 7.6, boden = true, oft = 0.9 },
 		LEUCHTE,
 	}
@@ -241,7 +209,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		{ n = "ranken", f = ranken(RGRUEN, 1.7), b = 2, h = 3, B = 4.6, H = 7, oft = 2 },
 		{ n = "wurzeln", f = wurzeln(c(124, 106, 80)), b = 2.6, h = 4, B = 5, H = 7, oft = 1.2 },
 		{ n = "moos", f = moos(RGRUEN), b = 2.4, h = 1.6, B = 6, H = 3, oft = 2.4 },
-		{ n = "blattrelief", f = blattrelief(c(150, 146, 122), c(166, 160, 136)), b = 2.6, h = 2.6, B = 3.6, H = 3.6, oft = 0.8 },
 		{ n = "stabfenster", f = stabfenster(c(160, 154, 130), c(98, 90, 70), c(66, 64, 52), 0), b = 2.4, h = 2.8, B = 3.4, H = 3.8, oft = 0.7 },
 	}
 	-- ---------- Kirschgarten ----------

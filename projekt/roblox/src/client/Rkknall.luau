@@ -8,136 +8,65 @@ local TweenService = game:GetService("TweenService")
 local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)
 local Ton = require(script.Parent.Ton)
+local Knallbild = require(script.Parent.Knallbild)
+local Knallton = require(script.Parent.Knallton)
 local W = Effekte.bausteine
 
 local KN = {}
 KN.UEBER = 9 -- Studs über dem Boden: Tiefer fängt kein stehender Rauch an (ein Roboter ist 5 hoch, die Wolken reichen 3,5 nach unten)
-KN.STUECKE = { 5, 14, 28 } -- so viele Trümmerstücke fliegen höchstens zugleich (Niedrig, Mittel, Hoch)
+KN.STUECKE = Knallbild.STUECKE -- so viele Trümmerstücke fliegen höchstens zugleich (derselbe Vorrat wie bei den Granaten)
 KN.NACHRAUCH = { 1, 3, 4 } -- so viele Einschläge rauchen höchstens zugleich nach
 KN.STREUPAUSE = 0.22 -- Streurakete: so viele Sekunden zündet jeder weitere Sprengkopf später (dazu kommen 0,12 vom Server: gut drei je Sekunde)
-KN.NAH, KN.FERN = 55, 150 -- bis hierher drückt es in der Brust, ab hier klingt es dumpf
 
 local rgb = Color3.fromRGB
-local NEON, GLATT, METALL, STEIN = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Concrete
-local SCHWARZ, BETON = rgb(34, 32, 34), rgb(150, 146, 138)
+local NEON, METALL, STEIN = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.Concrete
+local SCHWARZ, BETON, STAUB = rgb(34, 32, 34), rgb(150, 146, 138), rgb(188, 176, 158)
 local function stufe(): number return math.clamp(Leistung.stufe, 1, 3) end
 local function weg(pos: Vector3): number
 	local cam = workspace.CurrentCamera
 	return if cam then (cam.CFrame.Position - pos).Magnitude else 0
 end
 
--- ---------- Töne: nah und fern verschieden ----------
-local druckAb = 0
--- Nah: Knall und ein Schlag Bass. Fern: tiefer und leiser, den Rest macht der Donner (Raketenbild.luau), der später ankommt
-function KN.ton(name: string, tempo: number, laut: number, pos: Vector3, weit: number)
+-- ---------- Töne: nah und fern verschieden (Knallton.luau) ----------
+-- Zusatztöne der großen Raketen kommen wie der Knall selbst mit der Laufzeit des Schalls an; von Weitem ohne Höhen
+function KN.spaet(pos: Vector3, tun: (SoundGroup) -> ())
 	local d = weg(pos)
-	if d > KN.FERN then
-		Ton.ton(name, tempo * 0.8, laut * 0.7, pos, weit)
-		return
-	end
-	Ton.ton(name, tempo, laut, pos, weit)
-	local jetzt = os.clock()
-	if d < KN.NAH and jetzt >= druckAb then
-		druckAb = jetzt + 0.6
-		Ton.ton("rk_druck", 1.3, 0.35, pos, 90)
-	end
+	local g = if d > Knallton.FERN then Knallton.wegFern() else Knallton.wegNah()
+	local sek = Knallton.laufzeit(d)
+	if sek <= 0.01 then tun(g) else task.delay(sek, tun, g) end
 end
 
 -- ---------- Trümmer ----------
-type Stueck = { teil: Part, v: Vector3, achse: Vector3, dreh: number, lage: CFrame, boden: number, bis: number, halb: number, fliegt: boolean, dicht: boolean }
-local stuecke: { Stueck } = {}
-local stueckNr = 0
 KN.fliegen = 0 -- so viele Stücke sind gerade zu sehen
+-- Glühende Stücke ziehen eine Spur aus Glut und Rauch hinter sich her, prallen auf, rollen aus und bleiben kurz liegen (Knallbild.luau)
 function KN.truemmer(pos: Vector3, wucht: number, n0: number, farben: { Color3 }, stoff: Enum.Material?)
-	local hoechstens = KN.STUECKE[stufe()]
-	for i = 1, math.max(1, W.menge(n0)) do
-		stueckNr = stueckNr % hoechstens + 1
-		local x = stuecke[stueckNr]
-		if not x or not x.teil.Parent then
-			local p = W.teil("Truemmer")
-			p.Transparency = 1
-			p.Parent = W.ordner()
-			x = { teil = p, v = Vector3.zero, achse = Vector3.yAxis, dreh = 0, lage = CFrame.new(), boden = 0, bis = 0, halb = 0.2, fliegt = false, dicht = false }
-			stuecke[stueckNr] = x
-		end
-		if not x.fliegt then KN.fliegen += 1 end
-		local g = (0.4 + math.random() * 0.75) * math.min(1.25, wucht)
-		x.teil.Size = Vector3.new(g * 1.5, g * 0.5, g)
-		x.teil.Color = farben[i % #farben + 1]
-		x.teil.Material = stoff or METALL
-		x.teil.Transparency = 0
-		local w = math.random() * 6.28
-		local seite = 9 + math.random() * 17 * wucht
-		x.v = Vector3.new(math.cos(w) * seite, 24 + math.random() * 24 * wucht, math.sin(w) * seite)
-		x.achse = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit
-		x.dreh = 4 + math.random() * 9
-		x.halb = g * 0.25
-		x.boden = pos.Y + x.halb
-		x.lage = CFrame.new(pos + Vector3.new(0, 0.8, 0))
-		x.bis = os.clock() + 1.9 + math.random() * 0.9
-		x.fliegt = true
-	end
-end
-local function stueckBild(dt: number, jetzt: number)
-	local cam = workspace.CurrentCamera
-	local auge = if cam then cam.CFrame.Position else Vector3.zero
-	local fall = Vector3.new(0, -70 * dt, 0)
-	for _, x in stuecke do
-		if not x.fliegt then continue end
-		local p = x.lage.Position
-		local rest = x.bis - jetzt
-		if rest <= 0 then
-			x.fliegt = false
-			KN.fliegen -= 1
-			x.teil.Transparency = 1
-			continue
-		end
-		if rest < 0.4 then x.teil.Transparency = 1 - rest / 0.4 end
-		if x.dreh > 0 then
-			x.v += fall
-			p += x.v * dt
-			if p.Y < x.boden and x.v.Y < 0 then
-				p = Vector3.new(p.X, x.boden, p.Z)
-				if x.v.Y < -14 then
-					x.v = Vector3.new(x.v.X * 0.5, -x.v.Y * 0.3, x.v.Z * 0.5)
-					x.dreh *= 0.6
-				else
-					x.dreh = 0
-				end
-			end
-			x.lage = if x.dreh > 0 then CFrame.new(p) * CFrame.fromAxisAngle(x.achse, x.dreh * dt) * x.lage.Rotation else CFrame.new(p) * CFrame.Angles(0, x.achse.X * 9, 0)
-			x.teil.CFrame = x.lage
-			local dicht = (auge - p).Magnitude < 7 -- dicht vor der Kamera verdeckte eine Platte alles
-			if dicht ~= x.dicht then
-				x.dicht = dicht
-				x.teil.LocalTransparencyModifier = if dicht then 1 else 0
-			end
-		end
-	end
+	Knallbild.werfen(pos, n0, { wucht = wucht, farben = farben, stoff = stoff, glut = 2 })
+	KN.fliegen = Knallbild.fliegen
 end
 
--- ---------- Druckwelle: eine Blase aus Luft, die in einem Augenblick durch ist ----------
-local blase = W.reihum(3, function(): Part
-	local p = W.teil("Druckwelle", Enum.PartType.Ball, GLATT)
+-- ---------- Druckwelle: ein flacher Wall aus Staub, der über den Boden davonjagt ----------
+function KN.druckwelle(pos: Vector3, weit: number, farbe: Color3?)
+	Knallbild.druckwelle(pos, weit, farbe, if stufe() >= 2 then 22 else 12)
+	Effekte.ring(pos + Vector3.new(0, 0.25, 0), (farbe or STAUB):Lerp(Color3.new(1, 1, 1), 0.35), weit, math.clamp(weit / 90, 0.35, 0.8), 0.55)
+end
+
+-- ---------- Glühender Krater ----------
+-- In der Mitte glimmt der aufgerissene Boden, ringsum liegt ein weicher Schein, der langsam dunkel wird
+local krater = W.reihum(6, function(): Part
+	local p = W.teil("Glutkrater", Enum.PartType.Cylinder, NEON)
 	p.Transparency = 1
 	p.Parent = W.ordner()
 	return p
 end, W.da)
-function KN.druckwelle(pos: Vector3, weit: number, sek: number, farbe: Color3?)
-	if Leistung.stufe <= 1 then return end
-	local p = blase()
-	p.Color = farbe or rgb(255, 232, 206)
-	p.Size = Vector3.new(3, 3, 3)
-	p.CFrame = CFrame.new(pos)
-	p.Transparency = 0.78
-	TweenService:Create(p, TweenInfo.new(sek, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(weit, weit, weit) }):Play()
-	TweenService:Create(p, TweenInfo.new(sek, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { Transparency = 1 }):Play()
-end
-
--- ---------- Glühender Krater ----------
-local krater = W.reihum(6, function(): Part
-	local p = W.teil("Glutkrater", Enum.PartType.Cylinder, NEON)
+local schein = W.reihum(6, function(): Part
+	local p = W.teil("Glutschein")
 	p.Transparency = 1
+	local d = Instance.new("Decal")
+	d.Name = "Bild"
+	d.Face = Enum.NormalId.Top
+	d.Texture = W.SCHEIN
+	d.Transparency = 1
+	d.Parent = p
 	p.Parent = W.ordner()
 	return p
 end, W.da)
@@ -145,11 +74,18 @@ function KN.krater(pos: Vector3, weit: number, sek: number, farbe: Color3?)
 	local p = krater()
 	local f = farbe or rgb(255, 116, 36)
 	p.Color = f
-	p.Size = Vector3.new(0.1, weit, weit)
-	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Transparency = 0.3
+	p.Size = Vector3.new(0.1, weit * 0.42, weit * 0.36)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, math.random() * 6.28, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Transparency = 0.35
 	-- glüht aus: erst dunkelrot, dann weg
-	TweenService:Create(p, TweenInfo.new(sek, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Color = f:Lerp(rgb(70, 10, 4), 0.85), Size = Vector3.new(0.1, weit * 0.55, weit * 0.55) }):Play()
+	TweenService:Create(p, TweenInfo.new(sek, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Color = f:Lerp(rgb(70, 10, 4), 0.85), Size = Vector3.new(0.1, weit * 0.24, weit * 0.2) }):Play()
+	local s = schein()
+	s.Size = Vector3.new(weit * 1.5, 0.05, weit * 1.35)
+	s.CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, math.random() * 6.28, 0)
+	local b = s:FindFirstChild("Bild") :: Decal
+	b.Color3 = f
+	b.Transparency = 0.25
+	TweenService:Create(b, TweenInfo.new(sek * 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Color3 = f:Lerp(rgb(70, 10, 4), 0.7) }):Play()
 end
 
 -- ---------- Rauch und Glut danach ----------
@@ -167,13 +103,28 @@ local nachOrt = W.reihum(4, function(): Part
 	g.Color = ColorSequence.new(rgb(255, 206, 120), rgb(214, 54, 18))
 	g.Acceleration = Vector3.new(1.4, -4, 0.4)
 	g.Drag = 0.8
+	-- Unten im Krater: kleine Flammen und ein dünner Faden Rauch, der bis zur Wolke hinaufzieht. Fast durchsichtig und schmal – dahinter steht niemand versteckt
+	local a = Instance.new("Attachment")
+	a.Name = "Grund"
+	a.Position = Vector3.new(0, 0.3 - KN.UEBER, 0)
+	a.Parent = p
+	local f = W.strahler(a, "Kraterflammen", W.FEUER, 0.6, 4, 26, W.zahl(0.9, 1.3, 0.2), W.zahl(0.25, 0.4, 1), rgb(255, 176, 80), 0.9)
+	f.Color = ColorSequence.new(rgb(255, 214, 130), rgb(214, 66, 22))
+	f.Acceleration = Vector3.new(0, 4, 0)
+	local d = W.strahler(a, "Kraterdunst", W.RAUCH, 1.5, 8, 7, W.zahl(0.5, 1.2, 1.9), W.zahl(0.86, 0.74, 1), rgb(96, 90, 86), 0)
+	d.Speed = NumberRange.new(6, 8)
+	d.Acceleration = Vector3.new(0.4, 1, 0.1)
+	d.RotSpeed = NumberRange.new(-40, 40)
 	p.Parent = W.ordner()
 	return p
 end, W.da)
+local function aus(p: Part)
+	for _, e in p:GetDescendants() do if e:IsA("ParticleEmitter") then e.Enabled = false end end
+end
 function KN.nachbrand(pos: Vector3, f: number, sek: number, farbe: Color3?)
 	while #nach >= KN.NACHRAUCH[stufe()] do -- der älteste geht aus
 		local alt = table.remove(nach, 1) :: Nach
-		for _, e in alt.teil:GetChildren() do if e:IsA("ParticleEmitter") then e.Enabled = false end end
+		aus(alt.teil)
 	end
 	local p = nachOrt()
 	p.CFrame = CFrame.new(pos + Vector3.new(0, KN.UEBER, 0))
@@ -182,6 +133,10 @@ function KN.nachbrand(pos: Vector3, f: number, sek: number, farbe: Color3?)
 	r.Color = ColorSequence.new(farbe or rgb(78, 72, 70), rgb(132, 126, 122))
 	r.Rate, g.Rate = W.menge(5), W.menge(6)
 	r.Enabled, g.Enabled = true, true
+	local fl, d = p:FindFirstChild("Kraterflammen", true) :: ParticleEmitter, p:FindFirstChild("Kraterdunst", true) :: ParticleEmitter
+	fl.Size = W.zahl(0.7 * f, 1.1 * f, 0.15)
+	fl.Rate, d.Rate = W.menge(6), W.menge(4)
+	fl.Enabled, d.Enabled = true, Leistung.stufe >= 2
 	table.insert(nach, { teil = p, bis = os.clock() + sek })
 end
 function KN.nachZahl(): number return #nach end
@@ -223,7 +178,7 @@ function KN.bauen(h: Werk): { [string]: (Vector3, number, Color3?, number?) -> (
 			W.ausstossen(p, "Stichflamme", 9)
 			W.ausstossen(p, "Streukugeln", 9)
 			KN.truemmer(pos, 0.8, 3, { SCHWARZ, boden or BETON })
-			Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(255, 176, 60), radius * 2, 0.4)
+			Effekte.ring(pos + Vector3.new(0, 0.3, 0), rgb(224, 196, 160), radius * 2, 0.4, 0.5)
 		end
 		local spaet = (i or 0) * KN.STREUPAUSE
 		if spaet <= 0 then
@@ -259,14 +214,14 @@ function KN.bauen(h: Werk): { [string]: (Vector3, number, Color3?, number?) -> (
 		p.CFrame = CFrame.new(pos + Vector3.new(0, 0.4, 0))
 		W.ausstossen(p, "Betonstrahl", 14)
 		Effekte.funken(pos + Vector3.new(0, 0.6, 0), rgb(255, 226, 170), 3)
-		Effekte.ring(pos + Vector3.new(0, 0.3, 0), rgb(206, 212, 224), radius, 0.25)
-		Ton.ton("rk_klack", 0.62, 1, pos, 260)
+		Effekte.ring(pos + Vector3.new(0, 0.3, 0), rgb(206, 212, 224), radius, 0.25, 0.4)
+		KN.spaet(pos, function(g) Ton.ton("rk_klack", 0.62, 1, pos, 260, g) end)
 		task.delay(0.26, function()
 			h.gross(pos, radius * 1.15, boden or BETON, 1.25)
 			W.ausstossen(p, "Betonstaub", 22)
 			KN.truemmer(pos, 1.5, 14, PLATTEN, STEIN)
-			Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(206, 212, 224), radius * 2.8, 0.5)
-			Ton.ton("rk_presse", 0.95, 0.8, pos, 280) -- Beton reißt
+			KN.druckwelle(pos, radius * 2.8, rgb(198, 194, 186))
+			KN.spaet(pos, function(g) Ton.ton("rk_presse", 0.95, 0.8, pos, 280, g) end) -- Beton reißt
 		end)
 	end
 
@@ -322,28 +277,28 @@ function KN.bauen(h: Werk): { [string]: (Vector3, number, Color3?, number?) -> (
 		h.gross(pos, radius, boden, 2.6)
 		h.pilz(pos)
 		Effekte.blitzlicht(pos + Vector3.new(0, 8, 0), rgb(255, 214, 150), 60, 1.4)
-		KN.druckwelle(pos, radius * 4.4, 0.7)
+		KN.druckwelle(pos, radius * 4.4)
 		KN.truemmer(pos, 2, 22, { SCHWARZ, rgb(84, 76, 70), rgb(120, 104, 86), rgb(58, 60, 70) })
 		KN.krater(pos, radius * 1.1, 9)
-		Ton.ton("rk_titan", 0.85, 1.2, pos, 620)
-		Ton.ton("rk_druck", 0.7, 1, pos, 460)
-		for i = 1, 3 do
-			task.delay(i * 0.14, function() Effekte.ring(pos + Vector3.new(0, 0.3 + i * 0.25, 0), if i == 2 then rgb(255, 150, 70) else rgb(255, 234, 200), radius * (2.2 + i * 0.9), 0.8) end)
-		end
+		KN.spaet(pos, function(g)
+			Ton.ton("rk_titan", 0.85, 1.2, pos, 620, g)
+			Ton.ton("rk_druck", 0.7, 1, pos, 460)
+			Ton.ton("rk_kette", 0.7, 0.6, pos, 560, g)
+		end)
+		task.delay(0.16, function() KN.druckwelle(pos, radius * 3, rgb(150, 132, 112)) end)
 		for i = 1, if Leistung.stufe >= 2 then 5 else 2 do
 			task.delay(0.55 + i * 0.17, function()
 				local w = i * 2.51
 				local da = pos + Vector3.new(math.cos(w) * radius * 0.75, 1.2, math.sin(w) * radius * 0.75)
-				Effekte.explosion(da, 6)
-				Ton.ton("rk_klein", 0.62 + i * 0.05, 0.5, da, 320)
+				Effekte.explosion(da, 6, "rakete")
+				KN.spaet(da, function(g) Ton.ton("rk_klein", 0.62 + i * 0.05, 0.5, da, 320, g) end)
 			end)
 		end
-		task.delay(0.9, function() KN.druckwelle(pos + Vector3.new(0, 14, 0), radius * 3, 0.9, rgb(255, 178, 110)) end)
 		local r = regen()
 		r.Size = Vector3.new(radius * 2.2, 2, radius * 2.2)
 		r.CFrame = CFrame.new(pos + Vector3.new(0, 26, 0))
 		for i = 1, 6 do task.delay(0.8 + i * 0.5, function() W.ausstossen(r, "Glutfall", 7) end) end
-		task.delay(1.3, function() Ton.ton("rk_fern", 0.7, 0.6, pos, 620) end)
+		task.delay(1.3, function() KN.spaet(pos, function() Ton.ton("rk_grollen", 0.8, 0.8, pos, 760, Knallton.wegFern()) end) end)
 		-- Auch wer weit weg steht, spürt ihn
 		Effekte.beben = math.min(1, Effekte.beben + 0.12 + math.clamp(1 - weg(pos) / 460, 0, 1) * 0.5)
 	end
@@ -351,26 +306,21 @@ function KN.bauen(h: Werk): { [string]: (Vector3, number, Color3?, number?) -> (
 end
 
 -- Jedes Bild (Raketenbild.luau)
-local zuletzt = 0
 function KN.bild(jetzt: number)
-	local dt = math.clamp(jetzt - zuletzt, 0, 0.05)
-	zuletzt = jetzt
-	if KN.fliegen > 0 then stueckBild(dt, jetzt) end
+	Knallbild.stueckBild()
+	KN.fliegen = Knallbild.fliegen
 	local erste = nach[1]
 	if erste and jetzt >= erste.bis then
 		table.remove(nach, 1)
-		for _, e in erste.teil:GetChildren() do if e:IsA("ParticleEmitter") then e.Enabled = false end end
+		aus(erste.teil)
 	end
 end
 -- Match vorbei
 function KN.alleWeg()
-	for _, x in stuecke do
-		x.fliegt = false
-		x.teil.Transparency = 1
-	end
+	Knallbild.leeren()
 	KN.fliegen = 0
 	for _, x in nach do
-		for _, e in x.teil:GetChildren() do if e:IsA("ParticleEmitter") then e.Enabled = false end end
+		aus(x.teil)
 	end
 	table.clear(nach)
 end

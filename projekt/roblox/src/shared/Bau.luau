@@ -638,10 +638,10 @@ function B.roboter(o: RoboterWahl): Model
 			zier(schulter, "Oberarm", Vector3.new(l1, 0.28, 0.28), STAHL, c1, METALL, ZYL)
 			zier(schulter, "Ellbogen", Vector3.new(0.34, 0.34, 0.34), dunkel, CFrame.new(ellbogen * s), METALL, BALL)
 			local c2, l2 = rohrLage(ellbogen, handP)
-			-- Der linke Arm hat einen Ellbogen (er schwingt frei), der rechte trägt starr die Waffe
+			-- Beide Arme haben einen Ellbogen; der rechte bleibt angewinkelt, solange er eine Waffe trägt (client/Regung.luau)
 			local unterarm = setzen("Unterarm" .. seite, Vector3.new(l2, 0.34, 0.34), dunkel, c2, METALL, ZYL)
 			stumm(unterarm)
-			if x < 0 then gelenk("G_EllbogenL", schulter, unterarm, CFrame.new(ellbogen * s)) else haengen(schulter, unterarm) end
+			gelenk("G_Ellbogen" .. seite, schulter, unterarm, CFrame.new(ellbogen * s))
 			lack(zier(unterarm, "Armschiene" .. seite, Vector3.new(0.3, 0.14, 0.5), o.farbe, ort(1.08 * x, 0.05, -0.16) * CFrame.Angles(0.1, 0, 0), LACK))
 			local ring = handP + (ellbogen - handP).Unit * 0.24
 			zier(unterarm, "Handgelenk", Vector3.new(0.09, 0.4, 0.4), ak, CFrame.new(ring * s) * c2.Rotation, NEON, ZYL)

@@ -59,15 +59,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 			w.stoff(nil)
 		end
 	end
-	-- Schalbeton: die Löcher der Anker, je vier im Rechteck, darunter eine dünne Kalkspur
-	local function anker(x: number, y: number, bb: number, hh: number)
-		local B, H = math.min(bb, 4.6) - 1, math.min(hh, 4) - 1
-		local f = dunkler(w.flaeche().farbe, 0.5)
-		for _, s in { -1, 1 } do
-			for _, q in { -1, 1 } do w.rund(x + s * B / 2, y + q * H / 2, 0.26, 0.03, f, GLATT) end
-			if w.stufe() >= 3 then rinnen(x + s * B / 2, y - H / 2 - 0.12, 0.3, 1, 1.2, heller(w.flaeche().farbe, 0.2)) end
-		end
-	end
 	-- Verteilerdose, von der Leitungen durchhängen
 	local function kabel(dose: Color3, leitung: Color3): Wandbau.Malt
 		return function(x: number, y: number, bb: number, hh: number)
@@ -137,7 +128,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 	local T_FENSTER: Wandbau.Ding = { n = "ladenfenster", f = ladenfenster({ c(132, 146, 134), c(164, 118, 84), c(150, 134, 104) }, c(176, 166, 146), WARM, 0.35), b = 3, h = 3, B = 4.2, H = 3.8, oft = 2.2 }
 	local T_TUER: Wandbau.Ding = { n = "stahltuer", f = b.stahltuer({ c(136, 148, 138), c(172, 126, 98), c(150, 144, 128) }, WARM), b = 3.5, h = 6.5, B = 3.5, H = 6.5, boden = true, oft = 1.4 }
 	local T_SCHADEN: Wandbau.Ding = { n = "putzschaden", f = schaden({ c(172, 124, 100), c(164, 118, 96) }), b = 2.8, h = 2, B = 5, H = 3.6, oft = 1.4 }
-	local T_ANKER: Wandbau.Ding = { n = "anker", f = anker, b = 3, h = 2.6, B = 4.6, H = 4, oft = 1.8 }
 	local T_KABEL: Wandbau.Ding = { n = "kabel", f = kabel(c(140, 136, 124), c(60, 57, 52)), b = 4, h = 1.6, B = 7, H = 2.4, oft = 0.8 }
 
 	-- ---------- Mondbasis ----------
@@ -210,7 +200,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 			kanten = true,
 			leitung = nurGanz(b.leitung({ nur = MAUERN, farbe = c(168, 158, 138), rost = c(150, 108, 80), stahl = c(140, 134, 122) })),
 			zuletzt = function() end,
-			welt = { linien = turmSockel, dinge = { T_FENSTER, T_TUER, T_ANKER, T_SCHADEN, FALLROHR, T_KABEL, D.luefter, D.schaltkasten, LEUCHTE } },
+			welt = { linien = turmSockel, dinge = { T_FENSTER, T_TUER, T_SCHADEN, FALLROHR, T_KABEL, D.luefter, D.schaltkasten, LEUCHTE } },
 			haus = { linien = function() end, dinge = { LEUCHTE, T_KABEL } },
 			nach = { [ZIEGEL] = { linien = turmSockel, dinge = { T_FENSTER, FALLROHR, T_KABEL, LEUCHTE } } },
 		},

@@ -531,6 +531,12 @@ do
 		local h = tr.Position.Y - boden
 		if h < 1.2 or h > 14 then continue end
 		if workspace:Raycast(tr.Position + V3.new(0, 0.1, 0), V3.new(0, 5, 0), strahl) then continue end
+		-- steht dort eine Säule (Schleuder im Prüfstand), kann niemand darin stehen: Ein Strahl, der in ihr beginnt, merkt das nicht
+		local drin = false
+		for _, r in { V3.new(1.5, 0, 0), V3.new(-1.5, 0, 0), V3.new(0, 0, 1.5), V3.new(0, 0, -1.5) } do
+			if workspace:Raycast(tr.Position + V3.new(0, 2.5, 0) + r, r * -1, strahl) then drin = true end
+		end
+		if drin then continue end
 		local neu = true
 		for _, o in orte do if (o.p - tr.Position).Magnitude < 5 then neu = false break end end
 		if neu then table.insert(orte, { p = tr.Position, h = h, n = t.Name .. "/" .. tostring(t.Parent and t.Parent.Name), r = Weg.raumVon(tr.Position) }) end
@@ -666,7 +672,7 @@ do
 				p = Weg.irgendwo(weiter)
 				stelle(p)
 				local t2 = M.jetzt()
-				while M.jetzt() < t2 + 60 and b.wurzel do
+				while M.jetzt() < t2 + 90 and b.wurzel do -- (der Magnetkoloss ist langsam und braucht für die 300 Studs über die Treppen 45 bis 66 s)
 					M.lauf(0.25)
 					halt() heil()
 					local k = k1()

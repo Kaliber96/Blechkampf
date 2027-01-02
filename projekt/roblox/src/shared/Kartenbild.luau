@@ -110,6 +110,13 @@ function KB.ton(name: string, alt: Enum.Material, farbe: Color3): Color3
 	local k = 1.12 / math.max(1.12, r, g, b) -- lieber den Farbton halten als hell abschneiden
 	return Color3.new(math.min(1, r * k), math.min(1, g * k), math.min(1, b * k))
 end
+-- Ein Bild kann nicht heller werden als es selbst ist. So hell sieht das eingebaute Material „alt“ in dieser Farbe höchstens aus, wenn es mit Bild gleich bleiben soll
+function KB.zeigbar(name: string, alt: Enum.Material, farbe: Color3): Color3
+	local v = StoffDaten.VARIANTEN[name]
+	if not v then return farbe end
+	local e, m, t = StoffDaten.EINGEBAUT[alt] or Color3.new(1, 1, 1), v[2] :: Color3, KB.ton(name, alt, farbe)
+	return Color3.new(math.min(farbe.R, t.R * m.R / e.R), math.min(farbe.G, t.G * m.G / e.G), math.min(farbe.B, t.B * m.B / e.B))
+end
 -- Den Stoff zeigen, der auf dem Zettel steht. Tut nichts, wenn er schon zu sehen ist
 function KB.zeigen(t: BasePart)
 	local name = t:GetAttribute(KB.STOFF) :: string?
@@ -191,8 +198,8 @@ local function spitz(t: Part)
 end
 -- Zierrat wegnehmen. Eigene Funktion, damit die Prüfung (tests/kartenbild.test.luau) ihn stattdessen nur verstecken und Teil für Teil vergleichen kann
 function KB.wegnehmen(t: BasePart) t:Destroy() end
--- Geht einmal über die fertige Karte. Nur Farbe, Stoff, Spiegelung und Durchsicht, dazu fällt flacher Zierrat weg – nie Größe, Ort oder Trefferfläche, und kein Aufruf des Zufalls der Karte
-function KB.anstreichen(ord: Instance, bild: Bild)
+-- Welcher Anstrich gilt für ein Teil? (die Regeln mit Namen zuerst)
+local function regeln(bild: Bild): (BasePart) -> Anstrich?
 	local nachName: { [string]: { Anstrich } }, nachStoff: { Anstrich } = {}, {}
 	for _, a in bild.anstrich do
 		if a.namen then
@@ -226,6 +233,20 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 		end
 		return nil
 	end
+	return function(t: BasePart): Anstrich? return finden(nachName[t.Name], t) or finden(nachStoff, t) end
+end
+-- Welche Teile nimmt KB.anstreichen gleich weg? Die Hüllen (server/Huelle.luau) dürfen sich nicht an sie anlehnen
+function KB.fort(bild: Bild?): ((BasePart) -> boolean)?
+	if not bild then return nil end
+	local finden = regeln(bild)
+	return function(t: BasePart): boolean
+		local a = finden(t)
+		return a ~= nil and a.fort == true
+	end
+end
+-- Geht einmal über die fertige Karte. Nur Farbe, Stoff, Spiegelung und Durchsicht, dazu fällt flacher Zierrat weg – nie Größe, Ort oder Trefferfläche, und kein Aufruf des Zufalls der Karte
+function KB.anstreichen(ord: Instance, bild: Bild)
+	local finden = regeln(bild)
 	local aus = bild.lampenAus
 	local alle = ord:GetDescendants()
 	-- Unsichtbare Träger für Wandbilder (server/Spruehwand.luau): Graffiti.luau malt aus ihrer Farbe die abgeplatzten Stellen. Sie bekommen die neue Farbe der Wand,
@@ -241,7 +262,7 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 		if t:IsA("BasePart") then
 			Takt.punkt()
 			if table.find(traeger, t) then continue end
-			local a = finden(nachName[t.Name], t) or finden(nachStoff, t)
+			local a = finden(t)
 			if not a then continue end
 			if a.fort then
 				-- nie etwas, worauf eine unsichtbare Hülle sitzt: Dort stieße man an Luft

@@ -19,12 +19,13 @@ Hud.BG2 = Color3.fromRGB(32, 40, 58)
 Hud.AKZENT = Glas.AKZENT
 Hud.WEISS = Color3.fromRGB(240, 244, 252)
 Hud.GRAU = Color3.fromRGB(154, 166, 191)
+Hud.BLASS = Color3.fromRGB(214, 223, 241) -- Nebensächliches auf klarem Glas: GRAU verschwindet dort vor hellem Grund
 Hud.ROT = Color3.fromRGB(255, 90, 78)
 Hud.GRUEN = Color3.fromRGB(110, 226, 110)
 Hud.BLAU = Color3.fromRGB(110, 190, 255)
 local FETT = Enum.Font.GothamBold
 local ZAHL = Enum.Font.GothamBlack -- große Zahlen: Leben, Munition, Uhr, Punkte
-local BG, AKZENT, WEISS, GRAU, ROT, GRUEN, BLAU = Hud.BG, Hud.AKZENT, Hud.WEISS, Hud.GRAU, Hud.ROT, Hud.GRUEN, Hud.BLAU
+local BG, AKZENT, WEISS, ROT, GRUEN, BLAU = Hud.BG, Hud.AKZENT, Hud.WEISS, Hud.ROT, Hud.GRUEN, Hud.BLAU
 local MITTE, LINKS, RECHTS = Enum.TextXAlignment.Center, Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 
 function Hud.neu(klasse: string, eigenschaften: { [string]: any }, eltern: Instance?): any
@@ -151,7 +152,7 @@ function Hud.bauen(hud: Frame)
 	HudBild.kopfFarbe(gesicht, ROT)
 	Glas.stufe(gesicht.k, 0)
 	lebenZahl = schrift(leben, "Zahl", 22, WEISS, LINKS, { Text = "100", Font = ZAHL, Position = UDim2.fromOffset(43, 4), Size = UDim2.fromOffset(56, 22), TextStrokeTransparency = 0.8 })
-	lebenVon = schrift(leben, "Von", 12, GRAU, LINKS, { Text = "", Position = UDim2.fromOffset(92, 9), Size = UDim2.fromOffset(40, 15), TextStrokeTransparency = 1 })
+	lebenVon = schrift(leben, "Von", 12, Hud.BLASS, LINKS, { Text = "", Position = UDim2.fromOffset(92, 9), Size = UDim2.fromOffset(40, 15) })
 	ruestText = schrift(leben, "Ruestung", 11, BLAU, RECHTS, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -31, 0, 8), Size = UDim2.fromOffset(88, 12), TextStrokeTransparency = 1 })
 	-- die Weste als Zeichnung: zwei Träger und drei Panzerplatten übereinander, so viele leuchten, wie sie Stufen hat
 	for i, x in { -21, -14 } do
@@ -182,7 +183,7 @@ function Hud.bauen(hud: Frame)
 	neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 6 }, muniName) -- „Scharfschützengewehr“ passt sonst nicht hinein
 	muni = schrift(karte, "Zahl", 34, WEISS, RECHTS, { Font = ZAHL, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -52, 1, -12), Size = UDim2.new(1, -56, 1, -26), TextStrokeTransparency = 0.8 })
 	muniSprung = neu("UIScale", { Scale = 1 }, muni)
-	muniVon = schrift(karte, "Von", 14, GRAU, LINKS, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -14), Size = UDim2.fromOffset(41, 16), TextStrokeTransparency = 1 })
+	muniVon = schrift(karte, "Von", 14, Hud.BLASS, LINKS, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -14), Size = UDim2.fromOffset(41, 16) })
 	magazin = rahmen(karte, "Magazin", BG, 1, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -26, 0, 4), ZIndex = 2 })
 	table.clear(patronen) -- sie entstehen in striche, so viele wie die Waffe braucht
 
@@ -199,16 +200,16 @@ function Hud.bauen(hud: Frame)
 	insel = rahmen(band, "Insel", BG, 0, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, 0, 1, -20), Visible = false })
 	Glas.tafel(insel)
 	kapsel = rahmen(band, "Mitte", BG, 0, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), ZIndex = 3 })
-	kapselRand = Glas.tafel(kapsel, nil, AKZENT, 0.12)
+	kapselRand = Glas.tafel(kapsel, nil, AKZENT)
 	kapselSprung = neu("UIScale", { Scale = 1 }, kapsel)
 	-- die letzten 30 Sekunden: ein Strich unter der Uhr brennt von beiden Seiten ab
 	uhrRest = rahmen(kapsel, "Rest", Glas.ACHTUNG, 0, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(0.6, 0, 0, 2), Visible = false, ZIndex = 4 })
 	uhr = schrift(kapsel, "Uhr", 21, WEISS, MITTE, { Font = ZAHL, Size = UDim2.fromScale(1, 1), ZIndex = 4, TextStrokeTransparency = 0.85 })
 	passend(uhr, 21, 11) -- „Pause“ ist in manchen Sprachen länger als die Kapsel
-	unten = schrift(band, "Unten", 13, WEISS, MITTE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 15), TextStrokeTransparency = 0.7, ZIndex = 2 })
+	unten = schrift(band, "Unten", 13, WEISS, MITTE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 15), TextStrokeTransparency = Glas.UMRISS, ZIndex = 2 })
 	passend(unten, 13, 8)
-	-- Dunkler Grund hinter der Zeile, genau so breit wie der Text: Sonst liest man sie vor Schildern und hellem Himmel nicht
-	local grund = rahmen(band, "UntenGrund", BG, 0.42, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.fromOffset(0, 18), ZIndex = 1, Visible = false })
+	-- Glas hinter der Zeile, genau so breit wie der Text: Sonst liest man sie vor Schildern und hellem Himmel nicht
+	local grund = rahmen(band, "UntenGrund", Glas.GRUND, 0.86, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.fromOffset(0, 18), ZIndex = 1, Visible = false })
 	rund(grund, 9)
 	local function breite()
 		local b = unten.TextBounds.X / math.max(0.1, unten.AbsoluteSize.Y / 15) -- Bildpunkte zurück in Maße dieser Anzeige (sie wird je Bildschirm vergrößert)
@@ -285,7 +286,7 @@ function Hud.leben(hp: number, max: number)
 		local farbe = if art == 3 then GRUEN elseif art == 2 then Glas.ACHTUNG else ROT
 		lebenLang.BackgroundColor3 = farbe
 		lebenZahl.TextColor3 = if art == 3 then WEISS else farbe
-		lebenZahl.TextStrokeTransparency = if art >= 2 then 0.8 else 0.3 -- Rot verschwimmt mit hellem Grund hinter dem Glas: dunkler Umriss
+		lebenZahl.TextStrokeTransparency = if art >= 2 then Glas.UMRISS else 0.2 -- Rot verschwimmt mit hellem Grund hinter dem Glas: dunkler Umriss
 		-- ein Viertel oder weniger: Der Kopf glüht, die Tafel bekommt einen dicken roten Rand (auch ohne Farbe zu sehen)
 		local knapp = art == 1
 		lebenRand.Color, lebenRand.Thickness = if knapp then ROT else WEISS, if knapp then 2.4 else 1.3
@@ -438,7 +439,7 @@ function Hud.munition(ammo: number, mag: number, name: string, art: string?)
 		if stufe ~= muniArt then
 			muniArt, muniFarbe = stufe, farbe
 			muni.TextColor3 = farbe
-			muni.TextStrokeTransparency = if stufe == 0 then 0.3 else 0.8
+			muni.TextStrokeTransparency = if stufe == 0 then 0.2 else Glas.UMRISS -- wie die Lebenszahl
 			-- wenig oder leer: dicker Rand in der Farbe der Zahl
 			muniRand.Color, muniRand.Thickness = farbe, if stufe == 2 then 1.3 else 2.4
 			for _, f in waffenBild.teile do f.BackgroundTransparency = if stufe == 0 then 0.55 else 0 end
@@ -633,7 +634,7 @@ local function uhrSpannung(rest: number?)
 	if art ~= uhrArt then
 		uhrArt = art
 		kapselRand.Color, kapselRand.Thickness = if art == 1 then Glas.ACHTUNG else AKZENT, if art == 0 then 1.3 elseif art == 1 then 2 else 3
-		kapsel.BackgroundTransparency = if art == 2 then 0 else 0.12
+		kapsel.BackgroundColor3, kapsel.BackgroundTransparency = if art == 2 then ROT else WEISS, if art == 2 then 0.45 else Glas.KLAR
 		uhrRest.Visible = art > 0
 		uhrRest.BackgroundColor3 = if art == 2 then ROT else Glas.ACHTUNG
 	end
@@ -746,7 +747,7 @@ function Hud.abschuss(e: any, ich: number)
 		else string.format('<font color="%s">%s</font> ist zerstört', hex(e.of), opfer)
 	-- Arabisch läuft von rechts nach links: Beginnt die Zeile mit einem arabischen Zombie-Namen, stünden Täter und Opfer vertauscht, der Pfeil zeigte aber weiter nach rechts
 	z.l.TextDirection = if e.taeter then Enum.TextDirection.LeftToRight else Enum.TextDirection.Auto
-	z.l.BackgroundColor3 = if ich > 0 then Color3.fromRGB(24, 66, 44) elseif ich < 0 then Color3.fromRGB(88, 26, 30) else Glas.GRUND
+	z.l.BackgroundColor3 = if ich > 0 then Color3.fromRGB(96, 255, 160) elseif ich < 0 then Color3.fromRGB(255, 84, 88) else Glas.GRUND
 	z.rand.Color = if ich > 0 then GRUEN elseif ich < 0 then ROT else WEISS
 	z.rand.Thickness = if ich ~= 0 then 2.4 else 1.3 -- was einen selbst betrifft, hat einen dicken Rand
 	if e.taeter then

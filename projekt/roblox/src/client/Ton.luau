@@ -183,6 +183,23 @@ local NEU: { [string]: Eintrag } = {
 	fx_prasseln = { id = { 9114221862, 9114221264 }, hoehe = 0.95, laut = 1.6, ersatz = { "schwer", 1, 0.3 } },
 	fx_graben = { id = { 9114221862 }, hoehe = 0.62, laut = 1.5, ersatz = { "schwer", 0.6, 0.3 } },
 	-- ===== Ende Block „Effekte überall“ =====
+	-- ===== Anfang Block „Krieg“ (Knallton.luau, Raketenbild.luau, Rkfinale.luau) – Granaten und Explosionen überall: kn_ · nur Raketenkrieg: rk_ =====
+	-- Alle Nummern: Konto ProSoundEffects, frei für jeden Spieler. Mit * = in diesem Spiel schon geprüft; die anderen sind nach der Beschreibung im Shop gewählt und
+	-- im echten Studio noch nicht gehört. kn_ lädt jeder ganz zuletzt (T.fxLaden), rk_ erst mit dem ersten Raketenkrieg.
+	kn_riss = { id = { 9116973350, 9116973593 }, laut = 1.1, ersatz = { "schwer", 1.2, 0.6 } }, -- * trockener, harter Schlag obenauf
+	kn_druck = { id = { 9120769331 }, laut = 1.3, ersatz = { "schwer", 0.4 } }, -- * Druckwelle, fast nur Bass
+	kn_splitter = { id = { 9114221264, 9114221862 }, hoehe = 1.35, laut = 1.6, ersatz = { "schwer", 1.5, 0.35 } }, -- * Splitter und Steinchen schlagen auf
+	kn_hall = { id = { 9125484511, 9125484367 }, hoehe = 1.15, laut = 1.1, ersatz = { "knall", 0.35, 0.4 } }, -- * rollt draußen nach
+	kn_geroell = { id = { 9118693818, 9114221862 }, laut = 1.4, ersatz = { "schwer", 1.3, 0.3 } }, -- loses Geröll, 1,6 s (zweite *): Es rieselt von der Decke
+	kn_eis = { id = { 9114863352, 9119651814 }, laut = 1.5, ersatz = { "treffer", 2, 0.4 } }, -- Eiswürfel prasseln auf den Boden, 1,8 s (zweite *)
+	kn_rollen = { id = { 9113652142, 9117911726 }, hoehe = 0.72, laut = 1.1, ersatz = { "leer", 0.8, 0.4 } }, -- kleine harte Dinge hüpfen und kommen zur Ruhe, 3,4 s (zweite *)
+	kn_klingeln = { id = { 9113031196 }, hoehe = 0.9, laut = 0.5, ersatz = { "treffer", 2.4, 0.1 } }, -- hoher, dünner Ton: Die Ohren klingeln
+	rk_grollen = { id = { 9113169432, 9113169435, 9113169264 }, laut = 1.6, ersatz = { "knall", 0.3, 0.5 } }, -- Artillerie aus der Ferne: dumpfes Wummern, 7 bis 20 s
+	rk_kette = { id = { 9114362114, 9114361853 }, laut = 1.6, ersatz = { "knall", 0.7, 0.8 } }, -- mehrere dumpfe Schläge dicht hintereinander, 2,5 s
+	rk_einsturz = { id = { 9113215872 }, laut = 1.6, ersatz = { "schwer", 0.35, 0.8 } }, -- Lawine aus schweren Brocken, 6 s
+	rk_aechzen = { id = { 9119388404, 9116550501 }, laut = 1.5, ersatz = { "schwer", 0.3, 0.5 } }, -- dicker Stahl biegt sich, 8 und 2,4 s
+	rk_ueberlast = { id = { 9113031196 }, hoehe = 0.62, laut = 0.9, ersatz = { "treffer", 0.6, 0.3 } }, -- schwillt an und steigt: Der Reaktor geht durch
+	-- ===== Ende Block „Krieg“ =====
 }
 T.NEU = NEU
 -- Zweitnamen für dieselben Töne
@@ -294,6 +311,7 @@ function T.vorladen(ids: { number }): number
 	return fehlt
 end
 function T.istBereit(id: number): boolean return bereit[id] ~= nil end
+function T.aufnahme(id: number): Sound? return bereit[id] end -- die geladene Vorlage (Zmklang.luau macht sich eigene Kopien davon)
 -- Einzelne Töne schon vor ihrem Auftritt laden (die des Raketenkriegs kommen sonst erst mit dessen erstem Match, der Truhenfilm braucht ein paar davon)
 function T.nameVorladen(namen: { string })
 	local ids: { number } = {}
@@ -330,11 +348,12 @@ function T.zahl(): number return laufend end -- für die Prüfungen
 -- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
 local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
 local KURZ: { [string]: boolean } = { kling = true, treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true,
-	fw_knall = true, fw_bass = true } -- im Finale platzen acht Sterne in anderthalb Sekunden: Je vier Sekunden gezählt, verdrängten sie ihr eigenes Prasseln und alle fx_-Töne der Halle
+	fw_knall = true, fw_bass = true, kn_riss = true, kn_druck = true } -- im Finale platzen acht Sterne in anderthalb Sekunden: Je vier Sekunden gezählt, verdrängten sie ihr eigenes Prasseln und alle fx_-Töne der Halle
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
 local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true, rk_truemmer = true, rk_flak = true, rk_fern = true,
 	ab_glut = true, ab_konfetti = true, ab_blasen = true, ab_gold = true, ab_frost = true, fw_steigen = true, fw_fern = true, fw_prasseln = true,
-	rk_presse = true, rk_dampf = true, rk_lift = true, rk_schrott = true }
+	rk_presse = true, rk_dampf = true, rk_lift = true, rk_schrott = true,
+	kn_splitter = true, kn_hall = true, kn_geroell = true, kn_rollen = true, kn_eis = true, kn_klingeln = true, rk_aechzen = true }
 for name in NEU do
 	if string.sub(name, 1, 7) == "portal_" then KURZ[name] = true end -- laufen beim Matchstart viele zugleich hindurch, darf das keine Schüsse verdrängen
 	if string.sub(name, 1, 3) == "fx_" then NEBEN[name] = true end -- Effekte überall: verdrängen im Gefecht nie einen Schuss
@@ -342,7 +361,7 @@ end
 NEBEN.fx_ping = true
 T.NEBEN = NEBEN -- für die Prüfungen
 -- So viele Stimmen statt der üblichen vier: Acht Heuler schlagen in zwei Sekunden ein, keiner soll den vorigen abschneiden
-local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8, fw_knall = 6 }
+local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8, fw_knall = 6, knall = 6, rk_einsturz = 2, rk_grollen = 3, rk_kette = 3 }
 -- Raketenkrieg (client/Rkstimmung.luau setzt T.deckel je Grafik-Stufe): Klingen schon so viele, fallen die leisen Töne der Schlacht weg, ab dem 1,3-Fachen
 -- alle, ab dem 1,6-Fachen auch die ganz großen Einschläge. Immer zu hören sind nur Alarm und Sirene. Schüsse, Treffer und Menüs gehören nicht dazu
 T.deckel = nil :: number?
@@ -359,6 +378,10 @@ local IN_DER_ARENA: { [string]: boolean } = {
 	schritt = true, rutschen = true, magRein = true, durchladen = true, patrone = true, pumpe = true, zombie_tot = true, zombie_laut = true, vorbei = true,
 }
 local schrittPause = 0
+-- Zombiemodus: Solange hier Zmklang.luau steht, kommen Stöhnen, Schritte und Tod der Zombies von dort. Leer = alles wie bisher
+T.zm = nil :: any
+T.schussAb, T.zeichenAb = -9, -9 -- wann zuletzt geschossen wurde und ein Zeichen klang, das man nie überhören darf: Dann treten die Zombies zurück
+local ZEICHEN: { [string]: boolean } = { kling = true, rk_alarm = true, geladen = true, leer = true }
 -- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
@@ -386,8 +409,9 @@ T.anker = tonAnker
 
 -- name: aus TOENE, NEU oder ALIAS. tempo wirkt nicht auf eigene Töne des Besitzers (sie haben ihre Tonhöhe schon).
 -- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst T.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
+-- klangweg: eigene Gruppe (Knallton.luau: nah hart, fern dumpf); ohne Angabe Kampf oder Effekte wie immer.
 -- Gibt zurück, was gespielt wurde (für Tests).
-function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
+function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?, klangweg: SoundGroup?): Sound?
 	local name = ALIAS[name0] or name0
 	local e = TOENE[name] or NEU[name] or EINGEBAUT[name]
 	if not e then return nil end
@@ -407,6 +431,7 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 	if laufend >= 16 and (neben or (schuss and hoerbar < 0.15)) then return nil end
 	if deckelVoll(name, hoerbar) then return nil end
 	if name == "rutschen" then schrittPause = os.clock() + 0.6 end
+	if schuss and hoerbar > 0.12 then T.schussAb = os.clock() elseif ZEICHEN[name] then T.zeichenAb = os.clock() end
 
 	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
 	local hoechstens = STIMMEN[name] or (if schuss then 8 else 4)
@@ -460,7 +485,6 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		if k then k:Destroy() end
 		k = (s :: Sound):Clone()
 		k.Name = name
-		k.SoundGroup = if ort or schuss or IN_DER_ARENA[name] then kampfGruppe else effektGruppe
 		if ort then
 			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
 			k.RollOffMinDistance = 6
@@ -475,6 +499,8 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		if anker and anker:IsA("Attachment") then anker.Position = ort end -- der Klotz liegt im Nullpunkt: Lage am Klotz = Lage in der Welt
 		k.RollOffMaxDistance = reich
 	end
+	local weg = klangweg or (if ort or schuss or IN_DER_ARENA[name] then kampfGruppe else effektGruppe)
+	if k.SoundGroup ~= weg then k.SoundGroup = weg end
 	k.PlaybackSpeed = t
 	k.Volume = math.clamp(l, 0, 3)
 	k.TimePosition = 0
@@ -813,6 +839,8 @@ local function schritte()
 				f.weg = 0
 				if eigen then
 					if jetzt >= taktBis then eigenerSchritt(tempo) end
+				elseif f.zombie and T.zm then
+					T.zm.schritt(m, p - Vector3.new(0, 2, 0), tempo)
 				else
 					local hoehe = boden[1] * (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
 					T.ton("schritt", hoehe, 0.4 * boden[2] * (if tempo < 11 then 0.4 else 1), p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
@@ -821,7 +849,7 @@ local function schritte()
 		end
 		if f.zombie and jetzt >= f.laut then
 			f.laut = jetzt + 4 + math.random() * 6
-			if f.hum.Health > 0 then T.ton("zombie_laut", 0.85 + math.random() * 0.3, 0.45, p, T.SCHRITT_WEIT) end
+			if f.hum.Health > 0 and not T.zm then T.ton("zombie_laut", 0.85 + math.random() * 0.3, 0.45, p, T.SCHRITT_WEIT) end
 		end
 	end
 end
@@ -857,7 +885,7 @@ end
 function T.fxLaden()
 	local ids: { number }, schon: { [number]: boolean } = {}, {}
 	for name, e in NEU do
-		if string.sub(name, 1, 3) == "fx_" then
+		if string.sub(name, 1, 3) == "fx_" or string.sub(name, 1, 3) == "kn_" then
 			for _, id in e.id do
 				if not schon[id] then
 					schon[id] = true
@@ -877,7 +905,7 @@ function T.start()
 		end
 		for name, e in NEU do
 			if string.sub(name, 1, 3) == "rk_" or e.spaeter then continue end -- erst im Raketenkrieg (T.stand) oder auf Zuruf
-			if string.sub(name, 1, 3) == "fx_" then continue end -- zuletzt (unten)
+			if string.sub(name, 1, 3) == "fx_" or string.sub(name, 1, 3) == "kn_" then continue end -- zuletzt (unten)
 			for _, id in e.id do table.insert(if KURZ[name] then dran else danach, id) end
 		end
 		local fehlt = T.vorladen(dran) + T.vorladen(danach)

@@ -10,7 +10,6 @@ local Ho = require(script.Parent.Horizont)
 local Ra = require(script.Parent.Raum)
 local DT = require(script.Parent.Detail)
 local HU = require(script.Parent.Huelle)
-local SW = require(script.Parent.Spruehwand)
 local IN = require(script.Parent.Innen)
 local KB = require(RS.Shared.Kartenbild)
 local ZmWege = require(script.Parent.ZmWege) -- die Zombie-Karte „Sperrwerk“ hat mehrere Ebenen: Steht sie, beantwortet ZmWege alle Fragen nach Wegen
@@ -18,6 +17,7 @@ local ZmBau = require(script.Parent.ZmBau)
 local RkWege = require(script.Parent.RkWege) -- das Raketenfeld hat Gräben und einen Tunnel: ebenso eigene Wege mit Höhe
 local RkBau = require(RS.Shared.RkBau)
 local RkRaum = require(RS.Shared.RkRaum)
+local SG = require(script.Parent.Sprengung) -- Löcher durch Explosionen
 local SP = require(script.Parent.Spielereien) -- kleine Dinge zum Entdecken an freien Wänden
 
 local K = {}
@@ -844,6 +844,7 @@ local function bauenEbenen(m: any, sanft: boolean?)
 	if not steht then ord.Parent = workspace end
 	K.ordner, K.aktuell, K.netz = ord, m, nil
 	table.clear(offen)
+	SG.karte(ord, if m.zm then "zm" elseif m.rk then "rk" else "karte", alle, function() return SP.liste("karte") end)
 	SP.karte(K, ord, m, alle, sanft)
 	return m
 end
@@ -891,7 +892,7 @@ local function bauenFeld(m: any, sanft: boolean?)
 	end
 	Ho.bauen(deko, m.th, W, H, Ku.zufallFuer(m.n, 9300), true, function() return true end)
 	-- Alles Sichtbare bekommt eine Hitbox (nur unter freiem Himmel; in Gräben und im Tunnel ist nichts Loses dicker als 0,6)
-	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n })
+	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n, fort = KB.fort(KB.fuer(m.n)) })
 	m.huellen = HU.grundriss(m.formen)
 	local sm = STIMMUNG[m.th]
 	local luft = zier(deko, "Luft", Vector3.new(400, 1, 400), Vector3.new(0, 34, 0), Color3.new(), Enum.Material.SmoothPlastic)
@@ -936,6 +937,7 @@ local function bauenFeld(m: any, sanft: boolean?)
 	if not steht then ord.Parent = workspace end
 	K.ordner, K.aktuell, K.netz = ord, m, RkWege.netz
 	table.clear(offen)
+	SG.karte(ord, if m.zm then "zm" elseif m.rk then "rk" else "karte", alle, function() return SP.liste("karte") end)
 	SP.karte(K, ord, m, alle, sanft)
 	return m
 end
@@ -1088,11 +1090,10 @@ rohbau = function(nr: number, karte: any?, sanft: boolean?): any
 	Ku.zierde(deko, ord, m, th, m.th, akz, bodenfarbe)
 	DT.bauen(deko, m, m.th, th.night == true, akz, Ku.zufallFuer(m.n, 9001 + (if m.wurf then m.wurf[2] else 0)), WD.TEAM)
 	Ra.freiraeumen(deko)
-	SW.bauen(ord, deko, m, m.th, Ku.zufallFuer(m.n, 9600)) -- Plätze für gesprühte Wandbilder: Erst jetzt steht fest, wo noch Wand frei ist
 	local bild = if m.rk then nil else KB.fuer(m.n)
 	local innen = IN.bauen(ord, deko, m, th.night == true, bild) -- begehbare Häuser: nach den Wandbildern, damit dort keine hängen, und vor den Hüllen
 	-- Alles Sichtbare bekommt eine Hitbox. Die Hüllen stehen direkt in der Karte, also auch beim sanften Umbau sofort
-	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n })
+	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n, fort = KB.fort(bild) })
 	m.huellen = HU.grundriss(m.formen)
 	-- Lampen, damit Nachtkarten spielbar hell sind
 	-- Nur bei Nacht nötig (am Tag reicht das Sonnenlicht) und weit gesetzt: jede Lampe kostet Rechenzeit auf jedem Teil in ihrer Reichweite
@@ -1168,6 +1169,7 @@ rohbau = function(nr: number, karte: any?, sanft: boolean?): any
 			l:Destroy()
 		end)
 	end
+	SG.karte(ord, if m.zm then "zm" elseif m.rk then "rk" else "karte", alle, function() return SP.liste("karte") end)
 	SP.karte(K, ord, m, alle, sanft)
 	return m
 end
@@ -1196,8 +1198,8 @@ end
 function K.imMauerwerk(pos: Vector3): boolean
 	local m = K.aktuell
 	if not m then return false end
-	if ZmWege.an then return ZmWege.imFesten(pos) end
-	if RkWege.an then return RkWege.imFesten(pos) end
+	if ZmWege.an then return ZmWege.imFesten(pos) and not SG.frei(pos) end
+	if RkWege.an then return RkWege.imFesten(pos) and not SG.frei(pos) end
 	local px, pz = pos.X + m.w / 2, pos.Z + m.h / 2
 	-- (pos.Y < 0.5: Die Mitte steckt im oder unter dem Boden – ehrlich liegt sie nie unter 1,1. Dort stehen keine Mauern im Weg, so ging es unter jeder hindurch bis zum Gegner)
 	if pos.Y < 0.5 or px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
@@ -1205,13 +1207,13 @@ function K.imMauerwerk(pos: Vector3): boolean
 		if pos.Y > p[5] + 0.3 and pos.Y < p[6] - 0.3 then
 			if p[7] == "rund" or p[7] == "fass" then
 				local r = math.min(p[3], p[4]) / 2 - 0.3
-				if r > 0 and (px - p[1] - p[3] / 2) ^ 2 + (pz - p[2] - p[4] / 2) ^ 2 < r * r then return true end
+				if r > 0 and (px - p[1] - p[3] / 2) ^ 2 + (pz - p[2] - p[4] / 2) ^ 2 < r * r then return not SG.frei(pos) end
 			elseif px > p[1] + 0.5 and px < p[1] + p[3] - 0.5 and pz > p[2] + 0.5 and pz < p[2] + p[4] - 0.5 then
-				return true
+				return not SG.frei(pos) -- dort kann ein Loch sein
 			end
 		end
 	end
-	return HU.darin(m.formen or {}, pos)
+	return HU.darin(m.formen or {}, pos) and not SG.frei(pos)
 end
 
 -- Startpunkt: frei und möglichst weit weg von den Punkten in „meiden“. seite: 0 links, 1 rechts, nil überall

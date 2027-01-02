@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local X = require(RS.Shared.RkZusatz)
+local RkFeld = require(RS.Shared.RkFeld)
 local Bau = require(RS.Shared.Bau)
 local S = require(RS.Shared.Sprache)
 local Form = require(RS.Shared.Form)
@@ -120,6 +121,10 @@ local function modell(name: string): Model
 	m.Parent = ordner()
 	return m
 end
+-- Alles am Boden folgt dem Gelände: In Gräben und Trichtern liegt es unten, nicht darüber. (Im Tunnel nennt der Server die Höhe selbst.)
+local function amBoden(p: Vector3): Vector3
+	return if p.Y < -0.5 then p else Vector3.new(p.X, RkFeld.boden(p.X, p.Z), p.Z)
+end
 local function scheibe(eltern: Instance, name: string, pos: Vector3, r: number, hoch: number, farbe: Color3, durch: number, mat: Enum.Material?): Part
 	local p = W.teil(name, Enum.PartType.Cylinder, mat or GLATT)
 	p.Color, p.Transparency = farbe, durch
@@ -135,6 +140,7 @@ local function kranz(eltern: Instance, name: string, pos: Vector3, r: number, ho
 		p.Color = farbe
 		p.Size = Vector3.new(2 * r * math.tan(PI / n) * voll, 0.12, dick)
 		p.CFrame = CFrame.new(pos + Vector3.new(0, hoch, 0)) * CFrame.Angles(0, i * 2 * PI / n, 0) * CFrame.new(0, 0, -(r - dick / 2))
+		if pos.Y > RkFeld.UNTEN + 1 then p.CFrame += Vector3.new(0, RkFeld.boden(p.Position.X, p.Position.Z) - pos.Y, 0) end
 		p.Parent = eltern
 		l[i] = p
 	end
@@ -162,7 +168,7 @@ local WARNFARBE: { [string]: Color3 } = { strom = STROM, regen = ROT, moerser = 
 local function warnkreis(e: any)
 	local r, sek = tonumber(e.r) or 3, tonumber(e.sek) or 1
 	local farbe = WARNFARBE[e.art] or ROT
-	local pos = Vector3.new(e.pos.X, 0, e.pos.Z)
+	local pos = amBoden(e.pos)
 	local m = modell("Warnkreis")
 	m:SetAttribute("Art", e.art)
 	scheibe(m, "Flaeche", pos, r, 0.08, farbe, 0.62)
@@ -562,7 +568,7 @@ local function duesenBild(e: any)
 end
 local function feldBild(e: any)
 	local K = X.KOM[2]
-	local pos = Vector3.new(e.pos.X, 0, e.pos.Z)
+	local pos = amBoden(e.pos)
 	local m = modell("Reparaturfeld")
 	local F = teamFarbe(e.team)
 	scheibe(m, "Flaeche", pos, K.r, 0.07, GRUEN, 0.8)
@@ -636,7 +642,7 @@ local function drohne(e: any)
 		-- Suchwellen über den Boden, so weit wie sie wirklich reicht
 		if x * X.KOM[3].sek >= wellen * 2 and wellen < 3 then
 			wellen += 1
-			Effekte.ring(Vector3.new(e.pos.X, 0.6, e.pos.Z), F, X.KOM[3].weit * 2, 1.2)
+			Effekte.ring(amBoden(e.pos) + Vector3.new(0, 0.6, 0), F, X.KOM[3].weit * 2, 1.2)
 		end
 	end)
 end
@@ -815,7 +821,7 @@ local function tafelnBauen()
 	Hud.imWeg.rkLage = { rang = 3, o = reihe }
 	for i = 1, 3 do
 		local f = Werk.neu("Frame", { Name = "Tafel" .. i, LayoutOrder = i, Visible = false, ZIndex = 3 }, reihe)
-		Glas.tafel(f, 10, Glas.AKZENT, Glas.FENSTER)
+		Glas.tafel(f, 10, Glas.AKZENT)
 		local bild = Werk.neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(0, 22, 1, 0), ZIndex = 4 }, f)
 		local name = Werk.text(f, "", UDim2.fromOffset(31, 0), UDim2.new(1, -101, 1, 0), 14, WEISS, 4, true)
 		local zahl = Werk.text(f, "", UDim2.new(1, -69, 0, 0), UDim2.new(0, 62, 1, 0), 14, GOLD, 4)
@@ -962,10 +968,10 @@ local EREIGNIS: { [string]: (any) -> () } = {
 	rk_ware = Kaufbau.ereignis, -- Waren aus shared/RkWaren.luau
 	rk_kreis = function(e)
 		warnkreis(e)
-		if e.art == "regen" then klumpen(Vector3.new(e.pos.X, 0, e.pos.Z), tonumber(e.sek) or 1.5) end
+		if e.art == "regen" then klumpen(amBoden(e.pos), tonumber(e.sek) or 1.5) end
 	end,
-	rk_strom = function(e) schlag(Vector3.new(e.pos.X, 0, e.pos.Z), e.r) end,
-	rk_fall = function(e) aufschlag(Vector3.new(e.pos.X, 0, e.pos.Z)) end,
+	rk_strom = function(e) schlag(amBoden(e.pos), e.r) end,
+	rk_fall = function(e) aufschlag(amBoden(e.pos)) end,
 	rk_wetter = wetterEreignis,
 	rk_kiste = kisteEreignis,
 	rk_nebel = function(e) Raketenbild.rauch(e.pos, e.r, e.sek) end,
@@ -994,7 +1000,7 @@ local EREIGNIS: { [string]: (any) -> () } = {
 	end,
 	rk_not = function(e)
 		Effekte.ring(e.pos + Vector3.new(0, 0.6, 0), ORANGE, 40, 0.9)
-		Ton.ton("rk_alarm", 0.7, 0.6, e.pos + Vector3.new(0, 12, 0), 260)
+		Ton.ton("rk_alarm", 0.7, 0.6, e.pos + Vector3.new(0, 12, 0), 260, Ton.effekte)
 	end,
 	rk_ueber = function(e)
 		wetter.soll = "ueber"

@@ -46,8 +46,16 @@ end
 -- Eine Runde mit diesen Einstellungen aus dem Menü spielen und darin etwas messen
 local function messen(modus: string, mehr: any, was: (any) -> any): any
 	local w = SW.sauber(modus, { mehr = mehr }, true)
-	for id, v in mehr do assert(SW.mehrWert(w, id) == v, modus .. ": " .. id .. " steht nicht im Menü") end
-	naechste = { modus = modus, karte = 2, regeln = SW.satz(modus, w, true) }
+	local satz = SW.satz(modus, w, true)
+	for id, v in mehr do
+		if modus == "zm" then
+			assert(SW.mehrWert(w, id) ~= v, id .. " steht bei den Zombies noch im Menü")
+			if satz then satz[id] = v end -- trotzdem hineingeschmuggelt: Der Server darf es nicht beachten
+		else
+			assert(SW.mehrWert(w, id) == v, modus .. ": " .. id .. " steht nicht im Menü")
+		end
+	end
+	naechste = { modus = modus, karte = 2, regeln = satz }
 	assert(bis(function() return stand[ich].phase == "spiel" and Kampf.von(ich) ~= nil end, 20), modus .. " beginnt nicht")
 	M.lauf(0.6, ruhe)
 	local r = was(Kampf.von(ich))
@@ -129,21 +137,26 @@ abschnitt("Zombies", function()
 	end
 	local a = messen("zm", {}, lesen)
 	local b = messen("zm", { zmStart = 5000, zmPreise = 50, zmStrom = true, zmTempo = 150 }, lesen)
-	pruefe("Startpunkte: 5.000 mehr", b.punkte == a.punkte + 5000, a.punkte .. " / " .. b.punkte)
-	pruefe("Preise: halb, und der Spieler sieht denselben Preis", b.tuer ~= nil and math.abs(b.tuer - a.tuer / 2) <= 5 and b.mal == 0.5 and a.mal == nil, tostring(a.tuer) .. " / " .. tostring(b.tuer))
-	pruefe("Strom von Anfang an", not a.strom and b.strom == true and b.stromStand == true)
-	pruefe("Tempo der Zombies: anderthalbfach", a.tempo ~= nil and b.tempo ~= nil and math.abs(b.tempo / a.tempo - 1.5) < 0.35, string.format("%.1f / %.1f", a.tempo or 0, b.tempo or 0))
+	pruefe("Zombies: Startpunkte, Preise, Strom und Tempo sind für alle gleich, auch wenn sie jemand verlangt", b.punkte == a.punkte and b.tuer == a.tuer and a.tuer ~= nil and b.mal == nil and a.mal == nil and not a.strom and not b.strom
+		and a.tempo ~= nil and b.tempo ~= nil and b.tempo / a.tempo < 1.35, a.punkte .. " / " .. b.punkte .. ", " .. tostring(a.tuer) .. " / " .. tostring(b.tuer) .. string.format(", %.1f / %.1f", a.tempo or 0, b.tempo or 0))
 	local function heilt(k: any): number
-		k.hp, k.letzterSchaden = 20, M.jetzt()
-		M.lauf(8, function()
-			ruhe()
-			k.letzterSchaden = math.min(k.letzterSchaden, M.jetzt())
-		end)
-		return k.hp - 20
+		k.hp, k.letzterSchaden = k.maxHp * 0.4, M.jetzt()
+		k.hum.Health = k.hp
+		local vor = k.hp
+		M.lauf(2, ruhe)
+		local gleich = k.hp
+		M.lauf(6, ruhe)
+		return if gleich > vor + 0.5 and gleich < k.maxHp then -1 else k.hp - vor
 	end
-	local n, keine = messen("zm", {}, heilt), messen("zm", { heilen = "keine" }, heilt)
-	pruefe("Von selbst heilen (zm): normal ja, „Gar nicht“ nein", n > 15 and keine == 0, string.format("%.0f / %.0f", n, keine))
+	local n, l, s = messen("dm", {}, heilt), messen("dm", { heilen = "langsam" }, heilt), messen("dm", { heilen = "schnell" }, heilt)
+	pruefe("Von selbst heilen (dm): normal gar nicht, langsam ein wenig, schnell ganz; nie gleich nach einem Treffer", n == 0 and l > 5 and l < 30 and s >= 55, string.format("%.0f / %.0f / %.0f", n, l, s))
+	local bot = messen("tdm", { heilen = "schnell" }, function()
+		for _, k in Kampf.liste do if k.bot then return heilt(k) end end
+		return 0
+	end)
+	pruefe("… auch Bots", bot > 20, bot)
 end)
+
 -- Die gemeinsamen Einstellungen: in jeder Spielart, die sie anbietet, einmal normal und einmal geändert gemessen
 abschnitt("Alle Spielarten", function()
 	local NEU: { [string]: any } = { leben = 200, tempo = 150, sprung = 200, schwerkraft = 50, nachladen = 50, munition = "doppelt", wieder = 8, schaden = 200, nurKopf = true }
@@ -163,7 +176,7 @@ abschnitt("Alle Spielarten", function()
 		local w = R.waffe(k.wi, k.att) -- (Waffe und Aufsätze sind gelost: Verglichen wird mit ihren eigenen Werten)
 		return { leben = k.maxHp, tempo = k.werte.spd / w.spd, sprung = k.hum.JumpHeight, schwerkraft = workspace.Gravity, nachladen = k.werte.reload / w.reload, munition = k.werte.mag / w.mag, wieder = Kampf.wiederSek(k), schaden = hieb, nurKopf = hieb }
 	end
-	for _, modus in { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" } do
+	for _, modus in { "dm", "tdm", "gg", "bz", "kl", "rk" } do
 		local w1, w2, da = {}, {}, {}
 		for _, q in SW.MEHR[modus] do
 			local v = NEU[q.id]
@@ -204,7 +217,7 @@ abschnitt("Alle Spielarten", function()
 		return { hieb = hieb or 0, runde = stand[ich].runde }
 	end
 	local a, b = messen("zm", {}, zombie), messen("zm", { schaden = 200, startWelle = 10 }, zombie)
-	pruefe("Zombies: doppelter Schaden, Beginn in Welle 10", a.hieb > 0 and math.abs(b.hieb / a.hieb - 2) < 0.1 and a.runde == 1 and b.runde == 10, a.hieb .. " / " .. b.hieb .. ", Welle " .. tostring(b.runde))
+	pruefe("Zombies: Schaden und erste Welle immer normal", a.hieb > 0 and math.abs(b.hieb / a.hieb - 1) < 0.05 and a.runde == 1 and b.runde == 1, a.hieb .. " / " .. b.hieb .. ", Welle " .. tostring(b.runde))
 end)
 pruefe("Keine Warnung", #M.warnungen == 0, M.warnungen[1])
 print(if ok then "regelneu: alle " .. n .. " Prüfungen bestanden" else "regelneu: FEHLER")

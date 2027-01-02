@@ -7,6 +7,7 @@
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
+local Hauszier = require(script.Parent.Hauszier)
 local Wandbau = require(script.Parent.Wandbau)
 local Wandpolar, Wandneon = require(script.Parent.Wandpolar), require(script.Parent.Wandneon)
 local Wandrost, Wandstadt = require(script.Parent.Wandrost), require(script.Parent.Wandstadt)
@@ -21,11 +22,14 @@ local MW = {}
 MW.TEILE = { 0, 900, 3400 } -- Teile je Stufe (Niedrig, Mittel, Hoch)
 MW.GROSS = 1.3 -- auf den großen Karten (ab 300 Studs breit) entsprechend mehr
 MW.INNEN = 0.68 -- so viel davon bekommen zuerst die Wände mitten im Spielfeld, an denen man vorbeiläuft; der Rest ist für die Mauer rundherum
+MW.VORRANG = 1.4 -- begehbare Häuser kommen vor gleich großen Wänden dran …
+MW.JEHAUS = { 0, 70, 260 } -- … und bringen so viele Teile je Stufe mit, damit den Wänden nichts fehlt
 MW.TAFELN, MW.LEITUNG = { 0, 0.93, 0.72 }, { 0, 0.97, 0.86 } -- nur bei neuem Aussehen: Bis zu diesen Anteilen des Vorrats dürfen je Stufe Tafeln und danach die Leitung bauen
 MW.leer = 0 -- so viele große Wände (über 60 Quadrat-Studs) haben keine Fugen und keine Tafeln
 MW.WEIT = 0.6 -- weiter ragt nichts von der Mauer ab (ab da bräuchte es auf dem Server einen festen Körper, siehe Huelle.luau)
 MW.DREHT = { 0, 2, 6 } -- so viele Ventilatoren drehen sich zugleich: die nächsten
 MW.teile, MW.flaechen, MW.dinge, MW.gefunden = 0, 0, 0, 0
+MW.haus = 0 -- davon Rahmen, Läden und Dachreihen an begehbaren Häusern (Hauszier.luau)
 MW.fertig = false
 MW.sekunden = 0 -- so lange hat das Bauen gerechnet
 MW.kosten = {} :: { [string]: number } -- Teile je Art von Ding, zum Nachmessen
@@ -106,7 +110,7 @@ end
 local F: Flaeche
 local STOFFE: { [string]: string } = {} -- Stoffe mit echten Bildern für diese Karte (Kartenbild.luau: mauerwerk.stoffe)
 local auf: string? = nil -- gesetzt = alles, was gerade entsteht, bekommt diesen Stoff
--- Kanten: Zwei Platten, die übereinander liegen und deren Seiten zufällig in derselben Ebene enden, flimmern dort. Auf Karten, deren Stil es will (Aussehen.kanten), merkt sich
+-- Kanten: Zwei Platten, die übereinander liegen und deren Seiten zufällig in derselben Ebene enden, flimmern dort. Darum merkt sich
 -- der Stift jede gerade Platte; endet eine neue in der Ebene einer alten und decken sich die Flächen, wird die neue an dieser Seite 0,014 Studs kürzer.
 local kanten: { [number]: { { number } } }? = nil
 local FACH, RUECK = 0.007, 0.014 -- näher als 0,006 flimmert
@@ -467,22 +471,7 @@ local function leiterbahn(x: number, y: number, b: number, h: number)
 	end
 end
 
--- Stein: Mäanderband, Riss, Moos
-local function maeander(x: number, y: number, b: number, _h: number)
-	local f, d = dunkler(F.farbe, 0.34), 0.13
-	local n = math.floor((b - 0.4) / 1.3)
-	local l = n * 1.3
-	k(x, y + 0.62, l, 0.16, 0.12, heller(F.farbe, 0.18))
-	k(x, y - 0.62, l, 0.16, 0.12, heller(F.farbe, 0.18))
-	for i = 1, n do
-		local mx = x - l / 2 + (i - 0.5) * 1.3
-		k(mx - 0.5, y, d, 0.86, 0.06, f)
-		k(mx - 0.06, y + 0.37, 0.88, d, 0.06, f)
-		k(mx + 0.32, y + 0.06, d, 0.62, 0.06, f)
-		k(mx + 0.1, y - 0.18, 0.44, d, 0.06, f)
-		k(if i < n then mx + 0.35 else mx + 0.1, y - 0.4, if i < n then 0.9 else 0.44, d, 0.055, f)
-	end
-end
+-- Stein: Riss, Moos
 local function riss(farbe: ((f: Color3) -> Color3)?): (number, number, number, number) -> ()
 	return function(x: number, y: number, b: number, h: number)
 		h = math.min(h - 0.3, 6)
@@ -587,23 +576,6 @@ local function leiter(x: number, y: number, _b: number, h: number)
 	for i = 1, math.floor((o - u) / 0.8) do liegt(u + i * 0.8 - 0.3, x - 0.86, x + 0.86, 0.13, c(150, 108, 68), HOLZ, 0.16) end
 	for _, s in { -1, 1 } do k(x + s * 0.62, o - 0.5, 0.27, 0.16, 0.28, SEIL, Enum.Material.Fabric) end
 end
-local function teppich(x: number, y: number, b: number, h: number)
-	b, h = math.min(b, 3) - 0.3, math.min(h, 4.8) - 0.5
-	local stoff = Enum.Material.Fabric
-	local a, d = wahl({ c(178, 44, 40), c(36, 110, 122), c(120, 50, 110) }), wahl({ c(236, 178, 70), c(240, 226, 196) })
-	liegt(y + h / 2 + 0.1, x - b / 2 - 0.14, x + b / 2 + 0.14, 0.14, BRAUN2, HOLZ)
-	k(x, y, b, h, 0.05, d, stoff)
-	k(x, y, b - 0.3, h - 0.3, 0.07, a, stoff)
-	k(x, y, b - 0.62, h - 0.62, 0.08, dunkler(a, 0.25), stoff)
-	local n = math.max(2, math.floor((h - 0.8) / 1.05))
-	for i = 1, n do
-		local py = y + (i - (n + 1) / 2) * 1.05
-		k(x, py, 0.68, 0.68, 0.1, d, stoff, PI / 4)
-		k(x, py, 0.36, 0.36, 0.12, a, stoff, PI / 4)
-		for _, s in { -1, 1 } do k(x + s * (b / 2 - 0.62), py, 0.24, 0.24, 0.1, wahl({ c(236, 178, 70), c(60, 150, 150) }), stoff, PI / 4) end
-	end
-	for i = 1, 6 do k(x + (i - 3.5) * b / 6, y - h / 2 - 0.14, 0.1, 0.28, 0.04, d, stoff) end
-end
 
 -- Kirschgarten
 local function zweig(x: number, y: number, b: number, h: number)
@@ -639,31 +611,6 @@ local function zweig(x: number, y: number, b: number, h: number)
 	for i = 1, 3 do
 		local ex, ey = ort(-0.3 + i * 0.4, -0.5 - z() * 0.4)
 		k(ex, ey, 0.24, 0.14, 0.03, c(255, 170, 198), GLATT, z() * 3)
-	end
-end
-local function kumiko(x: number, y: number, b: number, h: number)
-	-- Holzgitter mit Sternmuster
-	local g = math.min(b, h, 3.9) - 0.4
-	k(x, y, g, g, 0.05, c(250, 240, 214), GLATT)
-	for i = 0, 3 do
-		local w = i * PI / 2
-		k(x + math.cos(w) * g / 2, y + math.sin(w) * g / 2, g + 0.24, 0.24, 0.2, BRAUN2, HOLZ, w + PI / 2)
-	end
-	local n = if stufe >= 3 then 2 else 1
-	local e = g / n
-	for i = 1, n do
-		for j = 1, n do
-			local mx, my = x - g / 2 + (i - 0.5) * e, y - g / 2 + (j - 0.5) * e
-			for a = 0, 3 do k(mx, my, if a % 2 == 0 then e else e * 1.38, 0.09, 0.09 + a * 0.004, BRAUN, HOLZ, a * PI / 4) end
-			for a = 0, 3 do
-				local w = a * PI / 2 + PI / 4
-				k(mx + math.cos(w) * e * 0.36, my + math.sin(w) * e * 0.36, e * 0.7, 0.07, 0.08, BRAUN, HOLZ, w + PI / 2)
-			end
-		end
-	end
-	if n > 1 then
-		k(x, y, 0.13, g, 0.14, BRAUN2, HOLZ)
-		k(x, y, g, 0.13, 0.14, BRAUN2, HOLZ)
 	end
 end
 local function bambus(x: number, y: number, b: number, h: number)
@@ -927,68 +874,6 @@ local function saegeblatt(x: number, y: number, b: number, h: number)
 	rund(x, y, r * 0.26, 0.24, HELL, METALL, 0.05)
 	schlieren(x, y - r * 0.55, r * 1.1, 3, r * 1.3, c(24, 18, 20)) -- altes Öl
 end
--- Zwei gekreuzte Klingen: schlanke Katanas im Kirschgarten, breite Bronzeschwerter im Tempel
-local function klingen(stahl: Color3, griff: Color3, zier: Color3, schlank: boolean?): (number, number, number, number) -> ()
-	return function(x: number, y: number, b: number, h: number)
-		local l = (math.min(b, h, 5.2) - 0.4) * 1.24
-		for i, s in { -1, 1 } do
-			local w = PI / 2 + s * 0.78
-			local ax, ay, vor = math.cos(w), math.sin(w), 0.04 + (i - 1) * 0.13
-			local function ort(u: number, q: number): (number, number) return x + ax * u * l - ay * q * s, y + ay * u * l + ax * q * s end
-			local d = if schlank then l * 0.016 + 0.045 else l * 0.028 + 0.05
-			local x0, y0 = ort(-0.2, 0)
-			local x1, y1 = ort(0.36, 0)
-			stab(x0, y0, x1, y1, d * 2, 0.07, stahl, METALL, vor)
-			local x2, y2 = ort(0.36, -d)
-			dreieck(x2, y2, w, l * 0.13, s * d * 2, 0.07, stahl, METALL, vor) -- die Spitze
-			local x3, y3 = ort(-0.18, d * 0.62)
-			local x4, y4 = ort(0.38, d * 0.62)
-			stab(x3, y3, x4, y4, d * 0.5, 0.085, heller(stahl, 0.55), METALL, vor) -- die Schneide
-			local x5, y5 = ort(-0.215, 0)
-			if schlank then rund(x5, y5, d * 4.4, 0.12, zier, METALL, vor) else k(x5, y5, l * 0.03, d * 5.4, 0.12, zier, METALL, w, vor) end
-			local x6, y6 = ort(-0.46, 0)
-			stab(x6, y6, x5, y5, d * 1.7, 0.11, griff, GLATT, vor)
-			if stufe >= 3 then
-				for j = 1, 3 do
-					local x7, y7 = ort(-0.23 - j * 0.055, 0)
-					k(x7, y7, l * 0.018, d * 2, 0.13, zier, METALL, w + 0.5, vor)
-				end
-			end
-			local x8, y8 = ort(-0.475, 0)
-			rund(x8, y8, d * (if schlank then 1.9 else 2.6), 0.13, zier, METALL, vor)
-		end
-	end
-end
--- Schädel eines gehörnten Roboters, als Beute an die Wand genagelt; in den Augen glimmt es noch
-local function hornschaedel(farbe: Color3, auge: Color3): (number, number, number, number) -> ()
-	return function(x: number, y: number, b: number, h: number)
-		local g = math.min(b, h * 1.12, 4.8) - 0.3
-		local f, dunkel, m = farbe:Lerp(F.farbe, 0.08), c(16, 13, 16), METALL
-		y -= g * 0.04
-		for _, s in { -1, 1 } do
-			-- Horn: drei Stücke, immer dünner, hinaus und hinauf
-			stab(x + s * g * 0.12, y + g * 0.13, x + s * g * 0.29, y + g * 0.12, g * 0.13, 0.2, dunkler(f, 0.3), m, 0.03)
-			stab(x + s * g * 0.29, y + g * 0.12, x + s * g * 0.41, y + g * 0.22, g * 0.1, 0.17, dunkler(f, 0.12), m, 0.04)
-			dreieck(x + s * g * 0.45, y + g * 0.18, PI / 2 - s * 0.16, g * 0.27, s * g * 0.09, 0.14, f, m, 0.05)
-			-- Schläfe und Backe laufen zur Schnauze zusammen
-			dreieck(x + s * g * 0.085, y - g * 0.02, -PI / 2, g * 0.3, s * g * 0.1, 0.24, dunkler(f, 0.1), m)
-			dreieck(x + s * g * 0.02, y + g * 0.17, if s > 0 then 0 else PI, g * 0.17, s * g * 0.08, 0.26, f, m)
-			-- Augenhöhle, böse nach innen geneigt, darin die Glut
-			dreieck(x + s * g * 0.055, y + g * 0.015, if s > 0 then 0.42 else PI - 0.42, g * 0.135, s * g * 0.085, 0.3, dunkel, GLATT)
-			dreieck(x + s * g * 0.08, y + g * 0.035, if s > 0 then 0.42 else PI - 0.42, g * 0.075, s * g * 0.042, 0.32, auge, NEON)
-			dreieck(x + s * g * 0.014, y - g * 0.29, PI / 2, g * 0.07, -s * g * 0.045, 0.31, dunkel, GLATT) -- Nüstern
-			if stufe >= 3 then dreieck(x + s * g * 0.055, y - g * 0.36, -PI / 2, g * 0.09, -s * g * 0.05, 0.2, heller(f, 0.2), m) end -- Hauer
-		end
-		k(x, y + g * 0.06, g * 0.37, g * 0.22, 0.24, f, m)
-		k(x, y - g * 0.16, g * 0.18, g * 0.4, 0.28, heller(f, 0.08), m)
-		k(x, y + g * 0.05, g * 0.045, g * 0.26, 0.31, heller(f, 0.2), m)
-		stab(x + g * 0.05, y + g * 0.17, x + g * 0.1, y + g * 0.08, 0.05, 0.26, dunkel, GLATT) -- ein Sprung in der Stirn
-		if stufe >= 3 then
-			stab(x + g * 0.1, y + g * 0.08, x + g * 0.07, y + g * 0.0, 0.04, 0.26, dunkel, GLATT)
-			for _, s in { -1, 1 } do rund(x + s * g * 0.15, y + g * 0.13, 0.12, 0.29, HELL, METALL) end
-		end
-	end
-end
 
 -- ---------- Welten ----------
 -- Was ein Ding und eine Welt ausmacht, steht in Wandbau.luau
@@ -1005,7 +890,6 @@ local KRALLEN: Ding = { n = "krallen", f = krallen(), b = 2.6, h = 2.6, B = 5, H
 local SALVE: Ding = { n = "einschuesse", f = einschuesse, b = 3, h = 2, B = 5.6, H = 3.6 }
 local SAEGE: Ding = { n = "saegeblatt", f = saegeblatt, b = 2.6, h = 2.6, B = 4.4, H = 4.4 }
 local RISS: Ding = { n = "aufgerissen", f = aufgerissen({ CYAN, c(255, 190, 70), GLUT }), b = 2.6, h = 2.6, B = 4.2, H = 4.2 }
-local function glueht(farben: { Color3 }): Ding return { n = "krallen", f = krallen(farben), b = 2.6, h = 2.6, B = 5, H = 5, oft = 1.3 } end
 
 -- Blechplatten: dunkle Fugen, hier und da läuft Rost herunter
 local function blech(zeile: number, spalte: number): () -> ()
@@ -1112,71 +996,54 @@ end
 
 local WELT: { [string]: Welt } = {
 	hall = { linien = blech(3.6, 3.9), dinge = { GEBLAESE, LUEFTER, KASTEN, LUKE, FLICKEN,
-		{ n = "rohre", f = rohre({ STAHL, KUPFER, HELL }), b = 1.9, h = 5, B = 3, H = GANZ, oft = 1.2 },
-		SAEGE, KRALLEN, SALVE, RISS } },
+		{ n = "rohre", f = rohre({ STAHL, KUPFER, HELL }), b = 1.9, h = 5, B = 3, H = GANZ, oft = 1.2 } } },
 	moon = { linien = blech(3.2, 3.6), dinge = { LUEFTER, KASTEN, LUKE,
 		{ n = "kuehlrippen", f = kuehlrippen, b = 2.8, h = 3, B = 4.2, H = 4.6, oft = 1.3 },
-		{ n = "rohre", f = rohre({ c(236, 240, 246), c(236, 130, 48), STAHL }), b = 1.9, h = 5, B = 3, H = GANZ },
-		RISS, KRALLEN, SALVE } },
+		{ n = "rohre", f = rohre({ c(236, 240, 246), c(236, 130, 48), STAHL }), b = 1.9, h = 5, B = 3, H = GANZ } } },
 	neon = { linien = blech(4.2, 4.6), dinge = { GEBLAESE, KASTEN,
-		{ n = "leiterbahn", f = leiterbahn, b = 3.4, h = 3, B = 7.4, H = 5, oft = 1.6 },
-		glueht({ CYAN, PINK, VIOLETT }),
-		{ n = "aufgerissen", f = aufgerissen({ CYAN, PINK, VIOLETT }), b = 2.6, h = 2.6, B = 4.2, H = 4.2 },
 		{ n = "rohre", f = rohre({ c(52, 48, 78), c(80, 74, 112) }, CYAN), b = 1.9, h = 5, B = 3, H = GANZ } } },
-	temple = { linien = quader(2, 3.4), dinge = { KRALLEN,
-		{ n = "klingen", f = klingen(c(196, 150, 84), c(58, 74, 60), c(236, 190, 84)), b = 3, h = 3, B = 5.2, H = 5.2 },
-		{ n = "hornschaedel", f = hornschaedel(c(206, 164, 92), c(120, 255, 140)), b = 3, h = 2.7, B = 4.8, H = 4.4 },
-		{ n = "maeander", f = maeander, b = 5, h = 1.7, B = 11, H = 1.7, oft = 0.8 },
+	temple = { linien = quader(2, 3.4), dinge = {
 		{ n = "riss", f = riss(), b = 2.2, h = 3, B = 3, H = 6.4 },
 		{ n = "moos", f = moos, b = 2.2, h = 2.6, B = 4, H = 4.4 } } },
 	desert = { linien = lehm, dinge = {
 		{ n = "mauerflicken", f = mauerflicken, b = 2.8, h = 2.4, B = 5, H = 4.2, oft = 1.6 },
 		{ n = "balkenreihe", f = balkenreihe, b = 5, h = 1.8, B = 13, H = 1.8 },
 		{ n = "leiter", f = leiter, b = 2.1, h = 5.4, B = 2.1, H = 9, boden = true, oft = 0.6 },
-		{ n = "teppich", f = teppich, b = 2.6, h = 3.8, B = 3.2, H = 5 },
-		{ n = "hornschaedel", f = hornschaedel(c(222, 206, 176), c(255, 70, 40)), b = 3, h = 2.7, B = 4.8, H = 4.4 },
-		KRALLEN, SALVE,
 		{ n = "riss", f = riss(), b = 2.2, h = 3, B = 3, H = 6.4, oft = 1.3 } } },
-	lava = { linien = quader(2.6, 3), dinge = { LUKE, glueht({ GLUT, c(255, 70, 24) }),
-		{ n = "hornschaedel", f = hornschaedel(c(150, 128, 122), GLUT), b = 3, h = 2.7, B = 4.8, H = 4.4 },
+	lava = { linien = quader(2.6, 3), dinge = { LUKE,
 		{ n = "ader", f = ader({ GLUT, c(255, 150, 40) }, false), b = 2.4, h = 3.4, B = 3.6, H = 7, oft = 1.6 },
 		{ n = "ketten", f = ketten, b = 2.6, h = 4, B = 3.2, H = GANZ, oft = 1.2 },
 		{ n = "rohre", f = rohre({ c(60, 52, 54), c(96, 82, 80) }, GLUT), b = 1.9, h = 5, B = 3, H = GANZ },
 		FLICKEN } },
 	sakura = { linien = fachwerk, dinge = {
 		{ n = "zweig", f = zweig, b = 3.6, h = 3, B = 7, H = 5.4, oft = 1.4 },
-		{ n = "klingen", f = klingen(c(206, 214, 226), c(120, 26, 34), c(226, 178, 70), true), b = 3, h = 3, B = 5.2, H = 5.2, oft = 1.4 },
-		KRALLEN,
-		{ n = "kumiko", f = kumiko, b = 3, h = 3, B = 4.2, H = 4.2 },
 		{ n = "bambus", f = bambus, b = 2.4, h = 4, B = 3.8, H = 7.5, boden = true, oft = 1.2 } } },
-	cave = { linien = quader(2.6, 3.6), dinge = { glueht({ c(176, 96, 255), c(70, 210, 230), c(255, 80, 200) }),
+	cave = { linien = quader(2.6, 3.6), dinge = {
 		{ n = "werkzeug", f = werkzeug, b = 2.8, h = 2.8, B = 3.8, H = 3.8 },
 		{ n = "seilrolle", f = seilrolle, b = 2.2, h = 2.8, B = 2.8, H = 3 },
 		{ n = "ader", f = ader({ c(150, 90, 255), c(70, 210, 230), c(230, 90, 200) }, true), b = 2.6, h = 3, B = 3.6, H = 7, oft = 1.6 } } },
-	roof = { linien = ziegelwand, dinge = { LUEFTER, KASTEN, KRALLEN, SALVE,
+	roof = { linien = ziegelwand, dinge = { LUEFTER, KASTEN,
 		{ n = "fallrohr", f = fallrohr, b = 1.1, h = 6, B = 1.1, H = GANZ, oft = 0.8 },
 		{ n = "rankgitter", f = rankgitter, b = 2.6, h = 4.2, B = 4, H = 7.6, boden = true, oft = 1.6 },
 		{ n = "ziegelflecken", f = ziegelflecken, b = 2.6, h = 2.2, B = 5, H = 4, oft = 1.3 } } },
-	port = { dinge = { LUEFTER, KRALLEN, SALVE, SAEGE,
+	port = { dinge = { LUEFTER,
 		{ n = "verriegelung", f = verriegelung, b = 3.2, h = 5, B = 4.8, H = 7.8, oft = 1.4 },
-		{ n = "anker", f = anker, b = 2.8, h = 3.6, B = 3.6, H = 4.8 },
 		FLICKEN } },
 }
 -- Häuser in Welten, deren Mauern sonst aus etwas anderem sind: Der Stoff der Wand entscheidet
 local HAUS: { [string]: Welt } = {
-	cave = { linien = bretter(false, 1.1), dinge = { KRALLEN,
+	cave = { linien = bretter(false, 1.1), dinge = {
 		{ n = "werkzeug", f = werkzeug, b = 2.8, h = 2.8, B = 3.8, H = 3.8 },
 		{ n = "seilrolle", f = seilrolle, b = 2.2, h = 2.8, B = 2.8, H = 3 },
 		{ n = "vernagelt", f = vernagelt, b = 2.6, h = 2.4, B = 3.6, H = 3.4, oft = 1.3 } } },
-	ice = { linien = bretter(true, 0.95), dinge = { KRALLEN,
+	ice = { linien = bretter(true, 0.95), dinge = {
 		{ n = "brennholz", f = brennholz, b = 2.8, h = 2.6, B = 4.4, H = 2.6, boden = true, oft = 1.4 },
 		{ n = "schlitten", f = schlitten, b = 2.2, h = 4, B = 2.2, H = 4 } } },
-	port = { linien = bretter(true, 0.95), dinge = { SALVE,
-		{ n = "anker", f = anker, b = 2.8, h = 3.6, B = 3.6, H = 4.8 },
+	port = { linien = bretter(true, 0.95), dinge = {
 		{ n = "fallrohr", f = fallrohr, b = 1.1, h = 6, B = 1.1, H = GANZ },
 		{ n = "seilrolle", f = seilrolle, b = 2.2, h = 2.8, B = 2.8, H = 3 } } },
 }
-WELT.ice = { linien = quader(2.8, 4.2), dinge = { KRALLEN,
+WELT.ice = { linien = quader(2.8, 4.2), dinge = {
 	{ n = "eisriss", f = riss(function(f: Color3): Color3 return f:Lerp(WEISS, 0.7) end), b = 2.2, h = 3, B = 3, H = 6.4, oft = 1.4 },
 	{ n = "eingefroren", f = eingefroren, b = 3.4, h = 5, B = 3.4, H = 5, oft = 1.2 } } }
 WELT.zmb = WELT.hall
@@ -1257,16 +1124,17 @@ end
 
 local strahler: { Vector3 } = {} -- Orte der Wandstrahler dieser Karte (Kartenbild.luau)
 -- Eine Wandfläche ansehen: Was hängt davor, was ist frei? nil = hier ist nichts zu tun
-local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: number, y1: number, platte: boolean): Flaeche?
+-- haus: Außenseite eines begehbaren Hauses. Sie besteht aus mehreren Stücken; wo keines bündig liegt, sind Tür oder Fenster
+local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: number, y1: number, platte: boolean, haus: boolean?): Flaeche?
 	local a, b = (cf * CFrame.new(x0, 0, 0)).Position, (cf * CFrame.new(x1, 0, 1.4)).Position
 	local gesehen: { [Nachbar]: boolean } = {}
 	local davor: { Rechteck } = {}
 	local buendig: { Rechteck } = {} -- sichtbare Flächen genau in dieser Ebene (nur bei Häusern mit Räumen nötig, ihr Körper ist unsichtbar)
-	local hohl = p.Transparency >= 1
+	local hohl = haus or p.Transparency >= 1
 	local tiefe: number? = if platte then nil else 0
 	kacheln(math.min(a.X, b.X) - 1.4, math.max(a.X, b.X) + 1.4, math.min(a.Z, b.Z) - 1.4, math.max(a.Z, b.Z) + 1.4, function(nr: number)
 		for _, n in netz[nr] or {} do
-			if gesehen[n] or n.t == p then continue end
+			if gesehen[n] or (n.t == p and not haus) then continue end
 			gesehen[n] = true
 			local o = cf:ToObjectSpace(n.t.CFrame)
 			local hx, hy, hz = halb(o, n.t.Size)
@@ -1325,7 +1193,7 @@ end
 
 local RICHTUNG = { 0, PI, PI / 2, -PI / 2 }
 local LANG, LANG_AUSSEN = 15, 22 -- längere Mauern werden in Stücke geteilt, damit sich die Dinge verteilen
-local function flaechen(waende: { BasePart }, platten: { BasePart }, weiter: () -> boolean): ({ Flaeche }?, { Flaeche }?)
+local function flaechen(waende: { BasePart }, platten: { BasePart }, haeuser: { { BasePart } }, weiter: () -> boolean): ({ Flaeche }?, { Flaeche }?)
 	local innen: { Flaeche }, aussen: { Flaeche } = {}, {}
 	local function seiten(p: BasePart, platte: boolean)
 		local mitte = CFrame.new(p.Position.X, 0, p.Position.Z) * p.CFrame.Rotation
@@ -1353,6 +1221,42 @@ local function flaechen(waende: { BasePart }, platten: { BasePart }, weiter: () 
 	end
 	for _, p in platten do
 		seiten(p, true)
+		if not weiter() then return nil, nil end
+	end
+	-- Begehbare Häuser (seit R-4.14): alle vier Außenseiten bekommen dasselbe wie die Wände. Man läuft dicht daran vorbei, darum kommen sie früh dran
+	for _, teile in haeuser do
+		local ux: number, uz: number, ox: number, oy: number, oz: number = math.huge, math.huge, -math.huge, 0, -math.huge
+		for _, t in teile do
+			local a, b = t.Position, t.Size / 2
+			ux = math.min(ux, a.X - b.X)
+			uz = math.min(uz, a.Z - b.Z)
+			ox = math.max(ox, a.X + b.X)
+			oy = math.max(oy, a.Y + b.Y)
+			oz = math.max(oz, a.Z + b.Z)
+		end
+		local mitte, mass = CFrame.new((ux + ox) / 2, 0, (uz + oz) / 2), Vector3.new(ox - ux, oy, oz - uz)
+		for s, w in RICHTUNG do
+			local L, D = if s < 3 then mass.X else mass.Z, if s < 3 then mass.Z else mass.X
+			local cf = mitte * CFrame.Angles(0, w, 0) * CFrame.new(0, 0, D / 2)
+			local n = math.max(1, math.floor(L / LANG + 0.5))
+			for i = 1, n do
+				local x0, x1 = -L / 2 + (i - 1) * L / n, -L / 2 + i * L / n
+				-- Farbe und Baustoff nimmt die Fläche von ihrem größten Stück
+				local best: BasePart?, groesste = nil, 0
+				for _, t in teile do
+					local q = cf:ToObjectSpace(t.CFrame)
+					local hx, hy, hz = halb(q, t.Size)
+					local breit = math.min(x1, q.X + hx) - math.max(x0, q.X - hx)
+					if math.abs(q.Z + hz) < 0.03 and breit > 0 and breit * hy > groesste and hz < 2 then best, groesste = t, breit * hy end
+				end
+				local f = if best then ansehen(best, cf, x0, x1, 0.3, math.min(17, oy), false, true) else nil
+				if f then
+					f.ecke0, f.ecke1 = i == 1, i == n
+					f.wert *= MW.VORRANG
+					table.insert(innen, f)
+				end
+			end
+		end
 		if not weiter() then return nil, nil end
 	end
 	for _, l in { innen, aussen } do
@@ -1428,6 +1332,7 @@ local function abbauen()
 	BAU.leeren()
 	table.clear(strahler)
 	MW.teile, MW.flaechen, MW.dinge, MW.fertig = 0, 0, 0, false
+	MW.haus = 0
 end
 
 local function bauen(kt: Instance, welt: string)
@@ -1443,6 +1348,7 @@ local function bauen(kt: Instance, welt: string)
 	o.Parent = workspace
 	ordner = o
 	local waende: { BasePart }, platten: { BasePart } = {}, {}
+	local haeuser: { { BasePart } }, hausNr: { [Instance]: { BasePart } } = {}, {}
 	-- Dünen und Berge hinter der Arena sind riesige Kugeln, deren Kasten bis ins Spielfeld reicht: Es zählt nur, was seine Mitte in der Arena hat
 	local bx, bz = ((kt:GetAttribute("Breite") or 0) :: number) / 2 + 4, ((kt:GetAttribute("Tiefe") or 0) :: number) / 2 + 4
 	for i, t in kt:GetDescendants() do
@@ -1456,6 +1362,16 @@ local function bauen(kt: Instance, welt: string)
 					table.insert(platten, t)
 				end
 			end
+			local haus = t.Parent
+			if t.Name == "Innenwand" and haus then
+				local l = hausNr[haus]
+				if not l then
+					l = {}
+					hausNr[haus] = l
+					table.insert(haeuser, l)
+				end
+				table.insert(l, t)
+			end
 		end
 		if i % 150 == 0 and not weiter() then return end
 	end
@@ -1464,21 +1380,63 @@ local function bauen(kt: Instance, welt: string)
 		if t:IsA("BasePart") then merken(t) end
 		if i % 150 == 0 and not weiter() then return end
 	end
-	wurf = (kt:GetAttribute("Wurf") or 0) :: number
 	local bild = Kartenbild.fuer(kt:GetAttribute("Bild") :: string?)
 	local eigen = bild and bild.mauerwerk
+	-- Rahmen, Läden, Gesims, Rinne und Dach der begehbaren Häuser kommen zuerst: Danach hält alles andere von allein Abstand
+	table.clear(Hauszier.art)
+	local zierde = kt:FindFirstChild("Zierde")
+	for _, waende_ in haeuser do
+		local nah: { BasePart } = {}
+		local mitte, zahl = Vector3.zero, 0
+		for _, t in waende_ do
+			mitte += t.Position
+			zahl += 1
+		end
+		mitte /= zahl
+		local zimmer: Instance?, weit = nil, 9
+		for _, c in if zierde then zierde:GetChildren() else {} do
+			if c.Name ~= "Innenraum" then continue end
+			for _, t in c:GetChildren() do
+				if t:IsA("BasePart") and t:GetAttribute("Hausboden") then
+					local d = Vector3.new(t.Position.X - mitte.X, 0, t.Position.Z - mitte.Z).Magnitude
+					if d < weit then zimmer, weit = c, d end
+				end
+			end
+		end
+		for _, t in if zimmer then (zimmer :: Instance):GetChildren() else {} do
+			if t:IsA("BasePart") then table.insert(nah, t) end
+		end
+		local umgebung: { BasePart }, schon: { [BasePart]: boolean } = {}, {}
+		kacheln(mitte.X - 14, mitte.X + 14, mitte.Z - 14, mitte.Z + 14, function(nr: number)
+			for _, n in netz[nr] or {} do
+				local t = n.t
+				if schon[t] or t.Name == "Innenwand" or t.Parent == zimmer then continue end
+				schon[t] = true
+				table.insert(umgebung, t)
+			end
+		end)
+		local vor = #o:GetChildren()
+		MW.teile += Hauszier.bauen(o, waende_, nah, umgebung, stufe, eigen and eigen.stoffe or {}, weiter)
+		for i, t in o:GetChildren() do
+			if i > vor and t:IsA("BasePart") then merken(t) end
+		end
+		if not weiter() then return end
+	end
+	local zierTeile = MW.teile
+	MW.haus = zierTeile
+	wurf = (kt:GetAttribute("Wurf") or 0) :: number
 	aussehen = if eigen then MW.BILD[eigen.stil] else nil
 	if aussehen then RINN, LUFT = 0.032, 0.04 end
-	kanten = if aussehen and aussehen.kanten then {} else nil
+	kanten = {}
 	STOFFE, auf = eigen and eigen.stoffe or {}, nil
 	for _, s in bild and bild.strahler or {} do
 		if not s.halle then table.insert(strahler, s.ort) end
 	end
-	local innen, aussen = flaechen(waende, platten, weiter)
+	local innen, aussen = flaechen(waende, platten, haeuser, weiter)
 	table.clear(netz)
 	if not innen or not aussen then return end
 	MW.gefunden = #innen + #aussen
-	local grenze = (if eigen then eigen.teile else MW.TEILE)[math.clamp(stufe, 1, 3)] * (if bx > 150 then MW.GROSS else 1)
+	local grenze = (if eigen then eigen.teile else MW.TEILE)[math.clamp(stufe, 1, 3)] * (if bx > 150 then MW.GROSS else 1) + #haeuser * MW.JEHAUS[math.clamp(stufe, 1, 3)] + zierTeile
 	local a = aussehen
 	if a then
 		-- Erst bekommt jede Wand ihre Tafeln, die Mauer rundherum zuerst. Früher kam die Leitung vorher und ließ dafür nichts übrig

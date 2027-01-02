@@ -201,16 +201,16 @@ local function druck(name: string)
 	for _, x in zeile(name):GetDescendants() do if x:IsA("TextButton") then x.Activated:Fire() break end end
 	warte(0.5)
 end
-Gui.menu(true, "fortschritt")
+Gui.menu(true, "einstellungen")
 warte(0.4)
-pruefe("Im Menü stehen die drei Zeilen", zeile("MinimapAn") ~= nil and zeile("MinimapGroesse") ~= nil and zeile("MinimapPlatz") ~= nil and ein.mk == 1 and ein.mg == 0 and ein.mp == 0)
+pruefe("In den Einstellungen stehen die drei Zeilen", zeile("MinimapAn") ~= nil and zeile("MinimapGroesse") ~= nil and zeile("MinimapPlatz") ~= nil and ein.mk == 1 and ein.mg == 0 and ein.mp == 0)
 druck("MinimapAn")
 Gui.menu(false)
 warte(0.5)
 pruefe("Ausgeschaltet: gespeichert und weg, auch N öffnet nichts", ein.mk == 0 and not karte.Visible)
 taste(K.N)
 pruefe("Aus bleibt aus", not Mk.gross and not tafel.Visible)
-Gui.menu(true, "fortschritt")
+Gui.menu(true, "einstellungen")
 warte(0.4)
 druck("MinimapAn")
 local vorher = karte.AbsoluteSize.X
@@ -234,7 +234,7 @@ do
 end
 
 -- ---------- 6) Verschieben ----------
-Gui.menu(true, "fortschritt")
+Gui.menu(true, "einstellungen")
 warte(0.4)
 druck("MinimapPlatz")
 pruefe("„Verschieben“ öffnet die Ansicht und zeigt die Minimap davor", Mk.schiebt and dach.Verschieben.Visible and karte.Visible and g.DisplayOrder > dach.DisplayOrder and Gui.menuOffen)

@@ -6,7 +6,7 @@
 local Wandbau = require(script.Parent.Wandbau)
 
 local c = Color3.fromRGB
-local GLATT, NEON, STEIN, BETON, HOLZ, BRETTER, STOFF, LAUB, METALL, ZIEGEL, FELS, SCHIEFER = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Limestone, Enum.Material.Concrete, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Fabric, Enum.Material.LeafyGrass, Enum.Material.Metal, Enum.Material.Brick, Enum.Material.Rock, Enum.Material.Slate
+local GLATT, NEON, STEIN, BETON, HOLZ, BRETTER, LAUB, METALL, ZIEGEL, FELS, SCHIEFER = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Limestone, Enum.Material.Concrete, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.LeafyGrass, Enum.Material.Metal, Enum.Material.Brick, Enum.Material.Rock, Enum.Material.Slate
 
 return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.Aussehen }
 	local k, z, wahl, dunkler, heller = w.k, w.z, w.wahl, w.dunkler, w.heller
@@ -71,22 +71,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		end
 		for _, s in { -1, 1 } do k(x, y + s * (H / 2 - 0.1), math.min(bb, 2.2) - 0.3, 0.28, 0.21, heller(SAND, 0.06), STEIN) end
 	end
-	-- Gewebter Teppich an einer Stange: Streifen und Rauten
-	local function teppich(x: number, y: number, bb: number, hh: number)
-		local B, H = math.min(bb, 3) - 0.5, math.min(hh, 5.2) - 0.5
-		local f: Color3 = wahl({ c(168, 94, 70), c(98, 126, 122), c(190, 154, 96) })
-		local hell = c(216, 198, 160)
-		w.liegt(y + H / 2, x - B / 2 - 0.2, x + B / 2 + 0.2, 0.18, BALKEN, HOLZ, 0.06)
-		k(x, y, B, H - 0.2, 0.05, f, STOFF, nil, 0.118)
-		for _, v in { 0.36, 0.28, -0.3, -0.38 } do k(x, y + v * H, B - 0.06, if math.abs(v) > 0.33 then 0.2 else 0.12, 0.05, if v == 0.28 or v == -0.3 then dunkler(f, 0.35) else hell, STOFF, nil, 0.132) end
-		if voll() then
-			for i = -1, 1 do
-				k(x, y + i * H * 0.17, 0.62, 0.62, 0.05, hell, STOFF, math.pi / 4, 0.127)
-				k(x, y + i * H * 0.17, 0.34, 0.34, 0.05, dunkler(f, 0.35), STOFF, math.pi / 4, 0.14)
-			end
-			for i = -3, 3 do k(x + i * B / 7, y - H / 2 + 0.02, 0.09, 0.34, 0.05, hell, STOFF, nil, 0.125) end
-		end
-	end
 	-- Brett auf zwei Trägern, darauf Krüge aus Ton
 	local function krugbrett(x: number, y: number, bb: number, hh: number)
 		local B, u = math.min(bb, 4.2) - 0.5, y - math.min(hh, 2.4) / 2 + 0.5
@@ -119,7 +103,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		{ n = "balkenkoepfe", f = balkenkoepfe, b = 4, h = 1.4, B = 12, H = 1.6, oft = 1.5 },
 		{ n = "ziegelfeld", f = ziegelfeld, b = 2.8, h = 2, B = 5.2, H = 3.6, oft = 2.2 },
 		{ n = "scharte", f = scharte, b = 1.8, h = 2.6, B = 2.2, H = 3.6, oft = 1.2 },
-		{ n = "teppich", f = teppich, b = 2.2, h = 3.6, B = 3, H = 5.2, oft = 1.3 },
 		{ n = "krugbrett", f = krugbrett, b = 2.6, h = 2, B = 4.2, H = 2.4, oft = 1.2 },
 		{ n = "leiter", f = w.malt.leiter, b = 2.1, h = 5.4, B = 2.1, H = 9, boden = true, oft = 0.7 },
 		LEUCHTE,

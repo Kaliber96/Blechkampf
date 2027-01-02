@@ -465,14 +465,27 @@ do (function()
 	local function zeilen(): { [string]: any }
 		Spielstand.senden(ich)
 		M.lauf(0.3)
-		zu()
-		M.lauf(0.4)
 		local z = {}
+		-- „Deine Kisten“ zeigt, was bereitliegt, „Kaufen“ alle fünf Arten: beide Seiten zählen zusammen
+		for _, seite in { "kisten", "kistenkauf" } do
+		zu()
+		Gui.menu(true, seite)
+		M.lauf(0.4)
 		for _, o in pg:GetDescendants() do
 			if o.Name == "Titel" and o.ClassName == "TextLabel" and not rawget(o, "_weg") then
 				for _, art in F.KISTEN_ARTEN do
-					if o.Text == FD.KISTEN[art].n then
-						z[art] = z[art] or { zeilen = 0, bilder = 0, bereit = 0, farbe = o.TextColor3 }
+					local name = FD.KISTEN[art].n
+					if o.Text == name .. " kaufen und öffnen" or o.Text == F.PACK.n .. " × " .. name then
+						z[art] = z[art] or { zeilen = 0, bilder = 0, bereit = 0 }
+						z[art].zeilen += 1
+						local t = o.Parent:FindFirstChild("Truhe")
+						if t then
+							z[art].bilder += 1
+							if t:FindFirstChildOfClass("UIStroke") then z[art].bereit += 1 end
+						end
+					elseif o.Text == name then
+						z[art] = z[art] or { zeilen = 0, bilder = 0, bereit = 0 }
+						if z[art].farbe == nil and not z[art].bunt then z[art].farbe = o.TextColor3 end
 						z[art].zeilen += 1
 						local t = o.Parent:FindFirstChild("Truhe")
 						if t then
@@ -480,10 +493,11 @@ do (function()
 							if t:FindFirstChildOfClass("UIStroke") then z[art].bereit += 1 end
 						end
 						local c, c0 = o.TextColor3, z[art].farbe
-						if c0 and math.abs(c.R - c0.R) + math.abs(c.G - c0.G) + math.abs(c.B - c0.B) > 0.001 then z[art].farbe = nil end
+						if c0 and math.abs(c.R - c0.R) + math.abs(c.G - c0.G) + math.abs(c.B - c0.B) > 0.001 then z[art].farbe, z[art].bunt = nil, true end
 					end
 				end
 			end
+		end
 		end
 		return z
 	end
@@ -498,7 +512,7 @@ do (function()
 		local soll = Werk.seltenFarbe(F.KISTEN_SELTEN[art])
 		if not a or not r then schlecht[art] = "keine Zeile" elseif a.bilder ~= a.zeilen or r.bilder ~= r.zeilen or a.bereit ~= 0 or r.bereit ~= r.zeilen then
 			schlecht[art] = string.format("arm %d/%d/%d, reich %d/%d/%d", a.zeilen, a.bilder, a.bereit, r.zeilen, r.bilder, r.bereit)
-		elseif a.farbe == nil or r.farbe == nil or math.abs(r.farbe.R - soll.R) + math.abs(r.farbe.G - soll.G) + math.abs(r.farbe.B - soll.B) > 0.02 then schlecht[art] = "Farbe des Namens" end
+		elseif a.bunt or r.farbe == nil or math.abs(r.farbe.R - soll.R) + math.abs(r.farbe.G - soll.G) + math.abs(r.farbe.B - soll.B) > 0.02 then schlecht[art] = "Farbe des Namens" end
 	end
 	pruefe("Menü: Jede Kiste zeigt überall ihre Truhe, gesperrt ohne Geld, sonst bereit; ihr Name hat die Farbe ihrer Seltenheit", next(schlecht) == nil, liste(schlecht))
 	-- Lobby: alle fünf stehen da, zusammen im Rahmen, jede atmet nach ihrer eigenen Vorgabe

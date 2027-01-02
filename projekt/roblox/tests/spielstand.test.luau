@@ -375,16 +375,16 @@ do
 		end
 		return table.concat(t, " | ")
 	end
-	Gui.menu(true, "spielen")
+	Gui.menu(true, "aufgaben")
 	local karte = finde(pg, "EinstiegKarte")
 	local de = texte(karte)
 	local gut = karte ~= nil and string.find(de, "Nächstes Ziel: Wähle dein erstes Match", 1, true) ~= nil and string.find(de, "Tag 1 von 7", 1, true) ~= nil and string.find(de, "Abholen", 1, true) ~= nil
 	Gui.sprache("en", false)
-	Gui.menu(true, "spielen")
+	Gui.menu(true, "aufgaben")
 	local en = texte(finde(pg, "EinstiegKarte"))
 	local enGut = string.find(en, "Next goal: Choose your first match", 1, true) ~= nil and string.find(en, "Daily streak – day 1 of 7", 1, true) ~= nil and string.find(en, "[\195]") == nil
 	Gui.sprache("de", false)
-	Gui.menu(true, "spielen")
+	Gui.menu(true, "aufgaben")
 	local knopf = finde(pg, "SerieHolen")
 	local cV, bV, n0 = p.coins, p.boxes.b, #Einstieg.gezeigt
 	if knopf then
@@ -398,7 +398,7 @@ do
 	Gui.menu(false)
 	M.lauf(4)
 	local pille = finde(ich.PlayerGui, "NaechstesZiel")
-	pruefe("Karte „Serie & erste Schritte“ auf der Startseite: nächstes Ziel, Serie, Abholen-Knopf; auf Englisch ohne deutschen Text", gut and enGut, de .. "  //  " .. en)
+	pruefe("Karte „Serie & erste Schritte“ auf der Seite „Aufgaben“: nächstes Ziel, Serie, Abholen-Knopf; auf Englisch ohne deutschen Text", gut and enGut, de .. "  //  " .. en)
 	pruefe("„Abholen“ auf der Karte zahlt einmal; Einblendung „Schritt geschafft … +100 Coins“ erscheint und geht wieder", geholt and gezeigt and ruf.Visible == false, Einstieg.gezeigt[#Einstieg.gezeigt])
 	pruefe("Lobby bei geschlossenem Menü: unten steht das nächste Ziel", pille ~= nil and pille.Visible == true and string.find(texte(pille), "Nächstes Ziel: ", 1, true) ~= nil, texte(pille))
 	Gui.menu(true, "spielen")
@@ -1360,7 +1360,7 @@ do
 		local rest = F.punkte(F.levelLohn(6, FD.ALLEIN).c) .. " Coins (" .. e.fluss .. " schon da)"
 		return e.fluss > 0 and hat(s7, "Hut geschenkt") and hat(s22, "Rang: Laserlegende") and raenge > 3 and da == raenge and hat(s6, rest), da .. " von " .. raenge .. " Rängen, Level 6: " .. rest
 	end)
-	probe("Aufgaben-Seite: Die laufende Kurz-Aufgabe steht oben, der Tausch-Knopf tauscht genau einmal", function()
+	probe("Aufgaben-Seite: Die laufende Kurz-Aufgabe steht über den Tagesaufgaben, der Tausch-Knopf tauscht genau einmal", function()
 		pi.zsa = "bz"
 		pi.st.matches = math.max(5, pi.st.matches)
 		pi.ka = { d = R.tagNr(M.os.time()), nr = 1, n = 6, b = pi.st[F.KURZ[1].k] - 2 }
@@ -1375,7 +1375,8 @@ do
 		texte(kurz, vor)
 		local erste = true
 		for _, z in kurz.Parent:GetChildren() do
-			if z ~= kurz and not rawget(z, "_weg") and type(z.LayoutOrder) == "number" and z.ClassName ~= "UIListLayout" and z.LayoutOrder < kurz.LayoutOrder then erste = false end
+			-- darüber steht nur die Karte mit der Tages-Serie
+			if z ~= kurz and z.Name ~= "EinstiegKarte" and not rawget(z, "_weg") and type(z.LayoutOrder) == "number" and z.ClassName ~= "UIListLayout" and z.LayoutOrder < kurz.LayoutOrder then erste = false end
 		end
 		local zeile = name(ich.PlayerGui, "TauschZeile")
 		texte(kurz.Parent, alleTexte)
@@ -1807,10 +1808,10 @@ do
 		return table.concat(l, " | ")
 	end
 	local pg = ich.PlayerGui
-	probe("Profil: sieben Spielarten mit Stufe, Balken und nächster Belohnung; volle Leiter ist grün abgehakt", function()
+	probe("Erfolge: sieben Spielarten mit Stufe, Balken und nächster Belohnung; volle Leiter ist grün abgehakt", function()
 		p.sa = { dm = 21, gg = 1000 }
 		Spielstand.senden(ich)
-		Gui.menu(true, "fortschritt")
+		Gui.menu(true, "erfolge")
 		M.lauf(0.2)
 		local block = finde(pg, "Spielarten")[1]
 		local zahl = 0
@@ -1821,10 +1822,10 @@ do
 		return zahl == 7 and string.find(td, "Deathmatch | Stufe 2 von 10 | Noch 19 Punkte bis Stufe 3 | 21 / 40 Punkte | +60 Coins", 1, true) ~= nil and math.abs(f.Size.X.Scale - 21 / 40) < 0.001
 			and string.find(tg, "Stufe 10 von 10 | Alle Stufen geschafft!", 1, true) ~= nil and string.find(tt, "Stufe 0 von 10", 1, true) ~= nil, zahl .. " Karten: " .. td
 	end)
-	probe("Höchstlevel: Die Karte im Profil, das Ziel am Matchende und die Gutschrift nennen dieselbe Zahl – ein Drittel", function()
+	probe("Höchstlevel: Die Karte unter „Erfolge“, das Ziel am Matchende und die Gutschrift nennen dieselbe Zahl – ein Drittel", function()
 		p.xp, p.sa = R.xpMax(), { dm = 39 }
 		Spielstand.senden(ich)
-		Gui.menu(true, "fortschritt")
+		Gui.menu(true, "erfolge")
 		M.lauf(0.2)
 		local karte = texte(finde(finde(pg, "Spielarten")[1], "Weg_dm")[1])
 		local nah = ""
@@ -1835,7 +1836,7 @@ do
 		return string.find(karte, "39 / 40 Punkte | +20 Coins", 1, true) ~= nil and nah == "Noch 1 Punkt in Deathmatch · 20 Coins" and a.spielart.c == 20 and a.spielart.zeilen[1] == "Deathmatch: Stufe 3 erreicht  (+20 Coins)",
 			karte .. " // " .. nah .. " // " .. tostring(a.spielart.zeilen[1])
 	end)
-	probe("Profil: Erfolge zeigen je Familie nur die nächste offene Stufe; ganze Familien stehen am Ende, darunter die Zahl der geschafften", function()
+	probe("Seite „Erfolge“: zeigt je Familie nur die nächste offene Stufe; ganze Familien stehen am Ende, darunter die Zahl der geschafften", function()
 		p.st = table.clone(p.st)
 		p.st.kills, p.st.matches, p.st.kisten = 120, 7, 3
 		p.ach = {}
@@ -1844,7 +1845,7 @@ do
 		end
 		for _, a in F.ERFOLG_STUFEN.hs do p.ach[a.id] = true end
 		Spielstand.senden(ich)
-		Gui.menu(true, "fortschritt")
+		Gui.menu(true, "erfolge")
 		M.lauf(0.2)
 		local block = finde(pg, "Erfolge")[1]
 		local zahl, letzte, letzteId = 0, -1, ""
@@ -1951,7 +1952,7 @@ do
 			table.insert(l, "Erfolg: " .. a.n .. "  (+" .. F.erfolgLohn(a.c, a.g) .. ")")
 			table.insert(l, "Fast geschafft: " .. a.d .. "  (1 / 2  ·  " .. F.erfolgLohn(a.c, a.g) .. ")")
 		end
-		Gui.menu(true, "fortschritt")
+		Gui.menu(true, "erfolge")
 		M.lauf(0.2)
 		for _, block in { finde(pg, "Spielarten")[1], finde(pg, "Erfolge")[1] } do
 			for _, t in string.split(texte(block), " | ") do table.insert(l, t) end
@@ -2064,7 +2065,7 @@ do
 	local bild0 = cam.ViewportSize
 	cam.ViewportSize = M.Vector2.new(1280, 720)
 	Spielstand.senden(ich)
-	Gui.menu(true, "kisten")
+	Gui.menu(true, "tagesshop")
 	M.lauf(0.1)
 	local heuteTeile = shop(heute())
 	local stimmt = 0
@@ -2085,13 +2086,13 @@ do
 	local zwei = eng ~= nil and eng:FindFirstChildOfClass("UIGridLayout").CellSize.X.Scale == 0.5
 	cam.ViewportSize = bild0
 	pruefe("Tagesshop im Menü: vier Kacheln mit Name, altem und neuem Preis und Restzeit; am Handy zwei Reihen zu zwei", stimmt == 4 and uhr and vier and zwei, stimmt .. " Kacheln, " .. kopf .. ", " .. tostring(vier) .. " / " .. tostring(zwei))
-	-- Am Handy: Solange das Tagesgeschenk wartet, steht es über dem Shop, sonst wäre „Abholen“ erst nach dem Schieben zu sehen
-	local function folge(breite: number, hoehe: number, da: boolean, bleiben: boolean?): string
+	-- Der Tagesshop hat seinen eigenen Reiter: Auf „Deine Kisten“ steht das Tagesgeschenk immer oben, auf „Tagesshop“ nur der Shop
+	local function folge(breite: number, hoehe: number, da: boolean, bleiben: boolean?, wo: string?): string
 		cam.ViewportSize = M.Vector2.new(breite, hoehe)
 		ichP.gt = if da then { d = -1, s = 0 } else { d = heute(), s = 1 }
 		Spielstand.senden(ich)
 		if not bleiben then Gui.menu(false) end
-		Gui.menu(true, "kisten")
+		Gui.menu(true, wo or "kisten")
 		M.lauf(0.1)
 		local l = {}
 		for _, n in { "ShopKopf", "Tagesshop", "Geschenk", "GeschenkZeile", "Sammlung" } do
@@ -2106,12 +2107,13 @@ do
 	local SHOP, GESCHENK = "ShopKopf Tagesshop", "Geschenk GeschenkZeile"
 	ichP.boxes = { b = 0, g = 0, m = 0, t = 0 } -- ohne wartende Kisten (sonst stehen sie und das Geschenk ganz oben: sprachen.test.luau, 7c)
 	local handyDa, gleich, handyWeg, pcDa = folge(667, 375, true), folge(667, 375, false, true), folge(667, 375, false), folge(1280, 720, true)
+	local laden = folge(667, 375, true, nil, "tagesshop") .. " / " .. folge(1280, 720, false, nil, "tagesshop")
 	ichP.gt, ichP.boxes = alt.gt, alt.boxes
 	cam.ViewportSize = bild0
 	Spielstand.senden(ich)
 	M.lauf(0.1)
-	pruefe("Seite „Kisten“ am Handy: Solange das Tagesgeschenk wartet, steht es über dem Tagesshop; abgeholt oder am PC steht der Shop oben; nach dem Abholen verrutscht nichts, bis man die Seite neu öffnet",
-		gleich == handyDa and handyDa == GESCHENK .. " " .. SHOP .. " Sammlung" and handyWeg == SHOP .. " " .. GESCHENK .. " Sammlung" and pcDa == handyWeg, handyDa .. " | " .. handyWeg .. " | " .. pcDa)
+	pruefe("Seite „Kisten“: Das Tagesgeschenk steht am Handy und am PC oben, der Tagesshop liegt allein auf seinem Reiter; nach dem Abholen verrutscht nichts",
+		gleich == handyDa and handyDa == GESCHENK .. " Sammlung" and handyWeg == handyDa and pcDa == handyDa and laden == SHOP .. " / " .. SHOP, handyDa .. " | " .. handyWeg .. " | " .. pcDa .. " | " .. laden)
 	-- Dasselbe Teil auf demselben Platz nach 1, 2 und 3 Tagen: nicht öfter, als es der Zufall täte (3 bis 4 %)
 	local oft, tabelle, jeTag = 0, {}, {}
 	for t = 1, 3653 do jeTag[t] = shop(20000 + t) end
@@ -2150,7 +2152,7 @@ do
 	Gui.menu(true, "skins")
 	pruefe("Seite „Skins“: Beim Teil aus dem Tagesshop steht der Tagespreis, sonst nichts", x2 ~= nil and hin == "Heute im Tagesshop: " .. F.punkte(x2.neu) .. " Coins (Seite „Kisten“)" and finde(pg, "ShopHinweis") == nil, hin)
 	-- Mitternacht bei offenem Menü: Der alte Knopf kauft nichts, die Seite holt sich von selbst die neuen Teile
-	Gui.menu(true, "kisten")
+	Gui.menu(true, "tagesshop")
 	local morgen = shop(heute() + 1)
 	M.zeitPlus = zeit0 + TAG - M.os.time() % TAG
 	local c0 = ichP.coins
@@ -2163,7 +2165,7 @@ do
 	-- (beginnt in diesen Sekunden ein Match, schließt sich das Menü – dann noch einmal, mit wieder offenem Menü)
 	local kurz = ""
 	for _ = 1, 3 do
-		Gui.menu(true, "kisten")
+		Gui.menu(true, "tagesshop")
 		M.zeitPlus = (M.zeitPlus or 0) + TAG - M.os.time() % TAG - 5
 		Spielstand.senden(ich)
 		M.lauf(0.1)
@@ -3093,14 +3095,14 @@ do (function()
 		return a1 and a2 and not s1 and s2 and aura == 4 and schuss == 6, "trägt Aura " .. aura .. " und Schussfarbe " .. schuss
 	end)
 
-	probe("Kisten-Seite: Vor der allerersten Kiste steht dort, dass sicher ein Skin oder Hut darin ist; danach die Chance", function()
+	probe("Kisten kaufen: Vor der allerersten Kiste steht dort, dass sicher ein Skin oder Hut darin ist; danach die Chance", function()
 		local pi = Spielstand.von(ich)
 		local k0 = pi.st.kisten
 		local function satz(kisten: number): boolean
 			pi.st.kisten = kisten
 			Spielstand.senden(ich)
 			M.lauf(0.1)
-			Gui.menu(true, "kisten")
+			Gui.menu(true, "kistenkauf")
 			M.lauf(0.1)
 			local da = false
 			for _, o in ich.PlayerGui:GetDescendants() do
@@ -3348,7 +3350,7 @@ do (function()
 		local alt = { pi.auren, pi.coins, pi.gems, pi.boxes }
 		local pg = ich:WaitForChild("PlayerGui")
 		local function lesen(): string
-			Gui.menu(true, "kisten")
+			Gui.menu(true, "kistenkauf")
 			Spielstand.senden(ich)
 			M.lauf(0.6)
 			local l = {}
@@ -3379,7 +3381,7 @@ do (function()
 		pi.auren, pi.skins, pi.huete, pi.schuesse, pi.boxes, pi.pech = {}, {}, {}, {}, { b = 0, g = 0, m = 0, t = 0, d = 0 }, 99
 		alles(pi, true)
 		local function lesen(): (string, string)
-			Gui.menu(true, "kisten")
+			Gui.menu(true, "kistenkauf")
 			Spielstand.senden(ich)
 			M.lauf(0.6)
 			local l, zeile = {}, {}

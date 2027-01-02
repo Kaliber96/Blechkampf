@@ -41,7 +41,7 @@ local function bestand(): { [string]: any }
 	for _, o in workspace:GetChildren() do if o.Name ~= "Karte" and o.Name ~= "Vorkarte" and o.Name ~= "Lobby" and o.Name ~= "Besucher" and not o:FindFirstChildOfClass("Humanoid") then
 		local n = 1 + #o:GetDescendants()
 		-- Einschläge der Roboter im Hintergrund: ein Vorrat, den das Spiel immer wieder benutzt (Effekte.luau), kein Rest der Truhe
-		if o.Name == "Effekte" then for _, x in o:GetChildren() do if x.Name == "Einschlag" then n -= 1 + #x:GetDescendants() end end end
+		if o.Name == "Effekte" then for _, x in o:GetChildren() do if x.Name == "Einschlag" or x.Name == "EffektOrt" then n -= 1 + #x:GetDescendants() end end end
 		z.teile += n
 		z.namen[o.Name] = (z.namen[o.Name] or 0) + n
 	end end
@@ -754,7 +754,7 @@ if TF then
 			laeuft += 1
 			return { Play = t.Play, Cancel = function() laeuft -= 1 end }
 		end
-		Gui.menu(true, "kisten")
+		Gui.menu(true, "kistenkauf") -- dort stehen die Zeilen mit den Kleinbildern
 		Spielstand.senden(ich)
 		M.lauf(1)
 		local eins = laeuft
@@ -855,7 +855,7 @@ if TF then
 			Spielstand.senden(ich)
 			M.lauf(0.3)
 			Gui.menu(false)
-			Gui.menu(true, "kisten")
+			Gui.menu(true, "kistenkauf")
 			M.lauf(0.6)
 			local da, zu = 0, 0
 			for _, o in pg:GetDescendants() do

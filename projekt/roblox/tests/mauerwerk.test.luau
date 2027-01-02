@@ -33,9 +33,13 @@ local function ordner(): { any }
 	end
 	return l
 end
-local function teile(): { any }
+local function teile(): { any } -- (ohne die Rahmen und Läden der begehbaren Häuser: tests/hauszier.sh)
 	local o = workspace:FindFirstChild("Mauerwerk")
-	return if o then o:GetDescendants() else {}
+	local l = {}
+	for _, t in if o then o:GetDescendants() else {} do
+		if t.Name ~= "Hauszier" then table.insert(l, t) end
+	end
+	return l
 end
 
 -- ---------- Netz: Was ist in der Nähe? ----------
@@ -82,7 +86,8 @@ end
 local function messpunkte(karte: any, bx: number, bz: number): { { any } }
 	local l = {}
 	for _, w in karte:GetDescendants() do
-		if w:IsA("BasePart") and w.CanCollide and (w.Name == "Wand" or w.Name == "Mauer") and w.Size.Y > 4 then
+		-- (runde Schornsteine und Tanks heißen auch „Wand“: An denen hängt keine Tafel, und der Kasten um sie herum wäre Luft)
+		if w:IsA("BasePart") and w.CanCollide and (w.Name == "Wand" or w.Name == "Mauer") and w.Size.Y > 4 and not (w.Shape and w.Shape.Name == "Cylinder") then
 			local k = kasten(w)
 			for _, s in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 				local quer = s[1] == 0 -- die Seite läuft entlang X
@@ -154,7 +159,7 @@ else
 end
 local wenig, weit, lose, verdeckt, fest, hell, zahlen, vorherAlle, nachherAlle, schwach, proKarte, luftig = {}, {}, {}, {}, {}, {}, {}, 0, 0, {}, {}, {}
 -- daran hängt etwas (Wand, Platten, Hauswände mit Fenstern): das darf berührt werden
-local TRAEGER = { Wand = true, Mauer = true, RaumHuelle = true, Platte = true, Boden = true, Lichthof = true, PortalStrahl = true, Luft = true, Huelle = true }
+local TRAEGER = { Wand = true, Mauer = true, RaumHuelle = true, Platte = true, Boden = true, Lichthof = true, PortalStrahl = true, Luft = true, Huelle = true, Innenwand = true }
 for _, nr in LISTE do
 	if nr == 0 then Karten.bauen(1, D.RAKETENKARTE) else Karten.bauen(nr) end
 	M.lauf(0.5)
@@ -167,15 +172,17 @@ for _, nr in LISTE do
 	for _, t in teile() do
 		if t:IsA("BasePart") then table.insert(meine, t) end
 	end
-	local grenze = MW.TEILE[3] * (if bx * 2 > 300 then MW.GROSS else 1) + 80
-	if not ok or #meine < 900 or #meine > grenze or #meine ~= MW.teile then table.insert(wenig, name .. " " .. #meine .. (if ok then "" else " (nicht fertig)")) end
+	local innenbau = 0
+	for _, mo in karte:GetChildren() do if mo.Name == "Innenbau" then innenbau += 1 end end
+	local grenze = MW.TEILE[3] * (if bx * 2 > 300 then MW.GROSS else 1) + 80 + innenbau * MW.JEHAUS[3]
+	if not ok or #meine < 900 or #meine > grenze or #meine ~= MW.teile - MW.haus then table.insert(wenig, name .. " " .. #meine .. (if ok then "" else " (nicht fertig)")) end
 	table.insert(zahlen, #meine)
 	-- alles andere, was in der Arena sichtbar ist
 	local andere, koerper, waende = {}, {}, {}
-	for _, wurzel in { karte, workspace:FindFirstChild("Zierwerk") } do
+	for _, wurzel in { karte, workspace:FindFirstChild("Zierwerk"), workspace:FindFirstChild("Mauerwerk") } do
 		for _, t in wurzel:GetDescendants() do
-			if t:IsA("BasePart") and math.abs(t.Position.X) < bx + 4 and math.abs(t.Position.Z) < bz + 4 then
-				if t.CanCollide and (t.Name == "Wand" or t.Name == "Mauer" or t.Name == "RaumHuelle") then table.insert(koerper, t) end
+			if t:IsA("BasePart") and (wurzel.Name ~= "Mauerwerk" or t.Name == "Hauszier") and math.abs(t.Position.X) < bx + 4 and math.abs(t.Position.Z) < bz + 4 then
+				if t.CanCollide and (t.Name == "Wand" or t.Name == "Mauer" or t.Name == "RaumHuelle" or t.Name == "Innenwand") then table.insert(koerper, t) end
 				if t.Name == "Platte" or t.Name == "Fassade" then table.insert(koerper, t) end
 				if t.Transparency == 0 and TRAEGER[t.Name] then table.insert(waende, t) end
 				if (t.Transparency < 1 or t:GetAttribute("Graffiti") ~= nil) and not TRAEGER[t.Name] then table.insert(andere, t) end
@@ -224,12 +231,13 @@ for _, nr in LISTE do
 		-- ragt es in etwas anderes hinein? (etwas Luft für gedrehte Teile, deren Kasten größer ist als sie selbst)
 		local e = 0.06
 		nachbarn(netzA, k.x0, k.x1, k.z0, k.z1, function(a: Kasten)
+			e = if a.t.Name == "Innenschmuck" then 0.2 else 0.06 -- ein Rohr darf im Eckpfosten eines Hauses enden
 			if a.x0 < k.x1 - e and a.x1 > k.x0 + e and a.y0 < k.y1 - e and a.y1 > k.y0 + e and a.z0 < k.z1 + 0.02 and a.z1 > k.z0 - 0.02 then
 				-- genau nachsehen: im Raum des anderen
 				local o = a.t.CFrame:ToObjectSpace(t.CFrame)
 				local hx, hy, hz = halb(o, t.Size)
 				local g = a.t.Size
-				if math.abs(o.Position.X) < hx + g.X / 2 - e and math.abs(o.Position.Y) < hy + g.Y / 2 - e and math.abs(o.Position.Z) < hz + g.Z / 2 - 0.001 and not laeuftDahinter(t, a.t) then
+				if math.abs(o.Position.X) < hx + g.X / 2 - e and math.abs(o.Position.Y) < hy + g.Y / 2 - e and math.abs(o.Position.Z) < hz + g.Z / 2 - (if e > 0.1 then e else 0.001) and not laeuftDahinter(t, a.t) then
 					table.insert(verdeckt, name .. " " .. a.t.Name .. string.format(" %.1f/%.1f/%.1f (%.1f×%.1f×%.2f in %.1f×%.1f×%.2f bei %.1f/%.1f/%.1f)", t.Position.X, t.Position.Y, t.Position.Z, t.Size.X, t.Size.Y, t.Size.Z, g.X, g.Y, g.Z, a.t.Position.X, a.t.Position.Y, a.t.Position.Z))
 				end
 			end
@@ -369,7 +377,7 @@ do
 	M.lauf(1)
 	MW.pruefen()
 	M.lauf(MW.GEDULD + 3) -- so lange wartet der Bau höchstens auf das Zierwerk
-	pruefe("„Mittel“ bekommt weniger, „Niedrig“ nichts", m >= 200 and m <= MW.TEILE[2] * MW.GROSS + 60 and ein == 1 and #teile() == 0 and #ordner() == 0, "Mittel " .. m .. ", Niedrig " .. #teile())
+	pruefe("„Mittel“ bekommt weniger, „Niedrig“ nichts", m >= 200 and m <= MW.TEILE[2] * MW.GROSS + 60 + 4 * MW.JEHAUS[2] and ein == 1 and #teile() == 0 and #ordner() == 0, "Mittel " .. m .. ", Niedrig " .. #teile())
 	-- mitten im Bauen kommt die nächste Karte
 	Lei.stufe = 3
 	jeMessung = 0.0006 -- jede Zeitmessung „dauert“ 0,6 ms: Der Bau braucht viele Bilder
@@ -399,7 +407,7 @@ do
 	M.lauf(0.4)
 	fertig()
 	local n4, s4 = abdruck()
-	pruefe("Kommt mitten im Bauen die nächste Karte, bleibt vom halben Bau nichts übrig", halbFertig and #ordner() == 1 and n3 == n4 and math.abs(s3 - s4) < n3 * 0.02 and #teile() == MW.teile, string.format("halb fertig %s, %d/%d Teile", tostring(halbFertig), n3, n4))
+	pruefe("Kommt mitten im Bauen die nächste Karte, bleibt vom halben Bau nichts übrig", halbFertig and #ordner() == 1 and n3 == n4 and math.abs(s3 - s4) < n3 * 0.02 and #teile() == MW.teile - MW.haus, string.format("halb fertig %s, %d/%d Teile", tostring(halbFertig), n3, n4))
 end
 
 -- ---------- 4. Rechenzeit: nie lange am Stück ----------

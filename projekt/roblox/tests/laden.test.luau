@@ -870,12 +870,12 @@ if teil(11) then
 	M.lauf(0.6)
 	k = pg:FindFirstChild("LadenKaufen_vip", true)
 	pruefe("Handy: Knopf über die volle Breite, 44 hoch", k.Size.X.Scale == 1 and k.Size.Y.Offset >= 44)
-	-- Mit dem Reiter „Laden“ stehen elf Knöpfe in der Leiste. Die Abstimmung mit ihren sieben Kacheln (25.12.) muss daneben auch auf dem kleinsten Handy ganz zu sehen sein
+	-- Mit „Laden“ stehen sechs Hauptpunkte in der Leiste. Die Abstimmung mit ihren sieben Kacheln (25.12.) muss daneben auch auf dem kleinsten Handy ganz zu sehen sein
 	do
 		local s0 = table.clone(Gui.stand)
 		s0.phase, s0.wartet, s0.rest = "pause", false, 15
 		Gui.standNeu(s0)
-		Gui.menu(true, "spielen")
+		Gui.menu(true, "abstimmung")
 		M.lauf(0.6)
 		local feld = pg:FindFirstChild("Abstimmung", true)
 		local fenster = feld and feld:FindFirstAncestorOfClass("ScrollingFrame")
@@ -889,13 +889,13 @@ if teil(11) then
 		end
 		local leiste, knoepfe, eng, bis = reiter.Parent, 0, 999, 0
 		for _, b in leiste:GetChildren() do
-			if not b:IsA("GuiObject") or not b.Visible then continue end
+			if not b:IsA("TextButton") or not b.Visible then continue end
 			knoepfe += 1
-			eng = math.min(eng, b.AbsoluteSize.X)
-			bis = math.max(bis, b.AbsolutePosition.X + b.AbsoluteSize.X)
+			eng = math.min(eng, b.AbsoluteSize.X, b.AbsoluteSize.Y)
+			bis = math.max(bis, b.AbsolutePosition.Y + b.AbsoluteSize.Y)
 		end
-		pruefe("Handy 568 × 320 mit Laden: elf Knöpfe passen in die Leiste, die sieben Kacheln der Abstimmung sind ganz zu sehen", n == 7 and raus == 0 and knoepfe == 11 and eng >= 36 and bis <= leiste.AbsolutePosition.X + leiste.AbsoluteSize.X + 0.5,
-			n .. " Kacheln, " .. raus .. " draußen; " .. knoepfe .. " Knöpfe, schmalster " .. math.floor(eng) .. " px, Leiste bis " .. math.floor(bis) .. " von " .. math.floor(leiste.AbsolutePosition.X + leiste.AbsoluteSize.X))
+		pruefe("Handy 568 × 320 mit Laden: sechs Hauptpunkte passen in die Leiste, die sieben Kacheln der Abstimmung sind ganz zu sehen", n == 7 and raus == 0 and knoepfe == 6 and eng >= 36 and bis <= leiste.AbsolutePosition.Y + leiste.AbsoluteSize.Y + 0.5,
+			n .. " Kacheln, " .. raus .. " draußen; " .. knoepfe .. " Knöpfe, schmalster " .. math.floor(eng) .. " px, Leiste bis " .. math.floor(bis) .. " von " .. math.floor(leiste.AbsolutePosition.Y + leiste.AbsoluteSize.Y))
 	end
 	kam.ViewportSize = altB
 	-- Fenster-Anfrage unterwegs, Menü zu

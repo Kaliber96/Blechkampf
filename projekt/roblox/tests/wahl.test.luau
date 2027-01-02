@@ -314,7 +314,7 @@ abschnitt("Anzeige", function()
 		Gui.menu(false)
 		lauf(0.3)
 		neuerStand({ 0, 0, 0, 0, 0, 0, 0 })
-		Gui.menu(true, "spielen")
+		Gui.menu(true, "abstimmung")
 		neuerStand({ 0, 0, 0, 0, 0, 0, 0 })
 		local feld = pg:FindFirstChild("Abstimmung", true)
 		local n, kleinste, drueber, raus = 0, 999, "", ""
@@ -338,6 +338,9 @@ abschnitt("Anzeige", function()
 			string.format("%d Kacheln, kleinste Kante %.0f, überlappt: %s, draußen: %s", n, if n > 0 then kleinste else 0, drueber, raus))
 	end
 	-- eine neue Stimme baut nichts neu
+	neuerStand({ 0, 0, 1, 0, 0, 0, 0 }, 3)
+	Gui.menu(true, "abstimmung")
+	neuerStand({ 0, 0, 1, 0, 0, 0, 0 }, 3) -- der erste Stand nach dem Öffnen baut die Seite einmal, wie oben
 	local feld = pg:FindFirstChild("Abstimmung", true)
 	local vor = feld and feld:FindFirstChild("Wahl7")
 	neuerStand({ 0, 0, 1, 0, 0, 0, 3 }, 3)
@@ -347,6 +350,11 @@ abschnitt("Anzeige", function()
 	text3 = eigen and eigen:FindFirstChild("Stimmen") and eigen.Stimmen.Text
 	pruefe("Menü: Neue Stimmen ändern nur Zahlen und Farben, die Knöpfe bleiben dieselben; die eigene Stimme ist weiß umrandet, ohne Stimme steht keine Zahl da", vor ~= nil and vor == nach and text7 == "3 Stimmen" and text3 == "1 Stimme" and eigen:FindFirstChildOfClass("UIStroke").Color:ToHex() == "f0f4fc" and nach:FindFirstChildOfClass("UIStroke").Color:ToHex() ~= "f0f4fc"
 		and eigen.Stimmen.Visible and not pg:FindFirstChild("Wahl1", true).Stimmen.Visible, tostring(text7) .. ", " .. tostring(text3))
+	-- Die eigene neue Stimme führt zurück auf die Startseite, dort steht sie groß
+	neuerStand({ 0, 0, 0, 0, 1, 0, 3 }, 5)
+	local karteS = pg:FindFirstChild("Startkarte", true)
+	local knopfS = pg:FindFirstChild("Losspielen", true)
+	pruefe("Menü: Wer abgestimmt hat, ist wieder auf der Startseite, und dort steht seine Spielart", Gui.reiter == "spielen" and karteS ~= nil and karteS.Modus.Text == s.wahl[5].modusName and knopfS ~= nil and knopfS.Text == "Abgestimmt", tostring(karteS and karteS.Modus.Text))
 	-- Tippen wählt genau dieses Portal
 	local bekam: { any } = {}
 	if feld then
@@ -355,6 +363,7 @@ abschnitt("Anzeige", function()
 		end)
 		for i = 1, 7 do
 			lauf(0.4)
+			Gui.menu(true, "abstimmung") -- nach jeder Stimme ist man wieder auf der Startseite
 			local b = pg:FindFirstChild("Wahl" .. i, true)
 			if b then b.Activated:Fire() end
 			lauf(0.1)

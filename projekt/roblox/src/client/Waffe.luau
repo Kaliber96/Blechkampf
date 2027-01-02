@@ -14,6 +14,7 @@ local Glas = require(script.Parent.Glas)
 local Ton = require(script.Parent.Ton)
 local WB = require(RS.Shared.WaffenBau)
 local Effekte = require(script.Parent.Effekte)
+local Knallton = require(script.Parent.Knallton)
 local Haltung = require(script.Parent.Haltung)
 local Raketenbild = require(script.Parent.Raketenbild)
 local Wurfhand = require(script.Parent.Wurfhand)
@@ -178,28 +179,72 @@ function W.wort(pos: Vector3, was: string, farbe: Color3?)
 end
 
 -- Granate des Granatwerfers: fliegt im Bogen zum Ziel (die Explosion meldet der Server danach)
-function W.granate(von: Vector3, nach: Vector3, sek: number)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(180, 107, 255)
-	p.Size = Vector3.new(0.9, 0.9, 0.9)
-	p.Position = von
+-- Sie fliegt sich überschlagend im Bogen, schlägt kurz vor dem Ende auf, hüpft noch einmal und rollt an ihre Stelle – dort knallt es (das meldet der Server)
+local granatenTeil = Effekte.bausteine.reihum(6, function(): Part
+	local p = Effekte.bausteine.teil("Wurfgranate", Enum.PartType.Cylinder, Enum.Material.Metal)
+	p.Size = Vector3.new(0.72, 0.5, 0.5)
+	p.Color = Color3.fromRGB(74, 84, 62)
+	p.Transparency = 1
+	local t = Instance.new("Trail")
+	for i, s in { -1, 1 } do
+		local a = Instance.new("Attachment")
+		a.Position = Vector3.new(0, 0.14 * s, 0)
+		a.Parent = p
+		if i == 1 then t.Attachment0 = a else t.Attachment1 = a end
+	end
+	t.FaceCamera = true
+	t.Lifetime = 0.32
+	t.Color = ColorSequence.new(Color3.fromRGB(214, 176, 255), Color3.fromRGB(150, 146, 152)) -- ein Hauch Violett: So erkennt man die Granaten aus der Fähigkeit
+	t.Transparency = NumberSequence.new(0.45, 1)
+	t.LightEmission = 0.4
+	t.Enabled = false
+	t.Parent = p
 	p.Parent = effekte()
-	local t0 = os.clock()
+	return p
+end, Effekte.bausteine.da)
+local AUFPRALL = 0.74 -- nach diesem Anteil der Flugzeit ist sie am Boden
+function W.granate(von: Vector3, nach: Vector3, sek: number)
+	local p = granatenTeil()
+	local spur = p:FindFirstChildOfClass("Trail") :: Trail
+	local unten = Effekte.bodenUnter(nach + Vector3.new(0, 1, 0), 9) or nach
+	local ziel = Vector3.new(nach.X, unten.Y + 0.28, nach.Z)
+	local auf = von:Lerp(ziel, 0.9)
+	auf = Vector3.new(auf.X, ziel.Y, auf.Z)
+	local quer = Vector3.new(nach.X - von.X, 0, nach.Z - von.Z)
+	local achse = if quer.Magnitude > 0.1 then Vector3.yAxis:Cross(quer.Unit) else Vector3.xAxis
+	p.CFrame = CFrame.new(von)
+	p.Transparency = 0
+	spur:Clear()
+	spur.Enabled = Leistung.stufe >= 2
+	local t0, geklackt = os.clock(), 0
+	p:SetAttribute("Ab", t0)
 	local lauf: RBXScriptConnection
 	lauf = game:GetService("RunService").Heartbeat:Connect(function()
-		local f = math.clamp((os.clock() - t0) / sek, 0, 1)
-		if f >= 1 or not p.Parent then
+		local f = (os.clock() - t0) / sek
+		if f >= 1 or not p.Parent or p:GetAttribute("Ab") ~= t0 then -- vorbei, weggeräumt oder schon wieder neu geworfen
 			lauf:Disconnect()
-			p:Destroy()
+			if p:GetAttribute("Ab") == t0 then
+				p.Transparency = 1
+				spur.Enabled = false
+			end
 			return
 		end
-		p.Position = von:Lerp(nach, f) + Vector3.new(0, math.sin(f * math.pi) * 7, 0)
+		local ort: Vector3
+		if f < AUFPRALL then
+			local x = f / AUFPRALL
+			ort = von:Lerp(auf, x) + Vector3.new(0, math.sin(x * math.pi) * 7, 0)
+		else
+			local x = (f - AUFPRALL) / (1 - AUFPRALL)
+			ort = auf:Lerp(ziel, 1 - (1 - x) ^ 2) + Vector3.new(0, math.abs(math.sin(math.min(x * 1.5, 1) * math.pi)) * 0.7, 0)
+			if geklackt == 0 then
+				geklackt = 1
+				Ton.ton("fx_blech", 1.05, 0.4, ort, 50)
+			elseif geklackt == 1 and x > 0.66 then
+				geklackt = 2
+				Ton.ton("kn_rollen", 1.1, 0.35, ort, 45)
+			end
+		end
+		p.CFrame = CFrame.new(ort) * CFrame.fromAxisAngle(achse, math.min(f, 0.96) * 17)
 	end)
 end
 
@@ -220,8 +265,8 @@ local function ruck(pos: Vector3)
 	if W.figur() then W.kick = math.max(W.kick, math.min(0.15, W.kick + 0.05 * nah)) end -- nur mit eigener Figur (beim Zuschauen staute er sich auf) und nie mehr als ein kräftiger Stoß
 end
 function W.explosion(pos: Vector3, radius: number)
-	Effekte.explosion(pos, radius)
-	W.ton("knall", 0.94 + math.random() * 0.12, 0.9, pos, 160) -- kommt hörbar aus seiner Richtung
+	local lage = Effekte.explosion(pos, radius)
+	Knallton.explosion(pos, radius, lage.innen) -- kommt hörbar aus seiner Richtung
 	ruck(pos)
 end
 Raketenbild.stoss = function(pos: Vector3, _radius: number) ruck(pos) end
@@ -813,6 +858,7 @@ W.raketeAbgefangen = Raketenbild.abgefangen
 W.brandfeld = Raketenbild.brand
 W.flak = Raketenbild.flak
 W.kernFaellt = Raketenbild.kernFaellt
+W.faelltMit = Raketenbild.faelltMit
 
 -- Rückstoß und Rütteln auf null: neues Leben, Matchende
 function W.ruhe()

@@ -168,7 +168,7 @@ E.greifer = {
 		-- zwei Spielautomaten, dazwischen eine Bank
 		for _, u in { -1, 1 } do
 			K(2.8, 6.2, 1.6, u * 6.3, 0, 0.8, if u < 0 then c(60, 110, 190) else c(190, 66, 140), M.Metal)
-			K(2.8, 1, 2.6, u * 6.3, 2.2, 1.3, NACHTB, M.Metal)
+			K(2.84, 1, 2.6, u * 6.3, 2.2, 1.3, NACHTB, M.Metal)
 			K(2.2, 1.8, 0.2, u * 6.3, 3.8, 1.62, if u < 0 then CYAN else PINK, M.Neon)
 			K(2.8, 0.9, 1.9, u * 6.3, 6.2, 0.95, c(255, 206, 84))
 		end

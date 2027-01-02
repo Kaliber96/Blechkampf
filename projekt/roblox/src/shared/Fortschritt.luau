@@ -819,10 +819,10 @@ F.SCHRITTE = {
 	{ id = "match", n = "Spiele ein Match zu Ende", t = "Am Ende gibt es XP und Coins.", c = 200 },
 	{ id = "geschenk", n = "Hol dein Tagesgeschenk ab", t = "Es wartet jeden Tag im Menü unter „Kisten“.", c = 100 },
 	{ id = "kiste", n = "Öffne eine Kiste", t = "In deiner ersten Kiste steckt sicher ein Skin oder Hut.", c = 150 },
-	{ id = "aussehen", n = "Lege einen Skin oder Hut an", t = "Menü „Skins“ – den ersten gibt es schon für 150 Coins.", c = 200 },
+	{ id = "aussehen", n = "Lege einen Skin oder Hut an", t = "Menü „Ausrüstung: Skins“ – den ersten gibt es schon für 150 Coins.", c = 200 },
 	{ id = "level", n = "Erreiche Level 3", t = "Abschüsse, Treffer und Spielzeit bringen XP.", c = 500 },
 	{ id = "matches", n = "Spiele 3 Matches", t = "Jede Spielart zählt.", c = 800 },
-	{ id = "waffe", n = "Kaufe deine erste Waffe", t = "Menü „Arsenal“ – die Glock gibt es ab Level 3 für 2.500 Coins.", c = 200, b = "b" },
+	{ id = "waffe", n = "Kaufe deine erste Waffe", t = "Menü „Ausrüstung: Arsenal“ – die Glock gibt es ab Level 3 für 2.500 Coins.", c = 200, b = "b" },
 } :: { any }
 -- Ist der Schritt laut Spielstand schon geschafft? level = Gesamtlevel
 function F.schrittGeschafft(id: string, p: any, level: number): boolean

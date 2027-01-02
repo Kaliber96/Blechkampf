@@ -7,12 +7,12 @@ local Felder = require(RS.Shared.Regelfelder)
 local Namen = require(RS.Shared.Regelnamen)
 
 local S = {}
--- runden: hintereinander gespielte Runden; in Klassik Rundensiege zum Gewinnen, bei Zombies die letzte Welle (0 = ohne Ende)
+-- runden: hintereinander gespielte Runden; in Klassik Rundensiege zum Gewinnen, bei Zombies immer 0 = ohne Ende
 -- zeit: Sekunden je Runde, 0 = wie immer. leute: Kämpfer auf dem Feld, Menschen und Bots zusammen
 -- mehr: was auf den weiteren Seiten anders ist als sonst (Kennung aus Regelfelder → Wert); fehlt etwas, gilt es wie immer
 export type Wahl = { runden: number, zeit: number, leute: number, bots: boolean, mehr: { [string]: any }? }
 
-S.RUNDEN = { kl = { 3, 5, 7, 10 }, zm = { 0, 10, 20, 30, 50 } } :: { [string]: { number } }
+S.RUNDEN = { kl = { 3, 5, 7, 10 } } :: { [string]: { number } }
 local RUNDEN = { 1, 2, 3, 5 }
 S.OFFEN_RUNDEN = 3 -- öffentlich höchstens so viele hintereinander: Wer dazukommt, soll nicht eine halbe Stunde auf die nächste Abstimmung warten
 -- Nie kürzer als die halbe gewohnte Zeit: Sonst ließen sich Siege und Kisten im Minutentakt abholen
@@ -23,7 +23,7 @@ local LEUTE, PAARE, GRUPPE = { 2, 3, 4, 5, 6, 7, 8 }, { 2, 4, 6, 8 }, { 1, 2, 3,
 -- Werte ohne Liste: die Karte (alle, die in der Spielart erlaubt sind)
 local BOTS, LEBEN, TEMPO, MAGAZIN, NEIN = { 0, 1, 2, 3 }, { 50, 100, 150, 200, 300 }, { 75, 100, 115, 130, 150 }, { "normal", "halb", "doppelt", "endlos" }, { false, true }
 local LAUF, SPRUNG, SCHWER, SCHADEN, LADEN, WARTEN = "Bewegung", { 100, 150, 200, 300 }, { 35, 50, 75, 100 }, { 50, 100, 150, 200, 300 }, { 50, 100, 150, 200 }, { 0, 1, 3, 5, 8 }
-local WAFFEN, HEILEN, HEILEN_ZM = { "alle", "leicht", "sturm", "schrot", "scharf" }, { "normal", "langsam", "schnell" }, { "normal", "keine", "schnell" }
+local WAFFEN, HEILEN = { "alle", "leicht", "sturm", "schrot", "scharf" }, { "normal", "langsam", "schnell" }
 -- seite: der Reiter, auf dem die Zeile steht. Höchstens vier Zeilen je Reiter: So viele passen auch auf das kleinste Handy
 type Reihe = { id: string, werte: { any }?, seite: string }
 local function seiten(l: { { any } }): { Reihe }
@@ -52,9 +52,7 @@ S.MEHR = {
 	rk = seiten({ BOT, { "Regeln", { "rkArt", { "team", "alle" } }, { "extras", { true, false } }, { "wetter", { true, false } } },
 		{ "Basis", { "startSchrott", { 300, 600, 1000, 2000, 4000 } }, { "einkommen", { 50, 100, 150, 200, 300 } }, { "rkPreis", { 50, 75, 100, 150, 200 } }, { "kern", { 50, 100, 150, 200 } } },
 		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN }, { "wieder", WARTEN }, { "teamTreffbar", NEIN } }, { LAUF, { "tempo", TEMPO }, { "schwerkraft", SCHWER } } }),
-	zm = seiten({ { "Wellen", { "startWelle", { 1, 10, 20, 30, 50 } }, { "haerte", { 50, 75, 100, 150, 200 } }, { "zmTempo", { 50, 75, 100, 125, 150 } }, { "bosse", { "normal", "keine", "oft" } } },
-		{ "Kaufen", { "zmStart", { 0, 1000, 2500, 5000, 10000 } }, { "zmPreise", { 50, 75, 100, 150, 200 } }, { "zmStrom", NEIN } },
-		{ "Kampf", { "leben", LEBEN }, { "heilen", HEILEN_ZM }, { "schaden", SCHADEN }, { "munition", MAGAZIN } }, { LAUF, { "tempo", TEMPO }, { "sprung", SPRUNG }, { "schwerkraft", SCHWER } } }),
+	zm = {}, -- Zombies laufen immer ohne Ende und mit denselben Regeln für alle: hier gibt es nichts einzustellen
 } :: { [string]: { Reihe } }
 -- Die Reiter einer Spielart in ihrer Reihenfolge
 function S.reiter(modus: string): { string }
@@ -85,7 +83,8 @@ function S.wirkt(w: Wahl, id: string): boolean
 end
 
 function S.teams(modus: string): boolean return modus == "tdm" or modus == "rk" end
-function S.runden(modus: string, privat: boolean): { number }
+function S.runden(modus: string, privat: boolean): { number }?
+	if modus == "zm" then return nil end
 	if S.RUNDEN[modus] then return S.RUNDEN[modus] end
 	local l = {}
 	for _, n in RUNDEN do
@@ -153,8 +152,7 @@ end
 function S.satz(modus: string, w: Wahl, privat: boolean): Felder.Regeln
 	local r: any = { modus = modus, zeit = w.zeit, ziel = S.ziel(modus, w.zeit) }
 	if modus == "kl" then r.ziel = if w.runden == Felder.IMMER.kl.ziel then 0 else w.runden
-	elseif modus == "zm" then r.wellen = w.runden
-	else r.runden = w.runden end
+	elseif modus ~= "zm" then r.runden = w.runden end
 	if privat then r.spieler = w.leute end
 	if modus ~= "zm" and w.bots and S.mehrWert(w, "bots") > 0 then
 		-- feste Zahl der Bots: Sie gilt statt der Spielerzahl. Kommen Freunde dazu, bleiben es so viele (Regelfelder.bots); alle Plätze stehen offen
@@ -179,7 +177,7 @@ function S.vonSatz(r: Felder.Regeln): Wahl
 	if r.modus ~= "zm" and r.bots > 0 then leute = if r.rkArt == "alle" then Felder.PLAETZE else nil end -- feste Zahl der Bots: keine eigene Spielerzahl
 	return S.sauber(r.modus, {
 		mehr = mehr,
-		runden = if r.modus == "kl" then (if r.ziel == 0 then Felder.IMMER.kl.ziel else r.ziel) elseif r.modus == "zm" then r.wellen else r.runden,
+		runden = if r.modus == "kl" then (if r.ziel == 0 then Felder.IMMER.kl.ziel else r.ziel) elseif r.modus == "zm" then 0 else r.runden,
 		zeit = r.zeit, leute = leute, bots = r.bots ~= 0,
 	}, true)
 end
@@ -223,7 +221,7 @@ end
 -- ---------- Texte (deutsch, übersetzt wird beim Anzeigen) ----------
 function S.uhr(sek: number): string return string.format("%d:%02d", sek // 60, sek % 60) end
 function S.rundenKopf(modus: string): string
-	return if modus == "kl" then "Rundensiege" elseif modus == "zm" then "Letzte Welle" else "Runden"
+	return if modus == "kl" then "Rundensiege" else "Runden"
 end
 function S.rundenText(n: number): string return if n == 0 then "Ohne Ende" else tostring(n) end
 function S.zeitText(modus: string, z: number): string

@@ -96,7 +96,7 @@ Leistung.stufe = 3
 -- 1) Krone bleibt auf dem Kopf (Treppchen): Verbeugung und Salto, ohne Hut und mit hohem Hut
 do
 	local weit, bei = 0, ""
-	for _, g in { "verbeugen", "salto" } do
+	for _, g in { "verbeugen", "salto", "tanz", "gleiten", "kopfstand" } do
 		for _, hut in { 0, 12 } do
 			local s = endstand("dm", 6, 3, 1)
 			s.podest[1].g, s.podest[1].hut = g, hut

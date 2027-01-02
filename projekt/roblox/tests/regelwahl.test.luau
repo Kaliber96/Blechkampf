@@ -110,9 +110,11 @@ do
 	pruefe("Nochmal antippen klappt zu", s.rahmen:FindFirstChild("Wert_leben_200") == nil)
 	druecke(s, "Paket_mond")
 	pruefe("Ein Paket ersetzt alles, die Spielart bleibt", s.regeln.leben == 100 and s.regeln.schwerkraft == 35 and s.regeln.modus == "dm" and RW.paketVon(s.regeln) == "mond")
-	druecke(s, "Paket_hoelle")
-	pruefe("Die Zombie-Hölle bringt ihre Spielart mit; Zombies zeigen keine Waffen- und Bot-Zeilen", s.regeln.modus == "zm" and s.regeln.startWelle == 30 and s.rahmen:FindFirstChild("Feld_startWelle") ~= nil and s.rahmen:FindFirstChild("Feld_waffen") == nil and s.rahmen:FindFirstChild("Feld_bots") == nil)
-	pruefe("Zombies haben ihre eigene Karte: keine Kartenwahl", s.rahmen:FindFirstChild("Feld_karte") == nil and s.rahmen:FindFirstChild("Feld_haerte") ~= nil)
+	s.setzen({ modus = "zm", startWelle = 30, leben = 200 })
+	alleAuf(s)
+	local da = {}
+	for _, f in Fe.FELDER do if f.id ~= "modus" and f.id ~= "spieler" and s.rahmen:FindFirstChild("Feld_" .. f.id) then table.insert(da, f.id) end end
+	pruefe("Zombies: nichts einzustellen außer den Plätzen (keine Wellen, kein Kaufen, kein Kampf, keine Bewegung, keine Karte), und ein alter Satz wird normal", s.regeln.modus == "zm" and s.regeln.startWelle == 1 and s.regeln.leben == 100 and #da == 0 and s.rahmen:FindFirstChild("Gruppe_kampf") == nil and s.rahmen:FindFirstChild("Gruppe_zm") == nil, table.concat(da, " "))
 	druecke(s, "Paket_normal")
 	druecke(s, "Feld_modus")
 	druecke(s, "Wert_modus_kl")

@@ -9,6 +9,7 @@ local ZombieBau = require(RS.Shared.ZombieBau)
 local H = require(RS.Shared.ZmHerein) -- wie sie hereinkommen: Fenster, Schacht, Gully, Schutt
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
+local Sprengung = require(script.Parent.Sprengung)
 local ZmWege = require(script.Parent.ZmWege)
 local ZK = require(RS.Shared.ZmKarte)
 local Bosse = require(script.Parent.Bosse)
@@ -350,8 +351,7 @@ function Zm.schritt(): string?
 	end
 	if Z.zmOffen <= 0 and lebend == 0 and not Flucht.haelt() then
 		welleAus()
-		local letzte: number = Regelwerk.wert("wellen")
-		return if letzte > 0 and Z.runde >= letzte then "ende" else nil
+		return nil -- es geht immer weiter: Schluss ist erst, wenn alle liegen (oder mit der Flucht)
 	end
 	local platz = st.werte.zugleich - lebend
 	if Z.zmOffen > 0 and platz > 0 then
@@ -480,6 +480,7 @@ end
 -- ---------- Zombies fallen ----------
 local function knall(pos: Vector3, r: number, spielerSchaden: number, zombieAnteil: number, von: any, wer: any)
 	Effekt:FireAllClients("explosion", { pos = pos, r = r })
+	Sprengung.knall(pos, math.min(r, 7), "zombie")
 	for _, z in table.clone(Kampf.liste) do
 		if not z.lebt or not z.wurzel or (z.wurzel.Position - pos).Magnitude >= r or Kampf.hinterWand(pos, 1, z) then continue end
 		if z.zombie then

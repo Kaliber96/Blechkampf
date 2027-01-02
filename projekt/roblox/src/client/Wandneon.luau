@@ -129,15 +129,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		end
 	end
 
-	-- Reste von Aushängen: verblichene, teils abgerissene Bögen übereinander (ohne Schrift)
-	local function plakate(x: number, y: number, breit: number, hoch: number)
-		local n = if w.stufe() >= 3 then 5 else 3
-		for i = 1, n do
-			local pb, ph = 0.7 + z() * 0.7, 1 + z() * 0.8
-			local f: Color3 = wahl({ c(150, 142, 124), c(122, 118, 108), c(126, 78, 66), c(86, 102, 104), c(140, 124, 88) })
-			k(x + (z() - 0.5) * math.max(0, breit - pb - 0.5), y + (z() - 0.5) * math.max(0, hoch - ph - 0.4), pb, ph, 0.02 + i * 0.008, dunkler(f, 0.12 + z() * 0.2), M.SmoothPlastic, (z() - 0.5) * 0.16)
-		end
-	end
 
 	-- Ausgebrochener Putz: darunter liegt der nackte Ziegel
 	local function putzbruch(x: number, y: number, breit: number, hoch: number)
@@ -253,7 +244,6 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 	local KLIMA: Wandbau.Ding = { n = "klima", f = klima, b = 2.2, h = 2, B = 2.8, H = 3.4, oft = 1.7 }
 	local KABEL: Wandbau.Ding = { n = "kabel", f = kabel, b = 4, h = 1.6, B = 12, H = 1.8, oft = 1.6 }
 	local HOLZ: Wandbau.Ding = { n = "sperrholz", f = sperrholz, b = 2.6, h = 2.4, B = 4, H = 4, oft = 1 }
-	local PLAKATE: Wandbau.Ding = { n = "plakate", f = plakate, b = 2.2, h = 2, B = 4.4, H = 3, oft = 0.8 }
 	local ABLUFT: Wandbau.Ding = { n = "abluft", f = abluft, b = 1.1, h = 4.4, B = 1.3, H = GANZ, oft = 1.2 }
 	local FALLROHR: Wandbau.Ding = { n = "fallrohr", f = w.malt.fallrohr, b = 0.9, h = 4.4, B = 1, H = GANZ, boden = true, oft = 1 }
 	local PUTZ: Wandbau.Ding = { n = "putzbruch", f = putzbruch, b = 2.2, h = 2, B = 4.4, H = 3.4, oft = 1.2 }
@@ -278,10 +268,10 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 			kanten = true,
 			leitung = nurUnten(b.leitung({ nur = STEIN, farbe = c(124, 118, 108) })),
 			zuletzt = b.handlauf({ nur = { [M.Concrete] = true }, farbe = c(84, 80, 74), stoff = M.Metal }),
-			welt = { linien = BETON, dinge = { LADEN, KLIMA, KABEL, PUTZ, TUER, ABLUFT, PLAKATE, HOLZ, D.luefter, D.schaltkasten, leuchte(NATRIUM) } },
+			welt = { linien = BETON, dinge = { LADEN, KLIMA, KABEL, PUTZ, TUER, ABLUFT, HOLZ, D.luefter, D.schaltkasten, leuchte(NATRIUM) } },
 			haus = { linien = function() end, dinge = { leuchte(NATRIUM), KABEL } },
 			nach = {
-				[M.Brick] = { linien = BLECH, dinge = { KLIMA, LADEN, ABLUFT, FALLROHR, KABEL, HOLZ, TUER, D.luefter, PLAKATE, leuchte(NATRIUM) } },
+				[M.Brick] = { linien = BLECH, dinge = { KLIMA, LADEN, ABLUFT, FALLROHR, KABEL, HOLZ, TUER, D.luefter, leuchte(NATRIUM) } },
 				[M.Metal] = { linien = b.tafeln({ farbe = c(70, 72, 72) }), dinge = { D.luefter, D.schaltkasten, KABEL, D.flicken, KLIMA, leuchte(NATRIUM) } },
 			},
 		},
@@ -292,13 +282,13 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 			welt = { linien = mitGesims(b.tafeln({ farbe = c(62, 86, 86), stoff = M.Concrete, deckt = 0.8, hoch = 2.9, abstand = 9.4 }), c(98, 104, 102)), dinge = {
 				GITTERLADEN, GERAETE, BUENDEL, FALLROHR, D.luefter,
 				{ n = "lamellen", f = lamellen, b = 2.8, h = 2.4, B = 4.4, H = 3.4, oft = 1.8 }, { n = "verteiler", f = verteiler, b = 2.2, h = 4.4, B = 3, H = 7, boden = true, oft = 1.6 },
-				KABEL, D.geblaese, ABLUFT, TUER, KLIMA, PLAKATE, leuchte(KALT) } },
+				KABEL, D.geblaese, ABLUFT, TUER, KLIMA, leuchte(KALT) } },
 			haus = { linien = function() end, dinge = { leuchte(KALT), KABEL } },
 			nach = {
 				[M.Metal] = { linien = b.tafeln({ farbe = c(58, 74, 76), deckt = 0.75, hoch = 2.2, abstand = 9.4 }), dinge = {
 					GERAETE, BUENDEL, GITTERLADEN,
 					{ n = "lamellen", f = lamellen, b = 2.8, h = 2.4, B = 4.4, H = 3.4, oft = 1.8 }, { n = "verteiler", f = verteiler, b = 2.2, h = 4.4, B = 3, H = 7, boden = true, oft = 1.4 },
-					D.geblaese, D.flicken, KLIMA, KABEL, ABLUFT, TUER, PLAKATE, HOLZ, leuchte(KALT) } },
+					D.geblaese, D.flicken, KLIMA, KABEL, ABLUFT, TUER, HOLZ, leuchte(KALT) } },
 			},
 		},
 	}

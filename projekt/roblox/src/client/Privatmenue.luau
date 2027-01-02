@@ -127,7 +127,7 @@ function M.start(gui: any)
 	gui.privatSeite = function(inhalt: any)
 		local p = gui.stand and gui.stand.privat
 		if not p then return end
-		gui.eintrag(-2, "Eigene Regeln", if p.gast then "Gilt sofort für alle in dieser Runde." else "Nur der Gastgeber kann sie ändern.", "Zurück", nil, function() gui.menu(true, "spielen") end).Name = "Zurueck"
+		gui.eintrag(-2, "Eigene Regeln", if p.gast then "Gilt sofort für alle in dieser Runde." else "Nur der Gastgeber kann sie ändern.").Name = "EigeneRegeln" -- („Zurück“ steht oben auf der Seite wie überall im Menü)
 		M.seite = Regelwahl.bauen(inhalt, p.regeln, { spalten = if gui.schmal() then 3 else 5, nurLesen = not p.gast, geaendert = function(r: any) gui.senden("privat", "regeln", { regeln = r }) end })
 	end
 end

@@ -558,7 +558,7 @@ function M.kommando(k: any, winkel: number?): string
 		local grund = duese(k, hin.Unit)
 		if grund ~= "" then return grund end
 	elseif nr == 2 then
-		table.insert(z.felder, { pos = Vector3.new(hier.X, 0, hier.Z), team = k.team, bis = Raketen.t + W.sek, y = hier.Y })
+		table.insert(z.felder, { pos = Vector3.new(hier.X, if RkWege.an then RkWege.bodenBei(hier) else 0, hier.Z), team = k.team, bis = Raketen.t + W.sek, y = hier.Y })
 	else
 		zeigen(k.team, hier, W.weit, W.sek, 8, "blick")
 	end

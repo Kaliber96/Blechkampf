@@ -12,6 +12,7 @@ local Lack = require(RS.Shared.Lack)
 local Netz = require(RS.Shared.Netz)
 local Zier = require(RS.Shared.Zier)
 local Karten = require(script.Parent.Karten)
+local Sprengung = require(script.Parent.Sprengung) -- Explosionen reißen Löcher in Wände
 local RkWege = require(script.Parent.RkWege) -- Raketenfeld: Gräben und Tunnel
 local ZmWege = require(script.Parent.ZmWege) -- Karte mit mehreren Ebenen (nur Zombies): Höhe des Bodens, Räume, Treppen
 local Spielstand = require(script.Parent.Spielstand)
@@ -856,6 +857,8 @@ function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, di
 			end
 		end
 	end
+	-- zuletzt: Gegen diese Explosion schützt die Wand noch (Sprenggeschosse einer Waffe sind zu klein für ein Loch)
+	if radius >= 6 and not ohneBild then Sprengung.knall(pos, radius, "granate") end
 end
 
 local function auge(k: any): Vector3
@@ -2210,6 +2213,7 @@ local function minenPruefen()
 				if m.teil then m.teil:Destroy() end
 				table.remove(K.minen, i)
 				K.explosion(m.pos + Vector3.new(0, 1, 0), 90 / D.MASS, 38, m.von, nil, nil, true)
+				Sprengung.knall(m.pos + Vector3.new(0, 0.6, 0), 7, "mine")
 			end
 		end
 	end

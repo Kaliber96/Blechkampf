@@ -161,7 +161,7 @@ local function tafeln(h: Zeug, orte: { Vector3 }, f: { Color3 }, stoff: string)
 			local sp, z = math.max(1, math.floor(s.b / 2.6 + 0.5)), math.max(1, math.floor(s.h / 3 + 0.5))
 			for i = 1, sp do
 				for j = 1, z do
-					local g, cf = V(s.b / sp - 0.12, s.h / z - 0.12, 0.09), s.cf * CFrame.new(((i - 0.5) / sp - 0.5) * s.b, ((j - 0.5) / z - 0.5) * s.h, 0.045)
+					local g, cf = V(s.b / sp - 0.12, s.h / z - 0.215, 0.098), s.cf * CFrame.new(((i - 0.5) / sp - 0.5) * s.b, ((j - 0.5) / z - 0.5) * s.h, 0.049)
 					if vorBild(cf, g) then continue end
 					local ton = dunkler(aus(h, f), h.z() * 0.1)
 					h.teil(g, cf, c(math.round(ton.R * 255), math.round(ton.G * 255), math.round(ton.B * 255)), M.Metal, nil, stoff)
@@ -355,8 +355,8 @@ local function gullys(h: Zeug, orte: { Vector3 }, f: Color3)
 	end
 end
 
--- Leuchtende Reklame: kein glattes Rechteck, sondern ein alter Kasten aus Feldern – ein Feld ist ausgefallen, davor schräge Leuchtbahnen, unten Straßendreck
-local function kaesten(h: Zeug, tot: Color3, bahn: Color3)
+-- Leuchtkasten: kein glattes Rechteck, sondern ein alter Kasten aus Feldern – ein Feld ist ausgefallen, unten Straßendreck. Keine Bilder, keine Striche
+local function kaesten(h: Zeug, tot: Color3)
 	h.saat(71)
 	for _, t in h.karte:GetDescendants() do
 		if not t:IsA("BasePart") or t.Name ~= "Werbetafel" or t.Material ~= M.Neon then continue end
@@ -374,12 +374,6 @@ local function kaesten(h: Zeug, tot: Color3, bahn: Color3)
 		h.teil(V(feld - 0.08, hh - 0.1, 0.05), cf * CFrame.new(seite * (b - feld) / 2, 0, 0.016), tot, M.SmoothPlastic)
 		for i = 1, n - 1 do h.teil(V(0.14, hh - 0.06, 0.07), cf * CFrame.new(-b / 2 + i * feld, 0, 0.026), c(34, 32, 32), M.Metal) end
 		if h.stufe >= 3 then
-			local l = (b - feld) * 0.86
-			for i = 1, 3 do -- Leuchtbahnen: verschieden lang, leicht geneigt, eine davon dunkel
-				local lang = l * (0.5 + h.z() * 0.4)
-				local x = -seite * (feld / 2 + (h.z() - 0.5) * (l - lang) * 0.8)
-				h.teil(V(lang, hh * (0.07 + h.z() * 0.06), 0.06), cf * CFrame.new(x, hh * (0.3 - i * 0.17), 0.05 + i * 0.006) * CFrame.Angles(0, 0, -seite * 0.07), if i == 2 then tot else bahn, if i == 2 then M.SmoothPlastic else M.Neon)
-			end
 			local dreck = h.teil(V(b - 0.02, hh * 0.16, 0.05), cf * CFrame.new(0, -hh * 0.41, 0.085), c(38, 34, 30), M.SmoothPlastic)
 			dreck.Transparency = 0.45
 			for _ = 1, 3 do
@@ -482,7 +476,7 @@ A["Neon-Distrikt"] = function(h: Zeug)
 		h.teil(V(3.2, 0.24, 0.7), CFrame.new(s * 112, 8.12, s * -29.5), c(86, 84, 80), M.Metal)
 		h.teil(V(2.9, 0.12, 0.3), CFrame.new(s * 112, 7.96, s * -29.5), c(255, 206, 146), M.Neon)
 	end
-	kaesten(h, c(58, 28, 28), c(206, 84, 62))
+	kaesten(h, c(58, 28, 28))
 	laeden(h, 12, c(120, 118, 112))
 	if h.stufe >= 3 then tafeln(h, { V(0, 0, -66) }, { c(150, 126, 142), c(134, 114, 132), c(162, 140, 152) }, "BD_Platten") end
 	kisten(h, 2.2, 0.62, c(86, 78, 70), { c(80, 84, 74), c(84, 82, 78), c(98, 90, 76) })
@@ -529,7 +523,7 @@ A["Neonkreuzung"] = function(h: Zeug)
 		tafeln(h, { V(0, 0, 0) }, { c(84, 90, 128), c(76, 82, 118), c(94, 100, 138) }, "BD_Platten")
 		lisenen(h, 40, c(112, 120, 118))
 	end
-	kaesten(h, c(36, 44, 44), c(120, 158, 132))
+	kaesten(h, c(36, 44, 44))
 	laeden(h, 12, c(116, 122, 120))
 	kisten(h, 2.2, 0.7, c(122, 98, 50), { c(60, 86, 88), c(84, 90, 92), c(120, 96, 52) })
 	flicken(h, if h.stufe >= 3 then 12 else 4, c(102, 107, 108))

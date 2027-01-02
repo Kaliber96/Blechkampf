@@ -39,6 +39,7 @@ local Truhenfilm = require(script.Parent.Truhenfilm)
 local Buehne = require(script.Parent.Buehne)
 local Boss = require(script.Parent.Boss)
 local Zmbild = require(script.Parent.Zmbild)
+local Zmklang = require(script.Parent.Zmklang)
 local ZmOrte, Wurf, Fahrplan = require(script.Parent.ZmOrte), require(script.Parent.Wurf), require(script.Parent.Fahrplan)
 local Pausenbild = require(script.Parent.Pausenbild) -- [B]
 local Fernleben = require(script.Parent.Fernleben)
@@ -52,6 +53,7 @@ local Effektkampf = require(script.Parent.Effektkampf)
 local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
 local Anbau = require(script.Parent.Anbau)
+local Sprengbild = require(script.Parent.Sprengbild)
 local Kartenlicht = require(script.Parent.Kartenlicht)
 local ZmLicht = require(script.Parent.ZmLicht)
 local Kartenstoff = require(script.Parent.Kartenstoff)
@@ -121,6 +123,7 @@ Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft
 Einstieg.start(Gui)
 Ton.start()
 Klang.start() -- Nachhall je Karte, Publikum, Herzschlag
+Zmklang.start() -- Stimmen, Schritte und Spuk der Zombies
 GestenLeiste.start(Gui) -- Lobby: Tasten 1 bis 8, Leiste mit G
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
@@ -164,7 +167,7 @@ end
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
 RkZier.start() -- Bretter, Säcke und Kleinkram auf dem Raketenfeld
-Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
+Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen
 Portalbild.start() -- Risse in den Portalen der Lobby
 Portalgang.start() -- was beim Hindurchlaufen geschieht
 Effekthalle.still = function(): boolean return Gui.menuOffen end
@@ -173,6 +176,7 @@ Effektkampf.start() -- Match: Einschläge je Stoff, Waffe ziehen, Wiedereinstieg
 Wappen.start() -- Banner der Lobby
 Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
 Anbau.start() -- Karten mit neuem Aussehen: Rohre, Kabel, Handläufe, Schneewehen
+Sprengbild.start() -- gebrochene Wände, Trichter, Schutt (server/Sprengung.luau)
 Kleinkram.start() -- „Auto“ entlastet: winzige Zierde in der Ferne ausblenden
 Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
 Rkstimmung.start() -- Raketenkrieg: Rauch, Glut, ferne Lichter, Kleinkram zum Entdecken; schaltet die Obergrenzen der Effekte an
@@ -374,7 +378,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			Waffe.ton("zerstoert", 1, 0.5)
 			if ichTaeter or type(e.taeter) ~= "string" then Gui.racheMerken(nil, nil) else Gui.racheMerken(e.taeterId, e.taeter) end
 		elseif e.zombie then
-			Waffe.ton("zombie_tot", 1, 0.3)
+			if not Zmklang.tod(e) then Waffe.ton("zombie_tot", 1, 0.3) end -- jede Art stirbt mit eigener Stimme
 		end
 		if ichTaeter and not ichOpfer then
 			Waffe.abschussRuck(e.kopf == true)
@@ -450,8 +454,12 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.ton("schaden", 1, 0.45)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
-		Waffe.explosion(e.pos, e.r)
-		if e.bau then Basenbild.zerstoert(e.bau) end -- Raketenkrieg: Hier stand ein Bauwerk
+		if e.fall then -- Raketenkrieg: fällt zusammen mit seinem Kern. Wann es auseinanderbricht, bestimmt das Finale (Rkfinale.luau)
+			Waffe.faelltMit(e.bau)
+		else
+			Waffe.explosion(e.pos, e.r)
+			if e.bau then Basenbild.zerstoert(e.bau) end -- Raketenkrieg: Hier stand ein Bauwerk
+		end
 	elseif art == "wort" then
 		if typeof(e.pos) == "Vector3" then
 			Waffe.wort(e.pos, tostring(e.t), e.farbe)
@@ -490,7 +498,6 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if e.alle then -- alle gegen alle: Das Match geht weiter, der Kern steht bald neu
 			if typeof(e.pos) == "Vector3" then
 				Waffe.kernFaellt(e.pos, true)
-				Basenbild.zerstoert(e.pos)
 			end
 		else
 			Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
@@ -562,6 +569,10 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Gui.sprachwahl.zu()
 		return
 	end
+	if Gui.faehigkeiten and Gui.faehigkeiten.offen and (k == Enum.KeyCode.ButtonB or k == Enum.KeyCode.Escape) then -- ebenso das Nachschlagewerk
+		Gui.faehigkeiten.zu()
+		return
+	end
 	if Lenkbild.taste(ein) then -- Er lenkt gerade seine Rakete: Alle Tasten gehören ihr
 		-- Nur was er hält, wird gemerkt: Ist die Kamera zurück und die Taste noch unten, zielt, rennt oder duckt er sofort
 		if not verarbeitet then
@@ -594,7 +605,11 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	-- Controller: B schließt das Menü, wie in jedem anderen Spiel (nicht über einem Kisten-Film oder der Belohnung – die haben ihren eigenen Knopf)
 	if k == Enum.KeyCode.ButtonB and Gui.kaufOffen then return end -- dieses B schließt das Kauffenster von Roblox
 	if k == Enum.KeyCode.ButtonB and Gui.menuOffen then
-		if not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible) then Gui.menu(false) end
+		if not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible) and not Gui.zurueck() then Gui.menu(false) end -- von einer Unterseite erst eine Ebene zurück
+		return
+	end
+	if (k == Enum.KeyCode.ButtonL1 or k == Enum.KeyCode.ButtonR1) and Gui.menuOffen then -- im Menü: voriger und nächster Hauptpunkt
+		Gui.blaettern(if k == Enum.KeyCode.ButtonL1 then -1 else 1)
 		return
 	end
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
@@ -859,7 +874,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if not Gui.stand or Gui.stand.modus ~= "rk" or Gui.stand.phase == "pause" then Waffe.raketenWeg() end
 	end
 	if c and hum then
-		Zuschauen.aus()
+		Zuschauen.lebt(c)
 		if c ~= letzteFigur then
 			letzteFigur = c
 			totBlick = nil
@@ -977,8 +992,10 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			totBlick = nil
 			tb = nil
 		end
-		-- Klassik und Zombies: bis zur nächsten Runde oder Welle den anderen zusehen
-		if not (tb and totKamera(cam, dt, tb)) and not Zuschauen.bild(cam, dt, s) then
+		-- Erst der Blick auf den, der einen erwischt hat; danach oder auf Wunsch sofort den anderen zusehen
+		if tb and not Zuschauen.will and totKamera(cam, dt, tb) then
+			Zuschauen.warten(s)
+		elseif not Zuschauen.bild(cam, dt, s) then
 			local breite = if s then math.max(s.mitte[1], s.mitte[2]) else 100
 			local radius = breite * 0.55
 			cam.CameraType = Enum.CameraType.Scriptable

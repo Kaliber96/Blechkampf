@@ -756,7 +756,7 @@ do
 	h:Move(V(1, 0, 0))
 	teil("nach rechts", 0.5, 1.1)
 	h:Move(V(0, 0, 0))
-	teil("hält an", 0.7, 1)
+	teil("hält an", 0.7, 1.05) -- aus dem Seitwärtslauf mit den längeren Schritten (seit R-4.14)
 	local vy, y = 50, 2.3
 	local function flug()
 		vy -= 196 * 0.03
@@ -770,7 +770,7 @@ do
 	Regung.geste(f, "jubel")
 	teil("jubelt mittendrin", 1.6, 0.6)
 	Regung.geste(f, "tanz")
-	teil("tanzt", 0.9, 0.3)
+	teil("tanzt", 0.9, 1) -- die Faust stößt im Takt nach oben; die Gesten selbst vermisst tests/gesten.sh genau
 	h:Move(V(0, 0, -1))
 	teil("läuft aus dem Tanz los", 0.5, 1.1)
 	h:Move(V(0, 0, 0))
@@ -897,6 +897,26 @@ do
 		string.format("Flug %.0f / %.0f / %.0f %%, Schritt %.2f / %.2f / %.2f, Neigung %.1f / %.1f / %.1f°, Hub der Hüfte %.2f", geht.flug * 100, laeuft.flug * 100, rennt.flug * 100, geht.lang, laeuft.lang, rennt.lang, geht.rumpf, laeuft.rumpf, rennt.rumpf, rennt.hub))
 	pruefe("Laufen: Ohne Waffe schwingen beide Arme kräftig, nichts springt von Bild zu Bild (Kopf 0,12 Studs, Rumpf 6°)", rennt.handL > 1 and rennt.handR > 1 and rennt.ruck < 0.12 and rennt.dreh < 6,
 		string.format("Hände %.2f / %.2f Studs vor und zurück, Kopf %.3f Studs, Rumpf %.1f° je Bild", rennt.handL, rennt.handR, rennt.ruck, rennt.dreh))
+	-- Seit R-4.14: weite Sätze statt Trippeln, und die Arme sind keine Stöcke – beide Ellbogen öffnen und schließen sich im Lauf
+	do
+		local winkel: { [string]: { number } } = {}
+		for _ = 1, 90 do
+			bild(x, 1 / 60)
+			for _, s in { "L", "R" } do
+				local g = x.f:FindFirstChild("G_Ellbogen" .. s, true)
+				local w = if g then math.atan2(g.Transform.u.Z, g.Transform.u.Y) else 0
+				winkel[s] = winkel[s] or { w, w }
+				winkel[s][1], winkel[s][2] = math.min(winkel[s][1], w), math.max(winkel[s][2], w)
+			end
+		end
+		local l, r = math.deg(winkel.L[2] - winkel.L[1]), math.deg(winkel.R[2] - winkel.R[1])
+		local sprint = messen(x, 5, 60).schritte / 5
+		x.soll = V(0, 0, -16.9)
+		local trab = messen(x, 5, 60, 0.8).schritte / 5
+		x.soll = V(0, 0, -22)
+		pruefe("Laufen: höchstens 3,9 Tritte je Sekunde, auch im Sprint; beide Ellbogen arbeiten mit (mindestens 20°)", trab <= 3.9 and sprint <= 3.9 and l > 20 and r > 20,
+			string.format("%.1f und %.1f Tritte je Sekunde, Ellbogen links %.0f°, rechts %.0f°", trab, sprint, l, r))
+	end
 
 	-- Schritt und Bild gehören zusammen: Jeder Tritt wird gemeldet, wenn der Fuß unten ist
 	table.clear(tritte)
@@ -912,7 +932,9 @@ do
 		end
 	end
 	local jeTritt = (x.w.Position - von).Magnitude / math.max(1, zahl)
-	pruefe("Laufen: Jeder Tritt klingt in dem Bild, in dem der Fuß aufsetzt", zahl >= 7 and hoch < 0.03 and math.abs(jeTritt - rennt.lang) < 0.7, string.format("%d Tritte in 2 s, Sohle dabei höchstens %.3f Studs hoch, alle %.1f Studs", zahl, hoch, jeTritt))
+	local anteil, spanne = Regung.gangart(22)
+	local soll = spanne / anteil / 2 -- so lang ist ein Schritt im Sprint wirklich (gezählt käme er nur auf ganze Tritte genau heraus)
+	pruefe("Laufen: Jeder Tritt klingt in dem Bild, in dem der Fuß aufsetzt", zahl >= 7 and hoch < 0.03 and math.abs(jeTritt - soll) < 0.7, string.format("%d Tritte in 2 s, Sohle dabei höchstens %.3f Studs hoch, alle %.1f Studs", zahl, hoch, jeTritt))
 
 	-- Bremsen: lehnt sich gegen das Tempo zurück und steht danach still
 	x.soll = V(0, 0, 0)
@@ -2382,8 +2404,12 @@ do
 	M.lauf(0.7, function() kamera(w) end)
 	hum:Move(V(0, 0, 0))
 	M.lauf(1, function() kamera(w) end)
-	local r9 = Regung.von(f)
-	pruefe("Geste Wirbelwind: Loslaufen beendet das Drehen, nichts bleibt verdreht", r9.geste == nil and r9.ganz == nil and r9.anzug == 0, tostring(r9.geste))
+	local r9, schief = Regung.von(f), 0
+	for _, n in { "Head", "Kuppel", "Rumpf" } do
+		local cf = f:FindFirstChild(n) and lagen(f)[f[n]]
+		if cf then schief = math.max(schief, math.acos(math.clamp(cf.LookVector:Dot(w.CFrame.LookVector), -1, 1))) end
+	end
+	pruefe("Geste Wirbelwind: Loslaufen beendet das Drehen, nichts bleibt verdreht", r9.geste == nil and schief < 0.35, string.format("Geste %s, Rumpf und Kopf höchstens %.2f verdreht", tostring(r9.geste), schief))
 	f:Destroy()
 end
 
@@ -2538,6 +2564,7 @@ do (function()
 		if w.CFrame.LookVector.Z > -0.9 then falsch ..= i .. " schaut weg " end
 	end
 	local krone = b:FindFirstChild("Siegerkrone")
+	local kuppel0 = lagen(l[1])[l[1].Kuppel].p.Y - l[1].PrimaryPart.Position.Y -- so hoch sitzt der Kopf, wenn er gerade steht
 	pruefe("Siegerehrung: Drei Roboter mit eigenem Skin, Hut und Waffe warten fertig angezogen auf Hebebühnen unter dem Boden, bevor das Bild aufgeht", #l == 3 and falsch == "" and not bild().Visible and krone ~= nil and krone.Position.Y < S.ORT.Y - 20, falsch)
 	local Lob = holen("server/Lobby")
 	pruefe("Siegerehrung: Die Halle steht weit weg von Karte und Lobby", S.ORT.Magnitude > 2000 and (S.ORT - Lob.MITTE).Magnitude > 2000)
@@ -2617,9 +2644,9 @@ do (function()
 	end
 	pruefe("Siegerehrung: Leuchttafeln zeigen Platz, Name und Leistung; Konfetti, Feuerwerk, Fontänen und Druckwelle fliegen", string.find(tafeln, "1 Bot1 19", 1, true) ~= nil and string.find(tafeln, "2 Bot2 (du) 18", 1, true) ~= nil and string.find(tafeln, "3 Bot3 17", 1, true) ~= nil
 		and flogen("Konfetti") >= 150 and flogen("Rakete") >= 6 * 42 and flogen("Druckwelle") == 1 and flogen("Kronenglanz") > 0, tafeln .. flogen("Konfetti") .. " Blättchen, " .. flogen("Rakete") .. " Funken")
-	local kopf = l[1].PrimaryPart.Position
-	local ueber = krone.Position.Y - kopf.Y - HB.kroneHoch(HUT[1])
-	pruefe("Siegerehrung: Die Krone landet genau über dem Kopf des Siegers und bleibt dort", math.abs(krone.Position.X - kopf.X) < 0.01 and math.abs(krone.Position.Z - kopf.Z) < 0.01 and math.abs(ueber) < 0.12, string.format("%.2f Studs daneben", ueber))
+	-- gemessen am Kopf, wie er gerade steht: Der Sieger ist mitten in seiner Geste
+	local schief = (krone.Position - lagen(l[1])[l[1].Kuppel] * V(0, HB.kroneHoch(HUT[1]) - kuppel0, 0)).Magnitude
+	pruefe("Siegerehrung: Die Krone landet genau über dem Kopf des Siegers und bleibt dort", schief < 0.35, string.format("%.2f Studs daneben", schief))
 	pruefe("Siegerehrung: Name und Leistung des Siegers stehen nur während der Nahaufnahme unten links", #binde > 40 and binde[1] > d1 and binde[#binde] < 0.8 + S.AB[1] + S.WEITER + 0.4, string.format("%.2f bis %.2f s", binde[1] or -1, binde[#binde] or -1))
 	pruefe("Siegerehrung: Danach kommt von selbst die Rangliste, dahinter wird abgeräumt", rangAb ~= nil and math.abs(rangAb - S.SEK) < 0.15, string.format("Rangliste nach %.2f s", rangAb or -1))
 	M.lauf(0.7)

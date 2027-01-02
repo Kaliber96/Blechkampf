@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.13)
+# Blechduell für Roblox (Fassung R-4.14)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.13, 1.1.2027): 85 von 87 Reihen grün, zwei Prüfungen und die Ton-Liste danach berichtigt; die berichtigten und die davon betroffenen Reihen auf dem Endstand wiederholt: alle grün. Dazu acht lange Testspiele (Startwerte 1546 bis 1553): alle grün. In echtem Studio angesehen (1.1.2027, Zwischenstand): Arsenal, Reiter „Bots“, Abschuss-Effekt. Nicht dort angesehen: Zombie-Eingänge, Bosse und die neuen Pass-Skins. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.14, 2.1.2027): 88 von 96 Reihen grün. An den acht roten Reihen waren Fehler an den neuen Häusern (flimmernde Flächen, zu weit vorstehende Lampen und Rinnen, Holzfarben) und veraltete oder zu knapp eingestellte Prüfungen; beides ist berichtigt, die acht und die davon betroffenen Reihen auf dem Endstand wiederholt: alle grün. Dazu acht lange Testspiele (Startwerte 1554 bis 1561): alle grün. **Von R-4.14 ist noch nichts in echtem Studio angesehen.** Aus R-4.13 dort angesehen (1.1.2027, Zwischenstand): Arsenal, Reiter „Bots“, Abschuss-Effekt. Nicht dort angesehen: Zombie-Eingänge, Bosse und die neuen Pass-Skins. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,25 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.14: Wände, Häuser und Boden gehen kaputt, Häuser mit Rahmen und Dach, natürlicher Gang, klares Glas, Zombies endlos (2.1.2027)
+
+- **Sprengen:** Granaten und Raketen reißen Löcher in Wände, Häuser und Kisten, lose Dinge fliegen weg, im Boden bleibt ein Trichter mit Erdwall. Der Rand bricht je nach Baustoff anders, dünne Wände bekommen ein Loch zum Durchschauen und Durchschießen. Der Server schneidet den festen Körper (`Lochform.luau`, `Sprengung.luau`), der Rechner des Spielers baut Rand und Schutt (`Sprengbild.luau`). Grenzen: höchstens 70 Löcher, 28 Trichter und 420 Bruchstücke; die Außenmauer bricht nie durch; runde Türme und Scheiben bekommen nur eine Narbe; bei Zombies nur Dellen, weil die Wände Räume trennen, die man kaufen muss. Vor jeder Runde steht alles wieder (Prüfreihe `sprengung`).
+- **Häuser so reich wie die Wände:** Begehbare Häuser haben rundherum Rahmen um Türen und Fenster, Läden, Fensterbänke, Gesims, Regenrinne mit Fallrohr, flache Wandlaterne über der Tür und Reihen auf dem Dach, je nach Baustoff aus Stein, Holz, Blech oder Eis (`Hauszier.luau`). Dazu hängen an ihnen dieselben Tafeln, Rohre und Kästen wie an den Wänden der Karte (`Mauerwerk.luau`). „Mittel“ bekommt Rahmen und Gesims, „Niedrig“ nichts (Prüfreihe `hauszier`).
+- **Wände ohne Aufkleber:** Gesprühte Motive, Leuchttafeln, Wandteppiche, Aushänge und Warnstreifen sind weg (`Spruehwand.luau` und `Leuchttafel.luau` gelöscht). Die Bestien am Boden in der Kartenmitte, die Zeichen der Raketen-Stellungen und die Fahnen der Lobby sind geblieben.
+- **Gang und Sprung:** 3,6 statt 4,2 bis 4,4 Tritte je Sekunde, dafür weite Sätze; die Ferse schlägt hoch, beide Ellbogen beugen und strecken sich, Hüfte und Schultern drehen gegeneinander. Der Absprung kommt aus den Knien, die Arme reißen hoch und fangen die Landung ab (`Regung.luau`, `Haltung.luau`).
+- **Klares Glas:** Die Felder der Anzeige sind durchsichtig mit hellem Rand und Lichtkante statt grau; jede Schrift darauf hat einen feinen dunklen Umriss. Nur lange Texte und Fenster liegen auf Rauchglas (`Glas.luau`).
+- **Nach dem Tod zusehen:** Klick, Leertaste oder die Pfeile auf dem Bild wechseln zwischen den Spielern des eigenen Teams, ohne Teams zwischen allen (`Zuschauen.luau`, Prüfreihe `zuschauen`).
+- **Zombies immer endlos:** Die letzte Welle und die Seiten „Kaufen“, „Kampf“ und „Bewegung“ sind aus dem Runden-Menü heraus; ein alter Regelsatz ändert daran nichts.
+- **Raketenkrieg:** Titan 1.900 statt 1.500 Schrott und 1.600 statt 2.200 Schaden, am Kern die Hälfte; Koloss 2.800 statt 1.800 Schrott und 2.300 statt 3.200 Schaden, am Kern sechs Zehntel. Schrott und Kisten liegen in Gräben und Trichtern auf dem Grund statt darüber (`RkFeld.boden`).
+- **Basis-Menü im Raketenkrieg:** Taste B öffnet zuerst „Empfohlen“: höchstens vier Käufe, die gerade Sinn haben, jeder mit Grund. Schrott und Kern stehen immer oben, darunter sechs Reiter mit Bild und der Zahl, die man sich leisten kann. Links kurze Kacheln, rechts ein großes Feld mit Kaufknopf. Die Kachel wählt, der große Knopf kauft; Zifferntasten kaufen weiter sofort (`Basismenue.luau`, Prüfreihe `basismenue`).
+- **Mitte der Portale:** Ein Wirbel aus drei Scheiben, die sich beim Vorbeigehen gegeneinander verschieben, davor eine beleuchtete Figur je Spielart (Kämpfer, zwei Teams, Revolver, Läufer, Kraftkugel, Rakete, Zombies). Teilchen ziehen auf Spiralen hinein, wer näher kommt, lässt ihn schneller und heller laufen, beim Durchgehen dreht sich ein Lichtwirbel um den Blick (`Portalwirbel.luau`, `Portalmotiv.luau`, Prüfreihe `portalmitte`). Auf „Hoch“ 1.376 statt 1.285 Teile für alle sieben Portale, auf „Mittel“ und „Niedrig“ gleich viele.
+- **Zombies klingen nach Zombies:** 203 verschiedene Aufnahmen für 47 Anlässe statt einer Handvoll: Jede Art stöhnt, knurrt, schreit, schlägt zu und stirbt mit eigener Stimme, sie schleifen die Füße, hämmern an Bretter und Gitter und atmen einem in den Nacken. Jede Welle beginnt mit einem fernen Chor, dazwischen knarrt und schreit es irgendwo im Gebäude. Höchstens 14 Stimmen zugleich („Mittel“ 10, „Niedrig“ 6), nur im Zombiemodus geladen (`Zmklang.luau`, `Zmlaute.luau`, Prüfreihe `zmklang`).
+- **Explosionen:** Heller Kern, aufreißendes Feuer, aufsteigender dunkler Rauch, flacher Staubring, Dreck in der Farbe des Bodens, Splitter mit Glutspur auf echten Bogenbahnen, Brandfleck. Der Klang besteht aus Schichten: nah ein trockener Riss und ein Schlag in den Bauch, fern ein dumpfes Wummern, das später ankommt (`Knallbild.luau`, `Knallton.luau`, Prüfreihe `rkknall`). Größe und Schaden der Explosionen sind gleich geblieben.
+- **Ende einer Basis:** Sirene, Risse aus Licht, eine Kette von Explosionen auf den Kern zu, ein Augenblick Stille, dann der große Schlag mit Druckwelle, Pilz, Rauchsäule, Nachzündern und Ascheregen, zusammen 4,6 statt 2,8 Sekunden (`Rkfinale.luau`, Prüfreihe `rkende`).
+- **32 statt 8 Gesten:** 24 neue, darunter DJ-Pult, Luftschlagzeug, Rückenkreisel, Kopfstand, Karate, In Einzelteilen und Raketenstart. Arme und Beine finden selbst an ihr Ziel, Füße am Boden rutschen nicht, jede Geste blendet weich in die nächste. 16 hat jeder von Anfang an, die übrigen kommen mit dem Level. Die Leiste (Taste G) hat vier Seiten und führt jede Geste an einem kleinen Roboter in den eigenen Farben vor (`Gestenhaltung.luau`, `Gestenwerk.luau`, `Gesteneffekt.luau`, `Gestenbild.luau`, Prüfreihe `gesten`).
+- **Großes Menü:** Links eine Leiste mit höchstens sechs Hauptpunkten, jeder mit Bild und einem Wort. Verwandte Seiten liegen als Reiter oben, Seltenes unter „Mehr“ (`Hauptmenue.luau`, Prüfreihe `hauptmenue`).
+- **Fähigkeiten zum Nachlesen:** Alle Fähigkeiten aus Klassik mit demselben Bild und Text wie auf den Karten, mit Filter nach Art; im Klassik-Match stehen die eigenen vorn und zeigen ihre Stufe (`Faehigkeiten.luau`, Prüfreihe `nachschlagen`).
 
 ## Neu in R-4.13: Plastisches Arsenal, leichtere Bots, „Kling“ beim Abschuss, Zombies aus Fenstern und Schächten, Pass-Skin je Monat (1.1.2027)
 
@@ -1395,7 +1414,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.13.** `tools/pruefen.sh` lässt 87 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.14.** `tools/pruefen.sh` lässt 96 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -1409,6 +1428,14 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `bossdruck` | Trefferquote der Bosse, höchster Einzeltreffer, Ruhe nach einem Treffer, Grenze in 1,5 s |
 | `passmonat` | Plan der Pass-Monate, Monatswechsel ohne Verlust und ohne Doppeltes, künftige Skins bleiben verborgen |
 | `abschuss` | Ton, Glut und Ring beim eigenen Abschuss; Zombies im Dutzend; „Niedrig“ |
+| `sprengung` | Löcher, Trichter und Trümmer: Grenzen, Form, Stützen, Häuser, Türme, Zombies nur Dellen, alles steht zur nächsten Runde wieder |
+| `zuschauen` | nach dem Tod zwischen Spielern wechseln: Maus, Handy, Controller, nur das eigene Team |
+| `basismenue` | Basis-Menü des Raketenkriegs: Empfehlungen, Kacheln, Kaufknopf, Handy, Controller, „Alle gegen alle“ |
+| `portalmitte` | Wirbel und Figur in jedem Portal: Bewegung, Farben, Grenzen je Stufe |
+| `hauptmenue`, `nachschlagen` | Hauptmenü der Lobby und die Seite mit allen Fähigkeiten: Plätze, Bilder, Handy, Controller |
+| `rkknall` | Explosionen, Einschläge, Basis-Ende und ihre Töne: Ablauf, Grenzen, Aufräumen |
+| `zmklang` | Laute der Zombies und Bosse: Vielfalt, Abstand, Obergrenze, keiner ohne Ursprung |
+| `gesten` | alle Gesten: Ablauf, Gelenke, nichts steckt im Boden, Auswahlrad, Aufräumen |
 | `arsenal` | jede Waffe füllt ihre Kachel, ist auf der Drehbühne nie abgeschnitten, hat ihr Licht und ihre Aufsätze |
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkalle` | Raketenkrieg „Alle gegen alle“: acht Stellungen, eigener Schrott und Kern, Ziel nach Wahl, Punkte, neuer Kern nach 20 s; ganze Matches mit 1 Menschen + 7 Bots und mit 8 Bots, kein Bot hängt, kein Eigentreffer; mit Gegenproben |
@@ -1460,7 +1487,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `ruckeln` | Obergrenzen für das, was je Bild geschrieben, gebaut und bewegt wird |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
-| `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
+| `zierwerk`, `mauerwerk`, `hauszier`, `graffiti` | Wandschmuck, Portale, Mauern, Rahmen und Dächer der Häuser, Bestien am Boden: Lage, Zahl der Teile, Bauzeit in Häppchen |
 | `kartenbild` | Karten mit neuem Aussehen (sieben; `KARTEN=Großstadt,Werkhalle` prüft nur die Bilder dieser Karten): dieselben Körper, Wege und Startpunkte, alle anderen Karten unverändert, Licht wird zurückgestellt, nicht mehr Teile und Lampen als vorher, nichts flimmert, jeder Stoff steht mit passendem Material in der Projektdatei (höchstens 9 je Karte) und kein ungenutzter, Farbe erst mit geladenem Bild (zu langsam, Fehler, gelöscht), auf „Niedrig“ kein Bild, Umstellen in Häppchen, beim Wechsel von einer Stoff-Karte zur nächsten bleibt kein Stoff und keine Farbe hängen und jede Karte holt nur ihre eigenen Bilder, Sockel läuft durch, Reibung und Lautstärke der Schritte bleiben auf jedem festen Block gleich, gesprühte Bilder behalten Motiv und Farben, Wolken stimmen auf den neuen Tagkarten, nichts Flaches liegt näher als 0,03 Studs über dem Boden, keine leere große Wand, kein loses Rohrende Wandschmuck steht mit keiner Ecke mehr als 0,6 Studs vor etwas Festem (Gegenprobe: alles um 0,7 verschoben). |
 | `zeichen` | keine Pfeile, Herzen, Blitze oder Emojis auf Karten, in der Lobby und im Quelltext |
 | `roboter`, `auren`, `waffen`, `details`, `ehrung` | Figuren, Auren, Waffen, Zierde, Siegerehrung |
@@ -1520,15 +1547,15 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 ## Für Entwickler
 
 - Quelltext in `src/` (`shared` für beide Seiten, `server`, `client`), Aufbau in `default.project.json` (Rojo).
-- **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Spruehwand.luau` (Plätze für Wandbilder).
-  Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau` mit `Wandbau.luau` und `Wand*.luau`, `Anbau.luau` mit `Anbau*.luau`,
-  `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau` (mit `AuraWerk.luau` und `AuraTeil1` bis `4`), `AuraBild.luau`, `AuraLeben.luau`.
+- **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Sprengung.luau` (Löcher und Trichter, seit R-4.14).
+  Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau` und `Mittelbild.luau`, `Mauerwerk.luau` mit `Wandbau.luau`, `Wand*.luau` und `Hauszier.luau`, `Sprengbild.luau`, `Anbau.luau` mit `Anbau*.luau`,
+  `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (Maler für die Bestien am Boden; an Wänden hängt seit R-4.14 nichts mehr). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau` (mit `AuraWerk.luau` und `AuraTeil1` bis `4`), `AuraBild.luau`, `AuraLeben.luau`.
   Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau` mit `Portalriss.luau`, `Portalwelt.luau`, `Portalkrone.luau`, `Portalstoff.luau`, `Portalgang.luau` (Durchgang), `Wahlfeld.luau` (Abstimmung).
   Effekte überall: `Effektkasten.luau` (Vorräte, Obergrenzen, Wiederholsperren), `Effekthalle.luau` (Lobby, findet ihre Stellen an Namen und am Attribut `Klang`), `Effektkampf.luau` (Match). Töne: Block `fx_` in `Ton.luau`. Prüfung: `tests/effekte.sh` (Gegenprobe mit `STUMM=1`).
 - **Karten mit eigenem Aussehen (seit R-4.1, jetzt sieben):** je Kartengruppe drei Dateien – `Bild*.luau` (Stoffe, Farben, Licht), `Wand*.luau` (Wandstil), `Anbau*.luau` (Kantenschutz, Planen, Reifen, Vordächer). Gruppen: Polar (Anbauten in `Anbau.luau` selbst), Neon, Rost, Stadt. Felder: `Bildart.luau`, Bausteine der Wände: `Wandbau.luau`.
   Zwei Gruppen zusammenführen: `default.project.json` und `StoffDaten.luau` nie mischen, sondern `tools/stoffe.json` vereinigen und `tools/stoffe.py` laufen lassen, dann die Spieldatei neu bauen.
   Bekommt ein leuchtendes Teil (`Neon`) ein anderes Material, verschwände es auf „Niedrig“ und seine unsichtbare Hülle bliebe; `Kartenbild.anstreichen` hält es darum mit dem Attribut „Basis“ fest. `glut` und `ferne` färben Horizontschein und Ferne um.
-  Zwei Zettel an den Teilen halten fest, wie es vorher war: „Tritt“ (altes Material eines festen Blocks: danach richtet `Ton.luau` die Lautstärke der Schritte) und „AlteWand“ (alte Wandfarbe: danach wählt `Graffiti.luau` die Farben des Motivs).
+  Zwei Zettel an den Teilen halten fest, wie es vorher war: „Tritt“ (altes Material eines festen Blocks: danach richtet `Ton.luau` die Lautstärke der Schritte) und „AlteWand“ (alte Wandfarbe: danach wählen Wandschmuck und Häuser ihre Farben).
   Wolken gehören zum Licht der Karte (`Clouds.Cover`, `.Density`, `.Color`). Ob sie an sind, entscheidet `Leistung.wolken` nach der Uhrzeit des Bildes.
   `BD_Rostlauf` ist ein dunkles Bild: Hellere Farben, als es zeigen kann, dunkelt `Kartenbild.auftragen` gleich ab. `BD_Rostblech` (rosa Kleckse) benutzt nur noch die Polarstation.
   `BD_Backstein` und `BD_Ziegel` benutzen dieselben Bilder in zwei Größen. Grenzen je Karte: 9 Stoffe auf „Hoch“, 6 auf „Mittel“, keiner auf „Niedrig“; nicht mehr sichtbare Teile und Lampen als vor dem Umbau.

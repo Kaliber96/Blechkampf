@@ -17,6 +17,7 @@ B.TOENE = {
 	boss_kreisch = { id = { 9114584492 }, hoehe = 2.2, laut = 1.5, ersatz = { "schwer", 1.8, 0.5 } }, -- Sägeblatt greift
 	boss_kratzen = { id = { 9113451892 }, hoehe = 0.7, laut = 1.5, ersatz = { "laden", 0.5, 0.6 } },
 	boss_bruell = { id = { 9113636491 }, hoehe = 0.42, laut = 1.8, ersatz = { "tot", 0.5, 0.9 } },
+	boss_kehle = { id = { 9118185949, 9118185146, 9113987603 }, hoehe = 0.56, laut = 1.6, ersatz = { "tot", 0.42, 0.9 } }, -- reißendes Brüllen (Ripping Growl 10 und 1, Giant Crab Monster Roars 1)
 	boss_schritt = { id = { 9118240078 }, hoehe = 0.55, laut = 1.6, ersatz = { "schwer", 0.6, 0.5 } },
 	boss_fauchen = { id = { 9118592471, 9118591402 }, laut = 1.4, ersatz = { "knall", 0.9, 0.7 } },
 	boss_zisch = { id = { 9125698534 }, hoehe = 1.25, laut = 0.9, ersatz = { "knall", 1.5, 0.5 } },
@@ -45,17 +46,17 @@ end
 
 -- Mehrere Lagen übereinander: { Name, Tonhöhe, Lautstärke, Sekunden später }
 B.KLAENGE = {
-	auftritt = { { "boss_wucht", 0.9, 0.9 }, { "boss_truemmer", 0.8, 0.6, 0.1 }, { "boss_bruell", 1, 0.8, 1.3 }, { "boss_fern", 0.8, 0.6, 1.3 } },
-	umbau = { { "boss_presse", 0.8, 0.8 }, { "boss_dampf", 0.8, 0.7, 0.25 }, { "boss_truemmer", 0.9, 0.7, 0.4 }, { "boss_bruell", 1.15, 0.8, 0.9 } },
-	tod = { { "boss_umpol", 0.7, 0.7 }, { "boss_metall", 0.7, 0.8, 0.5 }, { "boss_bruell", 0.7, 0.7, 0.2 }, { "boss_truemmer", 0.7, 0.8, 1.5 }, { "boss_wucht", 0.7, 1, 2.1 } },
+	auftritt = { { "boss_wucht", 0.9, 0.9 }, { "boss_truemmer", 0.8, 0.6, 0.1 }, { "boss_bruell", 1, 0.8, 1.3 }, { "boss_kehle", 0.9, 1, 1.3 }, { "boss_fern", 0.8, 0.6, 1.3 } },
+	umbau = { { "boss_presse", 0.8, 0.8 }, { "boss_dampf", 0.8, 0.7, 0.25 }, { "boss_truemmer", 0.9, 0.7, 0.4 }, { "boss_bruell", 1.15, 0.8, 0.9 }, { "boss_kehle", 1.1, 0.9, 0.9 } },
+	tod = { { "boss_umpol", 0.7, 0.7 }, { "boss_metall", 0.7, 0.8, 0.5 }, { "boss_bruell", 0.7, 0.7, 0.2 }, { "boss_kehle", 0.72, 1, 0.2 }, { "boss_truemmer", 0.7, 0.8, 1.5 }, { "boss_wucht", 0.7, 1, 2.1 } },
 	einschlag = { { "boss_wucht", 1, 1 }, { "boss_einschlag", 0.7, 0.8 }, { "boss_metall", 0.8, 0.5, 0.04 } },
 	klein = { { "boss_einschlag", 1.1, 0.6 }, { "boss_truemmer", 1.3, 0.4, 0.03 } },
 	holtaus = { { "boss_servo", 0.8, 0.7 }, { "boss_presse", 1.1, 0.4, 0.2 } },
 	schwung = { { "boss_fauchen", 1.2, 0.7 }, { "boss_metall", 1.1, 0.4, 0.1 } },
 	absprung = { { "boss_dampf", 0.7, 0.8 }, { "boss_fauchen", 0.8, 0.6 } },
-	ruf = { { "boss_bruell", 1.1, 0.9 }, { "boss_klack", 0.6, 0.6, 0.1 } },
+	ruf = { { "boss_bruell", 1.1, 0.9 }, { "boss_kehle", 1, 0.9 }, { "boss_klack", 0.6, 0.6, 0.1 } },
 	anlauf = { { "boss_kreisch", 0.8, 0.7 }, { "boss_kratzen", 0.8, 0.6, 0.1 }, { "boss_servo", 1.4, 0.4 } },
-	rasen = { { "boss_kreisch", 1.25, 0.9 }, { "boss_fauchen", 0.8, 0.7 } },
+	rasen = { { "boss_kreisch", 1.25, 0.9 }, { "boss_kehle", 1.25, 0.8 }, { "boss_fauchen", 0.8, 0.7 } },
 	fest = { { "boss_metall", 0.7, 1 }, { "boss_einschlag", 0.8, 0.8 }, { "boss_kreisch", 0.6, 0.6, 0.15 }, { "boss_dampf", 0.8, 0.5, 0.7 } },
 	wurf = { { "boss_zisch", 0.9, 0.7 }, { "boss_kreisch", 1.6, 0.5 } },
 	kreisel = { { "boss_kreisch", 1.4, 0.9 }, { "boss_funken", 1, 0.7 }, { "boss_fauchen", 0.7, 0.6 } },
@@ -76,9 +77,9 @@ B.KLAENGE = {
 	kochen = { { "boss_dampf", 1.5, 0.6 }, { "boss_kratzen", 1.6, 0.3 } },
 	fluegelschlag = { { "boss_fauchen", 0.5, 0.7 } },
 	biss = { { "boss_metall", 1.2, 0.8 }, { "boss_klack", 0.7, 0.7 } },
-	drachenruf = { { "boss_bruell", 1.35, 1 }, { "boss_kreisch", 0.55, 0.4, 0.1 }, { "boss_fern", 0.8, 0.5 } },
+	drachenruf = { { "boss_bruell", 1.35, 1 }, { "boss_kehle", 1.2, 0.9 }, { "boss_kreisch", 0.55, 0.4, 0.1 }, { "boss_fern", 0.8, 0.5 } },
 	erde = { { "boss_fern", 0.7, 1 }, { "boss_truemmer", 0.6, 0.8 }, { "boss_wucht", 0.7, 0.8 } },
-	titanruf = { { "boss_bruell", 0.7, 1 }, { "boss_fern", 0.55, 0.9 }, { "boss_presse", 0.6, 0.6, 0.2 } },
+	titanruf = { { "boss_bruell", 0.7, 1 }, { "boss_kehle", 0.75, 1 }, { "boss_fern", 0.55, 0.9 }, { "boss_presse", 0.6, 0.6, 0.2 } },
 	licht = { { "boss_umpol", 0.9, 1 }, { "boss_fern", 1.1, 0.6 }, { "boss_funken", 0.6, 0.6 } },
 	armab = { { "boss_metall", 0.6, 1 }, { "boss_wucht", 0.9, 0.9 }, { "boss_funken", 0.8, 0.8 }, { "boss_truemmer", 0.8, 0.8, 0.7 } },
 	tritt = { { "boss_schritt", 1, 0.7 }, { "boss_presse", 1.3, 0.25 } },

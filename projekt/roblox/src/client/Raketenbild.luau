@@ -17,11 +17,14 @@ local Leistung = require(script.Parent.Leistung)
 local Effekte = require(script.Parent.Effekte)
 local Ton = require(script.Parent.Ton)
 local Rkknall = require(script.Parent.Rkknall)
+local Knallton = require(script.Parent.Knallton)
+local Rkfinale = require(script.Parent.Rkfinale)
 local W = Effekte.bausteine
 
 local RB = {}
 RB.raketen = {} :: { [any]: any } -- Nummer der Rakete → was dieser Rechner über sie weiß
 RB.entschieden = false -- ein Kern ist gefallen: siehe RB.kernFaellt
+local krieg = false -- hier flog oder knallte etwas vom Raketenkrieg: RB.alleWeg räumt auch Trümmer und Klang auf
 RB.stoss = nil :: ((Vector3, number) -> ())? -- Ruck für die eigene Kamera (trägt Waffe.luau ein)
 -- Beides trägt Basenbild.luau ein: was am Startschacht passieren soll („vor“ Luke auf, „zuendung“, „los“) und aus welchem Rohr die Abwehr schießt
 RB.beiEinschlag = nil :: ((Vector3) -> ())? -- Kaufbau.luau: Schutzkuppel
@@ -38,6 +41,7 @@ RB.PFEIF_TEMPO = { 0.8, 0.3 } -- Tonhöhe am Anfang und beim Einschlag: gemessen
 -- Andere schwere Raketen pfeifen kurz, tief und leise: Kennung → Tonhöhe. Der Titan hat seine Sirene, die Tarnkappe verrät sich nicht
 RB.PFEIFT = { hammer = 0.72, inferno = 0.8, bohrer = 0.95, doppel = 0.78, bunker = 0.64, koloss = 0.5 }
 RB.PFEIFEN_KURZ = 1.5
+RB.ANSCHWELLEN = 2 -- in den letzten Sekunden vor dem Einschlag wird das Brausen der Rakete bis zu zweieinhalb Mal so laut
 RB.LICHTER = 3 -- höchstens so viele Raketen tragen ein Licht (nur auf „Hoch“)
 RB.ZIELE = 16 -- höchstens so viele Zielkreise auf einmal
 RB.VIELE = 24 -- ab so vielen Raketen am Himmel bekommt jede weitere nur noch das einfache Modell
@@ -901,6 +905,7 @@ local function abheben(r: any)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - r.p0).Magnitude / (50 * f), 0, 1) else 0
 	Effekte.beben = math.min(1, Effekte.beben + nah * nah * 0.35 * f)
+	if r.i == 0 then Knallton.fernerAbschuss(r.p0, f) end -- von Weitem hört man nur ein dumpfes Wummern, und das später
 	if a.klein then
 		Ton.ton("rk_zisch", 0.92 + math.random() * 0.2, 0.55, r.p0, 200)
 	else
@@ -909,7 +914,7 @@ local function abheben(r: any)
 	end
 	if a == ART.titan then
 		-- Luftschutz-Sirene am Ziel: ab der ersten Sekunde der Aufnahme (vorher ist sie noch still), nach sechs Sekunden wird sie leiser
-		local s = Ton.ton("rk_sirene", 1, 0.75, r.p1 + Vector3.new(0, 14, 0), 420)
+		local s = Ton.ton("rk_sirene", 1, 0.75, r.p1 + Vector3.new(0, 14, 0), 420, Ton.effekte) -- eigener Weg: Auch halb taub hört man sie
 		if s then
 			s.TimePosition = 1
 			local laut = s.Volume
@@ -928,6 +933,7 @@ end
 function RB.start(e: any)
 	local Rk = RD.RAKETEN[e.art]
 	if not Rk or e.id == nil or typeof(e.p0) ~= "Vector3" or typeof(e.p1) ~= "Vector3" then return end
+	krieg = true
 	local a = artVon(e.art)
 	local T = math.max(0.5, tonumber(e.T) or 6)
 	local r: any = {
@@ -985,7 +991,27 @@ local function erscheinen(r: any, lage: CFrame)
 	w.Parent = ordner()
 	dabei += 1
 	local f = r.art.flug
-	if f and dabei <= 10 then Ton.anTeil("rk_flug", w, f[1], f[2], true, f[3]) end
+	if f and dabei <= 10 then
+		local s, tempo, laut = Ton.anTeil("rk_flug", w, f[1], f[2], true, f[3])
+		if s then r.brausen = { s = s, tempo = tempo, laut = laut, weit = nil, v = 0, um = 1 } end
+	end
+end
+-- Das Brausen im Anflug: Kommt sie auf einen zu, klingt es höher, zieht sie vorbei, fällt es ab (Doppler). In den letzten zwei Sekunden schwillt es an
+local function brausen(r: any, pos: Vector3, rest: number, jetzt: number)
+	local b = r.brausen
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local weit = (cam.CFrame.Position - pos).Magnitude
+	local dt = jetzt - (b.ab or jetzt)
+	b.ab = jetzt
+	if b.weit and dt > 0 and dt < 0.2 then b.v += ((b.weit - weit) / dt - b.v) * (1 - math.exp(-9 * dt)) end -- geglättet: Ruckler der Kamera sollen nicht jaulen
+	b.weit = weit
+	local um = Knallton.doppler(b.v)
+	if math.abs(um - b.um) > 0.004 then
+		b.um = um
+		b.s.PlaybackSpeed = b.tempo * um
+	end
+	if rest < RB.ANSCHWELLEN then b.s.Volume = math.min(2.6, b.laut * (1 + 1.5 * math.clamp(1 - rest / RB.ANSCHWELLEN, 0, 1) ^ 2)) end
 end
 -- Rakete ist weg: Modell sofort, ihre Rauchspur verblasst noch am Himmel
 local function verschwinden(r: any)
@@ -1157,9 +1183,11 @@ end
 -- Jedes Bild: Raketen entlang ihrer Bahn bewegen. meinTeam: Tarnkappen auf die eigene Basis sieht man erst im letzten Fünftel
 function RB.bild(meinTeam: number?, radar: boolean?)
 	local jetzt = os.clock()
+	if meinTeam ~= nil then krieg = true end
 	if #flaks > 0 then flakBild(jetzt) end
 	pfeifen, pfiffe = pfiffe, 0
 	Rkknall.bild(jetzt)
+	Rkfinale.bild()
 	for id, r in RB.raketen do
 		local t = jetzt - r.start
 		if RB.entschieden and t >= r.T then
@@ -1191,6 +1219,7 @@ function RB.bild(meinTeam: number?, radar: boolean?)
 			local richtung: Vector3 = r.richtung or Vector3.yAxis
 			local lage = CFrame.lookAt(pos, pos + richtung, if math.abs(richtung.Y) > 0.97 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, 0, r.roll + t * a.rollen)
 			if r.teil then r.teil.CFrame = lage else erscheinen(r, lage) end
+			if r.brausen then brausen(r, pos, r.T - t, jetzt) end
 			if Leistung.stufe >= 2 then
 				flackern(r, jetzt, if q <= 0 then RB.STEIGFLAMME else math.max(1, RB.STEIGFLAMME - q * 12))
 			elseif q > 0 and not r.kurz then
@@ -1220,13 +1249,6 @@ end
 
 -- ---------- Einschläge ----------
 local function wuerfeln(): number return 0.92 + math.random() * 0.16 end
--- Ferner Donner: Wer weit weg steht, hört den Einschlag später und nur noch dumpf (der Knall selbst reicht nicht so weit)
-local function donner(pos: Vector3, laut: number, weit: number, tief: number)
-	local cam = workspace.CurrentCamera
-	local d = if cam then (cam.CFrame.Position - pos).Magnitude else 0
-	if d < 90 or d > weit then return end
-	task.delay(math.min(0.9, d / 520), function() Ton.ton("rk_fern", tief * wuerfeln(), laut, pos, weit) end)
-end
 -- Dreck und Brocken, die vom Einschlag hochspritzen
 local erdOrt = W.reihum(6, function(): Part
 	local p = W.teil("Erdfontaene")
@@ -1249,7 +1271,7 @@ local function fontaene(pos: Vector3, f: number, boden: Color3?)
 	local ton = (boden or rgb(120, 100, 80)):Lerp(rgb(70, 60, 52), 0.35)
 	e.Size = W.zahl(1 * f, 3 * f, 4.6 * f)
 	e.Speed = NumberRange.new(20 * f ^ 0.5, 52 * f ^ 0.5)
-	e.Color = ColorSequence.new(ton)
+	e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, ton:Lerp(rgb(255, 150, 70), 0.5)), ColorSequenceKeypoint.new(0.14, ton), ColorSequenceKeypoint.new(1, ton:Lerp(rgb(255, 255, 255), 0.16)) }) -- unten noch vom Feuer beschienen
 	b.Color = ColorSequence.new(ton:Lerp(SCHWARZ, 0.3))
 	W.ausstossen(p, "Erde", math.ceil(12 * f))
 	W.ausstossen(p, "Erdbrocken", math.ceil(9 * f))
@@ -1261,6 +1283,7 @@ local pilzOrt = W.reihum(2, function(): Part
 	p.Transparency = 1
 	p.Size = Vector3.new(5, 1, 5)
 	local b = W.strahler(p, "Pilzfeuer", W.FEUERBALL, 1.3, 20, 180, W.zahl(9, 17, 21), W.zahl(0, 0.15, 0.6, 1), rgb(255, 255, 255), 0.7)
+	b.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 246, 222)), ColorSequenceKeypoint.new(0.3, rgb(255, 190, 110)), ColorSequenceKeypoint.new(0.65, rgb(206, 88, 40)), ColorSequenceKeypoint.new(1, rgb(80, 44, 34)) })
 	b.Drag = 3.5
 	b.Acceleration = Vector3.new(0, 26, 0)
 	local s = W.strahler(p, "Pilzstiel", W.RAUCH, 4.6, 36, 7, W.zahl(5, 10, 14), W.zahl(0, 0.1, 0.5, 1), rgb(120, 108, 100), 0)
@@ -1345,22 +1368,20 @@ end, W.da)
 
 -- Heuler und Schwarm: viele kurze Einschläge dicht hintereinander
 local function kleinerEinschlag(pos: Vector3, radius: number, boden: Color3?)
-	Effekte.explosion(pos, radius)
+	Effekte.explosion(pos, radius, "rakete")
 	fontaene(pos, 0.8, boden)
 	if boden then Rkknall.krater(pos, radius * 0.5, 2.2) end
-	Rkknall.ton("rk_klein", 0.88 + math.random() * 0.26, 0.8, pos, 300)
-	donner(pos, 0.3, 480, 1.25)
+	Knallton.knall({ name = "rk_klein", tempo = 0.88 + math.random() * 0.26, laut = 0.8, weit = 300, wucht = 0.65, riss = 0.35, druck = 0.3, hall = 0.3, hallWeit = 480, krieg = true }, pos)
 end
 local function grosserEinschlag(pos: Vector3, radius: number, boden: Color3?, f: number)
-	Effekte.explosion(pos, radius)
+	Effekte.explosion(pos, radius, "rakete")
 	fontaene(pos, f, boden)
 	Rkknall.truemmer(pos, 0.7 + f * 0.35, math.ceil(5 * f), { (boden or rgb(120, 100, 80)):Lerp(SCHWARZ, 0.4), rgb(84, 78, 74), rgb(58, 56, 60) }, if boden then Enum.Material.Slate else METALL)
-	if f >= 1 then Rkknall.druckwelle(pos, radius * 2.6, 0.3) end
+	if f >= 1 then Rkknall.druckwelle(pos, radius * 2.6) end
 	if boden then Rkknall.krater(pos, radius * 0.7, 3 + f * 1.5) end
 	if f >= 0.8 then Rkknall.nachbrand(pos, 0.7 + f * 0.35, 3 + f * 1.6) end
-	Rkknall.ton("rk_einschlag", wuerfeln() * (1.12 - 0.12 * f), 0.95, pos, 320)
-	donner(pos, 0.55, 640, 1)
-	task.delay(0.35, function() Ton.ton("rk_truemmer", wuerfeln(), 0.45, pos, 130) end) -- was hochflog, prasselt herunter
+	-- Trockener Knall, Druck im Bauch, Trümmerregen, langer Nachhall: je größer, desto tiefer (Knallton.luau)
+	Knallton.knall({ name = "rk_einschlag", tempo = wuerfeln() * (1.12 - 0.12 * f), laut = 0.95, weit = 320, wucht = f, riss = 0.55, druck = 0.35 + 0.22 * f, truemmer = 0.45, hall = 0.55, hallWeit = 640, krieg = true }, pos)
 end
 -- Bohrer: Er frisst sich in den Kern, eine Garbe glühender Späne schießt senkrecht heraus
 local bohrOrt = W.reihum(2, function(): Part
@@ -1374,6 +1395,19 @@ local bohrOrt = W.reihum(2, function(): Part
 	local e = W.strahler(p, "Stahlspaene", W.SPAN, 1.3, 44, 30, W.zahl(0.5, 0.35), W.zahl(0, 0, 1), rgb(150, 158, 172), 0)
 	e.Acceleration = Vector3.new(0, -90, 0)
 	e.RotSpeed = NumberRange.new(-600, 600)
+	p.Parent = W.ordner()
+	return p
+end, W.da)
+local schwallOrt = W.reihum(2, function(): Part
+	local p = W.teil("Brandschwall")
+	p.Transparency = 1
+	p.Size = Vector3.new(3, 0.5, 3)
+	local f = W.strahler(p, "Feuerschwall", W.FEUER, 0.95, 46, 5, W.zahl(1.6, 3.2, 0.6), W.zahl(0, 0.25, 1), rgb(255, 180, 80), 0.9)
+	ringsum(f)
+	f.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 226, 150)), ColorSequenceKeypoint.new(0.5, rgb(246, 122, 38)), ColorSequenceKeypoint.new(1, rgb(140, 36, 14)) })
+	f.Speed = NumberRange.new(16, 46)
+	f.Drag = 3
+	f.Acceleration = Vector3.new(0, 2, 0)
 	p.Parent = W.ordner()
 	return p
 end, W.da)
@@ -1399,10 +1433,12 @@ local EINSCHLAG: { [string]: Knall } = {
 		atompilz(pos)
 		Effekte.blitzlicht(pos + Vector3.new(0, 6, 0), rgb(255, 214, 150), 60, 1.1)
 		for i = 1, 2 do
-			task.delay(0.12 * i, function() Effekte.ring(pos + Vector3.new(0, 0.3 + i * 0.2, 0), rgb(255, 234, 200), radius * (2.6 + i), 0.7) end)
+			task.delay(0.12 * i, function() Effekte.ring(pos + Vector3.new(0, 0.3 + i * 0.2, 0), rgb(224, 204, 176), radius * (2.6 + i), 0.7, 0.5) end)
 		end
-		Ton.ton("rk_titan", 1, 1.1, pos, 560)
-		Ton.ton("rk_druck", 0.85, 1, pos, 420)
+		Rkknall.spaet(pos, function(g)
+			Ton.ton("rk_titan", 1, 1.1, pos, 560, g)
+			Ton.ton("rk_druck", 0.85, 1, pos, 420)
+		end)
 		-- Auch wer weit weg steht, spürt ihn
 		local cam = workspace.CurrentCamera
 		local d = if cam then (cam.CFrame.Position - pos).Magnitude else 999
@@ -1410,13 +1446,18 @@ local EINSCHLAG: { [string]: Knall } = {
 	end,
 	emp = function(pos, radius, _boden)
 		empWelle(pos, radius)
-		Ton.ton("rk_emp", 1, 1, pos, 380)
-		Ton.ton("rk_blitz", wuerfeln(), 0.7, pos, 240)
+		Rkknall.spaet(pos, function(g)
+			Ton.ton("rk_emp", 1, 1, pos, 380, g)
+			Ton.ton("rk_blitz", wuerfeln(), 0.7, pos, 240, g)
+		end)
 	end,
 	inferno = function(pos, radius, boden)
 		grosserEinschlag(pos, radius, boden, 1.3)
-		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(255, 120, 30), radius * 2.4, 0.8)
-		Ton.ton("rk_feuer", 0.9, 0.8, pos, 300)
+		-- Brennender Treibstoff schwappt flach nach allen Seiten
+		local p = schwallOrt()
+		p.CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0))
+		W.ausstossen(p, "Feuerschwall", 26)
+		Rkknall.spaet(pos, function(g) Ton.ton("rk_feuer", 0.9, 0.8, pos, 300, g) end)
 	end,
 	magnet = function(pos, radius, boden)
 		grosserEinschlag(pos, radius * 0.7, boden, 0.8)
@@ -1424,9 +1465,9 @@ local EINSCHLAG: { [string]: Knall } = {
 		p.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
 		W.ausstossen(p, "Schrottsog", 44)
 		for i = 0, 2 do
-			task.delay(i * 0.13, function() Effekte.ring(pos + Vector3.new(0, 0.5, 0), if i % 2 == 0 then rgb(190, 110, 255) else GELB, radius * 1.8, 0.5) end)
+			task.delay(i * 0.13, function() Effekte.ring(pos + Vector3.new(0, 0.5, 0), if i % 2 == 0 then rgb(190, 110, 255) else rgb(216, 196, 226), radius * 1.8, 0.5, 0.35) end)
 		end
-		Ton.ton("rk_blitz", 0.7, 0.6, pos, 240)
+		Rkknall.spaet(pos, function(g) Ton.ton("rk_blitz", 0.7, 0.6, pos, 240, g) end)
 	end,
 	bohrer = function(pos, radius, boden)
 		grosserEinschlag(pos, radius, boden, 1.1)
@@ -1438,23 +1479,29 @@ local EINSCHLAG: { [string]: Knall } = {
 				W.ausstossen(p, "Stahlspaene", 6)
 			end)
 		end
-		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(255, 150, 60), radius * 2.2, 0.45)
-		Ton.ton("rk_presse", 1.5, 0.8, pos, 260) -- Stahl reißt
+		Rkknall.spaet(pos, function(g) Ton.ton("rk_presse", 1.5, 0.8, pos, 260, g) end) -- Stahl reißt
 	end,
 	nebel = function(pos, radius, _boden)
 		local p = qualmOrt()
 		p.CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0))
 		W.ausstossen(p, "Nebelschwall", 30)
-		Effekte.ring(pos + Vector3.new(0, 0.5, 0), rgb(214, 224, 220), radius * 2, 0.7)
-		Ton.ton("rk_dampf", 0.7, 1, pos, 300)
-		Ton.ton("rk_klein", 0.75, 0.6, pos, 260)
+		Effekte.ring(pos + Vector3.new(0, 0.5, 0), rgb(214, 224, 220), radius * 2, 0.7, 0.4)
+		Rkknall.spaet(pos, function(g)
+			Ton.ton("rk_dampf", 0.7, 1, pos, 300, g)
+			Ton.ton("rk_klein", 0.75, 0.6, pos, 260, g)
+		end)
 	end,
 	doppel = function(pos, radius, boden)
 		grosserEinschlag(pos, radius, boden, 1.35)
-		for i = 0, 1 do
-			task.delay(i * 0.1, function() Effekte.ring(pos + Vector3.new(0, 0.4 + i * 0.4, 0), if i == 0 then rgb(255, 236, 206) else rgb(226, 60, 40), radius * (2 + i), 0.5) end)
-		end
-		Ton.ton("rk_druck", 1.1, 0.7, pos, 320)
+		-- Der zweite Sprengkopf zündet einen Augenblick nach dem ersten, tiefer im Krater
+		task.delay(0.17, function()
+			Effekte.explosion(pos + Vector3.new(0, 1.2, 0), radius * 0.7, "rakete")
+			fontaene(pos, 1, boden)
+			Rkknall.spaet(pos, function(g)
+				Ton.ton("rk_einschlag", 0.8 * wuerfeln(), 0.7, pos, 320, g)
+				Ton.ton("rk_druck", 1.1, 0.7, pos, 320)
+			end)
+		end)
 	end,
 }
 -- Koloss, Streurakete, Bunkerbrecher und Störrakete (shared/RkWaren.luau)
@@ -1465,6 +1512,7 @@ function RB.einschlag(e: any)
 	local r = RB.raketen[e.id]
 	RB.weg(e.id)
 	if typeof(e.pos) ~= "Vector3" then return end
+	krieg = true
 	local radius = tonumber(e.r) or 15
 	local Rk = RD.RAKETEN[tonumber(e.art) or (if r then r.nr else 0)]
 	local pos, boden = oberkante(e.pos)
@@ -1498,44 +1546,31 @@ function RB.abgefangen(e: any)
 	local r = RB.raketen[e.id]
 	RB.weg(e.id)
 	if typeof(e.pos) ~= "Vector3" then return end
+	krieg = true
 	local a: Art? = if r then r.art else nil
 	local klein = a ~= nil and a.klein == true
-	Effekte.explosion(e.pos, if klein then 5 elseif a == ART.titan then 14 else 8)
+	Effekte.explosion(e.pos, if klein then 5 elseif a == ART.titan then 14 else 8, "rakete")
 	local p = stueckOrt()
 	p.CFrame = CFrame.new(e.pos)
 	local b = p:FindFirstChild("Raketenteile") :: ParticleEmitter
 	if a then b.Color = ColorSequence.new(a.farbe:Lerp(SCHWARZ, 0.25)) end
 	W.ausstossen(p, "Glutregen", if klein then 10 else 24)
 	W.ausstossen(p, "Raketenteile", if klein then 4 else 10)
-	Ton.ton("rk_abfang", wuerfeln() * (if klein then 1.15 else 0.95), 0.9, e.pos, 280)
+	Rkknall.spaet(e.pos, function(g) Ton.ton("rk_abfang", wuerfeln() * (if klein then 1.15 else 0.95), 0.9, e.pos, 280, g) end)
 	if RB.stoss then RB.stoss(e.pos, 6) end
 end
 
--- Ein Kern fällt: Er zerplatzt in mehreren Schlägen, zuletzt steht ein Atompilz über der Basis. Man hört es auf der ganzen Karte.
-function RB.kernFaellt(pos: Vector3, weiter: boolean?) -- weiter: alle gegen alle, das Match geht weiter und die Raketen fliegen zu Ende
+-- Ein Kern fällt: Das große Finale steht in Rkfinale.luau. Man sieht und hört es auf der ganzen Karte, in beiden Teams.
+-- weiter: alle gegen alle, das Match geht weiter und die Raketen fliegen zu Ende (kurze Fassung)
+Rkfinale.bauen({ pilz = atompilz, fontaene = fontaene, stoss = function(pos: Vector3, radius: number) if RB.stoss then RB.stoss(pos, radius) end end })
+function RB.kernFaellt(pos: Vector3, weiter: boolean?)
+	krieg = true
 	if not weiter then RB.entschieden = true end
-	for i = 0, 5 do
-		task.delay(i * 0.13, function()
-			local w = i * 2.3
-			local ort = pos + Vector3.new(math.cos(w) * 6, 3 + i * 2, math.sin(w) * 6)
-			Effekte.explosion(ort, 10 + i * 2)
-			Ton.ton("rk_klein", 0.7 + i * 0.05, 0.9, ort, 380)
-		end)
-	end
-	task.delay(0.7, function()
-		atompilz(pos)
-		fontaene(pos, 2.4, nil)
-		Effekte.blitzlicht(pos + Vector3.new(0, 8, 0), rgb(255, 214, 150), 60, 1.4)
-		for i = 1, 3 do Effekte.ring(pos + Vector3.new(0, 0.4 * i, 0), rgb(255, 234, 200), 30 + i * 22, 0.6 + i * 0.15) end
-		if weiter then
-			Ton.ton("rk_titan", 0.92, 1, pos, 320)
-			if RB.stoss then RB.stoss(pos, 14) end
-			return
-		end
-		Ton.ton("rk_titan", 0.92, 1.2)
-		Ton.ton("rk_druck", 0.8, 0.9)
-		Effekte.beben = math.min(1, Effekte.beben + 0.45)
-	end)
+	Rkfinale.start(pos, weiter)
+end
+function RB.faelltMit(pos: any)
+	krieg = true
+	Rkfinale.dazu(pos)
 end
 
 -- ---------- Brandfeld (Inferno) ----------
@@ -1678,7 +1713,13 @@ end
 function RB.alleWeg()
 	RB.entschieden = false
 	for id in RB.raketen do RB.weg(id) end
-	Rkknall.alleWeg()
+	-- (wird in den anderen Spielarten alle 0,3 s gerufen: Dort gehören Splitter und Klang den Granaten)
+	if krieg then
+		krieg = false
+		Rkfinale.alleWeg()
+		Rkknall.alleWeg()
+		Knallton.ruhe()
+	end
 	for p in braende do p:Destroy() end
 	table.clear(braende)
 	for _, f in flaks do

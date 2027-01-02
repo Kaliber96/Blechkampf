@@ -15,6 +15,7 @@ local RkWege = require(script.Parent.RkWege)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
+local Sprengung = require(script.Parent.Sprengung) -- Löcher in Wänden, Trichter im Boden
 local Kampf = require(script.Parent.Kampf)
 local Regelwerk = require(script.Parent.Rundenregeln)
 
@@ -26,7 +27,7 @@ local RK = {}
 RK.an = false
 RK.vorbei = false
 RK.vorbeiAb = 0
-RK.NACHSPIEL = 2.8 -- fällt ein Kern, läuft das Match noch so lange weiter: Alle sehen zu, wie er explodiert (Basenbild.kernfall), erst dann kommt das Siegertreppchen
+RK.NACHSPIEL = 4.6 -- fällt ein Kern, läuft das Match noch so lange weiter: Alle sehen zu, wie er explodiert (Basenbild.kernfall), erst dann kommt das Siegertreppchen
 RK.siegerTeam = nil :: number?
 RK.seiten = {} :: { any }
 RK.raketen = {} :: { any }
@@ -229,6 +230,7 @@ local function lebenMerken(teil: Instance, hp: number, mhp: number)
 end
 
 -- „bau“ in der Nachricht sagt jedem Rechner: nicht einfach wegräumen, sondern in Stücke fliegen lassen (ein Attribut kurz vor dem Löschen käme nicht mehr an)
+-- still: Sein Kern ist gefallen („fall“ in der Nachricht). Dann zeigt jeder Rechner, wie es mit der ganzen Basis untergeht (client/Rkfinale.luau)
 local function bauWeg(b: any, von: any, rakete: boolean?, still: boolean?)
 	local s = RK.seiten[b.seite + 1]
 	if s.alle[b.platz].b == b then s.alle[b.platz].b = nil end
@@ -236,7 +238,7 @@ local function bauWeg(b: any, von: any, rakete: boolean?, still: boolean?)
 	b.ziel.lebt = false
 	teile[b.modell] = nil
 	if b.sperre then Karten.freigeben(b.sperre) end
-	if not b.leise then Effekt:FireAllClients("explosion", { pos = b.pos + Vector3.new(0, 3, 0), r = 7, bau = b.pos }) end -- leise: abgelaufen oder verbraucht, nicht zerstört
+	if not b.leise then Effekt:FireAllClients("explosion", { pos = b.pos + Vector3.new(0, 3, 0), r = 7, bau = b.pos, fall = if still then true else nil }) end -- leise: abgelaufen oder verbraucht, nicht zerstört
 	Kampf.zusatz("rkBauWeg", s, b)
 	b.modell:Destroy()
 	if not still and von and gegner(von, s) then
@@ -330,7 +332,6 @@ local function kernFaellt(s: any, von: any)
 	for _, q in s.alle do
 		if q.b then bauWeg(q.b, nil, false, true) end
 	end
-	Effekt:FireAllClients("explosion", { pos = s.pos + Vector3.new(0, 5, 0), r = 30 })
 	Effekt:FireAllClients("rkKern", { pos = s.pos, team = s.i, alle = if RK.alle then true else nil, sek = if RK.alle then A.WIEDER else nil })
 	teile[s.modell], teile[s.licht] = nil, nil
 	if s.schild then
@@ -696,11 +697,15 @@ local function einschlag(r: any)
 		if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, if n > 0 then "EMP trifft: Abwehr lahmgelegt" else "EMP verfehlt", n > 0) end
 		return
 	end
+	Sprengung.knall(pos + Vector3.new(0, 1, 0), math.min(Rk.r, 300) * E, "rakete")
 	local vorher = summe(r.von)
 	for _, s in RK.seiten do
 		if not s.raus and s.i ~= r.von then
 			local dc = math.max(0, flach(s.pos, pos) - RD.KERNBREITE * E / 2)
-			if dc < radius then RK.kernSchaden(s, dmg * wirkung * (if Rk.bunker then 0.5 else 1) * (1 - 0.5 * dc / radius), quelle, Rk.bohrt ~= nil) end
+			if dc < radius then
+				local n = dmg * wirkung * (if Rk.bunker then 0.5 else 1) * (1 - 0.5 * dc / radius)
+				RK.kernSchaden(s, if Rk.kernTeil then math.min(n, s.mhp * Rk.kernTeil) else n, quelle, Rk.bohrt ~= nil)
+			end
 			for _, q in s.alle do
 				local b = q.b
 				if b then

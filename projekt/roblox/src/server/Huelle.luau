@@ -364,6 +364,7 @@ export type Feld = {
 	x: number, z: number, w: number, h: number,
 	name: string?, -- unter diesem Namen das Ergebnis merken: Steht dieselbe Karte später wieder da, ist sofort alles fertig
 	erreichbar: ((x: number, y: number, z: number) -> boolean)?, -- für Räume, die kein Rechteck sind (Lobby)
+	fort: ((t: BasePart) -> boolean)?, -- verschwindet beim Anstreichen (shared/Kartenbild.luau): Ragt es nicht selbst vor, lehnt sich keine Hülle daran an
 }
 
 -- Gemerktes: Körper ohne Verweis auf Teile, dazu die Nummern der Teile (in der Reihenfolge des Einsammelns), die ein Kennzeichen bekamen
@@ -430,6 +431,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 		end
 	end
 	local nummer: { [BasePart]: number } = {}
+	local fort, geht = feldmass.fort, {} :: { Form }
 	for i, t in teile do
 		Takt.punkt()
 		nummer[t] = i
@@ -448,7 +450,7 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 						eintragen(fest, f, GESUCHT)
 						eintragen(sicht, f, HU.UEBERSTAND)
 					elseif sichtbar then
-						eintragen(sicht, f, HU.UEBERSTAND)
+						if fort and fort(t) then table.insert(geht, f) else eintragen(sicht, f, HU.UEBERSTAND) end
 						if hoch > grenze and lang >= 0.6 and not ausnahmen[name] and t.Material ~= Enum.Material.ForceField and not (dick < 0.25 and f.y - f.ey >= 7.5) then
 							table.insert(zier, breiter[i])
 						end
@@ -499,6 +501,13 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 		end
 	end
 
+	if #geht > 0 then
+		local ragt: { [BasePart]: boolean } = {}
+		for _, f in offen do ragt[f.teil :: BasePart] = true end
+		for _, f in geht do
+			if ragt[f.teil :: BasePart] then eintragen(sicht, f, HU.UEBERSTAND) end
+		end
+	end
 	HU.uhr("offen")
 	-- 3. Formen wählen, die großen zuerst: Ein Teil bekommt seine eigene Form als Hülle, wenn die schon gewählten es nicht ganz decken
 	local ordnung: { number } = {}

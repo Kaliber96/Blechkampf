@@ -156,7 +156,7 @@ local function lagen(h: Bildart.Anbauzeug, bis: number, hell: { Color3 }, dunkel
 					local lang = math.min(s.b / 2 - 0.2 - x, 4 + h.z() * 7)
 					if h.z() > 0.2 then
 						local dick = 0.121 + h.z() * 0.05 + r * 0.014
-						local g, cf = V(lang - 0.1, 0.45 + h.z() * 0.6, dick), s.cf * CFrame.new(x + lang / 2, y + (h.z() - 0.5) * 0.36, dick / 2) * CFrame.Angles(0, 0, neigung + (h.z() - 0.5) * 0.03)
+						local g, cf = V(lang - 0.13, 0.45 + h.z() * 0.6, dick), s.cf * CFrame.new(x + lang / 2, y + (h.z() - 0.5) * 0.36, dick / 2) * CFrame.Angles(0, 0, neigung + (h.z() - 0.5) * 0.03)
 						if math.abs(cf.X) < h.breite / 2 and math.abs(cf.Z) < h.tiefe / 2 and not vorBild(cf, g) then h.teil(g, cf, aus(h, if (r + si) % 2 == 0 then hell else dunkel), M.Rock, nil, "BD_Mond") end
 					end
 					x += lang

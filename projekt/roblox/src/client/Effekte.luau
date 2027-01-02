@@ -10,6 +10,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Form = require(RS.Shared.Form)
 local Zier = require(RS.Shared.Zier)
 local Leistung = require(script.Parent.Leistung)
+local Knallbild = require(script.Parent.Knallbild)
 
 local E = {}
 E.beben = 0 -- so stark wackelt das Bild gerade (Explosionen, eigener Abschuss); die Ich-Sicht rechnet es in die Kamera ein
@@ -137,6 +138,8 @@ end
 E.GRENZE = { 110, 420, 760 }
 E.BLITZE = 3
 E.grenzeAn = false
+E.sparen = 1 -- Anteil der Teilchen (Rkfinale.luau: Kurz vor dem großen Schlag halten sich alle zurück, damit er genug hat)
+E.blitzPause = 0 -- bis dahin blitzt nichts
 E.fliegt, E.meistTeilchen, E.blitzZahl = 0, 0, 0 -- gerade unterwegs, Höchststand, gezeigte Blitze (für die Prüfungen)
 local FACH, FAECHER = 0.25, 32 -- gezählt wird in Fächern von einer Viertelsekunde: billiger als ein Wecker je Ausstoß
 local faecher: { number } = table.create(FAECHER, 0)
@@ -156,6 +159,7 @@ local RANG = { 0.55, 0.85, 1 }
 local function strahlen(e: ParticleEmitter, n0: number, rang: number?)
 	local n = n0
 	if E.grenzeAn then
+		if E.sparen < 1 then n = math.ceil(n * E.sparen) end
 		zaehlerWeiter(os.clock())
 		n = math.min(n, math.floor(E.GRENZE[math.clamp(Leistung.stufe, 1, 3)] * RANG[rang or 2]) - E.fliegt)
 		if n <= 0 then return end
@@ -173,6 +177,7 @@ local kleinAb = -9
 function E.blitzFrei(klein: boolean?): boolean
 	if not E.grenzeAn then return true end
 	local jetzt = os.clock()
+	if jetzt < E.blitzPause then return false end
 	if jetzt - blitze[1] < 1.02 or (klein and jetzt < kleinAb) then return false end
 	if klein then kleinAb = jetzt + 1.02 end
 	table.remove(blitze, 1)
@@ -192,8 +197,8 @@ local lampe = reihum(4, function(): Part
 	p.Parent = ordner()
 	return p
 end, da)
-function E.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
-	if Leistung.stufe <= 1 or not E.blitzFrei((weit or 12) <= 16) then return end
+function E.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?): boolean
+	if Leistung.stufe <= 1 or not E.blitzFrei((weit or 12) <= 16) then return false end
 	local p = lampe()
 	p.Position = pos
 	local l = p:FindFirstChild("Licht") :: PointLight
@@ -201,6 +206,7 @@ function E.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number
 	l.Range = weit or 12
 	l.Brightness = 2.2 + math.random() * 0.8
 	TweenService:Create(l, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
+	return true
 end
 
 -- ---------- Mündungsfeuer ----------
@@ -1064,11 +1070,12 @@ end
 local function bildVon(p: Part): Decal return p:FindFirstChild("Bild") :: Decal end
 -- Weicher Ring, der sich flach über den Boden ausbreitet. weite = Durchmesser am Ende (im Bild sitzt der Ring auf halber Breite)
 local ringe = reihum(8, function(): Part return platte("Ring", WELLE) end, da)
-function E.ring(pos: Vector3, farbe: Color3?, weite: number?, dauer: number?)
+-- durch: so durchsichtig beginnt er (Explosionen: nur ein Hauch aus Staub und Luft)
+function E.ring(pos: Vector3, farbe: Color3?, weite: number?, dauer: number?, durch: number?)
 	local p = ringe()
 	local b, w = bildVon(p), 2 * (weite or 11)
 	b.Color3 = farbe or rgb(61, 252, 255)
-	b.Transparency = 0
+	b.Transparency = durch or 0
 	p.Size = Vector3.new(w * 0.15, 0.05, w * 0.15)
 	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.random() * 6.28, 0)
 	local zeit = TweenInfo.new(dauer or 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -1079,9 +1086,9 @@ end
 local FLECK_ZEIT = 9
 local fleckWeg: { [Part]: Tween } = {}
 local flecken = reihum(5, function(): Part return platte("Brandfleck", SCHEIN) end, da)
-local function brandfleck(pos: Vector3, normale: Vector3, weite: number)
+function E.brandfleck(pos: Vector3, normale: Vector3, weite: number)
 	local p = flecken()
-	p.Size = Vector3.new(weite, 0.05, weite)
+	p.Size = Vector3.new(weite * (0.85 + math.random() * 0.3), 0.05, weite * (0.85 + math.random() * 0.3)) -- nie ganz rund
 	p.CFrame = anFlaeche(pos + normale * 0.02, normale) * HOCH * CFrame.Angles(0, math.random() * 6.28, 0)
 	local b = bildVon(p)
 	b.Color3 = rgb(18, 15, 13)
@@ -1091,58 +1098,6 @@ local function brandfleck(pos: Vector3, normale: Vector3, weite: number)
 	t:Play()
 end
 
-local knallOrt = reihum(4, function(): Part
-	local p = teil("Knall")
-	p.Transparency = 1
-	-- Feuerball aus weichen Ballen, dazwischen züngelnde Flammen
-	local b = strahler(p, "Feuer", FEUERBALL, 0.42, 14, 180, zahl(2, 5, 6), zahl(0, 0.25, 1), WEISS, 0.6)
-	b.Drag = 6
-	local f = strahler(p, "Flammen", FEUER, 0.55, 20, 180, zahl(2, 5, 1), zahl(0.1, 0.4, 1), WEISS, 0.8)
-	f.Color = ColorSequence.new(rgb(255, 206, 130), rgb(226, 84, 30))
-	f.Drag = 5
-	f.Acceleration = Vector3.new(0, 6, 0)
-	local r = strahler(p, "Rauch", RAUCH, 1.9, 15, 180, zahl(2.5, 6, 8), zahl(0.15, 0.35, 0.7, 1), WEISS, 0)
-	r.Color = ColorSequence.new(rgb(58, 52, 48), rgb(128, 124, 120))
-	r.Drag = 4
-	r.Acceleration = Vector3.new(0, 5, 0)
-	r.RotSpeed = NumberRange.new(-40, 40)
-	-- Schwaden: hängen noch in der Luft, wenn das Feuer längst aus ist
-	local w = strahler(p, "Schwaden", RAUCH, 3.6, 4, 180, zahl(3, 7, 9), zahl(1, 0.55, 0.75, 1), rgb(120, 116, 112), 0)
-	w.Drag = 1.5
-	w.Acceleration = Vector3.new(0, 1.6, 0)
-	w.RotSpeed = NumberRange.new(-18, 18)
-	local s = strahler(p, "Funken", SCHEIN, 0.7, 60, 180, zahl(0.42, 0.12), zahl(0, 0.1, 1), WEISS, 1)
-	striche(s, 2.2)
-	s.Drag = 1.5
-	s.Acceleration = Vector3.new(0, -55, 0)
-	-- Glut: glimmende Punkte, die langsam herabsinken und ausgehen
-	local g = strahler(p, "Glut", SCHEIN, 2.2, 26, 180, zahl(0.3, 0.22, 0.08), zahl(0, 0.2, 1), WEISS, 1)
-	g.Color = ColorSequence.new(rgb(255, 190, 96), rgb(210, 52, 18))
-	g.Drag = 2.6
-	g.Acceleration = Vector3.new(0, -7, 0)
-	local d = strahler(p, "Brocken", SPAN, 0.9, 42, 70, zahl(0.4, 0.25), zahl(0, 0, 1), rgb(60, 54, 50), 0)
-	d.Acceleration = Vector3.new(0, -80, 0)
-	d.RotSpeed = NumberRange.new(-400, 400)
-	p.Parent = ordner()
-	return p
-end, da)
--- f = Größe gegenüber einer normalen Explosion, n = Anteil der Teilchen
-local function knall(pos: Vector3, f: number, n: number): Part
-	local k = knallOrt()
-	k.CFrame = CFrame.new(pos)
-	local feuer, flammen, rauch = k:FindFirstChild("Feuer") :: ParticleEmitter, k:FindFirstChild("Flammen") :: ParticleEmitter, k:FindFirstChild("Rauch") :: ParticleEmitter
-	feuer.Size = zahl(1.8 * f, 4.4 * f, 5 * f)
-	flammen.Size = zahl(1.4 * f, 3.4 * f, 0.6 * f)
-	strahlen(feuer, math.max(2, menge(7 * n)), 3)
-	strahlen(flammen, menge(9 * n))
-	if Leistung.stufe >= 2 then
-		rauch.Size = zahl(2 * f, 4.8 * f, 6.4 * f)
-		strahlen(rauch, menge(10 * n))
-	end
-	ausstossen(k, "Funken", math.ceil(22 * n))
-	ausstossen(k, "Glut", math.ceil(16 * n))
-	return k
-end
 -- Dieselben Bausteine für Raketenbild.luau (Raketenkrieg)
 E.bausteine = { ordner = ordner, menge = menge, zahl = zahl, teil = teil, strahler = strahler, striche = striche, reihum = reihum, da = da, ausstossen = ausstossen, strahlen = strahlen,
 	RAUCH = RAUCH, FEUER = FEUER, SCHEIN = SCHEIN, FEUERBALL = FEUERBALL, SPAN = SPAN, WELLE = WELLE }
@@ -1156,38 +1111,15 @@ function E.bodenUnter(pos: Vector3, tief: number): Vector3?
 	local hit = workspace:Raycast(pos, Vector3.new(0, -tief, 0), brandStrahl)
 	return if hit then hit.Position else nil
 end
-local schwadenAb = 0
-function E.explosion(pos: Vector3, radius: number)
-	local f = math.clamp(radius / 9, 0.6, 2.4)
-	-- 1. kurzer weicher Blitz und Licht, 2. Feuer, Rauch, Funken, Glut und Brocken
-	E.funken(pos, rgb(255, 232, 186), radius * 0.55)
-	E.blitzlicht(pos, rgb(255, 170, 80), math.min(radius * 2.5, 30), 0.35)
-	local k = knall(pos, f, 1)
-	ausstossen(k, "Brocken", 10)
-	local jetzt = os.clock()
-	if Leistung.stufe >= 3 and jetzt >= schwadenAb then
-		schwadenAb = jetzt + 0.8 -- im Raketenhagel nicht bei jedem Einschlag: große, lange stehende Wolken kosten am meisten
-		local w = k:FindFirstChild("Schwaden") :: ParticleEmitter
-		w.Size = zahl(2.4 * f, 6 * f, 8 * f)
-		ausstossen(k, "Schwaden", 5)
-	end
-	-- 3. Druckwelle über den Boden, darunter ein Brandfleck
-	local karte = workspace:FindFirstChild("Karte")
-	local hit: RaycastResult? = nil
-	if karte then
-		brandStrahl.FilterDescendantsInstances = { karte }
-		hit = workspace:Raycast(pos + Vector3.new(0, 0.5, 0), Vector3.new(0, -4.5, 0), brandStrahl)
-	end
-	if hit then
-		E.ring(hit.Position + Vector3.new(0, 0.12, 0), rgb(255, 238, 214), radius * 2.6, 0.38)
-		if Leistung.stufe >= 2 and hit.Instance.Anchored and hit.Instance.Name ~= "Huelle" then brandfleck(hit.Position, hit.Normal, radius * 1.3) end -- auf einer Baumkrone oder Laterne schwebte die Scheibe
-	else
-		E.ring(pos - Vector3.new(0, 0.6, 0), rgb(255, 238, 214), radius * 2.2, 0.35)
-	end
-	-- 4. Das Bild wackelt, je näher desto mehr
-	local cam = workspace.CurrentCamera
-	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / (35 + radius * 4), 0, 1) else 0
-	E.beben = math.min(1, E.beben + nah * nah * math.clamp(f, 0.7, 1.4))
+-- Die eine Explosion für alles (Knallbild.luau). art „rakete“: nur Feuerball, Rauch und Staubring, den Rest macht der Raketenkrieg selbst.
+-- Gibt zurück, wo es geknallt hat (unter einem Dach? auf welchem Boden?): Danach richtet sich der Ton (Knallton.luau)
+Knallbild.bauen(E)
+function E.explosion(pos: Vector3, radius: number, art: string?): Knallbild.Lage
+	return Knallbild.knall(pos, radius, art)
+end
+-- Besondere Granaten: Eis, Brand, Magnet, Flick, Stoß – dieselben Bausteine in ihrer Farbe
+function E.sonderknall(pos: Vector3, radius: number, art: string): Knallbild.Lage
+	return Knallbild.sonder(pos, radius, art)
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird
@@ -1197,7 +1129,7 @@ function E.truemmer(pos: Vector3, farbe: Color3?, ohneBrocken: boolean?) -- ohne
 	E.funken(pos, rgb(255, 206, 120), 1.8)
 	E.ring(pos - Vector3.new(0, 1.8, 0), farbe)
 	E.blitzlicht(pos, rgb(255, 200, 120), 22, 0.25)
-	knall(pos, 0.55, 0.6)
+	Knallbild.klein(pos, 0.55, 0.6)
 	if ohneBrocken then return end
 	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
 		if truemmerDa >= TRUEMMER_MAX then break end -- Mehrfach-Abschüsse: nicht noch mehr Brocken auf einmal
@@ -1319,6 +1251,7 @@ local naechstesAufraeumen = 0
 function E.bild(dt: number)
 	local jetzt = os.clock()
 	E.beben = if E.beben > 0.002 then E.beben * math.exp(-5 * dt) else 0
+	Knallbild.stueckBild()
 	if unterwegs > 0 then spurenBild(dt) end
 	if #linien > 0 then linienBild(dt) end
 	if blitzBis > 0 then blitzBild(jetzt) end
@@ -1400,6 +1333,7 @@ function E.leeren()
 		h.teil.Transparency = 1
 	end
 	E.rutschen(nil)
+	Knallbild.leeren()
 	E.beben = 0
 end
 

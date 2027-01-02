@@ -24,14 +24,14 @@ env = function(skript: any)
 	return setmetatable({
 		game = game, workspace = workspace, script = skript, require = req, Instance = M.Instance, Vector3 = M.Vector3, CFrame = M.CFrame,
 		Color3 = M.Color3, UDim2 = M.UDim2, UDim = M.UDim, Vector2 = M.Vector2, TweenInfo = M.TweenInfo, ColorSequence = M.ColorSequence, NumberSequence = M.NumberSequence, NumberSequenceKeypoint = M.NumberSequenceKeypoint, ColorSequenceKeypoint = M.ColorSequenceKeypoint, Path2DControlPoint = M.Path2DControlPoint, NumberRange = M.NumberRange, PhysicalProperties = M.PhysicalProperties,
-		Random = M.Random, RaycastParams = M.RaycastParams, Region3 = M.Region3, Enum = M.Enum, task = M.task, warn = M.warn, typeof = M.typeof,
+		Random = M.Random, RaycastParams = M.RaycastParams, OverlapParams = M.OverlapParams, Region3 = M.Region3, Enum = M.Enum, task = M.task, warn = M.warn, typeof = M.typeof,
 		os = setmetatable({ clock = M.os.clock, time = M.os.time }, { __index = os }),
 	}, { __index = _G })
 end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Uhr", "Takt", "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "InnenDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildWueste", "BildEis", "BildLava", "BildFeldstoff", "BildFeld", "BildLobby", "Kartenbild", "RkFeld", "RkAlle", "RkBau", "RkRaum", "RkZusatz", "RkWaren", "KlPerks", "Regelfelder", "Regelnamen", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmPlan", "ZmFormen", "ZmKarte", "ZmHerein", "Spielerei", "ZombieBau", "Hallenmass", "Parcours", "Portalmass", "Passmonat", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinTeil4", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil7", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "Bossform4", "Hubschrauber", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Uhr", "Takt", "Lochform", "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "InnenDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildHoehe", "BildTempel", "BildWueste", "BildEis", "BildLava", "BildFeldstoff", "BildFeld", "BildLobby", "Kartenbild", "RkFeld", "RkAlle", "RkBau", "RkRaum", "RkZusatz", "RkWaren", "KlPerks", "Regelfelder", "Regelnamen", "Spielwahl", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmPlan", "ZmFormen", "ZmKarte", "ZmHerein", "Spielerei", "ZombieBau", "Hallenmass", "Parcours", "Portalmass", "Passmonat", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinTeil4", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil7", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "Bossform4", "Hubschrauber", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -41,10 +41,10 @@ for pfad in MOD do
 end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Pause", "Natur", "Raum", "Horizont", "Weltding", "Innenzeug", "Innenbild1", "Innenbild2", "Innenbild3", "Innenform", "Innen", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "RkWege", "Spielereien", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "RkKauf", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby", "ZmZiele", "Fluchtboss", "Flucht", "Parcoursbau", "Parcourslauf" } do modul("server/" .. n, sv) end
+for _, n in { "Pause", "Natur", "Raum", "Horizont", "Weltding", "Innenzeug", "Innenbild1", "Innenbild2", "Innenbild3", "Innenform", "Innen", "Kulisse", "Fassade", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "RkWege", "Spielereien", "Sprengung", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "RkKauf", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby", "ZmZiele", "Fluchtboss", "Flucht", "Parcoursbau", "Parcourslauf" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Abschussgefuehl", "Pausenbild", "Fahrplan", "Mehr", "Minikarte", "Punktetafel", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "ZmEinbruch", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung", "ZmAusbau", "Bossregung4", "Hubbau", "Fluchtbild", "Parcoursbild" } do modul("client/" .. n, cl) end
+for _, n in { "Abschussgefuehl", "Hauszier", "Sprengbild", "Pausenbild", "Fahrplan", "Mehr", "Minikarte", "Punktetafel", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Faehigkeiten", "Hauptmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "ZmEinbruch", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalwirbel", "Portalmotiv", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Zmlaute", "Zmklang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Knallbild", "Knallton", "Rkfinale", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Gestenhaltung", "Gesteneffekt", "Gestenwerk", "Gestenbild", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung", "ZmAusbau", "Bossregung4", "Hubbau", "Fluchtbild", "Parcoursbild" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -762,16 +762,20 @@ do
 	p.bp.tok = 12 * P0.punkte
 	Spielstand.senden(ich)
 	local dr = 0
-	local LEISTE = { ["Spielen"] = true, ["Arsenal"] = true, ["Skins"] = true, ["Aufgaben"] = true, ["Pass"] = true, ["Kisten"] = true, ["Profil"] = true, ["Code"] = true, ["× (M)"] = true }
+	-- die Leiste links, die Reiter über der Seite, „Zurück“ und „×“ führen nur weg
+	local function fuehrtWeg(k: any): boolean
+		return string.sub(k.Name, 1, 8) == "Bereich_" or string.sub(k.Name, 1, 6) == "Seite_" or k.Name == "Zurueck" or k.Name == "Zu"
+	end
 	local kistenVor = p.boxes.b + p.boxes.g + p.boxes.m
 	kisteDa = nil
-	for _, r in { "aufgaben", "pass", "kisten", "skins", "fortschritt" } do
+	for _, r in { "aufgaben", "pass", "kisten", "kistenkauf", "tagesshop", "skins", "erfolge", "einstellungen", "fortschritt" } do
 		Gui.menu(true, r)
 		-- nach jedem Druck baut sich die Seite neu: deshalb jedes Mal frisch suchen und den i-ten Knopf der Seite nehmen (ohne Reiter-Leiste)
 		for i = 1, 60 do
 			local nr, ziel = 0, nil
+			if Gui.reiter ~= r then Gui.menu(true, r) end -- manche Knöpfe führen auf eine andere Seite
 			for _, k in pg:GetDescendants() do
-				if k.ClassName == "TextButton" and not rawget(k, "_weg") and not LEISTE[k.Text] and not k:GetAttribute("Fest") then
+				if k.ClassName == "TextButton" and not rawget(k, "_weg") and not fuehrtWeg(k) and not k:GetAttribute("Fest") then
 					nr += 1
 					if nr == i then ziel = k end
 				end
@@ -1019,7 +1023,7 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
-	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 40 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 60 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 	-- Teure Käufe fragen nach wie das Prestige: Titan-Kiste, Pass+, Pass-Stufe – zwei Tipps, eine Kiste
 	do
 		local vor = { pr = p.pr, xp = p.xp, coins = p.coins, gems = p.gems, t = p.boxes.t, tok = p.bp.tok, own = p.bp.own }
@@ -1037,10 +1041,10 @@ do
 		local FRAGE, PP = "Wirklich? Nochmal", FD.PASS
 		local schlecht = ""
 		for _, k in {
-			{ "Titan-Kiste, Juwelen", "kisten", FD.TITAN.gem .. " Juwelen", function() return p.boxes.t end, "gems", FD.TITAN.gem },
-			{ "Titan-Kiste, Coins", "kisten", Gui.zahl(FD.TITAN.coin) .. " Coins", function() return p.boxes.t end, "coins", FD.TITAN.coin },
-			{ "Drachentruhe, Juwelen", "kisten", F.DRACHE.gem .. " Juwelen", function() return p.boxes.d end, "gems", F.DRACHE.gem },
-			{ "Drachentruhe, Coins", "kisten", Gui.zahl(F.DRACHE.coin) .. " Coins", function() return p.boxes.d end, "coins", F.DRACHE.coin },
+			{ "Titan-Kiste, Juwelen", "kistenkauf", FD.TITAN.gem .. " Juwelen", function() return p.boxes.t end, "gems", FD.TITAN.gem },
+			{ "Titan-Kiste, Coins", "kistenkauf", Gui.zahl(FD.TITAN.coin) .. " Coins", function() return p.boxes.t end, "coins", FD.TITAN.coin },
+			{ "Drachentruhe, Juwelen", "kistenkauf", F.DRACHE.gem .. " Juwelen", function() return p.boxes.d end, "gems", F.DRACHE.gem },
+			{ "Drachentruhe, Coins", "kistenkauf", Gui.zahl(F.DRACHE.coin) .. " Coins", function() return p.boxes.d end, "coins", F.DRACHE.coin },
 			{ "Pass-Stufe, Coins", "pass", Gui.zahl(PP.stufePreis) .. " Coins", function() return F.passStufe(p.bp.tok) end, "coins", PP.stufePreis },
 			{ "Pass-Stufe, Juwelen", "pass", PP.stufeJuwelen .. " Juwelen", function() return F.passStufe(p.bp.tok) end, "gems", PP.stufeJuwelen },
 			{ "Pass+, Coins", "pass", Gui.zahl(PP.preis) .. " Coins", function() return if p.bp.own then 1 else 0 end, "coins", PP.preis },
@@ -1087,7 +1091,7 @@ do
 		-- Zu wenig Geld: keine Rückfrage, der Server sagt gleich, was fehlt
 		p.coins, p.gems, p.boxes.t = 10, 1, 0
 		Spielstand.senden(ich)
-		Gui.menu(true, "kisten")
+		Gui.menu(true, "kistenkauf")
 		M.lauf(0.06)
 		local meldVor = M.gesendet.Meldung or 0
 		tippe(knopf(FD.TITAN.gem .. " Juwelen"))
@@ -1511,7 +1515,7 @@ do
 		{ "schaden", tonBei(function() Effekt.OnClientEvent:Fire("schaden", {}) end) },
 		{ "kling,abschuss", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = ich.DisplayName, opfer = "Bot", pos = v0 }) end) },
 		{ "zerstoert", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = "Bot", opfer = ich.DisplayName, pos = v0 }) end) },
-		{ "knall", tonBei(function() Effekt.OnClientEvent:Fire("explosion", { pos = v0, r = 6 }) end) },
+		{ "knall,kn_riss", tonBei(function() Effekt.OnClientEvent:Fire("explosion", { pos = v0, r = 6 }) end) },
 		{ "rk_einschlag", tonBei(function() Effekt.OnClientEvent:Fire("rkEinschlag", { id = 999, pos = v0, r = 18 }) end) },
 		{ "rk_bau", tonBei(function() Effekt.OnClientEvent:Fire("rkBau", { pos = workspace.CurrentCamera.CFrame.Position + M.Vector3.new(0, 0, 20), team = 0 }) end) },
 		{ "schuss_sniper", tonBei(function() Effekt.OnClientEvent:Fire("spur", { von = workspace.CurrentCamera.CFrame.Position, nach = { workspace.CurrentCamera.CFrame.Position + M.Vector3.new(0, 0, 90) }, wi = sniper }) end) },
@@ -1583,7 +1587,7 @@ do
 				end
 			end
 		end
-		pruefe("Ton mit Ort: Schuss und Explosion eines anderen kommen im Spiel von ihrer Stelle", beiLinks and beiRechts and #M.gespielt == 2, "Schuss " .. tostring(beiLinks) .. ", Explosion " .. tostring(beiRechts) .. ", gespielt " .. #M.gespielt)
+		pruefe("Ton mit Ort: Schuss und Explosion eines anderen kommen im Spiel von ihrer Stelle (die Explosion mit Knall und trockenem Riss)", beiLinks and beiRechts and #M.gespielt == 3, "Schuss " .. tostring(beiLinks) .. ", Explosion " .. tostring(beiRechts) .. ", gespielt " .. #M.gespielt)
 		-- Einschlag: Schlägt die Kugel eines anderen nah ein (bis 40 Studs), klingt dort der Einschlag-Ton – weiter weg nicht, bei Schrot nur einer, auch mit Schalldämpfer
 		M.lauf(1.7)
 		local vorbeiZahl = 0 -- so oft zischte die Kugel dabei am eigenen Kopf vorbei
@@ -1809,30 +1813,40 @@ do
 	end
 	pruefe("Daily-Code: steht schon im Feld, ein Tipp auf „Einlösen“ reicht", feldText == wort, feldText)
 	pruefe("Sprache: Daily-Code-Zeile ist englisch, das Code-Wort bleibt unverändert", zeile ~= nil and string.find(zeile, wort, 1, true) ~= nil and not deutschIn((string.gsub(zeile :: string, wort, "", 1))), zeile)
-	-- Knopf im Menü öffnet das Fenster mit allen Sprachen; die Wahl gilt sofort, und der Server merkt sie sich (ausführlich: tests/sprachen.test.luau)
-	local knopfS: any, wahlF: any = nil, nil
+	-- Das Feld unter „Mehr“ öffnet das Fenster mit allen Sprachen; die Wahl gilt sofort, und der Server merkt sie sich (ausführlich: tests/sprachen.test.luau)
+	local wahlF: any = nil
 	for _, o in pg:GetDescendants() do
-		if o.Name == "Sprache" and o.ClassName == "TextButton" and not rawget(o, "_weg") then knopfS = o end
 		if o.Name == "Sprachwahl" and not rawget(o, "_weg") then wahlF = o end
 	end
-	pruefe("Sprache: Knopf im Menü zeigt die gewählte Sprache", knopfS ~= nil and knopfS.Text == "English", knopfS and knopfS.Text)
-	if knopfS and wahlF then
+	local function feldS(): any -- jedes Mal frisch: Die Seite wird beim Wechsel neu gebaut
+		Gui.menu(true, "mehr")
+		for _, o in pg:GetDescendants() do
+			if o.Name == "Mehr_sprache" and not rawget(o, "_weg") then return o end
+		end
+		return nil
+	end
+	local function heisst(): string
+		local f = feldS()
+		return if f then f:FindFirstChild("Eingestellt").Text else "fehlt"
+	end
+	pruefe("Sprache: Das Feld unter „Mehr“ zeigt die gewählte Sprache", heisst() == "English", heisst())
+	if feldS() and wahlF then
 		local function druck(b: any)
 			Gui.klickZeit = -1
 			b.Activated:Fire()
 			M.lauf(0.05)
 		end
 		local raster = wahlF:FindFirstChild("Raster", true)
-		druck(knopfS)
+		druck(feldS())
 		local auf = wahlF.Visible
 		druck(raster:FindFirstChild("Sprache_de"))
-		local a, sa, zuA = knopfS.Text, p.sprache, not wahlF.Visible
-		druck(knopfS)
+		local a, sa, zuA = heisst(), p.sprache, not wahlF.Visible
+		druck(feldS())
 		druck(raster:FindFirstChild("Sprache_en"))
-		local b, sb = knopfS.Text, p.sprache
-		druck(knopfS)
+		local b, sb = heisst(), p.sprache
+		druck(feldS())
 		druck(raster:FindFirstChild("Sprache_de"))
-		pruefe("Sprache: Knopf öffnet die Auswahl, die Wahl gilt sofort und der Server merkt sie sich", auf and zuA and a == "Deutsch" and sa == "de" and b == "English" and sb == "en" and knopfS.Text == "Deutsch" and p.sprache == "de" and Sprache.sprache == "de",
+		pruefe("Sprache: Das Feld öffnet die Auswahl, die Wahl gilt sofort und der Server merkt sie sich", auf and zuA and a == "Deutsch" and sa == "de" and b == "English" and sb == "en" and heisst() == "Deutsch" and p.sprache == "de" and Sprache.sprache == "de",
 			tostring(auf) .. "/" .. tostring(zuA) .. " " .. a .. "/" .. tostring(sa) .. " → " .. b .. "/" .. tostring(sb))
 	end
 	for _, unsinn in { "xx", "DE", "", 5, true } :: { any } do Aktion:FireServer("sprache", unsinn) end
@@ -1917,6 +1931,8 @@ do
 	local anzahl, falsch = 0, {}
 	local fxZahl = 0 -- Effekte überall (Effekthalle.luau, Effektkampf.luau)
 	for name in Ton.NEU do if string.sub(name, 1, 3) == "fx_" then fxZahl += 1 end end
+	local knZahl = 0 -- Explosionen überall (Knallton.luau)
+	for name in Ton.NEU do if string.sub(name, 1, 3) == "kn_" then knZahl += 1 end end
 	local neben = {}
 	for name in Ton.NEBEN do neben[name] = Ton.NEU[name] end
 	for _, liste in { neben, Ton.TON_NAMEN, Ton.NEU } do
@@ -1932,7 +1948,7 @@ do
 	for _ in geladen["client/Bosston"].TOENE do bossZahl += 1 end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 62 + rkZahl + fxZahl + spaet + #zusatzNamen + bossZahl and fxZahl == 36 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 62 + rkZahl + fxZahl + knZahl + spaet + #zusatzNamen + bossZahl and fxZahl == 36 and knZahl == 8 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
@@ -2086,11 +2102,12 @@ do
 	-- Echte Menü-Knöpfe rufen in ihrer Aktion selbst W.klang("klick"): Zusammen mit dem Knopf-Ton von Ton.luau darf es trotzdem nur einmal klicken
 	do
 		local doppelt, geprueft = "", 0
+		geladen["client/Gui"].menu(true, "mehr")
 		for _, art in { "Maus", "Tastatur" } do
-			for _, name in { "Sprache", "Zu" } do -- „Zu“ gehört zum Fenster, das „Sprache“ öffnet
+			for _, name in { "Mehr_sprache", "Zu" } do -- „Zu“ gehört zum Fenster, das „Sprache“ öffnet
 				local b: any = nil
 				for _, o in pg:GetDescendants() do
-					if o.ClassName == "TextButton" and o.Name == name and (name == "Sprache" or o:FindFirstAncestor("Sprachwahl")) then b = o end
+					if o.ClassName == "TextButton" and o.Name == name and not rawget(o, "_weg") and (name == "Mehr_sprache" or o:FindFirstAncestor("Sprachwahl")) then b = o end
 				end
 				if not b then continue end
 				M.lauf(0.4)
@@ -2117,7 +2134,7 @@ do
 		local gKampf = gEffekte:FindFirstChild("Kampf")
 		local eHall, eRegler = 0, 0
 		for _, x in gKampf:GetChildren() do
-			if x.ClassName == "ReverbSoundEffect" then eHall += 1 elseif x.ClassName == "EqualizerSoundEffect" then eRegler += 1 end
+			if x.ClassName == "ReverbSoundEffect" then eHall += 1 elseif x.ClassName == "EqualizerSoundEffect" and x.Name ~= "Taub" then eRegler += 1 end -- „Taub“: Knallton.luau, nur kurz nach einem großen Knall an
 		end
 		local tSchuss, tKnopf = WaffeC.schussTon(1, 0.5), Ton.spiele("klick")
 		pruefe("Klang: Jede Kartenwelt hat ihren Nachhall, die Höhle den längsten – er liegt nur auf den Tönen der Arena, nicht auf den Knöpfen",
@@ -2208,10 +2225,11 @@ do
 		end
 		local lobby = Lob.hat(ich)
 		sp.xp, sp.pr = 0, 0
-		local winkt, zuFrueh = schick(1), schick(8)
-		local murks = schick(0) + schick(99) + schick(-1) + schick("salto") + schick(0 / 0) + schick(nil)
+		local winkt, zuFrueh = schick(1), schick(8) + schick(#Gesten.LISTE)
+		local murks = schick(0) + schick(#Gesten.LISTE + 1) + schick(2.5e9) + schick(99) + schick(-1) + schick("salto") + schick(0 / 0) + schick(nil)
 		sp.pr = 1
 		local nachPrestige = schick(8)
+		local vieleNeu = schick(9) + schick(#Gesten.LISTE) -- die neuen hinter der achten nimmt der Server genauso
 		M.lauf(0.7)
 		local n0 = #da
 		for _ = 1, 10 do Aktion:FireServer("geste", 1) end
@@ -2222,7 +2240,7 @@ do
 		local imMatch = schick(1)
 		Lob.hat = hat0
 		pruefe("Gesten: In der Lobby sehen alle die Geste; zu hohes Level, Unsinn, Dauerfeuer und das Match bleiben ohne Wirkung; nach dem Prestige ist alles offen",
-			lobby and winkt == 1 and zuFrueh == 0 and murks == 0 and nachPrestige == 1 and flut == 1 and imMatch == 0 and da[1] == "winken" and da[2] == "salto",
+			lobby and winkt == 1 and zuFrueh == 0 and murks == 0 and nachPrestige == 1 and flut == 1 and imMatch == 0 and vieleNeu == 2 and da[1] == "winken" and da[2] == "salto" and da[3] == Gesten.LISTE[9].id,
 			string.format("Lobby %s, %d/%d/%d/%d/%d/%d", tostring(lobby), winkt, zuFrueh, murks, nachPrestige, flut, imMatch))
 		-- Siegertreppchen: Es gilt die letzte Geste, aber nur, was das Level hergibt
 		sp.pr = 1
@@ -2274,10 +2292,10 @@ do
 	local beiWeniger = gezaehlt("kauf", a0)
 	Profil.OnClientEvent:Fire(echtesProfil)
 	pruefe("Ton.luau: die Kasse klingelt beim Ausgeben, nicht beim Verdienen", beiMehr == 0 and beiWeniger == 1, beiMehr .. " / " .. beiWeniger)
-	-- Regler im Menü unter „Profil“
+	-- Regler im Menü unter „Einstellungen“
 	Ton.musikLaut(1)
 	Ton.effektLaut(0.25)
-	Gui.menu(true, "fortschritt")
+	Gui.menu(true, "einstellungen")
 	local function druecken(anfang: string)
 		for _, x in pg:GetDescendants() do
 			if x.ClassName == "TextLabel" and string.sub(x.Text, 1, #anfang) == anfang then
@@ -3339,7 +3357,7 @@ local function raketen(k: any): boolean
 	k.schrott = 9000
 	kauf(9)
 	M.lauf(13.3 + RKs.VORLAUF)
-	pruefe("Titan: 1.500 Schrott, 13 s Flug, 2.200 Schaden", es.hp == 5300 and k.schrott >= 7500 and k.schrott < 8000, es.hp .. " / " .. k.schrott)
+	pruefe("Titan: 1.900 Schrott, 13 s Flug, 1.600 Schaden", es.hp == 5900 and k.schrott >= 7100 and k.schrott < 7600, es.hp .. " / " .. k.schrott)
 	landen()
 	es.hp = 7500
 	for _, f in Kampf.liste do
@@ -3636,7 +3654,7 @@ local function raketen(k: any): boolean
 	local rest3 = balken.Size.X.Scale
 	M.lauf(1)
 	pruefe("Nach dem eigenen Abschuss: Der Text steht auf einer Glastafel, ihr Balken läuft ab, mit der neuen Figur ist sie weg",
-		tafel1 and rest1 > 0.8 and rest1 < 0.95 and rest3 > 0.02 and rest3 < 0.2 and not Gui.totTafel.Visible and Gui.totTafel.BackgroundTransparency < 0.5,
+		tafel1 and rest1 > 0.8 and rest1 < 0.95 and rest3 > 0.02 and rest3 < 0.2 and not Gui.totTafel.Visible and Gui.totTafel.BackgroundTransparency < 0.9 and (Gui.totText.TextStrokeTransparency or 1) <= 0.5, -- (klares Glas: dunkler Umriss um die Schrift)
 		string.format("%s, %.2f → %.2f, danach %s", tostring(tafel1), rest1, rest3, tostring(Gui.totTafel.Visible)))
 	pruefe("Nach dem eigenen Abschuss: Anzeige nennt den Gegner und zählt 5 … 3 … 1 herunter; mit der neuen Figur ist sie weg",
 		tod1 == "ZERSTÖRT von " .. tostring(feind.name) .. " – weiter in 5" and tod2 == "ZERSTÖRT von " .. tostring(feind.name) .. " – weiter in 3"
@@ -3658,11 +3676,16 @@ local function raketen(k: any): boolean
 		Kampf.tot(k, feind, false)
 		M.lauf(0.5)
 		local camFern = (workspace.CurrentCamera.CFrame.Position - wrack2).Magnitude
+		-- Seit R-4.14 folgt die Kamera dann einem aus dem eigenen Team (nie einem Gegner); ohne Mitspieler kreist sie über der Karte
+		local ZuC, folgtFreund = geladen["client/Zuschauen"], false
+		for _, m in workspace:GetChildren() do
+			if ZuC.aktiv and m:IsA("Model") and m:GetAttribute("Nr") == ZuC.nr and m:GetAttribute("Seite") == k.team then folgtFreund = true end
+		end
 		M.lauf(5.2)
 		lausch:Disconnect()
-		pruefe("Blick auf den Gegner: nur bei gezieltem Treffer und nur als eigene Meldung an den Zerstörten; bei Turm oder Mine kreist die Kamera über der Karte",
-			blickeDirekt == 1 and blicke == 1 and not killMitOrt and camFern > 30 and k.lebt,
-			string.format("Blick-Meldungen %d / %d, Ort in der Meldung an alle: %s, Kamera %.0f Studs vom Wrack, wieder da: %s", blickeDirekt, blicke, tostring(killMitOrt), camFern, tostring(k.lebt)))
+		pruefe("Blick auf den Gegner: nur bei gezieltem Treffer und nur als eigene Meldung an den Zerstörten; bei Turm oder Mine folgt die Kamera dem eigenen Team oder kreist über der Karte",
+			blickeDirekt == 1 and blicke == 1 and not killMitOrt and (folgtFreund or not ZuC.aktiv and camFern > 30) and k.lebt,
+			string.format("Blick-Meldungen %d / %d, Ort in der Meldung an alle: %s, Kamera %.0f Studs vom Wrack, folgt dem eigenen Team: %s, wieder da: %s", blickeDirekt, blicke, tostring(killMitOrt), camFern, tostring(folgtFreund), tostring(k.lebt)))
 	end
 	-- Geschützturm schießt auf Gegner in der Nähe
 	local ziel = nil
@@ -3865,9 +3888,11 @@ local function raketen(k: any): boolean
 	end
 	local vorStart = #RKs.raketen
 	local vorKlick = k.schrott
-	if knopf then knopf.Activated:Fire() end
+	if knopf then knopf.Activated:Fire() end -- die Kachel wählt nur
+	local nurGewaehlt = #RKs.raketen == vorStart
+	pg:FindFirstChild("Auswahl", true).Kaufen.Activated:Fire() -- der große Knopf kauft
 	M.lauf(0.3)
-	pruefe("Basis-Menü (Taste B): Liste mit Preisen, ein Klick startet die Rakete", offen and anz >= 8 and knopf ~= nil and #RKs.raketen == vorStart + 1 and vorKlick - k.schrott >= 450 - 15 and vorKlick - k.schrott <= 450, anz .. " Knöpfe mit Preis")
+	pruefe("Basis-Menü (Taste B): Liste mit Preisen, die Kachel wählt, der große Knopf startet die Rakete", offen and anz >= 8 and knopf ~= nil and nurGewaehlt and #RKs.raketen == vorStart + 1 and vorKlick - k.schrott >= 450 - 15 and vorKlick - k.schrott <= 450, anz .. " Knöpfe mit Preis")
 	pruefe("Basis-Menü: Nach dem Start einer Rakete geht es zu, denn jetzt wird gelenkt", not geladen["client/Basismenue"].offen and geladen["client/Lenkbild"].an)
 	taste(true, nil, M.Enum.KeyCode.F)
 	M.lauf(0.5)
@@ -3937,6 +3962,7 @@ local function raketen(k: any): boolean
 		-- Sperrzeit der Reparatur: Die Uhr im Basis-Menü läuft mit
 		my.hp, my.rep = 7500, 30
 		geladen["client/Basismenue"].zeigen(true, 4) -- Versorgung
+		for i, z in geladen["client/Basismenue"].ABTEILE[4].zeilen do if z.id == "rep" then geladen["client/Basismenue"].waehlen(i) end end -- im großen Feld steht die Uhr
 		M.lauf(1.2)
 		local function uhr(): number?
 			for _, x in pg:GetDescendants() do
@@ -5142,7 +5168,7 @@ for _ = 1, 20 do
 		local BB = geladen["client/Basenbild"]
 		rk.n += 1
 		if rk.fall or rk.n % 4 == 0 then BB.bild(if rk.fall then 0.03 else 0.12) end
-		-- Ein Kern fällt: 2,8 s lang zeigt die Kamera allen die Explosion, dann erst kommt die Siegerehrung
+		-- Ein Kern fällt: 4,6 s lang zeigt die Kamera allen die Explosion, dann erst kommt die Siegerehrung
 		if RKs.vorbei and standLetzt.modus == "rk" and (RKs.seiten[1].raus or RKs.seiten[2].raus) then
 			local f = rk.fall
 			if not f then
@@ -5228,10 +5254,10 @@ for _ = 1, 20 do
 			if not zs then
 				extra.zuschauen = { ab = M.jetzt() + 1 }
 			elseif not zs.tot and M.jetzt() >= zs.ab then
-				zs.tot = M.jetzt()
-				for _, q in Kampf.liste do q.schutzBis = M.jetzt() + 3 end
+				zs.tot, zs.uhr = M.jetzt(), os.clock()
+				for _, q in Kampf.liste do q.schutzBis = M.jetzt() + 8 end
 				Kampf.tot(f, nil, false)
-			elseif zs.tot and not zs.fertig and M.jetzt() - zs.tot > 0.5 then
+			elseif zs.tot and not zs.fertig and M.jetzt() - zs.tot > 0.5 and os.clock() - zs.uhr > 1 then -- gleich nach dem Tod zählt ein Klick noch als Schuss (Zuschauen.luau: SCHUSSPAUSE)
 				zs.fertig = true
 				local function wer(): any
 					for _, q in Kampf.liste do
@@ -5432,7 +5458,7 @@ for _ = 1, 20 do
 			local f = rk.fall
 			if f then
 				local dauerF = (f.ende or M.jetzt()) - f.ab
-				pruefe("Kern zerstört: Alle sehen 2,8 s lang zu, wie er explodiert und als Ruine brennt; erst dann ist das Match zu Ende", dauerF >= 2.6 and dauerF <= 3.4 and f.bilder > 60 and f.sieht >= f.bilder * 0.9 and f.ruinen == 1 and f.stuecke >= 12,
+				pruefe("Kern zerstört: Alle sehen 4,6 s lang zu, wie er explodiert und als Ruine brennt; erst dann ist das Match zu Ende", dauerF >= 4.4 and dauerF <= 5.2 and f.bilder > 60 and f.sieht >= f.bilder * 0.9 and f.ruinen == 1 and f.stuecke >= 12,
 					string.format("%.2f s (Fall %.2f, Stand kam %.2f, seit Match-Beginn %.1f), %d von %d Bildern mit Blick auf den Kern, %d Stücke, %d Ruine", dauerF, f.ab, f.ende or -1, f.ab - t0, f.sieht, f.bilder, f.stuecke, f.ruinen))
 			end
 			if rk.erzwungen then
@@ -5657,7 +5683,7 @@ local berge = 0
 -- In der Nachbildung haben Server und Spieler dieselbe Lighting. Was der Spieler-Teil dort hinter einem offenen Fenster ablegt (Glas.luau: Unschärfe
 -- und Farbton), gehört nicht zur Karte: so lange herausnehmen
 insz.fenster = {}
-for _, name in { "FensterUnscharf", "FensterTon", "AbschussTon" } do
+for _, name in { "FensterUnscharf", "FensterTon", "AbschussTon", "Kernblitz" } do
 	local e = game:GetService("Lighting"):FindFirstChild(name)
 	if e then
 		e.Parent = nil
@@ -5667,7 +5693,7 @@ end
 for i = 1, #D.KARTEN do
 	-- Spieler und Server teilen sich hier ein Lighting: Der Farbton und die Unschärfe hinter offenen Fenstern (Glas.luau) gehören nicht zur Karte
 	local fensterDinge = {}
-	for _, n in { "FensterTon", "FensterUnscharf", "AbschussTon" } do
+	for _, n in { "FensterTon", "FensterUnscharf", "AbschussTon", "Kernblitz" } do
 		local d: any = game:GetService("Lighting"):FindFirstChild(n)
 		if d then
 			d.Parent = nil
@@ -5992,7 +6018,7 @@ end
 do
 	local sAlt, pAlt = Gui.stand, Gui.profil
 	local s2 = table.clone(sAlt)
-	s2.phase, s2.wartet, s2.rest, s2.sieger = "pause", true, 10, "Tester"
+	s2.phase, s2.wartet, s2.rest, s2.sieger = "ende", true, 10, "Tester" -- (in der Pause danach sagt es die eine Karte der Startseite)
 	s2.wahl, s2.stimmen = sAlt.wahl or {}, sAlt.stimmen or {}
 	s2.ergebnis = { teile = { { "Abschüsse", 120 } }, zaehlt = true, xp = 120, coins = 80, punkte = 3, levelVor = 1, levelNach = 1 }
 	Gui.stand = s2
@@ -6020,7 +6046,7 @@ do
 	local reich = hinweis(1500, 0)
 	local function marke(): string
 		for _, d in pg:GetDescendants() do
-			if d.Name == "Marke" and d.ClassName == "TextLabel" and d.Visible and not rawget(d, "_weg") then return d.Text end
+			if d.Name == "Hinweis" and d.Parent.Name == "Bereich_kisten" and d.Visible and not rawget(d, "_weg") then return d.Text end
 		end
 		return ""
 	end
@@ -6038,7 +6064,7 @@ do
 	pruefe("Ergebnis-Bildschirm: zeigt, wie viele Coins zur Blechkiste fehlen, welche Kiste man sich leisten kann und ungeöffnete Kisten – der Knopf führt zu den Kisten",
 		string.find(arm, "fehlen noch Coins: 300", 1, true) ~= nil and string.find(reich, geladen["shared/Fortschritt"].D.KISTEN.g.n, 1, true) ~= nil and string.find(voll, "Ungeöffnete Kisten: 2", 1, true) ~= nil and dort,
 		arm .. " | " .. reich .. " | " .. voll)
-	pruefe("Menü: Der Reiter „Kisten“ trägt eine Marke mit der Zahl der ungeöffneten Kisten (ohne Kisten keine Marke)", markeLeer == "" and markeZwei == "2", "„" .. markeLeer .. "“ / „" .. markeZwei .. "“")
+	pruefe("Menü: Der Hauptpunkt „Kisten“ trägt eine Marke mit der Zahl der ungeöffneten Kisten (ohne Kisten keine Marke)", markeLeer == "" and markeZwei == "2", "„" .. markeLeer .. "“ / „" .. markeZwei .. "“")
 end
 
 -- Fortschritt spürbar (Lohn, Seiten, Buehne, Kiste, Rang): Sofort-Punkte, Vorschau ohne Doppelzählung, Belohnung am Matchende, Kacheln, Film
@@ -6363,7 +6389,7 @@ do
 	Gui.menu(false)
 	pruefe("Menü zu: alle 3D-Bilder sind weggeräumt, der Chat ist wieder da", Buehne.aktiv() == 0 and #alle(tafel, nil, "Model") == 0 and Werk.chatAn == true, Buehne.aktiv() .. " Bilder")
 	Gui.stand = sAlt
-	Gui.menu(true, "kisten")
+	Gui.menu(true, "kistenkauf")
 	local summen, zeilen = {}, 0
 	for _, art in { "b", "g", "m", "t", "d" } do
 		local z = alle(pg, "Chancen_" .. art)[1]
@@ -6380,8 +6406,29 @@ do
 	end
 	pruefe("Kisten: Vor dem Öffnen steht je Kiste für alle fünf Seltenheiten die Chance in Prozent, zusammen 100 %", zeilen == 25 and math.abs(summen[5] - 100) < 1e-6 and math.abs(summen[1] - 100) < 1e-6 and math.abs(summen[2] - 100) < 1e-6 and math.abs(summen[3] - 100) < 1e-6 and math.abs(summen[4] - 100) < 1e-6,
 		table.concat(summen, " / "))
-	Gui.menu(true, "spielen")
-	pruefe("Start: „Als Nächstes“ mit Balken und der eigene Roboter in 3D", #alle(pg, "Ziel1") == 1 and hat(alle(pg, "Ziel1")[1], "ab Level") ~= nil and string.sub(Gui.seiten.buehne.schluessel(), 1, 1) == "r", Gui.seiten.buehne.schluessel())
+	-- Auf der Startseite steht genau eine Karte: erst was bereitliegt, dann die Aufgabe, dann die nächste Freischaltung, zuletzt der nächste Kauf
+	do
+		local bereit0, aufgabe0, frei0, kauf0 = ZZ.bereit, ZZ.aufgabe, ZZ.freischaltung, ZZ.kauf
+		ZZ.kauf = function(_: any): any return { titel = "Probe", text = "Noch 5 Coins", anteil = 0.5 } end
+		local folge, ab = "", false
+		for stufe = 0, 3 do
+			if stufe >= 1 then ZZ.bereit = function(_: any): any return { geschenk = false, kisten = 0, pass = 0, sammler = false, code = false, alle = 0 } end else ZZ.bereit = function(_: any): any return { geschenk = true, kisten = 1, pass = 0, sammler = false, code = false, alle = 2 } end end
+			if stufe >= 2 then ZZ.aufgabe = function(_: any): any return nil end end
+			if stufe >= 3 then ZZ.freischaltung = function(_: any): any return nil end end
+			Gui.menu(false)
+			Gui.menu(true, "spielen")
+			for nr = 1, 4 do
+				for _, k in alle(pg, "Ziel" .. nr) do
+					folge ..= nr
+					if nr == 1 then ab = hat(k, "ab Level") ~= nil end
+				end
+			end
+		end
+		ZZ.bereit, ZZ.aufgabe, ZZ.freischaltung, ZZ.kauf = bereit0, aufgabe0, frei0, kauf0
+		Gui.menu(false)
+		Gui.menu(true, "spielen")
+		pruefe("Start: genau eine Karte – bereit, sonst die Aufgabe, sonst „Als Nächstes“ mit Level, sonst der nächste Kauf – und der eigene Roboter in 3D", folge == "3214" and ab and string.sub(Gui.seiten.buehne.schluessel(), 1, 1) == "r", folge .. " " .. Gui.seiten.buehne.schluessel())
+	end
 	-- 5) Kisten-Film: großer Fund, „NEU!“, Doppelte, Anlegen
 	local film = Gui.kistenFilm
 	local function filmLauf(inhalt: { any }, versuch: number?): any
@@ -6492,7 +6539,7 @@ do
 	local function lauf(coins: number, gems: number): (number, number, string, string)
 		pz.coins, pz.gems = coins, gems
 		local rot, grau, falsch, texte = 0, 0, "", ""
-		for _, r in { "arsenal", "kisten" } do
+		for _, r in { "arsenal", "kistenkauf", "tagesshop" } do
 			Gui.menu(false)
 			Gui.profil = pz
 			Gui.menu(true, r)
@@ -6609,24 +6656,22 @@ do
 
 	-- 1) Umschalter
 	Gui.menu(true, "arsenal")
-	local ohneLeiste = seite("skins") == nil
+	local REITER = { "arsenal", "skins", "huete", "auren", "schuesse", "effekte" } -- „Waffen“ gehört seit dem Umbau dazu
+	local waffenAn = seite("arsenal") ~= nil and gleich(seite("arsenal").BackgroundColor3, We.AKZENT) and seite("skins") ~= nil
 	Gui.menu(true, "skins")
 	local gut, hoch = true, 0
-	for _, id in { "skins", "huete", "auren", "schuesse", "effekte" } do
+	for _, id in REITER do
 		local b = seite(id)
-		if not b or math.abs(b.Size.X.Scale - 0.2) > 1e-6 then gut = false else hoch = b.Parent.Size.Y.Offset end
+		if not b or math.abs(b.Size.X.Scale - 1 / #REITER) > 1e-6 then gut = false else hoch = b.Parent.Size.Y.Offset end
 	end
 	local function an(id: string): boolean
 		local n = 0
-		for _, x in { "skins", "huete", "auren", "schuesse", "effekte" } do
+		for _, x in REITER do
 			if seite(x) and gleich(seite(x).BackgroundColor3, We.AKZENT) then n += 1 end
 		end
 		return n == 1 and gleich(seite(id).BackgroundColor3, We.AKZENT) and gleich(seite(id).TextColor3, We.WEISS)
 	end
-	local reiterS
-	for _, b in alle(pg, nil, "TextButton") do
-		if (b:GetAttribute("TextDe") or b.Text) == "Skins" and b.Name ~= "Seite_skins" then reiterS = b end
-	end
+	local reiterS = alle(pg, "Bereich_ausruestung")[1]
 	local neuDa = gut and #alle(seite("auren"), "Neu") == 1 and #alle(seite("schuesse"), "Neu") == 1 and #alle(seite("skins"), "Neu") == 0
 	local anSkins, skinKacheln = gut and an("skins"), #alle(pg, "Kachel")
 	-- „Hüte“: dieselbe Seite, sie rollt zur Überschrift
@@ -6662,8 +6707,8 @@ do
 	end
 	Gui.menu(true, "arsenal")
 	Gui.menu(true, "skins") -- neu geöffnet: wieder oben bei den Skins
-	pruefe("Umschalter: vier gleich breite Knöpfe über der Seite Skins (höchstens 30 px, der aktive in der Akzentfarbe mit weißer Schrift); „Hüte“ rollt zur Überschrift, die Kacheln bleiben",
-		ohneLeiste and gut and hoch > 0 and hoch <= 30 and anSkins and beiHueten and gerollt[1] == 1800 and gerollt[2] == 1800 and handS == "xx" and handH == "xx" and an("skins") and skinKacheln == sichtbareSkins(ich) + #geladen["shared/ModellDaten"].HUETE + 1,
+	pruefe("Umschalter: sechs gleich breite Knöpfe über den Seiten der Ausrüstung (32 bis 42 px hoch, der aktive in der Akzentfarbe mit weißer Schrift); „Hüte“ rollt zur Überschrift, die Kacheln bleiben",
+		waffenAn and gut and hoch >= 32 and hoch <= 42 and anSkins and beiHueten and gerollt[1] == 1800 and gerollt[2] == 1800 and handS == "xx" and handH == "xx" and an("skins") and skinKacheln == sichtbareSkins(ich) + #geladen["shared/ModellDaten"].HUETE + 1,
 		hoch .. " px, gerollt " .. tostring(gerollt[1]) .. " und " .. tostring(gerollt[2]) .. ", von Hand " .. handS .. handH .. ", " .. skinKacheln .. " Kacheln")
 
 	-- 2) Seite Auren
@@ -6691,14 +6736,19 @@ do
 	local legende = alle(pg, "Seltenheiten")[1]
 	pruefe("Auren: eine Kachel je Aura und „Ohne Aura“ nach Seltenheit und Preis, jede mit Grund, Rand und Schild ihrer Seltenheit; Farb-Erklärung mit „Mythisch“, ohne Prestige",
 		nA == #Zi.AUREN + 1 and falschA == "" and #Zi.AUREN >= 36 and kachel("Ohne Aura") ~= nil and legende ~= nil and #legende:GetChildren() == 7, nA .. " Kacheln " .. falschA .. (if legende then #legende:GetChildren() else 0))
-	pruefe("Auren: Oben bleibt der Reiter „Skins“ hervorgehoben, am Umschalter „Auren“; die Marke „NEU“ ist dort weg, bei „Schüsse“ noch da",
+	pruefe("Auren: Links bleibt „Ausrüstung“ hervorgehoben, am Umschalter „Auren“; die Marke „NEU“ ist dort weg, bei „Schüsse“ noch da",
 		neuDa and Gui.reiter == "auren" and gut and an("auren") and reiterS ~= nil and gleich(reiterS.BackgroundColor3, We.AKZENT) and #alle(seite("auren"), "Neu") == 0 and #alle(seite("schuesse"), "Neu") == 1)
 	-- Kachelbilder: kleiner Roboter, die Aura bewegt sich dahinter und davor (jede in einem anderen Augenblick), ganz hinten der Lichtschein in ihren Farben
 	local klein, falschB = 0, ""
 	for _, a in rufe do
 		klein += 1
 		local rahmen = a.hinten.Parent
-		if a.n < 2 or a.menge ~= 0.5 or math.abs(a.ab - a.nr * 1.37) > 1e-6 or a.dt <= 0 or a.dt > 0.2 or not a.figur.PrimaryPart or not a.kam or rahmen ~= a.vorn.Parent or rahmen.Name ~= "AuraKachel" or rahmen.ClipsDescendants ~= true or not (a.hinten.ZIndex < rahmen:FindFirstChildOfClass("ViewportFrame").ZIndex and rahmen:FindFirstChildOfClass("ViewportFrame").ZIndex < a.vorn.ZIndex) then falschB ..= a.nr .. " " end
+		-- Bewegt wird nur, was im Fenster liegt (die Reihe gleich darunter ist schon gemalt, steht aber noch still)
+		local k = rahmen:FindFirstAncestor("Kachel")
+		local roll = k and k:FindFirstAncestorOfClass("ScrollingFrame")
+		local y = if roll then k.AbsolutePosition.Y - roll.AbsolutePosition.Y else 0
+		local still = roll ~= nil and (y + k.AbsoluteSize.Y <= 0 or y >= roll.AbsoluteSize.Y)
+		if not still and (a.n < 2 or math.abs(a.ab - a.nr * 1.37) > 1e-6 or a.dt <= 0 or a.dt > 0.2) or still and a.n > 1 or a.menge ~= 0.5 or not a.figur.PrimaryPart or not still and not a.kam or rahmen ~= a.vorn.Parent or rahmen.Name ~= "AuraKachel" or rahmen.ClipsDescendants ~= true or not (a.hinten.ZIndex < rahmen:FindFirstChildOfClass("ViewportFrame").ZIndex and rahmen:FindFirstChildOfClass("ViewportFrame").ZIndex < a.vorn.ZIndex) then falschB ..= a.nr .. " " end
 	end
 	-- Gemalt wird, was man sieht (und ein kleines Stück darüber hinaus), nicht alle 36
 	local zuSehen, naheBei = 0, 0
@@ -6856,7 +6906,7 @@ do
 	local sH = kH and alle(kH, "Strich")[1]
 	local breit = sH and sH.Size.X.Offset or 999
 	kamH.ViewportSize = grossB
-	pruefe("Handy (705×338): Umschalter höchstens 30 px hoch, der Text unter der Vorschau höchstens 95 px, der Schuss passt in die schmale Kachel", lh <= 30 and ih <= 95 and breit <= 60, lh .. " px, " .. ih .. " px, Strich " .. breit .. " px")
+	pruefe("Handy (705×338): Umschalter 32 bis 36 px hoch (groß genug für einen Finger), der Text unter der Vorschau höchstens 95 px, der Schuss passt in die schmale Kachel", lh >= 32 and lh <= 36 and ih <= 95 and breit <= 60, lh .. " px, " .. ih .. " px, Strich " .. breit .. " px")
 
 	-- 6) Menü zu: keine Schleife bleibt liegen
 	Gui.menu(true, "schuesse")
@@ -6957,7 +7007,7 @@ do
 	end
 	local function marke(): string
 		for _, x in pg:GetDescendants() do
-			if x.Name == "Marke" and x.ClassName == "TextLabel" and x.Visible and not rawget(x, "_weg") then return x.Text end
+			if x.Name == "Hinweis" and x.Parent.Name == "Bereich_kisten" and x.Visible and not rawget(x, "_weg") then return x.Text end
 		end
 		return ""
 	end
@@ -7419,7 +7469,13 @@ do
 		local ohne = ""
 		for lv = 2, 100 do
 			for _, x in Zi.levelPreise({ pr = 0 }, lv) do
-				if not x.bild or x.bild[1] == "p" and not PB.TEILE[x.bild[2]] then ohne ..= lv .. ":" .. x.n .. " " end
+				local leer = not x.bild
+				if x.bild and x.bild[1] == "p" and not PB.TEILE[x.bild[2]] then -- Gesten (ab 901) zeichnet Gestenbild.luau
+					local vp = M.Instance.new("Frame")
+					leer = not (Bu.teil and Bu.teil(vp, x.bild[2])) or #vp:GetDescendants() < 10
+					vp:Destroy()
+				end
+				if leer then ohne ..= lv .. ":" .. x.n .. " " end
 			end
 		end
 		pruefe("Belohnungs-Bilder: Jeder Aufsatz, jede Weste, Helm, Münzen, Geschenk und Abzeichen hat ein eigenes Bild; kein Level der Level-Straße ohne Bild", zahl == 23 and fehlen == "" and gross == "" and gleich == "" and ohne == "",
@@ -7573,8 +7629,8 @@ do
 		local hoch = menue.Size.Y.Scale * h + menue.Size.Y.Offset
 		local oben = h * 0.5 + menue.Position.Y.Offset - hoch / 2
 		local inh: any = nil
-		for _, o in menue:GetChildren() do if o:IsA("ScrollingFrame") then inh = o end end
-		pruefe("Kleines Handy: Das Menü zeigt mindestens 25 % mehr Inhalt und ragt nicht hinaus", hoch - 112 >= 166.7 * 1.25 and oben >= 0 and oben + hoch <= h, string.format("%.0f px Inhalt (bis R-3.2: 167), oben %.0f", hoch - 112, oben))
+		for _, o in menue:GetDescendants() do if o:IsA("ScrollingFrame") and o.Name == "Inhalt" then inh = o end end
+		pruefe("Kleines Handy: Das Menü zeigt mindestens 25 % mehr Inhalt und ragt nicht hinaus", Gui.seiteHoch >= 166.7 * 1.25 and oben >= 0 and oben + hoch <= h, string.format("%.0f px Inhalt (bis R-3.2: 167), oben %.0f", Gui.seiteHoch, oben))
 		pruefe("Kleines Handy: Die Abstimmung hat die ganze Breite, der Name der Karte bleibt lesbar", inh ~= nil and inh.Size.X.Scale == 1, tostring(inh and inh.Size.X.Scale))
 		-- Meldungen: im offenen Menü oben in der Titelzeile; in der Lobby macht die Karte „Als Nächstes“ Platz
 		local mOrt = HudC.teile.meldungen.Position.Y.Offset
@@ -8238,7 +8294,9 @@ do
 					local tief = (b.Position.Y.Offset + x.Position.Y.Offset + x.Size.Y.Offset / 2) / leiste.Size.Y.Offset
 					local v, g = M.Color3.new(1, 1, 1):Lerp(M.Color3.fromRGB(58, 62, 74), tief), leiste.BackgroundColor3
 					local glas = M.Color3.new(g.R * v.R, g.G * v.G, g.B * v.B):Lerp(M.Color3.fromRGB(56, 103, 131), leiste.BackgroundTransparency)
-					local k = kontrast(x.TextColor3, b.BackgroundColor3:Lerp(glas, b.BackgroundTransparency))
+					local grund = b.BackgroundColor3:Lerp(glas, b.BackgroundTransparency)
+					grund = grund:Lerp(x.TextStrokeColor3 or grund, 1 - (x.TextStrokeTransparency or 1)) -- klares Glas: Die Schrift steht vor ihrem eigenen dunklen Umriss
+					local k = kontrast(x.TextColor3, grund)
 					if zu then gesperrt = math.min(gesperrt, k) else auf = math.min(auf, k) end
 				end
 			end

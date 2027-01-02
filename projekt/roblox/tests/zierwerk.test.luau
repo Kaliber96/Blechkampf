@@ -5,7 +5,7 @@
 local echteUhr, uhrPlus, UHR_SCHRITT = M.os.clock, 0, 0
 M.os.clock = function() uhrPlus += UHR_SCHRITT return echteUhr() + uhrPlus end
 local Karten, D = holen("server/Karten"), holen("shared/Daten")
-local Lei, Zier, Boden, MB, Tafel, Ferne, Leben, Fern = holen("client/Leistung"), holen("client/Zierwerk"), holen("client/Bodenlicht"), holen("client/Mittelbild"), holen("client/Leuchttafel"), holen("client/Ferne"), holen("client/Leben"), holen("client/Fernleben")
+local Lei, Zier, Boden, MB, Ferne, Leben, Fern = holen("client/Leistung"), holen("client/Zierwerk"), holen("client/Bodenlicht"), holen("client/Mittelbild"), holen("client/Ferne"), holen("client/Leben"), holen("client/Fernleben")
 local RunService, UIS = game:GetService("RunService"), game:GetService("UserInputService")
 local gut, schlecht = 0, 0
 local function pruefe(was: string, ok: boolean, mehr: string?)
@@ -225,14 +225,6 @@ for nr = 1, 21 do
 		if text ~= "BLECHDUELLBLECHDUELL" then f("mitte", name .. ": Schrift „" .. text .. "“") end
 		meist.bild = math.max(meist.bild, MB.zahl)
 	end
-	-- Leuchttafeln: nie mehr als erlaubt gleichzeitig an
-	for _ = 1, 60 do RunService.Heartbeat:Fire(0.4) end
-	local an = 0
-	for _, t in o:GetDescendants() do
-		if t.ClassName == "SurfaceGui" and t.Name == "Leuchttafel" and t.Enabled ~= false then an += 1 end
-	end
-	if an > (if welt == "neon" then Zier.TAFELN[3] else 0) then f("tafel", name .. " " .. an .. " an") end
-	meist.tafel = math.max(meist.tafel, an)
 	-- Landschaft: nichts wächst in die Arena hinein
 	summe.kacheln += M.gelaende.kacheln
 	for _, wo in M.gelaende.tabu do f("land", name .. " " .. wo) end
@@ -298,7 +290,6 @@ pruefe("Niemand stößt daran, kein Schuss trifft es: jedes eigene Teil steht fe
 pruefe("Schatten und Fenster-Schmuck liegen auf dem Spielfeld und an seinen Wänden", #fehler.lage == 0, if #fehler.lage > 0 then kurz(fehler.lage) else summe.schatten .. " Schatten, davon " .. summe.schein .. " farbig")
 pruefe("Zahl der Teile bleibt im Rahmen", #fehler.zahl == 0 and meist.ferne <= 900, if #fehler.zahl > 0 then kurz(fehler.zahl) else string.format("höchstens %d am Zierwerk, %d Schatten, %d in der Ferne", meist.zier, meist.schatten, meist.ferne))
 pruefe("Mittelbild: jede Welt mit Bestie und Schriftzug, nichts ist am Rand abgeschnitten", #fehler.mitte == 0, if #fehler.mitte > 0 then kurz(fehler.mitte) else "höchstens " .. meist.bild .. " Flächen")
-pruefe("Leuchttafeln: nie mehr als erlaubt gleichzeitig an", #fehler.tafel == 0 and meist.tafel > 4, if #fehler.tafel > 0 then kurz(fehler.tafel) else "höchstens " .. meist.tafel)
 pruefe("Landschaft: Fels, Schnee und Wasser wachsen nirgends in die Arena", #fehler.land == 0 and summe.kacheln > 1000, if #fehler.land > 0 then kurz(fehler.land) else "")
 pruefe("Vögel bekommen Kopf, Schnabel, Schwanz und Flügelspitzen – einmal, nicht bei jedem Nachsehen", #fehler.vogel == 0 and summe.voegel > 60, if #fehler.vogel > 0 then kurz(fehler.vogel) else summe.voegel .. " Vögel")
 pruefe("„Mittel“ baut weniger als „Hoch“", #fehler.mittel == 0 and meist.mittel < meist.zier and meist.ferneM < meist.ferne, if #fehler.mittel > 0 then kurz(fehler.mittel) else string.format("höchstens %d statt %d, Ferne %d statt %d", meist.mittel, meist.zier, meist.ferneM, meist.ferne))
@@ -548,32 +539,6 @@ if TEIL ~= 1 then -- UHR_SCHRITT: siehe Kopf der Datei
 	M.Instance.new = neuAlt
 	pruefe("In keinem Bild entstehen mehr als 350 Instanzen auf einmal (Bäume, Mittelbild)", meist <= 350, meist .. " (" .. wo .. ")")
 end
-if TEIL ~= 1 then -- Dachtafeln der Neonstadt stehen frei: Von beiden Seiten leuchtet das Bild, ohne die einfachen Leuchtstriche davor
-	Lei.stufe = 3
-	Karten.bauen(2)
-	Zier.pruefen()
-	fertig()
-	local bretter, striche = {}, {}
-	for _, t in Karten.ordner:GetDescendants() do
-		if t.Name == "Dachbild" then table.insert(bretter, t) elseif t.Name == "Dachschrift" then table.insert(striche, t) end
-	end
-	local an, davor = 0, 0
-	for _, p in bretter do
-		for _, s in { 1, -1, 1 } do -- einmal herum und zurück
-			cam.CFrame = M.CFrame.lookAt((p.CFrame * M.CFrame.new(0, 1, s * 14)).Position, p.Position)
-			for _ = 1, 40 do RunService.Heartbeat:Fire(0.4) end
-			local seite = if s > 0 then M.Enum.NormalId.Back else M.Enum.NormalId.Front
-			local g = nil
-			for _, k in p:GetChildren() do if k.ClassName == "SurfaceGui" and k.Face == seite and k.Enabled ~= false then g = k end end
-			if g then an += 1 end
-			for _, x in striche do
-				local o = p.CFrame:PointToObjectSpace(x.Position)
-				if g and math.abs(o.X) < p.Size.X / 2 and math.abs(o.Y) < p.Size.Y / 2 and math.abs(o.Z) < 0.6 and x.LocalTransparencyModifier < 1 then davor += 1 end
-			end
-		end
-	end
-	pruefe("Leuchttafeln auf den Dächern: Von beiden Seiten hängt kein einfacher Leuchtstrich vor dem Bild", #bretter >= 6 and an == #bretter * 3 and davor == 0, #bretter .. " Tafeln, " .. an .. " Blicke, " .. davor .. " Striche davor")
-end
 if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/Portalriss.luau, Portalbild.luau, Portalgang.luau)
 	local PO, Lob = holen("client/Portalbild"), holen("server/Lobby")
 	Karten.abbauen()
@@ -655,8 +620,8 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 		for _, d in bild():GetDescendants() do if d.ClassName == "Part" and (d.CanCollide or d.CanQuery or d.CanTouch) then fest += 1 end end
 		bilder += zaehlen("SurfaceGui") -- keine flache Drehscheibe mehr
 	end
-	pruefe("Portale: Sieben Risse stehen, zusammen höchstens 1300/800/450 Bauteile (Hoch/Mittel/Niedrig, Gestell mitgezählt), je Portal höchstens 186/114/64, höchstens zehn Lichter und 60 Lichtbahnen je Portal; niemand stößt an den Riss",
-		#PO.portale == 7 and alle[3] <= 1300 and alle[2] <= 800 and alle[1] <= 450 and bauteile[3] <= 186 and bauteile[2] <= 114 and bauteile[1] <= 64 and bahnen[3] <= 60 and bahnen[2] <= bahnen[3] and bahnen[1] < bahnen[2] and bahnen[1] > 0 and lichter >= 7 and lichter <= 10 and fest == 0 and bilder == 0,
+	pruefe("Portale: Sieben Risse stehen, zusammen höchstens 1400/800/450 Bauteile (Hoch/Mittel/Niedrig, Gestell mitgezählt), je Portal höchstens 200/114/64, höchstens zehn Lichter und 60 Lichtbahnen je Portal; niemand stößt an den Riss",
+		#PO.portale == 7 and alle[3] <= 1400 and alle[2] <= 800 and alle[1] <= 450 and bauteile[3] <= 200 and bauteile[2] <= 114 and bauteile[1] <= 64 and bahnen[3] <= 60 and bahnen[2] <= bahnen[3] and bahnen[1] < bahnen[2] and bahnen[1] > 0 and lichter >= 7 and lichter <= 10 and fest == 0 and bilder == 0,
 		string.format("%d Portale, zusammen %d/%d/%d, je Portal %d/%d/%d, Bahnen %.0f/%.0f/%.0f, %d Lichter, %d feste, %d Bilder", #PO.portale, alle[3] or 0, alle[2] or 0, alle[1] or 0, bauteile[3] or 0, bauteile[2] or 0, bauteile[1] or 0, bahnen[3], bahnen[2], bahnen[1], lichter, fest, bilder))
 	-- Rundherum gleich gut: das Gestell steht vorn und hinten gleich weit vor, der Bildschirm hat zwei Gesichter mit demselben Text, der Weg hindurch ist frei
 	do
@@ -749,9 +714,8 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 					end
 					local hell = 0
 					for _, b in p.riss.himmel do
-						if not b.Enabled or b.LocalTransparencyModifier > 0.05 then hell = -99 end
-						local c: any = b.Color.a[1] -- (Nachbildung: ein Verlauf merkt sich, womit er gebaut wurde)
-						while c and not c.R do c = if c.a then c.a[2] else c[2] end -- die Farbe in der Mitte
+						if b.Transparency > 0 or b.LocalTransparencyModifier > 0.05 then hell = -99 end
+						local c: any = b.Color
 						hell += math.max(c.R, c.G, c.B) / #p.riss.himmel
 					end
 					dunkel = math.min(dunkel, hell)
@@ -1206,7 +1170,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 			laufen(0.5)
 			if #PO.portale ~= 7 then table.insert(fehlt, was .. ": " .. #PO.portale) end
 			for nr, q in PO.portale do
-				local auf = q.nr == nr and q.modus == MODI7[nr] and q.th ~= nil and #q.stoffe > 0 and q.fliegen > 0 and q.riss.himmel[1].Enabled
+				local auf = q.nr == nr and q.modus == MODI7[nr] and q.th ~= nil and #q.stoffe > 0 and q.fliegen > 0 and q.riss.himmel[1].Transparency == 0
 				local n = 0
 				for _, x in q.riss.schatten do if x.t.Transparency < 1 and x.t.LocalTransparencyModifier < 0.1 then n += 1 end end
 				if not auf or n < 8 then table.insert(fehlt, was .. " Nr. " .. nr .. " (" .. tostring(q.modus) .. ")") end

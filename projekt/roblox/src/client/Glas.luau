@@ -13,8 +13,8 @@ Glas.ACHTUNG = Color3.fromRGB(255, 150, 44) -- „wird knapp“: halbes Leben, w
 local WEISS = Color3.new(1, 1, 1)
 local SCHWARZ = Color3.new(0, 0, 0)
 local TINTE = Color3.fromRGB(24, 30, 44) -- Symbol auf einer eingeschalteten (weißen) Taste
-Glas.OBEN = Color3.fromRGB(62, 75, 106) -- Farbe des dunklen Glases oben; der Verlauf führt nach unten auf fast Schwarz
-Glas.GRUND = Color3.fromRGB(20, 26, 40) -- dasselbe Glas ohne Verlauf (für Beschriftungen: Dort würde der Verlauf auch die Schrift färben)
+Glas.GRUND = Color3.fromRGB(228, 238, 255) -- klares Glas ohne Verlauf (für Beschriftungen: Dort würde der Verlauf auch die Schrift färben)
+Glas.RAUCH = Color3.fromRGB(13, 16, 24) -- Rauchglas: große Tafeln, auf denen man liest
 
 local function neu(klasse: string, eig: { [string]: any }, eltern: Instance?): any
 	local i: any = Instance.new(klasse)
@@ -34,23 +34,54 @@ end
 Glas.kurve = kurve
 
 -- ---------- Flächen ----------
--- Dunkles Glas für alles, worauf Text steht. r = Eckenradius (nil = ganz rund), kante = Farbe der Lichtkante. Gibt die Kante zurück
+-- Klares Glas für alle Felder der Anzeige (Wunsch: nicht grau, sondern durchsichtig wie auf dem iPhone): Die Spielwelt scheint fast ungestört durch, nur
+-- oben und unten bricht sich das Licht, dazu eine helle Kante und ein Lichtsaum innen. Lesbar bleibt es durch dunkle Umrisse an der Schrift.
+-- durch unter 0,17: Rauchglas für große Tafeln, auf denen man viel liest, während dahinter gekämpft wird. Glas.FENSTER: Menüs, hinter denen das Bild unscharf ist.
+-- r = Eckenradius (nil = ganz rund), kante = Farbe der Lichtkante. Gibt die Kante zurück
+Glas.FENSTER = 0.44 -- Kennzahl für Fenster (Menü, Shop, Einstellungen …), siehe unten
+Glas.KLAR = 0.8 -- so durchsichtig ist ein Feld der Anzeige an seiner dichtesten Stelle
+Glas.UMRISS = 0.45 -- so durchsichtig ist der dunkle Umriss der Schrift auf klarem Glas
+local GLANZ = ColorSequence.new(WEISS, Color3.fromRGB(206, 222, 255))
+local RAUCHGLANZ = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(118, 134, 166)), ColorSequenceKeypoint.new(0.07, Color3.fromRGB(38, 45, 62)), ColorSequenceKeypoint.new(0.3, Glas.RAUCH), ColorSequenceKeypoint.new(0.86, Glas.RAUCH), ColorSequenceKeypoint.new(1, Color3.fromRGB(46, 54, 74)) })
+local function umriss(x: any, wie: number)
+	if not (x:IsA("TextLabel") or x:IsA("TextButton") or x:IsA("TextBox")) then return end
+	local c = x.TextColor3
+	if math.min(c.R, c.G, c.B) < 0.62 then wie *= 0.3 end -- farbige Schrift (Team Rot, Team Blau) ist dunkler als weiße und braucht einen kräftigeren Rand
+	if x.TextTransparency >= 1 or x.TextStrokeTransparency <= wie or c.R + c.G + c.B < 1.1 or x:FindFirstChildOfClass("UIStroke") then return end
+	if not x:GetAttribute("OhneUmriss") then x.TextStrokeColor3, x.TextStrokeTransparency = Glas.RAUCH, wie end
+end
+-- Jede Schrift in f, auch später dazugekommene, bekommt den feinen dunklen Umriss
+function Glas.umrisse(f: Instance)
+	umriss(f, Glas.UMRISS)
+	for _, x in f:GetDescendants() do umriss(x, Glas.UMRISS) end
+	f.DescendantAdded:Connect(function(x: Instance) task.defer(umriss, x, Glas.UMRISS) end) -- (einen Augenblick später: dann steht seine Farbe fest)
+end
 function Glas.tafel(f: any, r: number?, kante: Color3?, durch: number?): UIStroke
 	local schrift = f:IsA("TextLabel") or f:IsA("TextButton")
+	local fenster = durch == Glas.FENSTER
+	local rauch = fenster or durch ~= nil and durch < 0.17
 	f.BorderSizePixel = 0
-	f.BackgroundColor3 = if schrift then Glas.GRUND else Glas.OBEN
-	f.BackgroundTransparency = durch or 0.36
+	if rauch then
+		f.BackgroundColor3 = if schrift then Glas.RAUCH else WEISS
+		f.BackgroundTransparency = if fenster then 0.5 else 0.4
+	else
+		f.BackgroundColor3 = if schrift then Glas.GRUND else WEISS
+		f.BackgroundTransparency = if schrift then 0.85 else Glas.KLAR
+	end
 	neu("UICorner", { CornerRadius = if r then UDim.new(0, r) else UDim.new(1, 0) }, f)
-	if not schrift then neu("UIGradient", { Name = "Verlauf", Rotation = 90, Color = ColorSequence.new(WEISS, Color3.fromRGB(58, 62, 74)) }, f) end
-	local s: UIStroke = neu("UIStroke", { Name = "Kante", Color = kante or WEISS, Thickness = 1.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
-	neu("UIGradient", { Rotation = 80, Transparency = kurve(0, 0.28, 0.4, 0.74, 0.75, 0.86, 1, 0.6) }, s)
-	schatten(f, { Color = SCHWARZ, Transparency = 0.6, BlurRadius = UDim.new(0, 12), Offset = UDim2.fromOffset(0, 4), ShowBehindParent = false })
+	if not schrift then
+		neu("UIGradient", { Name = "Verlauf", Rotation = 90, Color = if rauch then RAUCHGLANZ else GLANZ, Transparency = if rauch then NumberSequence.new(0) else kurve(0, 0, 0.14, 0.45, 0.55, 0.72, 0.88, 0.5, 1, 0.15) }, f)
+	end
+	local s: UIStroke = neu("UIStroke", { Name = "Kante", Color = kante or WEISS, Thickness = 1.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	neu("UIGradient", { Rotation = 75, Transparency = kurve(0, 0.05, 0.35, 0.55, 0.7, 0.7, 1, 0.25) }, s)
+	schatten(f, { Name = "Saum", Inset = true, Color = WEISS, Transparency = if rauch then 0.86 else 0.68, BlurRadius = UDim.new(0, 8) })
+	schatten(f, { Name = "Schatten", Color = SCHWARZ, Transparency = 0.62, BlurRadius = UDim.new(0, 12), Offset = UDim2.fromOffset(0, 3), ShowBehindParent = false })
+	if not rauch then Glas.umrisse(f) end
 	return s
 end
 
 -- ---------- Fenster ----------
--- Menü, Shop, Punktetafel, Belohnung, Kiste: dasselbe Glas, nur klarer. So durchsichtig sind die Teile (0 = dicht, 1 = unsichtbar):
-Glas.FENSTER = 0.44 -- das Fenster selbst
+-- Menü, Shop, Belohnung, Kiste: Rauchglas vor unscharfem Bild (Glas.FENSTER). So durchsichtig sind die Teile (0 = dicht, 1 = unsichtbar):
 Glas.KARTE = 0.9 -- Zeilen und Karten darauf: ein heller Schleier (weiße Fläche)
 Glas.KNOPF = 0.84 -- Knöpfe ohne eigene Farbe (weiße Fläche)
 Glas.TON = 0.78 -- Kacheln in einer Farbe (Seltenheit, Freischaltung)

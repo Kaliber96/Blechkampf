@@ -417,10 +417,10 @@ if MIT_CLIENT then
 	taste(KC.One)
 	M.lauf(0.3)
 	local arm = false
-	for _, o in teil("Abteil1"):GetDescendants() do
+	for _, o in teil("Auswahl"):GetDescendants() do -- das große Feld rechts: Der Grund steht auf dem Knopf
 		if o:IsA("TextLabel") and string.find(o.Text, "Es fehlen", 1, true) then arm = true end
 	end
-	pruefe("Menü: Zu wenig Schrott – nichts wird gekauft, und es steht da, wie viel fehlt", #RKs.raketen == 0 and arm, #RKs.raketen .. " Raketen, " .. ichK.schrott .. " Schrott, Grund: " .. tostring(stand.rk.warum["5"]) .. ", " .. teil("Abteil1").Zeile1.Wirkung.Text)
+	pruefe("Menü: Zu wenig Schrott – nichts wird gekauft, und es steht da, wie viel fehlt", #RKs.raketen == 0 and arm, #RKs.raketen .. " Raketen, " .. ichK.schrott .. " Schrott, Grund: " .. tostring(stand.rk.warum["5"]) .. ", " .. teil("Auswahl").Wirkung.Text)
 	-- Kaufen und lenken
 	ichK.schrott, ichK.schutzBis = 5000, M.jetzt() + 1e6
 	BM.zeigen(true, 1)
@@ -544,10 +544,16 @@ if MIT_CLIENT then
 	M.lauf(1.5)
 	local kreuz, b = teil("Steuerkreuz"), teil("Basisleiste")
 	local padDa = kreuz ~= nil and kreuz.Visible and b.Visible and not teil("Kaufknopf").Taste.Visible
-	Gui.menu(true, "spielen")
+	Gui.menu(true, "steuerung") -- jede Taste steht dort in ihrem eigenen Feld
 	M.lauf(0.3)
-	local nennt = false
-	for _, o in pg:GetDescendants() do if o:IsA("TextLabel") and string.find(tostring(o:GetAttribute("TextDe") or o.Text), "Steuerkreuz runter = Basis", 1, true) and string.find(tostring(o:GetAttribute("TextDe") or o.Text), "linker Stick", 1, true) then nennt = true end end
+	local basis, stick = false, false
+	for _, o in pg:GetDescendants() do
+		if not o:IsA("TextLabel") then continue end
+		local t = tostring(o:GetAttribute("TextDe") or o.Text)
+		if string.find(t, "Steuerkreuz runter = Basis", 1, true) then basis = true end
+		if string.find(t, "linker Stick", 1, true) then stick = true end
+	end
+	local nennt = basis and stick
 	Gui.menu(false)
 	UIS.GetLastInputType = nil
 	M.lauf(1.5)
@@ -626,7 +632,7 @@ if MIT_CLIENT then
 	M.lauf(0.2)
 	pruefe("Menü: Fällt ein Kern, ist die Leiste weg", not teil("Basisleiste").Visible)
 	BM.kernWeg = false
-	M.lauf(6) -- die Kern-Kamera von eben läuft aus
+	M.lauf(7) -- die Kern-Kamera von eben läuft aus
 	-- Die eigene, gelenkte Rakete zerstört den Kern: Kern-Kamera, Ende und danach ist alles wieder frei
 	sauber()
 	es.hp = 200

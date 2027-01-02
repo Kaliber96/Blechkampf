@@ -201,7 +201,6 @@ local KISTE: { [string]: Deckung } = {
 		kasten(b, "Steinplatte", L + 0.3, 0.35, B + 0.3, 0, h - 0.05, 0, dunkler(STEIN_T, 0.12), M.Sandstone)
 		kasten(b, "Steinfuss", L + 0.3, 0.5, B + 0.3, 0, 0.25, 0, dunkler(STEIN_T, 0.25), M.Sandstone)
 		N.efeu(b * CFrame.Angles(0, if z() < 0.5 then 0 else PI, 0) * CFrame.new(0, h + 0.1, B / 2), L, (z() - 0.5) * L * 0.7, 2.2, h * 0.75, B, EFEU.temple, 3, 0, z)
-		eck(b, "Relief", B + 0.12, -math.min(L, h) * 0.3, h * 0.82, 0, -0.95, math.min(L, h) * 0.86, math.min(L, h) * 0.15, dunkler(STEIN_T, 0.55), M.Sandstone) -- Prankenhieb quer durch den Stein
 	end,
 	-- Fracht der Mondfähre
 	moon = function(b, L, h, B, k, z)
@@ -209,7 +208,7 @@ local KISTE: { [string]: Deckung } = {
 		kasten(b, "Frachtrahmen", L + 0.18, 0.3, B + 0.18, 0, h - 0.05, 0, c(92, 102, 122), M.Metal)
 		kasten(b, "Frachtrahmen", L + 0.18, 0.3, B + 0.18, 0, 0.15, 0, c(92, 102, 122), M.Metal)
 		kasten(b, "Leuchtkante", L + 0.1, 0.1, B + 0.1, 0, h * 0.72, 0, c(79, 195, 255), M.Neon)
-		eck(b, "Frachtschild", B + 0.12, L * 0.2, h * 0.68, 0, -PI / 2 - 0.5, h * 0.62, math.min(L, h) * 0.13, if z() < 0.5 then c(206, 44, 40) else c(44, 62, 112), M.SmoothPlastic) -- Kratzer im Lack
+		local _ = z() -- (Wurf bleibt: gleiche Karte wie vorher)
 	end,
 	-- Eisblock mit Schneehaube
 	ice = function(b, L, h, B, k, z)
@@ -303,7 +302,6 @@ local SPERRE: { [string]: Deckung } = {
 		local f = if z() < 0.5 then PINK else CYAN
 		kasten(b, "Leuchtkante", L + 0.1, 0.14, B + 0.1, 0, h * 0.82, 0, f, M.Neon)
 		kasten(b, "Leuchtkante", L + 0.1, 0.14, B + 0.1, 0, h * 0.22, 0, if f == PINK then CYAN else PINK, M.Neon)
-		eck(b, "Laufschrift", B + 0.08, -L * 0.42, h * 0.34, 0, 0.05, L * 0.84, h * 0.24, f:Lerp(c(30, 22, 60), 0.45), M.SmoothPlastic)
 	end,
 	-- Mauerrest zwischen zwei Säulenstümpfen
 	temple = function(b, L, h, B, k, z)
@@ -373,7 +371,6 @@ local SPERRE: { [string]: Deckung } = {
 	end,
 	zmb = function(b, L, h, B, k, _z)
 		anstrich(k, c(134, 134, 130), M.Concrete)
-		for i = -1, 1 do eck(b, "Warnstreifen", B + 0.1, i * L * 0.13 + 0.5, h * 0.94, 0, -PI / 2 - 0.42, h * (0.86 - math.abs(i) * 0.18), 0.34, c(150, 26, 24), M.SmoothPlastic) end
 	end,
 }
 
@@ -403,7 +400,6 @@ local BLOCK: { [string]: Deckung } = {
 		kasten(b, "Leuchtkante", L * 0.62, 0.16, B + 0.3, -L * 0.08, h * 0.84, 0, f, M.Neon)
 		kasten(b, "Leuchtkante", L + 0.1, 0.12, B + 0.1, 0, h * 0.4, 0, if f == PINK then CYAN else PINK, M.Neon)
 		kasten(b, "Dachschild", L * 0.5, 0.9, 0.3, 0, h + 0.5, 0, c(40, 32, 66), M.Metal)
-		eck(b, "Dachschrift", 0.4, -L * 0.22, h + 0.24, 0, 0.05, L * 0.44, 0.5, f, M.Neon)
 	end,
 	-- Altar mit Opferfeuer
 	temple = function(b, L, h, B, k, _z)
@@ -462,7 +458,6 @@ local BLOCK: { [string]: Deckung } = {
 		for i = -3, 3 do kasten(b, "Rippe", 0.4, h - 0.5, B + 0.2, i * L * 0.135, h / 2, 0, d, M.Metal) end
 		for _, y in { 0.12, h + 0.02 } do kasten(b, "Containerrahmen", L + 0.2, 0.26, B + 0.2, 0, y, 0, d, M.Metal) end
 		kasten(b, "Riegel", 0.2, h - 0.8, B * 0.4, L / 2 + 0.04, h / 2, 0, c(204, 206, 210), M.Metal)
-		eck(b, "Containerschild", B + 0.26, -L * 0.16, h - 0.35, 0, -PI / 2 - 0.4, h * 0.66, 0.46, c(18, 20, 28), M.SmoothPlastic) -- aufgeschlitzt
 	end,
 	-- Steinbecken mit Teich und roter Brücke
 	sakura = function(b, L, h, B, k, z)
@@ -839,8 +834,6 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 		for _, s in { -1, 1 } do kasten(b, "Leuchtkante", 0.16, h, 0.16, s * L / 2, h / 2, B / 2, f, M.Neon) end
 		kasten(b, "Dachtafel", L * 0.6, 2.2, 0.4, 0, h + 1.8, B * 0.3, c(40, 32, 66), M.Metal)
 		kasten(b, "Dachbild", L * 0.54, 1.8, 0.5, 0, h + 1.8, B * 0.3, f:Lerp(TAFELGRUND, 0.66), M.SmoothPlastic)
-		for _, s in { -1, 1 } do eck(b, "Dachschrift", 0.6, s * L * 0.23, h + 1.86, B * 0.3, if s > 0 then PI + 0.2 else -0.2, L * 0.19, -s * 0.56, g, M.Neon) end -- eine Fratze lauert über der Straße
-		eck(b, "Dachschrift", 0.6, -L * 0.2, h + 1.26, B * 0.3, 0.03, L * 0.4, 0.26, WEISS, M.Neon)
 		if raum then -- rundherum statt mitten durch das Haus, und über den Fenstern
 			for s = -1, 1, 2 do
 				kasten(b, "Leuchtkante", L + 0.1, 0.14, 0.2, 0, h - 1.2, s * (B / 2 - 0.05), g, M.Neon)
@@ -1220,7 +1213,6 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 			local bb, bh = mb * (0.4 + z() * 0.3), math.max(1.4, hoch * (0.3 + z() * 0.2))
 			q("Tafelrahmen", bb + 0.4, bh + 0.4, 0.16, feld(i), ym + 0.2, c(34, 28, 58), M.Metal)
 			q("Werbetafel", bb, bh, 0.24, feld(i), ym + 0.2, f:Lerp(TAFELGRUND, 0.6), M.SmoothPlastic)
-			hieb("Tafelschrift", 0.3, feld(i) + math.min(bb, bh) * 0.32, ym + 0.2 + bh * 0.42, -PI / 2 - 0.62, bh * 0.98, math.min(bb, bh) * 0.17, f:Lerp(WEISS, 0.35), M.Neon) -- ein Krallenhieb quer durchs Bild
 		end
 	elseif welt == "temple" then
 		q("Sockel", L, 1.1, 0.4, 0, h0 + 0.55, d, mat)
@@ -1238,7 +1230,6 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 		q("Leuchtlinie", L, 0.12, 0.12, 0, h1 - 0.8, akzent, M.Neon)
 		for i = 1, n do
 			q("Platte", mb - 0.6, math.max(1.2, hoch - 2.8), 0.16, feld(i), ym - 0.1, heller(farbe, 0.35), mat)
-			if i % 2 == 1 then hieb("Farbfeld", 0.24, feld(i) - mb * 0.2 + 0.6, ym + 1.3, -PI / 2 - 0.36, 3, 0.72, c(206, 44, 40), M.SmoothPlastic) end
 		end
 	elseif welt == "ice" then
 		q("Schneekante", L, 0.8, 0.4, 0, h1 - 0.35, SCHNEE, M.Snow)
@@ -1260,7 +1251,7 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 		q("Musterband", L, 0.5, 0.12, 0, h1 - 1.7, c(44, 128, 138), M.Slate)
 		for i = 1, n do
 			q("Balkenkopf", 0.5, 0.5, 0.4, feld(i) - mb * 0.3, h1 - 0.95, c(112, 74, 46), M.Wood)
-			if z() < (if knapp then 0.15 else 0.4) then hieb("Wandteppich", 0.14, feld(i) - 0.9, ym - 0.2 + math.min(3, hoch * 0.45) / 2, -PI / 2, math.min(4, hoch * 0.55), 1.8, wahl({ c(196, 64, 48), c(214, 146, 44), c(120, 58, 110) }, z), M.Carpet) end
+			if z() < (if knapp then 0.15 else 0.4) then local _ = z() end -- (Würfe bleiben: gleiche Karte wie vorher; der Wandteppich ist weg)
 		end
 	elseif welt == "lava" then
 		q("Sockel", L, 1, 0.4, 0, h0 + 0.5, d, M.Rock)
@@ -1318,10 +1309,9 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 		local ph = math.max(1.4, hoch - 3)
 		for i = 1, n do
 			q("Platte", mb - 0.7, ph, 0.14, feld(i), h0 + 1.2 + ph / 2, hl, mat)
-			hieb("Warnstreifen", 0.36, feld(i) - mb * 0.22, h0 + 0.2, 0.02, mb * 0.44, 0.62, c(176, 38, 34), M.SmoothPlastic)
 			if i % 2 == 0 then
 				q("Lueftung", mb * 0.4, math.min(1.6, ph * 0.5), 0.2, feld(i), h0 + 1.2 + ph * 0.55, c(34, 38, 46), M.SmoothPlastic)
-				q("Lamelle", mb * 0.4, 0.14, 0.28, feld(i), h0 + 1.2 + ph * 0.55, c(120, 128, 142), M.Metal)
+				q("Lamelle", mb * 0.4 - 0.06, 0.14, 0.28, feld(i), h0 + 1.2 + ph * 0.55, c(120, 128, 142), M.Metal)
 			else
 				q("Kabelkanal", 0.4, ph + 0.6, 0.26, feld(i) + mb * 0.26, h0 + 1.2 + ph / 2, c(206, 118, 52), M.Metal)
 			end
@@ -1845,7 +1835,6 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 	elseif welt == "neon" then
 		kasten(b, "Tafelrahmen", mb * 0.62, 4.6, 0.3, 0, 7, 0.2, c(34, 28, 58), M.Metal)
 		kasten(b, "Werbetafel", mb * 0.58, 4.2, 0.4, 0, 7, 0.2, wahl({ c(92, 32, 100), c(30, 66, 116), c(104, 20, 30), c(56, 40, 118) }, z), M.SmoothPlastic)
-		for _, s in { -1, 1 } do eck(b, "Tafelschrift", 0.5, s * mb * 0.25, 7.1, 0.2, if s > 0 then PI + 0.3 else -0.3, mb * 0.21, -s * 1.5, if i % 2 == 0 then CYAN else PINK, M.Neon) end -- böser Blick
 		kasten(b, "Mauerlinie", mb - 1, 0.16, 0.2, 0, 2.4, 0.1, if i % 2 == 0 then PINK else CYAN, M.Neon)
 	elseif welt == "moon" then
 		neu("Fensterrahmen", Enum.PartType.Cylinder, Vector3.new(0.4, 5.6, 5.6), b * CFrame.new(0, 7, 0.2) * CFrame.Angles(0, PI / 2, 0), c(104, 114, 134), M.Metal)
@@ -2096,8 +2085,6 @@ local SEITE: { [string]: (b: CFrame, f: Color3) -> () } = {
 	neon = function(b, f)
 		kasten(b, "Wolkenkratzer", 16, 70, 18, 0, 34, 0, c(56, 48, 98), M.Metal)
 		for _, t in { -1, 1 } do kasten(b, "Turmkante", 0.8, 70, 0.8, 8, 34, t * 9, f, M.Neon) end
-		kasten(b, "Grossbild", 0.6, 20, 14, 8.2, 44, 0, f:Lerp(c(26, 18, 52), 0.72), M.SmoothPlastic)
-		for _, s in { -1, 1 } do kasten(b, "Bildkante", 0.9, 0.5, 14.6, 8.2, 44 + s * 10.2, 0, WEISS, M.Neon) end -- was darauf zu sehen ist, malt jeder Rechner selbst (client/Zierwerk.luau): die Bestie des Teams
 	end,
 	-- Kolossalkopf
 	temple = function(b, f)

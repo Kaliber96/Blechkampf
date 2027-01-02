@@ -96,12 +96,6 @@ local function keil(b: CFrame, n: string, sx: number, sy: number, sz: number, x:
 	return N.teil(n, KEIL, Vector3.new(sx, sy, sz), b * CFrame.new(x, y, zz) * CFrame.Angles(0, ry or 0, 0), f, m)
 end
 
--- Dreieck in der Ebene XY (wie eck in Weltding.luau): Winkel bei (x, y), l lang in Richtung w spitz zu, q breit nach links davon (q < 0: nach rechts)
-local function eck(b: CFrame, n: string, t: number, x: number, y: number, zz: number, w: number, l: number, q: number, f: Color3, m: Enum.Material): Part
-	local a, s = Vector3.new(math.cos(w), math.sin(w), 0), if q < 0 then -1 else 1
-	local e = Vector3.new(-a.Y * s, a.X * s, 0)
-	return N.teil(n, KEIL, Vector3.new(t, math.abs(q), l), b * CFrame.fromMatrix(Vector3.new(x, y, zz) + a * (l / 2) + e * (math.abs(q) / 2), a:Cross(e), e, -a), f, m)
-end
 
 -- Rauch: wenige große Teilchen. Heißt „Treiben“, damit Leistung.luau ihn auf Mittel und Niedrig abschaltet.
 local function rauch(p: Part, f: Color3, groesse: number)
@@ -564,7 +558,6 @@ WELT.neon = { dunst = c(64, 30, 104), bau = function()
 		if i % 3 == 0 then
 			-- Leuchtreklame hochkant
 			kasten(b, "Reklame", 5, h * 0.3, 0.8, breit * 0.3, h * 0.34, tief / 2 + 1, fern(c(44, 34, 80), 0), M.Metal)
-			for k = 0, 2 do eck(b, "Reklameschrift", 1, breit * 0.3 + 2.35 - k * 1.05, h * 0.47, tief / 2 + 1, -PI / 2 - 0.12, h * (0.24 - math.abs(k - 1) * 0.05), 0.95, FARBEN[i % 4 + 1], M.Neon) end -- drei Krallenhiebe
 		elseif i % 3 == 1 then
 			kasten(b, "Neonsims", bb + 0.4, 0.5, tt + 0.4, 0, y, 0, wahl(FARBEN), M.Neon)
 		end

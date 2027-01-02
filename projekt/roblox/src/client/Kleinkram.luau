@@ -15,7 +15,7 @@ K.PUFFER = 12 -- erst so weit hinter der Grenze verschwindet es
 K.JE_BILD = 60 -- so viele Teile ändern sich höchstens in einem Bild
 K.zahl, K.aus = 0, 0 -- bekannte und gerade ausgeblendete Teile (für die Prüfung)
 
-local NAMEN: { [string]: boolean } = { Mauerwerk = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true, Anbau = true }
+local NAMEN: { [string]: boolean } = { Mauerwerk = true, Hauszier = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true, Anbau = true }
 type Gruppe = { x: number, z: number, weit: number, teile: { BasePart }, weg: boolean, bei: number } -- weit: Größe der Klasse; bei: so weit ist der Wechsel gekommen
 local gruppen: { Gruppe } = {}
 local dran = 1

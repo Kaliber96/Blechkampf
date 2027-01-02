@@ -451,6 +451,14 @@ function F.senkeHoehe(s: Senke, x: number, z: number): number
 	return y
 end
 
+-- Boden unter freiem Himmel (nie der Tunnel): 0 auf dem Feld, tiefer in Gräben, Trichtern und im Flussbett. Alles, was auf dem Feld liegt, steht darauf
+function F.boden(x: number, z: number): number
+	for _, s in SENKEN do
+		if x >= s.x0 and x <= s.x1 and z >= s.z0 and z <= s.z1 then return F.senkeHoehe(s, x, z) end
+	end
+	return 0
+end
+
 -- Steile Ränder der Senken: überall, wo es zwischen zwei Seiten einer Kante mehr als eine Stufe hinuntergeht. quer = Kante bei festem x (= wo),
 -- aussen = Richtung aus der Senke heraus, y0/y1 = Boden der Senke an den beiden Enden, oben = Höhe dahinter
 export type Kante = { quer: boolean, wo: number, a: number, b: number, aussen: number, y0: number, y1: number, oben: number, art: string }

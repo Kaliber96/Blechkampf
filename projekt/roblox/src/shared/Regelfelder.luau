@@ -86,7 +86,7 @@ R.FELDER = {
 	{ id = "raketen", gruppe = "rk", art = "mehrere", vorgabe = true, liste = raketen, modi = nur("rk") },
 	{ id = "rkNeu", gruppe = "rk", art = "mehrere", vorgabe = true, liste = { "wetter", "kiste", "kom", "stoer", "netz", "stufen", "funk", "not", "ueber" }, modi = nur("rk"), extra = true }, -- Extras einzeln (server/Rkmehr.luau); die neuen Raketen stehen in „raketen“
 	-- Zombies
-	{ id = "wellen", gruppe = "zm", art = "wahl", vorgabe = 0, liste = { 0, 10, 20, 30, 50 }, modi = nur("zm"), frei = true }, -- nach dieser Welle ist Schluss; 0 = ohne Ende
+	-- Zombies: seit R-4.14 nirgends mehr wählbar (gilt() unten), es gelten immer diese Vorgaben: Welle 1, normale Härte, ohne Ende
 	{ id = "startWelle", gruppe = "zm", art = "wahl", vorgabe = 1, liste = { 1, 5, 10, 20, 30, 40, 50, 75, 100 }, modi = nur("zm") },
 	{ id = "haerte", gruppe = "zm", art = "wahl", vorgabe = 100, liste = { 50, 75, 100, 125, 150, 200 }, modi = nur("zm") },
 	{ id = "bosse", gruppe = "zm", art = "wahl", vorgabe = "normal", liste = { "normal", "keine", "oft" }, modi = nur("zm") },
@@ -136,7 +136,6 @@ R.PAKETE = {
 	{ id = "ruhig", regeln = { leben = 200, botStaerke = 1, wieder = 2 } },
 	{ id = "karten", regeln = { modus = "kl", startKarten = 5, ziel = 3, karten = 4 } },
 	{ id = "raketen", regeln = { modus = "rk", kern = 200, startSchrott = 2000, einkommen = 300, zeit = 300 } }, -- doppelter Kern: Mit normalem war nach 82 bis 90 s schon Schluss (Bot-Runden), so sind es rund 150 bis 230 s
-	{ id = "hoelle", regeln = { modus = "zm", startWelle = 30, haerte = 150, bosse = "oft" } },
 } :: { { id: string, regeln: { [string]: any } } }
 
 export type Regeln = { [string]: any }
@@ -150,6 +149,7 @@ function R.normal(modus: string?): Regeln
 end
 
 local function gilt(f: Feld, modus: string): boolean
+	if modus == "zm" and f.gruppe ~= "runde" then return false end -- Zombies: immer ohne Ende und für alle gleich. Nur, wie viele mitspielen, ist wählbar
 	return f.modi == nil or f.modi[modus] == true
 end
 R.gilt = gilt

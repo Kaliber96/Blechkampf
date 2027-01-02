@@ -16,6 +16,7 @@ local Kaufbild = require(script.Parent.Kaufbild)
 local Neuheiten = require(RS.Shared.Neuheiten)
 local W = require(script.Parent.Werk)
 local Glas = require(script.Parent.Glas)
+local Hud = require(script.Parent.Hud)
 local Buehne = require(script.Parent.Buehne)
 local Leistung = require(script.Parent.Leistung)
 local neu, rund, text = W.neu, W.rund, W.text
@@ -37,6 +38,8 @@ export type Kasten = {
 	G: any, menu: any, inhalt: any, senden: (...any) -> (), knopf: (Instance, string, Color3?, () -> ()) -> TextButton,
 	eintrag: (number, string, string, string?, Color3?, (() -> ())?, Color3?, number?, boolean?) -> Frame, ueberschrift: (number, string) -> TextLabel, absatz: (number, string, Color3?) -> TextLabel,
 	zeile: (number, number?) -> Frame, zahl: (number) -> string,
+	kopf: (string) -> any, -- was über einer Seite steht: Reiter der verwandten Seiten oder „Zurück“ (Hauptmenue.luau)
+	kopfHoch: () -> number, faerben: (any, boolean) -> (),
 }
 local WERTE: { { any } } = {
 	{ "Schaden", function(w: any) return w.dmg * w.count end },
@@ -65,7 +68,7 @@ end
 function S.bauen(K: Kasten): any
 	local G, inhalt = K.G, K.inhalt
 	-- Fläche links: oben die Bühne, unten Name, Werte und Knopf
-	local tafel = neu("Frame", { Name = "Vorschau", BackgroundColor3 = W.WEISS, BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = UDim2.fromOffset(16, 96), Size = UDim2.new(0.36, -20, 1, -112), Visible = false, ZIndex = 11 }, K.menu)
+	local tafel = neu("Frame", { Name = "Vorschau", BackgroundColor3 = W.WEISS, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(0.36, -6, 1, 0), Visible = false, ZIndex = 11 }, K.menu)
 	rund(tafel, 10)
 	local tafelRand = W.strich(tafel, W.BLAU, 1.2, 0.6)
 	neu("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(120, 150, 210), Color3.fromRGB(255, 255, 255)), Rotation = 90 }, tafel)
@@ -167,7 +170,7 @@ function S.bauen(K: Kasten): any
 	local function gitter(nr: number, hoch: number?): any
 		local g = neu("Frame", { Name = "Gitter", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nr, ZIndex = 12 }, inhalt)
 		neu("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }, g)
-		neu("UIGridLayout", { CellSize = UDim2.new(0.25, -8, 0, hoch or 108), CellPadding = UDim2.fromOffset(7, 7), SortOrder = Enum.SortOrder.LayoutOrder }, g)
+		neu("UIGridLayout", { CellSize = UDim2.new(if G.eng() then 1 / 3 else 0.25, -8, 0, hoch or 108), CellPadding = UDim2.fromOffset(7, 7), SortOrder = Enum.SortOrder.LayoutOrder }, g)
 		return g
 	end
 
@@ -685,29 +688,26 @@ function S.bauen(K: Kasten): any
 					end
 				end })
 		end
-		K.absatz(4, if sorte == "e" then "Abschuss-Effekte sind nur Zierde: Alle sehen sie, wenn du jemanden besiegst. Ausschalten kannst du sie im Menü unter „Profil“." else "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins oder in der Drachentruhe).")
+		K.absatz(4, if sorte == "e" then "Abschuss-Effekte sind nur Zierde: Alle sehen sie, wenn du jemanden besiegst. Ausschalten kannst du sie im Menü unter „Einstellungen“." else "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins oder in der Drachentruhe).")
 		if sorte == "e" then K.absatz(5, "Gilt nicht bei Zombies: Sie zerfallen wie immer.") end
 	end
 	function seiten.auren() zierSeite("a") end
 	function seiten.schuesse() zierSeite("s") end
 	function seiten.effekte() zierSeite("e") end
 
-	-- ---------- Umschalter über den Seiten „Skins“, „Auren“, „Schüsse“ und „Effekte“ ----------
-	-- Fünf Knöpfe, die beim Rollen stehen bleiben. „Skins“ und „Hüte“ sind dieselbe Seite: „Hüte“ rollt nur weiter nach unten.
-	local UMSCHALTER: { { string } } = { { "skins", "Skins" }, { "huete", "Hüte" }, { "auren", "Auren" }, { "schuesse", "Schüsse" }, { "effekte", "Effekte" } }
+	-- ---------- Kopf über einer Seite: Reiter der verwandten Seiten oder „Zurück“, immer an derselben Stelle ----------
+	-- Er bleibt beim Rollen stehen. „Skins“ und „Hüte“ sind dieselbe Seite: „Hüte“ rollt nur weiter nach unten.
+	local NEU: { [string]: boolean } = { auren = true, schuesse = true, effekte = true } -- tragen „NEU“, bis man sie in dieser Sitzung einmal geöffnet hat
 	local umschalter: any = nil
+	local kopfId = ""
 	local function umschalterNeu(reiter: string)
 		local an = if reiter == "skins" then S.bereich else reiter
-		for _, u in UMSCHALTER do
-			local b = umschalter:FindFirstChild("Seite_" .. u[1])
-			local ja = u[1] == an
-			b.BackgroundColor3 = if ja then W.AKZENT else W.WEISS
-			b.BackgroundTransparency = if ja then 0.05 else Glas.KNOPF
-			b.TextColor3 = W.WEISS
-			local st = b:FindFirstChildOfClass("UIStroke")
-			if st then st.Transparency, st.Thickness = if ja then 0.1 else 0.68, if ja then 2.2 else 1.4 end
+		for _, b in umschalter:GetChildren() do
+			local id = b:GetAttribute("Seite")
+			if not id then continue end
+			K.faerben(b, id == an)
 			local marke = b:FindFirstChild("Neu")
-			if marke and S.gesehen[u[1]] then marke:Destroy() end
+			if marke and S.gesehen[id] then marke:Destroy() end
 		end
 	end
 	-- So weit steht die Überschrift der Hüte unter dem oberen Rand der Liste (nil = nicht zu sagen)
@@ -755,24 +755,37 @@ function S.bauen(K: Kasten): any
 			umschalterNeu("skins")
 		end
 	end)
-	local function umschalterZeigen(reiter: string, da: boolean)
-		if not da then
-			if umschalter then umschalter:Destroy() end
+	local function umschalterZeigen(reiter: string): boolean
+		local k = K.kopf(reiter)
+		if umschalter and (not k or k.id ~= kopfId) then
+			umschalter:Destroy()
 			umschalter = nil
-			return
 		end
-		if S.gesehen[reiter] == nil and reiter ~= "skins" then S.gesehen[reiter] = true end
+		if not k then return false end
+		if NEU[reiter] then S.gesehen[reiter] = true end
+		local klein = Hud.klein
 		if not umschalter then
-			umschalter = neu("Frame", { Name = "Umschalter", BackgroundTransparency = 1, Position = UDim2.new(0.36, 7, 0, 96), ZIndex = 12 }, K.menu)
-			neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, umschalter)
-			for n, u in UMSCHALTER do
-				local b: any = K.knopf(umschalter, u[2], W.BG, function() umschalten(u[1]) end)
-				b.Name = "Seite_" .. u[1]
-				b.Size = UDim2.new(1 / #UMSCHALTER, -5, 1, 0)
-				b.LayoutOrder, b.ZIndex, b.TextScaled = n, 12, true
-				neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, b)
-				neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }, b)
-				if n > 2 and not S.gesehen[u[1]] then
+			kopfId = k.id
+			umschalter = neu("Frame", { Name = "Umschalter", BackgroundTransparency = 1, ZIndex = 12 }, K.menu)
+			local function taste(name: string, t: string, klick: () -> ()): any
+				local b: any = K.knopf(umschalter, t, nil, klick)
+				b.Name, b.ZIndex, b.TextScaled = name, 12, true
+				neu("UITextSizeConstraint", { MaxTextSize = if klein then 14 else 16, MinTextSize = 8 }, b)
+				neu("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7) }, b)
+				return b
+			end
+			if k.zurueck then
+				taste("Zurueck", "Zurück", function()
+					W.klang("klick")
+					G.zurueck()
+				end).Size = UDim2.new(0, if klein then 110 else 150, 1, 0)
+			end
+			local luft = if klein then 5 else 8
+			for n, u in k.liste or {} do
+				local b = taste("Seite_" .. u[1], u[2], function() umschalten(u[1]) end)
+				b:SetAttribute("Seite", u[1])
+				b.Position, b.Size = UDim2.new((n - 1) / #k.liste, (n - 1) * luft / #k.liste, 0, 0), UDim2.new(1 / #k.liste, -luft * (#k.liste - 1) / #k.liste, 1, 0)
+				if NEU[u[1]] and not S.gesehen[u[1]] then
 					local marke = text(b, "NEU", UDim2.new(1, -28, 0, -14), UDim2.fromOffset(34, 15), 11, W.BG, 14)
 					marke.Name = "Neu"
 					marke.BackgroundTransparency, marke.BackgroundColor3 = 0, W.GRUEN
@@ -781,11 +794,12 @@ function S.bauen(K: Kasten): any
 				end
 			end
 		end
-		umschalter.Size = UDim2.new(0.64, -33, 0, if G.schmal() then 28 else 30)
-		umschalterNeu(reiter)
+		umschalter.Position, umschalter.Size = UDim2.fromOffset(3, 0), UDim2.new(1, -6, 0, K.kopfHoch() - (if klein then 6 else 8))
+		if k.liste then umschalterNeu(reiter) end
+		return true
 	end
 
-	-- ---------- Tagesshop (oben auf der Seite „Kisten“): vier Einzelteile, für alle gleich ----------
+	-- ---------- Tagesshop (eigene Seite unter „Kisten“): vier Einzelteile, für alle gleich ----------
 	-- Liegt das Teil heute im Shop? Dann seine Zeile (für den Hinweis auf der Seite „Skins“)
 	local function imShop(p: any, t: string, i: number): any
 		for _, x in (p.shop and p.shop.teile) or {} do
@@ -877,33 +891,35 @@ function S.bauen(K: Kasten): any
 		W.balken(f, UDim2.fromOffset(0, 44), UDim2.new(1, 0, 0, 10), if p.need > 0 then p.cur / p.need else 1, W.AKZENT, 13)
 		text(f, if p.need > 0 then K.zahl(p.cur) .. " / " .. K.zahl(p.need) .. " XP" else "Höchstes Level", UDim2.fromOffset(0, 56), UDim2.new(1, 0, 0, 16), 12, W.WEISS, 13)
 	end
-	-- Drei Karten nebeneinander: nächste Freischaltung, naheste Aufgabe, was bereitliegt (oder der nächste Kauf)
+	-- Eine Karte: was als Nächstes lohnt. Zuerst, was nur noch abzuholen ist, dann die naheste Aufgabe, dann die nächste Freischaltung, zuletzt der nächste Kauf.
+	-- (Bis R-4.13 standen hier drei Karten nebeneinander; Aufgaben, Level-Straße und Arsenal zeigen den Rest auf ihren eigenen Seiten.)
 	function seiten.ziele(nr: number)
 		local p = G.profil
 		if not p then return end
-		local reihe = neu("Frame", { Name = "Ziele", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 84), LayoutOrder = nr, ZIndex = 12 }, inhalt)
-		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
 		local function karte(n: number, kopf: string, z: any, farbe: Color3, ziel: string, bild: { any }?)
-			local b = neu("TextButton", { Name = "Ziel" .. n, Text = "", BackgroundColor3 = farbe, BackgroundTransparency = Glas.TON, BorderSizePixel = 0, Size = UDim2.new(1 / 3, -4, 1, 0), LayoutOrder = n, ZIndex = 12 }, reihe)
-			rund(b, 8)
+			local hoch = if Hud.klein then 60 else 76
+			local b = neu("TextButton", { Name = "Ziel" .. n, Text = "", BackgroundColor3 = farbe, BackgroundTransparency = Glas.TON, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, hoch), LayoutOrder = nr, ZIndex = 12 }, inhalt)
+			rund(b, 12)
 			W.strich(b, farbe, if z.jetzt then 2.4 else 1.2, if z.jetzt then 0 else 0.5)
-			local breit = if bild then -58 else -12
-			if bild then Buehne.bild(neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 14), Size = UDim2.fromOffset(52, 46), ZIndex = 12 }, b), bild[1], bild[2], inhalt) end
-			text(b, kopf, UDim2.fromOffset(6, 3), UDim2.new(1, -12, 0, 14), 12, farbe, 13, true)
-			text(b, z.titel, UDim2.fromOffset(6, 18), UDim2.new(1, breit, 0, 28), 14, W.WEISS, 13, true)
-			text(b, z.text, UDim2.fromOffset(6, 47), UDim2.new(1, breit, 0, 22), 12, W.GRAU, 13, true)
-			W.balken(b, UDim2.new(0, 6, 1, -11), UDim2.new(1, -12, 0, 6), z.anteil, farbe, 13)
+			local links = if bild then hoch + 8 else 14
+			if bild then Buehne.bild(neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(hoch - 6, hoch - 10), ZIndex = 12 }, b), bild[1], bild[2], inhalt) end
+			local knopfB = if Hud.klein then 92 else 124
+			local breit = -links - knopfB - 20
+			text(b, kopf, UDim2.fromOffset(links, if Hud.klein then 4 else 7), UDim2.new(1, breit, 0, 15), 12, farbe, 13, true).Name = "Kopf"
+			text(b, z.titel, UDim2.fromOffset(links, if Hud.klein then 19 else 23), UDim2.new(1, breit, 0, if Hud.klein then 19 else 22), if Hud.klein then 16 else 19, W.WEISS, 13, true).Name = "Titel"
+			text(b, z.text, UDim2.fromOffset(links, if Hud.klein then 38 else 46), UDim2.new(1, breit, 0, 15), 12, W.GRAU, 13, true).Name = "Text"
+			if not z.jetzt then W.balken(b, UDim2.new(0, links, 1, if Hud.klein then -7 else -11), UDim2.new(1, breit, 0, if Hud.klein then 4 else 6), z.anteil, farbe, 13) end
+			-- sieht aus wie ein Knopf und sagt, was passiert; drücken lässt sich die ganze Karte
+			local k = text(b, if z.jetzt and n == 3 then "Abholen" else "Ansehen", UDim2.new(1, -knopfB - 8, 0.5, if Hud.klein then -17 else -20), UDim2.fromOffset(knopfB, if Hud.klein then 34 else 40), if Hud.klein then 14 else 17, if z.jetzt then W.BG else W.WEISS, 13)
+			k.Name, k.BackgroundColor3, k.BackgroundTransparency = "Hin", if z.jetzt then farbe else W.WEISS, if z.jetzt then 0.05 else Glas.KNOPF
+			rund(k, 10)
+			neu("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, k)
 			b.Activated:Connect(function()
 				W.klang("klick")
 				G.menu(true, ziel)
 			end)
 		end
-		local frei = Z.freischaltung(p)
-		if frei then karte(1, "Als Nächstes", frei, W.AKZENT, if frei.art == "prestige" then "fortschritt" else "arsenal", frei.bild) end
-		local a = Z.aufgabe(p)
-		if a then karte(2, if a.art == "woche" then "Wochenaufgabe" elseif a.art == "kurz" then "Kurz-Aufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben") end
 		local da = Z.bereit(p)
-		local kauf = Z.kauf(p)
 		if da.alle > 0 then
 			local was: { string } = {}
 			if da.geschenk then table.insert(was, "Tagesgeschenk") end
@@ -912,11 +928,22 @@ function S.bauen(K: Kasten): any
 			if da.sammler then table.insert(was, "Sammler-Belohnung") end
 			if da.code then table.insert(was, "Daily-Code: +" .. F.punkte(R.DAILY_COINS) .. " Coins") end
 			local nurPass, nurCode = da.pass > 0 and da.pass == da.alle, da.code and da.alle == 1
-			-- Darunter höchstens zwei weitere Dinge: Mit allen fünf wäre die Schrift nur noch 7 Bildpunkte hoch (die Marken an den Reitern zeigen alles)
+			-- Darunter höchstens zwei weitere Dinge (die Zahlen links in der Leiste zeigen alles)
 			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2, math.min(3, #was)), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" elseif nurCode then "code" else "kisten", if nurPass then nil elseif nurCode then { "p", Z.MUENZEN } else { "k", 1 })
-		elseif kauf then
-			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", kauf.bild)
+			return
 		end
+		local a = Z.aufgabe(p)
+		if a then
+			karte(2, if a.art == "woche" then "Wochenaufgabe" elseif a.art == "kurz" then "Kurz-Aufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben")
+			return
+		end
+		local frei = Z.freischaltung(p)
+		if frei then
+			karte(1, "Als Nächstes", frei, W.AKZENT, if frei.art == "prestige" then "fortschritt" else "arsenal", frei.bild)
+			return
+		end
+		local kauf = Z.kauf(p)
+		if kauf then karte(4, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", kauf.bild) end
 	end
 
 	-- ---------- Level-Straße: was die nächsten Level bringen ----------
@@ -1225,17 +1252,16 @@ function S.bauen(K: Kasten): any
 		if reiter ~= "pass" then S.passVon = nil end -- beim nächsten Öffnen beginnt die Pass-Leiste wieder beim ersten Offenen
 		Buehne.retten()
 		if zielKasten then zielKasten.Parent = nil end -- die Bühne des Pass-Ziels überlebt das Neuzeichnen
-		-- Auf schmalen Bildern bekommt die Abstimmung die ganze Breite: Sonst bleibt vom Namen der Karte nur „Deathmatch ·…“ übrig
-		local mit = MIT[reiter] == true and G.profil ~= nil and not (reiter == "spielen" and G.schmal())
+		local lage = if G.stand then G.stand.phase else nil
+		local mit = MIT[reiter] == true and G.profil ~= nil and not (reiter == "spielen" and lage ~= "pause") -- im Match zählt dort nur der Weg zurück
 		tafel.Visible = mit
-		-- Umschalter über Skins, Hüten, Auren, Schüssen und Effekten: Die Liste beginnt dann ein Stück tiefer
-		local um = mit and (reiter == "skins" or reiter == "auren" or reiter == "schuesse" or reiter == "effekte")
-		local tief = if not um then 0 elseif G.schmal() then 33 else 37
-		umschalterZeigen(reiter, um)
-		if not um or (reiter ~= "schuesse" and reiter ~= "effekte") then schauWeg() end
+		-- Reiter oder „Zurück“ oben: Die Seite beginnt dann ein Stück tiefer
+		local tief = if umschalterZeigen(reiter) then K.kopfHoch() else 0
+		if reiter ~= "schuesse" and reiter ~= "effekte" then schauWeg() end
 		if reiter ~= "skins" then S.bereich = "skins" end -- beim nächsten Mal beginnt die Seite wieder oben bei den Skins
-		inhalt.Position = if mit then UDim2.new(0.36, 4, 0, 96 + tief) else UDim2.fromOffset(16, 96)
-		inhalt.Size = if mit then UDim2.new(0.64, -20, 1, -112 - tief) else UDim2.new(1, -32, 1, -112)
+		tafel.Position, tafel.Size = UDim2.fromOffset(3, tief + 3), UDim2.new(0.36, -6, 1, -tief - 6)
+		inhalt.Position = if mit then UDim2.new(0.36, if Hud.klein then 2 else 6, 0, tief) else UDim2.fromOffset(0, tief)
+		inhalt.Size = if mit then UDim2.new(0.64, if Hud.klein then -2 else -6, 1, -tief) else UDim2.new(1, 0, 1, -tief)
 		if not mit then buehne.setze("", 0) end
 		if mit and reiter == "spielen" then startInfo(G.profil) end
 	end

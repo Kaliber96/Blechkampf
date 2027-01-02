@@ -1,7 +1,8 @@
 --!strict
 -- Portalgang (25.12.): Was geschieht, wenn jemand durch den Riss eines Portals läuft. Nur Darstellung – über Stimmen entscheidet allein der Server.
 --   davor: Ab 14 Studs zieht der Riss an einem: Der Bildrand färbt sich, das Bild weitet sich, kurz davor saugt es hörbar
---   mittendrin: Die Naht reißt um den Körper auf (Portalbild.durch), das Sichtfeld ruckt, Schlieren schießen vorbei, das Bild bebt sanft, ein tiefer Schlag mit Nachhall
+--   mittendrin: Die Naht reißt um den Körper auf (Portalbild.durch), das Sichtfeld ruckt, ein Wirbel aus Lichtbahnen dreht sich um den Blick und schießt vorbei, das Bild bebt
+--     sanft, ein tiefer Schlag mit Nachhall. Der Wirbel dreht sich nach der Zeit und läuft weich aus: Man wird in das hineingezogen, was man von draußen gesehen hat
 --   danach: Drei Sekunden haftet Energie am Roboter und tropft ab. Verlässt man das Portal, klingt es mit einem kurzen Gegenstück aus
 --   Andere: Wer zusieht, sieht und hört dasselbe am Portal und am Roboter, nur leiser und ohne den eigenen Bildschirm
 --   Matchstart: ein kurzer Tunnel in der Farbe des Portals, das gewonnen hat. Er liegt nur darüber und hält nichts auf
@@ -32,7 +33,8 @@ G.LAUTE = 3 -- so viele Fremde hört man höchstens je Sekunde hindurchgehen
 G.zahl = 0 -- (für die Prüfung) eigene Durchgänge
 G.fremd = 0 -- … und die der anderen
 
-local BAHNEN = 14 -- Schlieren rings um die Kamera
+local BAHNEN = 14 -- Schlieren rings um die Kamera: zehn dünne und vier breite, rauchige
+local WINDUNG = 1.5 -- so weit (Bogenmaß) windet sich eine Bahn von fern bis nah um den Blick
 local WEISS = Color3.new(1, 1, 1)
 local PI = math.pi
 
@@ -42,6 +44,7 @@ local randstand = -1
 local rohr: Part? = nil
 local schlieren: { Beam } = {}
 local schlierenstand = -1
+local winkel = 0 -- so weit ist der Wirbel um den Blick gedreht
 G.schleier, G.fahrt, G.ruck = 0, 0, 0 -- wie stark gerade: Farbe am Bildrand, Schlieren, Ruck im Sichtfeld
 local farbe = WEISS
 local zuletztRuck = 0
@@ -74,24 +77,41 @@ local function bauen()
 	gui = g
 end
 
--- Schlieren: Lichtstriche rings um den Blick, die nach hinten vorbeischießen
+-- Schlieren: Lichtbahnen, die sich als Schraube um den Blick winden und nach hinten vorbeischießen
 local function rohrBauen(cam: Camera)
 	local t = ST.traeger("Portalschlieren", cam.CFrame, Vector3.new(0.2, 0.2, 0.2), cam)
 	table.clear(schlieren)
 	for i = 1, BAHNEN do
-		local w = i * 2 * PI / BAHNEN + (i % 3) * 0.13
-		local weit = 2.1 + (i * 7 % 5) * 0.22
-		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position = Vector3.new(math.cos(w) * weit * 2.4, math.sin(w) * weit * 1.6, -14)
-		b.Position = Vector3.new(math.cos(w) * weit * 1.5, math.sin(w) * weit, -2.2)
-		a.Parent, b.Parent = t, t
+		local breit = i > 10
+		local w = if breit then i * PI / 2 + 0.4 else i * 2 * PI / 10 + (i % 3) * 0.13
+		local r0, r1, tief = if breit then 7.5 else 4 + (i * 7 % 5) * 0.5, if breit then 3.4 else 2.3 + (i * 7 % 5) * 0.24, if breit then 12 else 14
+		local weg = tief - 2.2
+		-- Anfang und Ende liegen auf einem Trichter; die Bahn beginnt und endet in Laufrichtung der Schraube
+		local function punkt(u: number, r: number, z: number): (Attachment, number)
+			local a = Instance.new("Attachment")
+			local c, s = math.cos(u), math.sin(u)
+			local lauf = Vector3.new(-s * r * WINDUNG + c * (r1 - r0), c * r * WINDUNG + s * (r1 - r0), weg)
+			local x = lauf.Unit
+			a.CFrame = CFrame.fromMatrix(Vector3.new(c * r, s * r, -z), x, x:Cross(Vector3.new(c, s, 0)).Unit)
+			a.Parent = t
+			return a, lauf.Magnitude / 3
+		end
+		local a, l0 = punkt(w, r0, tief)
+		local b, l1 = punkt(w + WINDUNG, r1, 2.2)
 		local s = Instance.new("Beam")
 		s.Attachment0, s.Attachment1 = a, b
-		s.Width0, s.Width1 = 0.1, 0.24
-		s.FaceCamera, s.Segments = true, 1
-		s.LightEmission, s.LightInfluence, s.Brightness = 1, 0, 1.6
-		s.Texture, s.TextureMode, s.TextureLength, s.TextureSpeed = ST.FLECK, Enum.TextureMode.Stretch, 1.4 + (i % 4) * 0.3, 2.6 + (i % 3) * 0.7
-		s.Transparency = ST.reihe(0, 1, 0.25, 0.2, 0.8, 0.3, 1, 1)
+		s.CurveSize0, s.CurveSize1 = l0, l1
+		s.FaceCamera, s.Segments = true, 8
+		s.LightEmission, s.LightInfluence = 1, 0
+		if breit then
+			s.Width0, s.Width1, s.Brightness = 5, 2.4, 1.5
+			s.Texture, s.TextureMode, s.TextureLength, s.TextureSpeed = ST.RAUCH, Enum.TextureMode.Stretch, 1.3, 1.5 + (i % 3) * 0.3
+			s.Transparency = ST.reihe(0, 1, 0.3, 0.2, 0.75, 0.35, 1, 1)
+		else
+			s.Width0, s.Width1, s.Brightness = 0.14, 0.26, 1.6
+			s.Texture, s.TextureMode, s.TextureLength, s.TextureSpeed = ST.FLECK, Enum.TextureMode.Stretch, 1.4 + (i % 4) * 0.3, 2.6 + (i % 3) * 0.7
+			s.Transparency = ST.reihe(0, 1, 0.25, 0.2, 0.8, 0.3, 1, 1)
+		end
 		s.LocalTransparencyModifier = 1
 		s.Enabled = false
 		s.Parent = t
@@ -101,7 +121,7 @@ local function rohrBauen(cam: Camera)
 	schlierenstand, gefaerbt = -1, nil
 end
 
-local function zeigen(cam: Camera)
+local function zeigen(cam: Camera, dt: number)
 	-- Farbe am Bildrand
 	local g = gui
 	local s = math.floor(math.clamp(G.schleier, 0, 0.8) * 24 + 0.5) / 24
@@ -110,23 +130,24 @@ local function zeigen(cam: Camera)
 		g.Enabled = s > 0
 		for _, f in rand do f.BackgroundTransparency = 1 - s end
 	end
-	local f = math.floor(math.clamp(G.fahrt, 0, 1) * 12 + 0.5) / 12
+	local f = math.floor(math.clamp(G.fahrt, 0, 1) * 40 + 0.5) / 40
 	if f > 0 or schlierenstand > 0 then
 		local r = rohr
 		if not r or r.Parent ~= cam then
 			rohrBauen(cam)
 			r = rohr
 		end
-		if r then r.CFrame = cam.CFrame end
+		winkel = (winkel + dt * (1.2 + 5.5 * f)) % (2 * PI) -- schnell hinein, weich aus
+		if r then r.CFrame = cam.CFrame * CFrame.Angles(0, 0, winkel) end
 		if f ~= schlierenstand then
 			schlierenstand = f
-			for _, b in schlieren do b.Enabled, b.LocalTransparencyModifier = f > 0, 1 - f end
+			for _, b in schlieren do b.Enabled, b.LocalTransparencyModifier = f > 0, 1 - f * (2 - f) end
 		end
 	end
 	if gefaerbt ~= farbe then
 		gefaerbt = farbe
 		for _, x in rand do x.BackgroundColor3 = farbe end
-		for i, b in schlieren do b.Color = ColorSequence.new(if i % 3 == 0 then WEISS else farbe:Lerp(WEISS, 0.35)) end
+		for i, b in schlieren do b.Color = ColorSequence.new(if i > 10 then farbe elseif i % 3 == 0 then WEISS else farbe:Lerp(WEISS, 0.35)) end
 	end
 end
 
@@ -350,13 +371,13 @@ function G.takt(dt: number)
 	-- Schleier und Schlieren klingen ab; im Sog bleibt ein Rest stehen
 	local grund = sog * sog * 0.34
 	G.schleier = math.max(grund, G.schleier - dt * (0.35 + G.schleier * 1.6))
-	G.fahrt = math.max(0, G.fahrt - dt * 1.9)
+	G.fahrt = math.max(0, G.fahrt - dt * 1.3)
 	if tunnel then
 		local t = 1 - (tunnelBis - uhr) / G.TUNNEL
 		G.schleier = 0.6 * (1 - t)
 		G.fahrt = if ruhig or Leistung.stufe <= 1 then 0 else 1 - t * t
 	end
-	zeigen(cam)
+	zeigen(cam, dt)
 	-- Sichtfeld: im Sog wird es weiter, im Durchgang ruckt es auf und federt zurück. (Main.client zieht es jedes Bild ein Stück auf seinen Wert – das wird hier herausgerechnet)
 	G.ruck *= math.exp(-dt * 4.2)
 	if math.abs(G.ruck) < 0.004 then G.ruck = 0 end

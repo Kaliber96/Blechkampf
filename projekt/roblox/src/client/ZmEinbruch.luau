@@ -94,6 +94,7 @@ function Z.warnen(nr: number, sek: number)
 	l.warnBis = math.max(l.warnBis, t + sek)
 	local ton = TOENE[l.e.art][1]
 	Ton.ton(ton[1], ton[2], ton[3], p, Z.HOERT)
+	if Ton.zm then Ton.zm.klopfen(nr, l.e.art, p, l.aufAb > 0) end -- er hämmert, poltert, scharrt (Zmklang.luau)
 end
 -- Er bricht durch. Liegt schon alles am Boden (der Nächste durch dasselbe Loch), staubt es nur
 function Z.brechen(nr: number)
@@ -112,6 +113,7 @@ function Z.brechen(nr: number)
 			Ton.ton(ton[1], ton[2], ton[3], p, Z.HOERT)
 		end
 	end
+	if Ton.zm then Ton.zm.bruch(nr, l.e.art, p, l.aufAb > 0) end
 	if l.aufAb > 0 then return end
 	l.aufAb, l.rest = t, 0
 	for i, s in l.teile do

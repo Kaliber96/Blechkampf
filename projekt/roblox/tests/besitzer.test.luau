@@ -214,9 +214,9 @@ do
 	end
 	gehoert(0)
 	Spielstand.senden(ich)
-	Gui.menu(true, "fortschritt")
+	Gui.menu(true, "mehr")
 	M.lauf(0.2)
-	local ohne = finde("BesitzerZeile") == nil
+	local ohne = finde("Mehr_besitzer") == nil
 	Gui.menu(true, "besitzer")
 	M.lauf(0.1)
 	ohne = ohne and finde("BesitzerKopf") == nil
@@ -224,11 +224,11 @@ do
 	schickt(ich, "einstellung", "mu", 2)
 	Spielstand.von(ich).coins = 777
 	Spielstand.senden(ich)
-	Gui.menu(true, "fortschritt")
+	Gui.menu(true, "mehr")
 	M.lauf(0.2)
-	local zeile = finde("BesitzerZeile")
-	pruefe("Menü: Der Knopf „Besitzer-Menü öffnen“ steht nur beim Besitzer im Profil; die leere Seite verrät nichts", ohne and zeile ~= nil)
-	druecke(knoepfe(zeile)[1])
+	local zeile = finde("Mehr_besitzer")
+	pruefe("Menü: Das Feld „Besitzer“ steht nur beim Besitzer unter „Mehr“; die leere Seite verrät nichts", ohne and zeile ~= nil)
+	druecke(zeile)
 	local p = Spielstand.von(ich)
 	local c = p.coins
 	local nZurueck = finde("Besitzer_zurueck") == nil

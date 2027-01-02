@@ -1011,7 +1011,8 @@ local function wahlSchritt()
 	if fb < 10 then fb = math.min(920, bildschirm() * 0.92) end
 	-- Handy: in der Titelzeile des Fensters; sonst eine eigene Leiste darüber
 	local menue = if Hud.handy then Hud.MENU_KLEIN + 8 else 0 -- am Handy steht MENÜ rechts daneben (Gui.wahlPlatz)
-	local seite = math.floor((fb - menue - (if kl then 236 else 0)) / 2) - 12
+	local frage: any = f:FindFirstChild("Nachlesen") -- alle Fähigkeiten nachlesen (Faehigkeiten.luau)
+	local seite = math.floor((fb - menue - (if kl then 236 + (if frage then 46 else 0) else 0)) / 2) - 12
 	local k: TextButton = wahl.knopf
 	k.Visible = n > 0 and not gefaltet
 	if k.Visible then
@@ -1043,6 +1044,14 @@ local function wahlSchritt()
 	-- Die Überschrift bekommt am Handy nur, was zwischen den beiden Schildern frei bleibt
 	local links, rechts = if kl and r.Visible then 14 + r.Size.X.Offset else 0, menue + (if kl and k.Visible then 14 + k.Size.X.Offset else 0)
 	local t: any = G.wahlTitel
+	if frage then -- PC: über dem Fenster in der Mitte; Handy: in der Titelzeile nur ein Fragezeichen, mehr Platz ist dort nicht
+		frage.Visible = not gefaltet
+		local wort = if kl then "?" else "Fähigkeiten"
+		if frage.Text ~= wort and frage:GetAttribute("TextDe") ~= wort then frage.Text = wort end
+		frage.Position = if kl then UDim2.new(1, -28 - rechts, 0, 4) else UDim2.new(0.5, 35, 0, -46)
+		frage.Size = UDim2.fromOffset(if kl then 40 else 200, if kl then 34 else 40)
+		if kl then rechts += 50 end
+	end
 	local gr = UDim2.new(1, -links - rechts, 0, 26)
 	if t.Size ~= gr then t.Position, t.Size = UDim2.fromOffset(links, 8), gr end
 	for _, b in G.wahlKarten() do

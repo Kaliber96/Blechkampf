@@ -42,7 +42,7 @@ local lobbyStand = table.clone(Gui.stand or {})
 lobbyStand.phase = "pause"
 
 -- ---------- 1) Alle Menü-Seiten, nichts verrät einen Laden, der aus ist ----------
-local SEITEN = { "spielen", "arsenal", "skins", "auren", "schuesse", "effekte", "aufgaben", "pass", "kisten", "fortschritt", "code", "laden" }
+local SEITEN = { "spielen", "abstimmung", "arsenal", "skins", "auren", "schuesse", "effekte", "aufgaben", "pass", "kisten", "kistenkauf", "tagesshop", "mehr", "fortschritt", "erfolge", "einstellungen", "steuerung", "code", "laden" }
 local function seite(name: string): (string, string)
 	Gui.standNeu(lobbyStand)
 	Gui.menu(true, name)

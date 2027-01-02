@@ -16,7 +16,7 @@ local M = {}
 -- ---------- Namen (deutsch, übersetzt wird beim Anzeigen) ----------
 M.MODI, M.NAMEN, M.wertName = Namen.MODI, Namen.NAMEN, Namen.wertName
 M.PAKETE = { normal = "Normal", chaos = "Chaos-Runde", scharf = "Nur Scharfschützen", kopf = "Kopfjagd", mond = "Mondlandung", panzer = "Panzerschlacht", duell = "Duell zu zweit",
-	ruhig = "Entspannte Runde", karten = "Kartenrausch", raketen = "Raketenhagel", hoelle = "Zombie-Hölle" } :: { [string]: string }
+	ruhig = "Entspannte Runde", karten = "Kartenrausch", raketen = "Raketenhagel" } :: { [string]: string }
 M.GRUPPEN = { { "runde", "Runde" }, { "teams", "Teamregeln" }, { "kampf", "Kampfregeln" }, { "tdm", "Team-Deathmatch" }, { "kl", "Klassik" }, { "rk", "Raketenkrieg" }, { "zm", "Zombies" } }
 -- Extras einzeln: gleiche Wörter wie im Match
 M.STUECK = {

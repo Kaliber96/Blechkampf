@@ -100,7 +100,7 @@ function K.karte(nr: number, pass: any)
 	if chancen then
 		taste("ChancenZeigen", "Chancen der Kisten ansehen", nil, 2, function()
 			W.klang("klick")
-			G.menu(true, "kisten")
+			G.menu(true, "kistenkauf")
 		end)
 	end
 end

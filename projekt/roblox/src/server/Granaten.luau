@@ -6,6 +6,7 @@ local RS = game:GetService("ReplicatedStorage")
 local W = require(RS.Shared.ZmWaren)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
+local Sprengung = require(script.Parent.Sprengung)
 local Kampf: any = require(script.Parent.Kampf)
 
 local G = {}
@@ -113,6 +114,7 @@ local function wirken(g: W.Granate, pos: Vector3, k: any)
 	Effekt:FireAllClients("zmWirkung", { art = g.id, pos = pos, r = g.r, sek = g.sek })
 	if g.id == "splitter" then
 		knall(g, pos, k)
+		Sprengung.knall(pos + Vector3.new(0, 0.3, 0), g.r, "granate")
 	elseif g.id == "kaelte" then
 		for _, z in zombies(pos, g.r) do
 			schaden(z, g.mitte, g.boss, gueltig(k), pos, true)
@@ -139,6 +141,7 @@ local function wirken(g: W.Granate, pos: Vector3, k: any)
 			if match ~= st.match or not an() then return end
 			Effekt:FireAllClients("explosion", { pos = pos, r = g.r })
 			knall(g, pos, k)
+			Sprengung.knall(pos + Vector3.new(0, 0.3, 0), g.r, "granate")
 		end)
 	end
 end

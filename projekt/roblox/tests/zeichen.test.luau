@@ -73,37 +73,7 @@ if TEIL ~= 2 then
 	local lobby = workspace.Lobby
 	for _, s in altesZeichen(lobby, "Lobby") do table.insert(funde, s) end
 	balkenSuchen(lobby, "Lobby")
-	pruefe("Keine Schilder aus schlichten Balken mehr: Was auf Tafeln, Dächern, Kisten und Containern steht, ist ein Hieb, ein Auge oder ein Zahn", #balken == 0 and (hiebe > 0 or NUR_KARTEN ~= ""), if #balken > 0 then kurz(balken) else hiebe .. " Hiebe, Augen und Zähne")
-	-- Die schwarze Tafel der Neonwelt: Früher lagen darauf fünf gelbe Balken, jetzt lauert dort ein Gesicht (gleich viele Teile, gleich viele Würfe)
-	do
-		local FA = holen("server/Fassade")
-		local alle = FA.BILDER.neon
-		local nurdas = table.clone(alle[3])
-		nurdas.tief, nurdas.breit = nil, 6
-		FA.BILDER.neon = { nurdas }
-		local keile, gelb, stueck, wuerfe, schlecht = 0, 0, 0, 0, ""
-		for v = 1, 4 do
-			local k, n = 0, 0
-			local s = v * 104729
-			local function z() s = (s * 16807) % 2147483647 wuerfe += 1 return s / 2147483647 end
-			FA.bauen(function(name: string, form: any, size: any, cf: any, farbe: any, mat: any, eltern: any): any
-				local p = M.inst("Part", name)
-				if form then p.Shape = form end
-				p.Size, p.CFrame, p.Color, p.Material = size, cf, farbe, mat
-				n += 1
-				if mat == M.Enum.Material.Neon then
-					if form == M.Enum.PartType.Wedge then k += 1 end
-					if farbe.R > 0.9 and farbe.G > 0.6 and farbe.B < 0.5 then gelb += 1 end
-				end
-				return p
-			end, { w = 40, h = 40, parts = { { 16, 19, 8, 1, 0, 6 } } }, "neon", M.Color3.fromRGB(255, 60, 60), z, function() return 0 end, {})
-			if k < 4 then schlecht ..= v .. " " end
-			keile += k
-			stueck += n
-		end
-		FA.BILDER.neon = alle
-		pruefe("Neonwelt, schwarze Tafel: ein Gesicht aus Augen und Reißzähnen statt gelber Balken, nicht teurer als vorher", schlecht == "" and gelb == 0 and stueck <= 48, keile .. " Zacken, " .. gelb .. " gelbe Teile, " .. stueck .. " Teile, " .. wuerfe .. " Würfe")
-	end
+	pruefe("Auf Tafeln, Dächern, Kisten und Containern steht nichts mehr: keine Balken, keine Hiebe, keine Augen", #balken == 0 and hiebe == 0, if #balken > 0 then kurz(balken) else hiebe .. " Hiebe, Augen und Zähne")
 	pruefe("Kein Pfeil, kein Blitz, kein Herz, keine Nummer und keine Zielscheibe mehr: alle Karten, Raketenfeld und Lobby", #funde == 0, if #funde > 0 then kurz(funde) else karten .. " Karten, " .. teile .. " Teile durchgesehen")
 	-- Gegenprobe: Ein altes Teil, eine Nummer und ein Bildzeichen fallen auf
 	local p = M.inst("Part", "Leitpfeil") p.Parent = lobby
@@ -352,44 +322,10 @@ if TEIL ~= 1 then
 			if zu / alle > 0.05 then table.insert(seiten, string.format("%s: %.0f %% verdeckt", wo, zu / alle * 100)) end
 		end
 		if links ~= 1 or rechts ~= 1 then table.insert(seiten, string.format("%s: %d links, %d rechts", m.n, links, rechts)) end
-		-- Kriegsbanner im Eis und Riesenbilder an den Hochhäusern der Neonstadt
-		local stoffe, tuerme = {}, {}
-		for _, t in o:GetDescendants() do
-			if t:IsA("BasePart") and t:GetAttribute("Wappen") then table.insert(stoffe, t) end
-			if t.Name == "Grossbild" then table.insert(tuerme, t) end
-		end
-		local function bemalt(l: { any }): number
-			local n = 0
-			for _, t in l do if t:FindFirstChild("Wappen") then n += 1 end end
-			return n
-		end
-		local nB = bemalt(stoffe)
-		zahl.banner += nB
-		if nB ~= math.min(#stoffe, Zier.BANNER[3]) then table.insert(banner, string.format("%s: %d von %d Bannern auf Hoch", m.n, nB, #stoffe)) end
-		if o:GetAttribute("Welt") == "ice" and #stoffe == 0 then table.insert(banner, m.n .. " ohne Kriegsbanner") end
-		if o:GetAttribute("Welt") == "neon" and #tuerme < 2 then table.insert(riesen, m.n .. ": " .. #tuerme .. " Hochhäuser mit Bild") end
-		for _, t in tuerme do
-			local g = t:FindFirstChild("Wappen")
-			zahl.riesen += 1
-			if not g then table.insert(riesen, m.n .. ": Hochhaus ohne Tier") continue end
-			if g:GetAttribute("Motiv") ~= (if t.Position.X < 0 then ROT else BLAU) then table.insert(riesen, m.n .. ": falsches Tier am Hochhaus „" .. tostring(g:GetAttribute("Motiv")) .. "“") end
-			-- Das Bild muss zur Arena zeigen, sonst sieht es niemand
-			local vor = (t.CFrame * M.CFrame.new(t.Size.X / 2 + 1, 0, 0)).Position
-			if g.Face ~= M.Enum.NormalId.Right or math.abs(vor.X) > math.abs(t.Position.X) then table.insert(riesen, m.n .. ": Bild zeigt von der Arena weg") end
-			-- … und es darf kein anderes Hochhaus davor oder darin stehen
-			for _, h in o:GetDescendants() do
-				if h.Name ~= "Hochhaus" then continue end
-				local l = t.CFrame:PointToObjectSpace(h.Position)
-				local r = h.Size.X / 2 + h.Size.Z / 2 -- grob: gedreht
-				local vorn = l.X + math.min(h.Size.X, h.Size.Z) / 2
-				if vorn > t.Size.X / 2 and l.X < 30 and math.abs(l.Z) < t.Size.Z / 2 + r * 0.5 and math.abs(l.Y) < (t.Size.Y + h.Size.Y) / 2 then table.insert(riesen, m.n .. ": ein Haus steht vor dem Tier") break end
-			end
-		end
-		-- Mittel: weniger Banner. Niedrig: gar nichts. Danach Hoch: alles wieder da, nichts doppelt
+		-- Mittel: auch da. Niedrig: gar nichts. Danach Hoch: alles wieder da, nichts doppelt
 		Lei.stufe = 2
 		Zier.pruefen()
 		warte(function() return Zier.fertig end, 40)
-		if bemalt(stoffe) ~= math.min(#stoffe, Zier.BANNER[2]) then table.insert(stufen, m.n .. ": " .. bemalt(stoffe) .. " Banner auf Mittel") end
 		Lei.stufe = 1
 		Zier.pruefen()
 		M.lauf(0.6)
@@ -398,7 +334,7 @@ if TEIL ~= 1 then
 		Lei.stufe = 3
 		Zier.pruefen()
 		warte(function() return Zier.fertig end, 40)
-		local soll = 2 + math.min(#stoffe, Zier.BANNER[3]) + #tuerme
+		local soll = 2
 		if #motive(workspace) ~= soll then table.insert(stufen, string.format("%s: %d statt %d Bilder, zurück auf Hoch", m.n, #motive(workspace), soll)) end
 		Karten.abbauen()
 		Zier.pruefen()
@@ -406,8 +342,6 @@ if TEIL ~= 1 then
 		if #motive(workspace) > 0 then table.insert(weg, m.n .. ": " .. #motive(workspace) .. " Bilder nach dem Abbau") end
 	end
 	pruefe("Teamseiten: links liegt der rote Drache, rechts der blaue Hai, frei vor der eigenen Mauer", #seiten == 0 and zahl.tiere > 0, if #seiten > 0 then kurz(seiten) else string.format("%d Tiere, höchstens %.0f %% verdeckt", zahl.tiere, zahl.meist * 100))
-	pruefe("Eis: Auf den Kriegsbannern ist der Wolf", #banner == 0 and (zahl.banner > 0 or NUR_KARTEN ~= ""), if #banner > 0 then kurz(banner) else zahl.banner .. " Banner")
-	pruefe("Neonstadt: Die Hochhäuser zeigen das Tier ihres Teams, zur Arena hin", #riesen == 0 and (zahl.riesen > 0 or NUR_KARTEN ~= ""), if #riesen > 0 then kurz(riesen) else zahl.riesen .. " Hochhäuser")
 	pruefe("Je Grafikstufe die richtige Zahl, auf „Niedrig“ keins, beim Umschalten nichts doppelt", #stufen == 0, if #stufen > 0 then kurz(stufen) else "")
 	pruefe("Nach der Karte bleibt kein Bild liegen", #weg == 0, if #weg > 0 then kurz(weg) else "")
 

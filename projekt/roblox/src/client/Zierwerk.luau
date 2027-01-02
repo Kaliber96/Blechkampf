@@ -1,23 +1,18 @@
 --!strict
 -- Zierwerk (23.12.): der letzte Schliff an der Karte, den jeder Rechner selbst baut – Schatten am Boden (Bodenlicht.luau), das große Zeichen in der
 -- Mitte (Mittelbild.luau), Sprossen, Vorhänge und
--- Fensterbänke an den gemalten Fenstern, die gesprühten Wandbilder (Graffiti.luau) und die bewegten Leuchttafeln der Neonstadt (Leuchttafel.luau).
--- Der Server weiß davon nichts und muss nichts davon verschicken (nur wo ein Wandbild hinpasst, sagt er: Spruehwand.luau). Alles ist flach (höchstens 0,4 Studs vor der Wand), niemand stößt daran und kein Schuss trifft es.
+-- Fensterbänke an den gemalten Fenstern. Gesprühte Bilder, Banner und Leuchttafeln an den Wänden gibt es seit R-4.14 nicht mehr (Wunsch des Besitzers).
+-- Der Server weiß davon nichts und muss nichts davon verschicken. Alles ist flach (höchstens 0,4 Studs vor der Wand), niemand stößt daran und kein Schuss trifft es.
 -- „Mittel“ bekommt weniger, „Niedrig“ nichts.
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
 local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local Bodenlicht = require(script.Parent.Bodenlicht)
-local Graffiti = require(script.Parent.Graffiti)
-local Leuchttafel = require(script.Parent.Leuchttafel)
 local Mittelbild = require(script.Parent.Mittelbild)
 local Wappen = require(script.Parent.Wappen)
 
 local Z = {}
 Z.FENSTERTEILE = { 0, 320, 900 } -- Teile an Fenstern je Stufe (Niedrig, Mittel, Hoch)
-Z.TAFELN = { 0, 8, 24 } -- so viele Leuchttafeln sind zugleich an: die nächsten, die zur Kamera zeigen
-Z.BEWEGT = 9 -- davon bewegen sich höchstens so viele
-Z.BANNER = { 0, 3, 6 } -- so viele Kriegsbanner bekommen ihren Wolf: die in der Mitte der Karte zuerst
 Z.teile = 0 -- Teile an Fenstern beim letzten Bauen
 Z.fertig = false
 Z.sekunden = 0 -- so lange hat das Bauen gerechnet
@@ -154,7 +149,6 @@ end
 -- Fischernetze an den Hafenwänden: Auf der Karte hängt nur eine grüne Platte. Hier wird daraus ein Geflecht aus Seilen mit Schwimmern.
 Z.NETZTEILE = { 0, 160, 420 }
 local versteckt: { [BasePart]: boolean } = {}
-local gemalt: { SurfaceGui } = {} -- Bestien auf Bannern und Hochhäusern
 local SEIL, TAU = c(104, 146, 124), c(206, 170, 106)
 local function alleNetze(liste: { BasePart }, weiter: () -> boolean)
 	local grenze = Z.teile + Z.NETZTEILE[math.clamp(stufe, 1, 3)]
@@ -223,153 +217,11 @@ local function allePapierwaende(liste: { BasePart }, weiter: () -> boolean)
 	end
 end
 
--- ---------- Leuchttafeln ----------
-type Tafel = { p: BasePart, seite: Enum.NormalId, vorn: Vector3, nr: number, striche: { BasePart }, gui: SurfaceGui?, takt: ((number) -> ())?, an: boolean, weit: number, andere: Tafel?, ab: number, malt: boolean? }
-local tafeln: { Tafel } = {}
-local tafelAn: (t: Tafel, an: boolean) -> ()
-function tafelAn(t: Tafel, an: boolean)
-	if t.an == an then return end
-	t.an = an
-	if an and not t.gui then
-		if t.malt then return end
-		-- Eine Tafel zu malen dauert so lange wie ein halbes Bild: in Häppchen, solange bleiben die einfachen Striche stehen
-		t.malt = true
-		local meiner = lauf
-		task.spawn(function()
-			local zeit = Leistung.bauzeit(function(): boolean return lauf == meiner and t.p.Parent ~= nil end)
-			local g, takt = Leuchttafel.haengen(t.p, t.nr, t.p, t.seite, zeit.weiter)
-			t.malt = false
-			if lauf ~= meiner or not t.p.Parent then
-				g:Destroy()
-				return
-			end
-			t.gui, t.takt = g, takt
-			local soll = t.an
-			t.an = not soll
-			tafelAn(t, soll)
-		end)
-		return
-	end
-	if t.gui then t.gui.Enabled = an end
-	-- Die einfachen Leuchtstriche davor gehören zur Tafel ohne Bild
-	local rueck = t.andere -- am Dachbild ragen sie aus beiden Seiten: weg, solange eine davon leuchtet
-	for _, s in t.striche do s.LocalTransparencyModifier = if an or (rueck and rueck.an) then 1 else 0 end
-end
-local function alleTafeln(bretter: { BasePart }, striche: { BasePart }, weiter: () -> boolean)
-	for i, p in bretter do
-		local g = p.Size
-		if g.X < 2 or g.Y < 1.2 then continue end
-		local eigene = {}
-		for _, s in striche do
-			local o = p.CFrame:PointToObjectSpace(s.Position)
-			if math.abs(o.X) < g.X / 2 and math.abs(o.Y) < g.Y / 2 and math.abs(o.Z) < 0.6 then table.insert(eigene, s) end
-		end
-		local nr = 1 + i * 3 + math.floor(math.abs(p.Position.X + p.Position.Z * 3))
-		local vorne: Tafel = { p = p, seite = Enum.NormalId.Back, vorn = -p.CFrame.LookVector, nr = nr, striche = eigene, gui = nil, takt = nil, an = false, weit = 0, ab = 0 }
-		table.insert(tafeln, vorne)
-		if p.Name == "Dachbild" then -- steht frei auf dem Dach: zwei Seiten
-			local hinten: Tafel = { p = p, seite = Enum.NormalId.Front, vorn = p.CFrame.LookVector, nr = nr + 1, striche = eigene, gui = nil, takt = nil, an = false, weit = 0, andere = vorne, ab = 0 }
-			vorne.andere = hinten
-			table.insert(tafeln, hinten)
-		end
-		if i % 10 == 0 and not weiter() then return end
-	end
-end
--- Welche sind gerade an? Höchstens eine neue je Durchgang, damit das Malen nicht ruckelt (warten weitere, kommt der nächste Durchgang bald)
-local function tafelWahl(): boolean -- true = es warten noch neue
-	local cam = workspace.CurrentCamera
-	if not cam or #tafeln == 0 then return false end
-	local o = cam.CFrame.Position
-	for _, t in tafeln do
-		local d = o - t.p.Position
-		t.weit = if d:Dot(t.vorn) > 0 then d.Magnitude else 1e9
-	end
-	table.sort(tafeln, function(a: Tafel, b: Tafel) return a.weit < b.weit end)
-	local grenze = Z.TAFELN[math.clamp(stufe, 1, 3)]
-	local sparsam = math.ceil(grenze * Leistung.je(1, 0.75, 0.55, 0.4))
-	local neue, warten = 0, false
-	for i, t in tafeln do
-		local an = i <= grenze and t.weit < Leuchttafel.WEIT
-		if an and i > sparsam then an = t.an and select(2, cam:WorldToViewportPoint(t.p.Position)) end -- „Auto“ entlastet: Wer gerade zu sehen ist, geht nicht vor den Augen aus
-		if t.malt then
-			neue += 1 -- wird gerade gemalt
-		elseif an and not t.gui then
-			if neue >= 1 then
-				warten = true
-				continue
-			end
-			neue += 1
-		end
-		tafelAn(t, an)
-	end
-	return warten
-end
--- Weiche Entlastung für „Auto“: Wandbilder und Banner haben zusammen Tausende kleiner Stücke – sie hören etwas früher auf. Umgestellt wird ein Bild nur,
--- solange es nicht im Blick ist: Es verschwindet nie vor den Augen.
-local weitVoll: { [SurfaceGui]: number } = {}
-function Z.weiten()
-	local f = Leistung.je(1, 0.85, 0.72, 0.6)
-	local cam = workspace.CurrentCamera
-	if not cam or f == 1 and next(weitVoll) == nil then return end
-	for _, liste in { Graffiti.haengt, gemalt } do
-		for _, g in liste do
-			local voll = weitVoll[g] or g.MaxDistance
-			if voll <= 0 then continue end
-			local soll = voll * f
-			if math.abs(g.MaxDistance - soll) < 0.01 then continue end
-			local p = g.Adornee
-			if p and p:IsA("BasePart") then
-				local _, sichtbar = cam:WorldToViewportPoint(p.Position)
-				local d = (p.Position - cam.CFrame.Position).Magnitude
-				if sichtbar and d > math.min(soll, g.MaxDistance) - 6 and d < voll + 10 then continue end
-			end
-			weitVoll[g] = if f == 1 then nil else voll
-			g.MaxDistance = soll
-		end
-	end
-end
--- Jedes Bild ein paar: Früher liefen alle neun im selben Bild (20-mal je Sekunde ein kurzer Stocker). Jede hat ihren eigenen Zeitpunkt, die nahen 20-mal
--- je Sekunde, die fernen 10-mal. „Auto“ entlastet: weniger Tafeln, seltener
-Z.JE_BILD = 3
-local function tafelTakt()
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local zeit, n, dran = os.clock(), 0, 0
-	local bewegt = Leistung.je(Z.BEWEGT, 6, 4, 3)
-	local langsamer = Leistung.je(1, 1, 1.5, 2)
-	for _, t in tafeln do
-		if n >= bewegt or dran >= Z.JE_BILD or t.weit > 80 then break end -- der Reihe nach: die nächsten zuerst
-		local f = t.takt
-		if t.an and f then
-			if zeit < t.ab then
-				n += 1 -- war eben erst dran
-				continue
-			end
-			local _, sichtbar = cam:WorldToViewportPoint(t.p.Position)
-			if sichtbar then
-				n += 1
-				dran += 1
-				t.ab = zeit + (if t.weit < 40 then 0.05 else 0.1) * langsamer
-				f(zeit)
-			end
-		end
-	end
-end
-
 -- ---------- Aufbau ----------
 local function abbauen()
 	lauf += 1
 	if ordner then ordner:Destroy() end
 	ordner = nil
-	Graffiti.weg()
-	for _, g in gemalt do g:Destroy() end
-	table.clear(gemalt)
-	table.clear(weitVoll)
-	for _, t in tafeln do
-		tafelAn(t, false)
-		if t.gui then t.gui:Destroy() end
-	end
-	table.clear(tafeln)
 	for p in versteckt do p.LocalTransparencyModifier = 0 end
 	table.clear(versteckt)
 	Z.teile, Z.fertig = 0, false
@@ -377,27 +229,6 @@ local function abbauen()
 	Bodenlicht.farbe(nil)
 end
 
--- Kriegsbanner an den Häusern (server/Fassade.luau) und das Riesenbild an den Hochhäusern hinter der Mauer (server/Weltding.luau)
-local function bestien(banner: { BasePart }, riesen: { BasePart }, weiter: () -> boolean)
-	table.sort(banner, function(a: BasePart, b: BasePart): boolean -- wo gekämpft wird, zuerst: Die Mitte der Karte liegt im Ursprung
-		local u, v = a.Position.X ^ 2 + a.Position.Z ^ 2, b.Position.X ^ 2 + b.Position.Z ^ 2
-		if math.abs(u - v) > 0.01 then return u < v end
-		return a.Position.X + a.Position.Y * 0.01 < b.Position.X + b.Position.Y * 0.01
-	end)
-	for i, p in banner do
-		if i > Z.BANNER[stufe] then break end
-		local teile = string.split(tostring(p:GetAttribute("Wappen")), " ")
-		local g = Wappen.auf(p, Enum.NormalId.Back, teile[1], teile[2] or "weiss", 1, { gross = 1.04, y = 0.42, weit = 90 }, weiter)
-		if g then table.insert(gemalt, g) end
-		if not weiter() then return end
-	end
-	for _, p in riesen do
-		local tier = Wappen.TEAM[if p.Position.X < 0 then 1 else 2]
-		local g = Wappen.auf(p, Enum.NormalId.Right, tier.motiv, tier.farben, stufe - 1, { gross = 1.02, dreh = tier.hoch, licht = 0, hell = 1.5, weit = 420, ohne = { nebel = true } }, weiter)
-		if g then table.insert(gemalt, g) end
-		if not weiter() then return end
-	end
-end
 
 local function bauen(k: Instance, welt: string)
 	local meiner = lauf
@@ -420,11 +251,9 @@ local function bauen(k: Instance, welt: string)
 	saat = 11
 	local boden: BasePart? = nil
 	local grund: Bodenlicht.Teile = { koerper = {}, leuchten = {}, striche = {}, krater = {} }
-	local scheiben: { Part }, bretter: { BasePart }, striche: { BasePart }, netze: { BasePart } = {}, {}, {}, {}
+	local scheiben: { Part }, netze: { BasePart } = {}, {}
 	local papier: { BasePart }, mitte = {}, false
 	local bildhoehe = Mittelbild.HOEHE
-	local traeger: { BasePart } = {}
-	local banner: { BasePart }, riesen: { BasePart } = {}, {}
 	for i, t in k:GetDescendants() do
 		if t:IsA("BasePart") then
 			local n = t.Name
@@ -436,24 +265,15 @@ local function bauen(k: Instance, welt: string)
 				if n == "Kern" or t:GetAttribute("Team") == nil then table.insert(grund.koerper, t) end
 			elseif n == "Fenster" and t:IsA("Part") then
 				table.insert(scheiben, t)
-			elseif n == "Werbetafel" or n == "Dachbild" then
-				table.insert(bretter, t)
 			elseif n == "Netz" and t.Size.Z < 0.25 and t.Size.Y > 1.5 then
 				table.insert(netze, t)
 			elseif n == "Papierwand" then
 				table.insert(papier, t)
-			elseif n == "Fassade" and t:GetAttribute("Graffiti") then
-				table.insert(traeger, t)
-			elseif n == "Fassade" and t:GetAttribute("Wappen") then
-				table.insert(banner, t)
-			elseif n == "Grossbild" then
-				table.insert(riesen, t)
 			elseif n == "Mittelfeld" then
 				mitte = true
 			elseif n == "Kratergrund" then
 				table.insert(grund.krater, t)
 			else
-				if n == "Tafelschrift" or n == "Dachschrift" then table.insert(striche, t) end
 				-- (Leuchtendes in den Zimmern – Name „Raum“ – steht hinter der Wand, nicht am Fuß des Hauses)
 				if t.Material == NEON and t.Transparency < 0.5 and n ~= "Raum" then table.insert(if t.Position.Y < 0.25 then grund.striche else grund.leuchten, t) end
 			end
@@ -488,14 +308,6 @@ local function bauen(k: Instance, welt: string)
 	if lauf ~= meiner then return end
 	allePapierwaende(papier, weiter)
 	if lauf ~= meiner then return end
-	Graffiti.alle(traeger, welt, stufe, weiter)
-	if lauf ~= meiner then return end
-	bestien(banner, riesen, weiter)
-	if lauf ~= meiner then return end
-	if #bretter > 0 then Leuchttafel.vorbereiten(weiter) end
-	if lauf ~= meiner then return end
-	alleTafeln(bretter, striche, weiter)
-	if lauf ~= meiner then return end
 	Z.sekunden = zeit.sekunden()
 	Z.fertig = true
 end
@@ -517,19 +329,13 @@ end
 
 function Z.start()
 	Bodenlicht.start()
-	local zeit, wahl = 0, 0
+	local zeit = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		zeit += dt
-		wahl += dt
 		if zeit > 0.25 then
 			zeit = 0
 			Z.pruefen()
 		end
-		if wahl > 0.35 then
-			wahl = if tafelWahl() then 0.25 else 0
-			Z.weiten()
-		end
-		tafelTakt()
 	end)
 end
 

@@ -61,7 +61,7 @@ W.LISTE = {
 	{ id = "streu", n = "Streurakete", d = "5 Sprengköpfe fächern auf und treffen verschiedene Bauten", gruppe = 1, art = "rakete", p = { 400, 200, 300 }, max = 1, mal = { 1, 1.2, 1.4 }, z = { { "Schaden {1} × 5", { 240, 288, 336 } } } },
 	{ id = "bunker", n = "Bunkerbrecher", d = "Zerschlägt den stärksten Bau, am Kern nur halb so stark", gruppe = 1, art = "rakete", p = { 400, 200, 300 }, max = 1, mal = { 1, 1.2, 1.4 }, z = { { "Schaden {1}", { 700, 840, 980 } } } },
 	{ id = "stoerung", n = "Störrakete", d = "Schaltet Radar, Kuppel, Täuschziele und Stationen aus", gruppe = 1, art = "rakete", p = { 200, 150, 200 }, max = 1, mal = { 1, 1.25, 1.5 }, z = { { "Wirkt {1} s", { 16, 20, 24 } } } },
-	{ id = "koloss", n = "Koloss", d = "Die größte Rakete von allen. Jeder hört sie kommen", gruppe = 1, art = "rakete", p = { 1800, 400, 600 }, max = 1, mal = { 1, 1.1, 1.2 }, z = { { "Schaden {1}", { 3200, 3520, 3840 } } } },
+	{ id = "koloss", n = "Koloss", d = "Die größte Rakete von allen. Jeder hört sie kommen", gruppe = 1, art = "rakete", p = { 2800, 500, 700 }, max = 1, mal = { 1, 1.1, 1.2 }, z = { { "Schaden {1}", { 2300, 2530, 2760 } } } },
 	-- steht am Ende, damit die Kauf-Nummern darüber bleiben (im Menü bei den Verbesserungen)
 	{ id = "reichweite", n = "Größere Reichweite", d = "Die Waffen deines Teams schießen weiter", gruppe = 5, art = "hof", p = { 200, 300, 450 }, max = 1, gr = V(2.6, 3, 2.6), mal = { 1.5, 2, 2.5 }, z = { { "Schüsse fliegen {1} % weiter", { 50, 100, 150 } } } },
 } :: { any }
@@ -70,8 +70,13 @@ local RAKETEN: { [string]: any } = {
 	streu = { dmg = 240, r = 110, T = 8, hp = 1, k = 5, abst = 0.12, streu = 0, bauten = 1 }, -- bauten: Jeder Sprengkopf sucht sich einen Bau
 	bunker = { dmg = 700, r = 130, T = 9, hp = 3, bunker = 1 },
 	stoerung = { dmg = 0, r = 520, T = 6, hp = 2, stoert = 16 },
-	koloss = { dmg = 3200, r = 700, T = 14, hp = 9, sp = 95, lohn = 150 },
+	koloss = { dmg = 2300, r = 600, T = 14, hp = 9, sp = 95, lohn = 150, kernTeil = 0.6 },
 }
+-- Der Titan war zu stark (seit R-4.14): teurer und schwächer als in RaketenDaten. kernTeil: Mehr als diesen Anteil eines vollen Kerns nimmt ein Treffer
+-- nie weg – sonst wäre bei „Alle gegen alle“ (kleine Kerne) mit einer einzigen Rakete Schluss
+for _, r in RD.RAKETEN do
+	if r.id == "titan" then r.p, r.dmg, r.kernTeil = 1900, 1600, 0.5 end
+end
 
 W.VON = {} :: { [string]: any } -- Kennung → Ware
 W.BAU = {} :: { [number]: any } -- Nummer des Bauwerks → Ware

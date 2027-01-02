@@ -380,7 +380,7 @@ do
 	local gleich, falsch, gruen = 0, 0, 0
 	for i = 1, 24 do
 		bereit()
-		local w, l = math.random() * 6.28, 3 + math.random() * 20
+		local w, l = math.random() * 6.28, if i % 3 == 0 then 1 + math.random() * 4 else 3 + (i * 7 % 24 + math.random()) / 24 * 20 -- gleichmäßig von nah bis fern, dazu jeder dritte ganz nah: Sonst lagen bei mancher Saat zu wenige im Kreis
 		local p = ende + V3.new(math.cos(w) * l, 0, math.sin(w) * l)
 		local zz = zombie(p)
 		M.lauf(0.1)

@@ -21,7 +21,7 @@ local Z = require(RS.Shared.Ziele)
 local Werk = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
 local Seiten = require(script.Parent.Seiten)
-local Wahlfeld = require(script.Parent.Wahlfeld)
+local Haupt = require(script.Parent.Hauptmenue) -- Ordnung des Menüs: Hauptpunkte links, Start, „Mehr“
 local Lohn = require(script.Parent.Lohn)
 local Kiste = require(script.Parent.Kiste)
 local Truhen = require(RS.Shared.Truhen)
@@ -963,8 +963,9 @@ end
 -- Zielen: t = wie weit die Waffe oben ist (0 … 1). Beim Zielen blendet sich das Fadenkreuz aus: der Punkt des Visiers (oder das Fernrohr, siehe
 -- Zielbild.luau) zeigt das Ziel. bereit = false: Man kann gerade nicht schießen (Lobby, Menü, zerstört) – dann gibt es keins.
 G.kreuz = kreuz
+G.kreuzZu = false -- am Handy deckt das offene Basis-Menü die Bildmitte zu (Basismenue.luau)
 function G.zielen(t: number, fernrohr: boolean, bereit: boolean?)
-	local da = bereit ~= false and not fernrohr and t < 0.3 and not (G.tafel and G.tafel.Visible) -- unter der Punktetafel steht keins
+	local da = bereit ~= false and not fernrohr and t < 0.3 and not G.kreuzZu and not (G.tafel and G.tafel.Visible) -- unter der Punktetafel steht keins
 	if kreuz.Visible ~= da then kreuz.Visible = da end -- läuft jedes Bild
 end
 function G.zielfernrohr(an: boolean)
@@ -980,12 +981,14 @@ end
 -- ---------- Menü ----------
 local menu: Frame = neu("Frame", { Name = "Menue", BackgroundColor3 = BG, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 18), -- etwas tiefer: Roblox-Symbole oben links (Menü, Chat) sollen den Titel nicht überdecken
 	Size = UDim2.new(0.92, 0, 0.86, -12), ZIndex = 10 }, gui)
-neu("UISizeConstraint", { MaxSize = Vector2.new(860, 560) }, menu)
+neu("UISizeConstraint", { MaxSize = Vector2.new(1040, 560) }, menu)
 Glas.tafel(menu, 20, AKZENT, Glas.FENSTER)
 -- Unsichtbarer Knopf: Solange das Menü offen ist, gibt Roblox den Mauszeiger frei
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
-local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "BLECHDUELL", TextSize = 28, Font = Enum.Font.FredokaOne, TextColor3 = AKZENT, TextStrokeColor3 = BG, TextStrokeTransparency = 0.3,
+-- Oben links steht, wo man gerade ist (auf der Startseite der Name des Spiels)
+local titel: TextLabel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.fromOffset(300, 34), Text = "BLECHDUELL", TextSize = 28, TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = AKZENT, TextStrokeColor3 = BG, TextStrokeTransparency = 0.3,
 	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 }, menu)
+local titelMass: UITextSizeConstraint = neu("UITextSizeConstraint", { MaxTextSize = 28, MinTextSize = 11 }, titel)
 -- oben rechts: Level, Coins und Juwelen mit denselben Bildern wie bei allen Belohnungen
 local geld = neu("Frame", { Name = "Geld", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 10), Size = UDim2.fromOffset(420, 34), ZIndex = 11 }, menu)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, geld)
@@ -1000,28 +1003,39 @@ end
 local function menuOrt(tiefer: number): UDim2
 	return UDim2.new(0.5, 0, 0.5, (if Hud.klein then 0 else 18) + tiefer)
 end
+local reiterKnopf: { [string]: TextButton } = Haupt.knoepfe -- Hauptpunkt → Knopf in der Leiste links
+local flaeche: Frame = Haupt.bauen(G, menu, knopf, G.verkauf.laden(), function(seite: string) G.menu(true, seite) end) -- hierhin zeichnen alle Seiten
+local zu = knopf(menu, "× (M)", BG2, function() G.menu(false) end)
+zu.Name, zu.AnchorPoint, zu.ZIndex = "Zu", Vector2.new(1, 0), 12
+G.seiteHoch = 500 -- so hoch ist die Fläche der Seiten (Bildpunkte)
 function G.menuPlatz()
-	menu.Size = if Hud.klein then UDim2.new(0.96, 0, 1, -12) else UDim2.new(0.92, 0, 0.86, -12)
+	local kl = Hud.klein
+	menu.Size = if kl then UDim2.new(0.96, 0, 1, -12) else UDim2.new(0.92, 0, 0.86, -12)
 	menu.Position = menuOrt(0)
 	local cam = workspace.CurrentCamera
-	local breit = if cam and cam.ViewportSize then cam.ViewportSize.X else 1280
-	local links = if Hud.klein and G.touch then math.max(20, 124 - math.floor((breit - math.min(860, breit * 0.96)) / 2)) else 20
-	titel.TextSize = if Hud.klein and breit < 700 then 24 else 28 -- kleines Handy: „Prestige 3 · Level 59“ und die Coins stehen daneben
-	titel.Position = UDim2.fromOffset(links, 10)
-	titel.Size = UDim2.new(1, -links - 20, 0, 34)
+	local bild = if cam and cam.ViewportSize then cam.ViewportSize else Vector2.new(1280, 720)
+	local breit = math.min(1040, bild.X * (if kl then 0.96 else 0.92))
+	local hoch = math.min(560, if kl then bild.Y - 12 else bild.Y * 0.86 - 12)
+	local links = if kl and G.touch then math.max(20, 124 - math.floor((bild.X - breit) / 2)) else 20
+	titel.TextSize = if kl and bild.X < 700 then 24 else 28 -- kleines Handy: Coins und Juwelen stehen daneben
+	titelMass.MaxTextSize = titel.TextSize
+	titel.Position = UDim2.fromOffset(links, if kl then 8 else 15)
+	local zub = if kl then 56 else 96
+	zu.Position, zu.Size = UDim2.new(1, if kl then -8 else -14, 0, if kl then 6 else 13), UDim2.fromOffset(zub, 38)
+	geld.Position = UDim2.new(1, -zub - (if kl then 12 else 24), 0, if kl then 8 else 15)
+	titel.Size = UDim2.fromOffset(math.max(120, math.min(360, breit - links - zub - (if kl then 200 else 420))), 34)
+	G.seiteHoch = hoch - (if kl then 60 else 78)
+	Haupt.platz(breit, hoch)
+	G.marken()
 	if G.sprachwahl.offen then G.sprachwahl.platz() end -- Handy gedreht
-	G.sprachwahl.schild()
+	if G.menuOffen and menu.Visible then G.seiteNeu() end
 end
-local leiste: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 52), Size = UDim2.new(1, -32, 0, 36), ZIndex = 11 }, menu)
-neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, leiste)
-local inhalt: ScrollingFrame = neu("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(16, 96), Size = UDim2.new(1, -32, 1, -112), CanvasSize = UDim2.new(0, 0, 0, 0),
-	AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 11 }, menu)
-neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, inhalt)
-neu("UIPadding", { PaddingRight = UDim.new(0, 10) }, inhalt)
+local inhalt: ScrollingFrame = neu("ScrollingFrame", { Name = "Inhalt", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 11 }, flaeche)
+neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, inhalt)
+neu("UIPadding", { PaddingRight = UDim.new(0, 11), PaddingLeft = UDim.new(0, 3), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 4) }, inhalt) -- Ränder der Karten werden nicht abgeschnitten
+Haupt.start(inhalt)
 
-local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "aufgaben", "Aufgaben" }, { "pass", "Pass" }, { "kisten", "Kisten" }, { "fortschritt", "Profil" }, { "code", "Code" } }
-if G.verkauf.laden() then table.insert(REITER, 4, { "laden", "Laden" }) end
-local reiterKnopf: { [string]: TextButton } = {}
 local zeichnen: () -> ()
 local letzterSchluessel = ""
 
@@ -1041,6 +1055,12 @@ local function zeile(nr: number, hoehe: number?): Frame
 	return z
 end
 
+-- Kleinstes Handy: drei statt vier Kacheln nebeneinander, sonst sind Namen und Preise nicht zu lesen
+function G.eng(): boolean
+	local c = workspace.CurrentCamera
+	local v = c and c.ViewportSize
+	return v ~= nil and v.X < 760
+end
 function G.schmal(): boolean
 	local c = workspace.CurrentCamera
 	local v = c and c.ViewportSize
@@ -1114,6 +1134,10 @@ end
 
 local function ueberschrift(nr: number, t: string): TextLabel
 	local l = text(inhalt, t, 18, AKZENT)
+	if Hud.klein then -- Handy: eine Zeile, lieber etwas kleiner als zwei Zeilen hoch
+		l.AutomaticSize, l.Size = Enum.AutomaticSize.None, UDim2.new(1, 0, 0, 22)
+		schrumpft(l, 17, 11)
+	end
 	ordnung(l, nr)
 	return l
 end
@@ -1137,44 +1161,39 @@ function G.pauseText(s: any): string
 	return if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:"
 end
 G.modusmenue = nil :: any -- Modusmenue.luau
+G.faehigkeiten = nil :: any -- Faehigkeiten.luau: das Nachschlagewerk
 G.warteraum = nil :: ((ScrollingFrame, any) -> ())? -- Privatmenue.luau
 G.grund, G.knopf, G.zeile, G.ordnung, G.eintrag = gui, knopf, zeile, ordnung, eintrag
 local bilderSeiten: any -- Seiten mit Bildern (Seiten.luau)
-local PAD_TASTEN = "Steuerung: linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel"
+local PAD_TASTEN = "linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel"
 function seiten.spielen()
 	local s = G.stand
 	if not s then
 		absatz(1, "Verbinde mit dem Server …")
 		return
 	end
-	bilderSeiten.ziele(0) -- „Als Nächstes“: Freischaltung, Aufgabe, was bereitliegt
 	if s.phase == "spiel" then
 		ueberschrift(1, s.modusName .. " auf " .. s.karte)
 		absatz(2, s.modusText)
-		absatz(3, if G.eingabe() == "touch" then "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten" .. (if s.modus == "zm" then " · SHOP: Waffen kaufen" else "")
-			elseif G.eingabe() == "pad" then "Das Match läuft. Schließe das Menü mit B oder dem Knopf unten.\n" .. PAD_TASTEN .. (if s.modus == "zm" then " · Steuerkreuz runter: Waffen kaufen" elseif s.modus == "rk" then " · Steuerkreuz runter = Basis" else "")
-			else "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
-		local z = zeile(4, 46)
-		local b = knopf(z, "Zurück ins Match", AKZENT, function() G.menu(false) end)
-		b.Position = UDim2.fromOffset(8, 6)
-		b.Size = UDim2.new(0.5, -12, 0, 34)
-		b.ZIndex = 13
+		Haupt.gross(3, "ZurueckInsMatch", "Zurück ins Match", AKZENT, function() G.menu(false) end)
 		local pb = (G :: any).pausenbild
-		if pb and pb.kann() then
-			local q = knopf(z, if s.pause then "Pause schon angefragt" else "Pause anfragen", BG2, function()
+		local reihe: { { any } } = {}
+		if pb ~= nil and pb.kann() then
+			table.insert(reihe, { "Pause", if s.pause then "Pause schon angefragt" else "Pause anfragen", function()
 				G.menu(false)
 				if not (G.stand and G.stand.pause) then pb.druck() end
-			end)
-			q.Position = UDim2.new(0.5, 4, 0, 6)
-			q.Size = UDim2.new(0.5, -12, 0, 34)
-			q.ZIndex = 13
+			end })
 		end
+		if s.modus == "kl" and G.faehigkeiten then table.insert(reihe, { "Nachlesen", "Fähigkeiten", function(b: TextButton) G.faehigkeiten.auf(b) end }) end
+		table.insert(reihe, { "ZurSteuerung", "Steuerung", function() G.menu(true, "steuerung") end })
+		Haupt.reihe(4, reihe)
+		bilderSeiten.ziele(5)
 		return
 	end
 	local e = s.ergebnis
 	if s.phase == "ende" or (e and s.phase == "pause") then
 		ueberschrift(1, if s.sieger then "Match vorbei – " .. s.sieger .. (if s.modus == "zm" or s.sieger == "Unentschieden" then "" else " gewinnt") else "Match vorbei")
-		if e then
+		if e then -- (in der Lobby steht es unter dem großen Knopf)
 			local teile = {}
 			for _, t in e.teile do table.insert(teile, t[1] .. "  +" .. t[2]) end
 			absatz(2, table.concat(teile, "   ·   "), WEISS)
@@ -1192,7 +1211,7 @@ function seiten.spielen()
 		end
 		-- Von der Belohnung zur Kiste: was die Coins gerade wert sind und was noch ungeöffnet herumliegt
 		local p = G.profil
-		if p and p.boxes and type(p.coins) == "number" then
+		if s.phase == "ende" and p and p.boxes and type(p.coins) == "number" then -- (in der Lobby sagt es die Karte „Liegt für dich bereit“)
 			local offen = kistenDa(p)
 			local beste: string? = nil
 			for _, art in { "b", "g", "m" } do
@@ -1200,6 +1219,7 @@ function seiten.spielen()
 			end
 			local leiste = zahl(p.coins) .. " Coins   ·   Glücksleiste " .. (tonumber(p.glueck) or 0) .. " / " .. F.GLUECK.voll
 			local hin = function() G.menu(true, "kisten") end
+			local kaufen = function() G.menu(true, "kistenkauf") end
 			local z: Frame
 			local gs = p.geschenk
 			if type(gs) == "table" and gs.da and FD.KISTEN[gs.art] then
@@ -1210,36 +1230,43 @@ function seiten.spielen()
 			elseif offen > 0 then
 				z = eintrag(5, "Ungeöffnete Kisten: " .. offen, leiste, "Kisten öffnen", AKZENT, hin, AKZENT)
 			elseif beste then
-				z = eintrag(5, "Deine Coins reichen für: " .. FD.KISTEN[beste].n, leiste, "Zu den Kisten", AKZENT, hin, Bau.farbe(FD.KISTEN[beste].c1))
+				z = eintrag(5, "Deine Coins reichen für: " .. FD.KISTEN[beste].n, leiste, "Zu den Kisten", AKZENT, kaufen, Bau.farbe(FD.KISTEN[beste].c1))
 			else
-				z = eintrag(5, "Bis zur Blechkiste fehlen noch Coins: " .. zahl((F.kistenPreis("b", 1) or 0) - p.coins), leiste, "Zu den Kisten", BG, hin, Bau.farbe(FD.KISTEN.b.c1))
+				z = eintrag(5, "Bis zur Blechkiste fehlen noch Coins: " .. zahl((F.kistenPreis("b", 1) or 0) - p.coins), leiste, "Zu den Kisten", BG, kaufen, Bau.farbe(FD.KISTEN.b.c1))
 			end
 			z.Name = "KistenHinweis"
 		end
 	end
+	G.wahlNeu = nil
 	if s.phase == "pause" then
-		-- ganz oben: Hier läuft die Zeit, und so sind alle sieben ohne Rollen zu sehen
-		live.pause = ueberschrift(-12, G.pauseText(s))
-		if Hud.klein then live.pause.TextSize, live.pause.Size = 14, UDim2.new(1, 0, 0, 18) end -- eine Zeile: Am kleinsten Handy zählt jeder Punkt
-		G.wahlNeu = nil
+		live.pause = ueberschrift(-12, G.pauseText(s)) -- ganz oben: Hier läuft die Zeit
 		if s.privat and not s.serie then
 			if G.warteraum then G.warteraum(inhalt, s) end
-		elseif not s.serie then
-			G.wahlNeu = Wahlfeld.kacheln({ eltern = inhalt, nr = -11, klein = Hud.klein, knopf = knopf, passt = G.passtZurAufgabe, waehlen = function(i: number)
-				Werk.klang("klick")
-				G.modusmenue.auf(i) -- erst einstellen, dann stimmen
-			end }, s)
+		elseif not s.serie and s.wahl then
+			G.wahlNeu = Haupt.startKarte(-11, s, G.seiteHoch)
 		end
+		bilderSeiten.ziele(-5) -- eine Karte: was als Nächstes lohnt
 	else
 		absatz(6, if s.privat then "Private Runde" else "Gleich geht es weiter mit der Abstimmung …")
 		if s.privat then eintrag(7, "Private Runde verlassen", "Du kommst in ein öffentliches Spiel. Diese Runde zählt dann nicht.", "Verlassen", nil, function() Aktion:FireServer("privat", "heim") end) end
 	end
-	if G.startKarte then G.startKarte(inhalt, 10) end
-	if G.privatZeile and s.phase == "pause" and not s.privat and not s.serie then G.privatZeile(inhalt, -9) end
-	absatz(19, if G.eingabe() == "touch" then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten"
-		elseif G.eingabe() == "pad" then PAD_TASTEN .. " · Steuerkreuz hoch: Menü"
-		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel · M Menü", WEISS)
-	absatz(20, s.version, GRAU)
+end
+-- Alle Spielarten zum Aussuchen (vom großen Feld auf der Startseite aus) und der Weg zu einer privaten Runde
+function seiten.abstimmung()
+	local s = G.stand
+	if not s or not s.wahl then return end
+	G.wahlNeu = Haupt.abstimmung(s, G.seiteHoch - Haupt.kopfHoch())
+	if G.privatZeile then G.privatZeile(inhalt, 3) end
+end
+function seiten.mehr() Haupt.mehr() end
+-- Alle Tasten für das Gerät, das man gerade benutzt
+function seiten.steuerung()
+	local s = G.stand
+	local ein, modus = G.eingabe(), if s and s.phase == "spiel" then s.modus else nil
+	Haupt.steuerung(if ein == "touch" then "linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten" .. (if modus == "zm" then " · SHOP: Waffen kaufen" else "")
+		elseif ein == "pad" then PAD_TASTEN .. " · Steuerkreuz hoch: Menü" .. (if modus == "zm" then " · Steuerkreuz runter: Waffen kaufen" elseif modus == "rk" then " · Steuerkreuz runter = Basis" else "")
+		else "WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel · M Menü" .. (if modus == "zm" then " · B Waffen kaufen" else ""))
+	if s then absatz(20, s.version, GRAU) end
 end
 
 -- Private Runden (Privatmenue.luau hängt sich hier ein): eigene Seite im Menü und eine Zeile auf „Spielen“
@@ -1252,20 +1279,6 @@ end
 function seiten.fortschritt()
 	local p = G.profil
 	if not p then return end
-	if p.besitzer then
-		-- ganz oben, nur beim Besitzer; fester Text, den außer ihm niemand liest
-		local z = zeile(-1, 50)
-		z.Name = "BesitzerZeile"
-		local b = knopf(z, "", AKZENT, function()
-			G.reiter = "besitzer"
-			zeichnen()
-		end)
-		b:SetAttribute("Fest", true)
-		b.Text = "Besitzer-Menü öffnen"
-		b.Position = UDim2.fromOffset(10, 8)
-		b.Size = UDim2.new(1, -20, 0, 34)
-		b.ZIndex = 13
-	end
 	ueberschrift(0, "Level " .. p.level .. " · " .. p.rang)
 	local z = zeile(1, 26)
 	local f = if p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1
@@ -1293,16 +1306,21 @@ function seiten.fortschritt()
 		end
 	end
 	absatz(4, string.format("Abschüsse %s · Kopfschüsse %s · Siege %s · Matches %s · Beste Serie %s\nSchaden %s · Zombie-Abschüsse %s · Beste Zombie-Welle %s", zahl(st.kills), zahl(st.hs), zahl(st.wins), zahl(st.matches), zahl(st.bestS), zahl(st.dmg), zahl(st.zmK), zahl(st.zmBest)), WEISS)
+end
+function seiten.einstellungen()
+	local p = G.profil
+	if not p then return end
+	local hoch = G.schmal() -- Handy: lange Erklärungen bekommen zwei Zeilen in lesbarer Schrift
 	eintrag(5, "Grafik: " .. Leistung.name(), "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt " .. math.floor(Leistung.bilder + 0.5) .. ").", "Ändern", BG2, function()
 		Leistung.weiter()
 		Aktion:FireServer("einstellung", "gr", Leistung.nummer())
 		zeichnen()
-	end)
+	end, nil, nil, hoch)
 	eintrag(6, "Musik: " .. Ton.prozent(Ton.musikLaut()), "Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los.", "Ändern", BG2, function()
 		Ton.musikLaut(Ton.leiser(Ton.musikLaut()))
 		Aktion:FireServer("einstellung", "mu", math.floor(Ton.musikLaut() * 4 + 0.5))
 		zeichnen()
-	end)
+	end, nil, nil, hoch)
 	eintrag(7, "Effekte: " .. Ton.prozent(Ton.effektLaut()), "Schüsse, Schritte, Knöpfe und Umgebung.", "Ändern", BG2, function()
 		Ton.effektLaut(Ton.leiser(Ton.effektLaut()))
 		Aktion:FireServer("einstellung", "ef", math.floor(Ton.effektLaut() * 4 + 0.5))
@@ -1311,9 +1329,11 @@ function seiten.fortschritt()
 	local mitEffekt = p.ein.ae ~= 0
 	eintrag(8, if mitEffekt then "Abschuss-Effekte: An" else "Abschuss-Effekte: Aus", "Eis, Blasen, Konfetti und mehr, wenn ein Roboter besiegt wird. Aus: immer nur die Blechteile.", "Ändern", BG2, function()
 		Aktion:FireServer("einstellung", "ae", if mitEffekt then 0 else 1) -- das neue Profil zeichnet die Seite neu
-	end)
+	end, nil, nil, hoch)
 	local mk = (G :: any).minikarte
 	if mk then mk.zeilen(9) end -- Zombies: Minimap an/aus, Größe, Platz (belegt 9 bis 11)
+end
+function seiten.erfolge()
 	bilderSeiten.spielarten(12) -- Meisterschaft je Spielart (belegt 12 bis 14)
 	bilderSeiten.erfolge(15) -- je Familie die nächste Stufe (belegt 15 bis 17)
 end
@@ -1342,6 +1362,7 @@ function seiten.aufgaben()
 	if not p or not p.aufgaben then return end
 	local STUFE = { "Leicht", "Mittel", "Schwer" }
 	local nr = 1
+	if G.startKarte then G.startKarte(inhalt, -1) end -- Tages-Serie und das nächste Ziel
 	if p.kurz then G.kurzZeile(0, p.kurz) end
 	local frei = false -- der Tausch von heute: Solange er frei ist, sagt es die Überschrift (für den Knopf wäre der Hinweis zu lang)
 	for _, a in p.aufgaben do frei = frei or (a.tausch == true and not a.fertig) end
@@ -1452,6 +1473,12 @@ local function mitTruhe(z: Frame, art: string, gesperrt: boolean)
 	if not Truhen.name(art) then return end
 	local p = z:FindFirstChild("Punkt")
 	if p then p:Destroy() end
+	for _, l in z:GetChildren() do -- Luft zwischen Truhe und Text
+		if l:IsA("TextLabel") and l.Position.X.Offset == 50 then
+			local pos, g = l.Position, l.Size
+			l.Position, l.Size = UDim2.new(0, 58, pos.Y.Scale, pos.Y.Offset), UDim2.new(1, g.X.Offset - 8, g.Y.Scale, g.Y.Offset)
+		end
+	end
 	local k: Frame = neu("Frame", { Name = "Truhe", BackgroundColor3 = BG, BackgroundTransparency = if gesperrt then 0.7 else 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0), Size = UDim2.fromOffset(46, 46), ZIndex = 12 }, z)
 	rund(k, 8)
 	local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 12 }, k)
@@ -1470,24 +1497,35 @@ local function mitTruhe(z: Frame, art: string, gesperrt: boolean)
 	end
 	Buehne.bild(bild, "k", Buehne.kistenNr(art, gesperrt), inhalt)
 end
--- Kisten: Glücksleiste, eigene Kisten öffnen, Kisten mit Coins kaufen (einzeln, Fünferpack), Titan-Kiste, Angebote des Tages
+-- Kisten auf drei Seiten: „Deine Kisten“, „Kaufen“ und „Tagesshop“ (bis R-4.13 alles untereinander, am Handy achteinhalb Bildschirme lang)
+function seiten.tagesshop()
+	local p = G.profil
+	if not p then return end
+	bilderSeiten.tagesShop(1) -- vier Einzelteile des Tages
+	local nr = 3
+	ueberschrift(nr, "Angebote heute – jedes einmal pro Tag")
+	for _, o in p.angebote or {} do
+		nr += 1
+		local preis = zahl(o.cost[2]) .. (if o.cost[1] == "gem" then " Juwelen" else " Coins")
+		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft" else preis, if o.gekauft then GRUEN elseif (if o.cost[1] == "gem" then p.gems else p.coins) >= o.cost[2] then AKZENT else BG,
+			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
+	end
+end
+-- Was man schon hat: Tagesgeschenk, eigene Kisten, Glücksleiste, Sammlung
 function seiten.kisten()
 	Truhenfilm.vorbereiten()
 	local p = G.profil
 	if not p or not p.boxes then return end
 	local gs = p.geschenk
-	-- Am Handy steht das Geschenk über dem Shop, solange es wartet – sonst rutscht „Abholen“ aus dem Bild
-	-- Die Reihenfolge bleibt, bis man die Seite neu öffnet: Sonst läge nach „Abholen“ ein Kaufknopf des Shops unter dem Finger
-	-- Ebenso Kisten, die schon da sind: Der Reiter zählt sie, weiter unten müsste man sie erst suchen (am Handy zwei Bildschirme tiefer)
+	-- Die Reihenfolge bleibt, bis man die Seite neu öffnet: Eine gerade geöffnete Kiste verschwindet nicht unter dem Finger
 	local da: { [string]: boolean } = G.kistenVorn or {}
 	if not G.kistenVorn then
 		for art, n in p.boxes do if n > 0 then da[art] = true end end
 		G.kistenVorn = da
 	end
-	if G.geschenkVorn == nil then G.geschenkVorn = type(gs) == "table" and gs.da == true and (G.schmal() or next(da) ~= nil) end
-	local vorn = G.geschenkVorn == true
-	local g0 = if vorn then -48 else -5
-	bilderSeiten.tagesShop(if vorn then -5 else -8) -- ganz oben: vier Einzelteile des Tages
+	-- Das Geschenk steht oben, solange es wartet; ist es abgeholt, kommen zuerst die Kisten
+	if G.geschenkVorn == nil then G.geschenkVorn = type(gs) == "table" and gs.da == true end
+	local g0 = if G.geschenkVorn then -60 else -20
 	-- Tagesgeschenk: sieben Felder (eine Serie), das heutige ist hervorgehoben, bei abgeholten leuchtet die Lampe
 	if type(gs) == "table" and type(gs.tag) == "number" then
 		local tage = #F.TAGESKISTE
@@ -1517,7 +1555,7 @@ function seiten.kisten()
 		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ", dazu Coins. Ein verpasster Tag kostet nur eine Stufe."
 		local zeileG: Frame
 		if gs.da then
-			zeileG = eintrag(g0 + 2, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", AKZENT, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
+			zeileG = eintrag(g0 + 2, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", AKZENT, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1), nil, G.schmal())
 		else
 			local morgen = F.TAGESKISTE[tag % tage + 1]
 			local rest = math.max(0, (tonumber(gs.rest) or 0) - (os.clock() - (gs.seit or os.clock()))) -- läuft weiter, auch ohne neues Profil
@@ -1532,8 +1570,8 @@ function seiten.kisten()
 		local folge = { "c", "u", "r", "e", "l" }
 		local hatAlle, alleAlle, hat, alle = F.sammlungVon(p)
 		voll = hatAlle >= alleAlle
-		ueberschrift(-2, if voll then "Sammlung vollständig – alle " .. alleAlle .. " Teile" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Teilen")
-		local zs = zeile(-1, 40)
+		ueberschrift(5, if voll then "Sammlung vollständig – alle " .. alleAlle .. " Teile" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Teilen")
+		local zs = zeile(6, 40)
 		zs.Name = "Sammlung"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
 		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
@@ -1555,11 +1593,11 @@ function seiten.kisten()
 		local st = F.sammlerStufe(hatAlle, alleAlle, tonumber(p.sammler) or 0)
 		local zeileS: Frame
 		if not st then
-			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig", GRUEN, nil)
+			zeileS = eintrag(7, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig", GRUEN, nil)
 		elseif st.da then
-			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Teile gesammelt – die Belohnung wartet", "Abholen", AKZENT, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
+			zeileS = eintrag(7, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Teile gesammelt – die Belohnung wartet", "Abholen", AKZENT, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
 		else
-			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Teile bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
+			zeileS = eintrag(7, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Teile bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
 		end
 		zeileS.Name = "SammlerZeile"
 		if st then mitTruhe(zeileS, st.art, not st.da) end
@@ -1572,28 +1610,63 @@ function seiten.kisten()
 	local z = zeile(2, 22)
 	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	absatz(3, if voll and #F.mythischFehlt(F.zierBesitz(p)) > 0 then "Du hast alle Teile der Sammlung. Von den Kisten bringt nur noch die Drachentruhe Neues: mythische Auren." elseif voll then "Du hast schon alle Teile: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. ", Drache +" .. GL.punkte.d .. (if allesL and allesE then "). Ist sie voll, gibt es " .. zahl(F.GLUECK_ERSATZ.v) .. " Coins dazu.\nPech-Schutz: Nach " else "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach ") .. F.PECH .. " Kisten ohne Teil steckt in der nächsten sicher eines. Dein Stand: "
+	absatz(3, if voll then G.vollText(p) else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. ", Drache +" .. GL.punkte.d .. (if allesL and allesE then "). Ist sie voll, gibt es " .. zahl(F.GLUECK_ERSATZ.v) .. " Coins dazu.\nPech-Schutz: Nach " else "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach ") .. F.PECH .. " Kisten ohne Teil steckt in der nächsten sicher eines. Dein Stand: "
 		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
-	if next(da) then ueberschrift(-40, "Liegt für dich bereit") end
-	local alleVorn = true
-	for _, art in F.KISTEN_ARTEN do alleVorn = alleVorn and da[art] == true end
-	if not alleVorn then ueberschrift(4, "Deine Kisten") end
-	local nr, oben = 4, -40
+	if next(da) then
+		ueberschrift(-40, "Liegt für dich bereit")
+	else
+		eintrag(-40, "Deine Kisten", "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.", "Kaufen", BG, function() G.menu(true, "kistenkauf") end).Name = "KeineKisten"
+	end
+	local oben = -39
 	for _, art in F.KISTEN_ARTEN do
+		if not da[art] then continue end
 		local T = FD.KISTEN[art]
 		local n = p.boxes[art] or 0
-		local platz = if da[art] then oben + 1 else nr + 1
-		local zeileK = eintrag(platz, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then AKZENT else BG,
+		local zeileK = eintrag(oben, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then AKZENT else BG,
 			if n > 0 then function() G.kisteSenden("kiste", art) end else nil, Bau.farbe(T.c1))
 		mitTruhe(zeileK, art, n <= 0)
-		bilderSeiten.chancen(platz + 1, art) -- die Chancen stehen immer schon vor dem Öffnen da
-		if da[art] then oben += 2 else nr += 2 end
+		bilderSeiten.chancen(oben + 1, art) -- die Chancen stehen immer schon vor dem Öffnen da
+		oben += 2
 	end
+	-- Der Knopf „Chancen der Kisten ansehen“ am Pass+ führt hierher: Von hier ist es ein Tipp zu allen Arten
+	if next(da) then eintrag(8, "Kisten", "Chancen der Kisten ansehen", "Ansehen", BG, function() G.menu(true, "kistenkauf") end).Name = "AlleChancen" end
+	local K = G.kisteLetzte
+	if K then
+		local nr = 9
+		ueberschrift(nr, "Aus der " .. K.name .. ":")
+		for _, x in K.inhalt do
+			nr += 1
+			local selten = (P.SELTEN[x.selten] or x.selten == "m") and x.selten ~= "c"
+			local z0 = absatz(nr, x.text .. (if selten then "   (" .. Werk.seltenName(x.selten) .. ")" else ""), if selten then Werk.seltenFarbe(x.selten) else WEISS)
+			z0.TextStrokeColor3, z0.TextStrokeTransparency = BG, Werk.umriss(z0.TextColor3)
+		end
+	end
+end
+-- Kisten kaufen: mit Coins (einzeln, Fünferpack), Titan-Kiste und Drachentruhe; die Chancen stehen bei jeder Art davor
+-- Wer schon alles hat, liest vor dem Kauf ehrlich, was Kisten ihm noch bringen
+function G.vollText(p: any): string
+	if #F.mythischFehlt(F.zierBesitz(p)) > 0 then return "Du hast alle Teile der Sammlung. Von den Kisten bringt nur noch die Drachentruhe Neues: mythische Auren." end
+	return "Du hast schon alle Teile: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen."
+end
+function seiten.kistenkauf()
+	Truhenfilm.vorbereiten()
+	local p = G.profil
+	if not p or not p.boxes then return end
+	local hatAlle, alleAlle, hatS, alleS = F.sammlungVon(p)
+	local voll = type(p.skins) == "table" and hatAlle >= alleAlle
+	local allesL, allesE = (hatS.l or 0) >= (alleS.l or 0), (hatS.e or 0) >= (alleS.e or 0)
+	local nr = 0
 	nr += 1
 	ueberschrift(nr, "Kisten kaufen – mit Coins aus deinen Matches")
+	if voll then
+		nr += 1
+		absatz(nr, G.vollText(p), WEISS)
+	end
 	for _, art in { "b", "g", "m" } do
 		local T = FD.KISTEN[art]
 		local einzel, pack = F.kistenPreis(art, 1) or 0, F.kistenPreis(art, F.PACK.n) or 0
+		nr += 1
+		bilderSeiten.chancen(nr, art)
 		nr += 1
 		local zeileE = eintrag(nr, T.n .. " kaufen und öffnen", T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", zahl(einzel) .. " Coins", if p.coins >= einzel then AKZENT else BG,
 			function() G.kisteSenden("kisteJetzt", art) end, Bau.farbe(T.c1))
@@ -1607,6 +1680,8 @@ function seiten.kisten()
 	-- Wer schon alles hat, bekommt kein legendäres Teil mehr; wer alle mythischen Auren hat, bekommt den Ersatz
 	local nichtsMehr = voll or (allesL and allesE and (hatS.r or 0) >= (alleS.r or 0))
 	local function grosse(art: string, T: any, was: string, text: string)
+		nr += 1
+		bilderSeiten.chancen(nr, art)
 		for i, coins in { false, true } do
 			local preis, hat = if coins then T.coin else T.gem, if coins then p.coins else p.gems
 			nr += 1
@@ -1622,25 +1697,6 @@ function seiten.kisten()
 	absatz(nr, if fehlt > 0
 		then "Drachentruhe: Die mythische Aura ist immer eine, die dir noch fehlt (" .. fehlt .. " von " .. #F.MYTHISCH .. "). Jede davon kommt gleich oft. Hast du alle, gibt es stattdessen " .. ersatz .. " Juwelen."
 		else "Drachentruhe: Du hast alle " .. #F.MYTHISCH .. " mythischen Auren. Statt einer Aura gibt es darum " .. ersatz .. " Juwelen.")
-	nr += 1
-	local K = G.kisteLetzte
-	if K then
-		ueberschrift(nr, "Aus der " .. K.name .. ":")
-		for _, x in K.inhalt do
-			nr += 1
-			local selten = (P.SELTEN[x.selten] or x.selten == "m") and x.selten ~= "c"
-			local z0 = absatz(nr, x.text .. (if selten then "   (" .. Werk.seltenName(x.selten) .. ")" else ""), if selten then Werk.seltenFarbe(x.selten) else WEISS)
-			z0.TextStrokeColor3, z0.TextStrokeTransparency = BG, Werk.umriss(z0.TextColor3)
-		end
-		nr += 1
-	end
-	ueberschrift(nr, "Angebote heute – jedes einmal pro Tag")
-	for _, o in p.angebote or {} do
-		nr += 1
-		local preis = zahl(o.cost[2]) .. (if o.cost[1] == "gem" then " Juwelen" else " Coins")
-		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft" else preis, if o.gekauft then GRUEN elseif (if o.cost[1] == "gem" then p.gems else p.coins) >= o.cost[2] then AKZENT else BG,
-			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
-	end
 	absatz(nr + 1, "In den Kisten stecken Skins, Hüte, Auren (mythische nur in der Drachentruhe) und Schussfarben, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. " .. (if G.verkauf.verkauft() then "Bezahlt wird mit Coins und Juwelen aus dem Spiel." else "Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."))
 end
 -- Kisten-Film: steht in Kiste.luau
@@ -1752,62 +1808,26 @@ local function shopMelden()
 		G.meldung("Heute im Tagesshop: " .. F.lohnText({ k = "i", t = x.t, i = x.i }) .. " für " .. zahl(x.neu) .. " Coins – Menü „Kisten“", true)
 	end)
 end
--- Pulsierende Marke an einem Reiter: hier wartet etwas (Pass-Belohnungen, Waffe zum Leisten)
-local function marke(reiter: string, t: string)
-	local b = reiterKnopf[reiter]
-	if not b then return end
-	local m = b:FindFirstChild("Hinweis") :: TextLabel?
-	if not m then
-		if t == "" then return end
-		local neuM: TextLabel = neu("TextLabel", { Name = "Hinweis", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -12), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = GRUEN,
-			BorderSizePixel = 0, TextColor3 = BG, TextSize = 11, Font = FETT, Text = "", ZIndex = 14 }, b)
-		neuM:SetAttribute("Fest", true)
-		rund(neuM, 9)
-		Werk.puls(neuM)
-		m = neuM
-	end
-	(m :: TextLabel).Visible = t ~= ""
-	if t ~= "" then (m :: TextLabel).Text = t end
-end
--- Kleine Marke am Reiter „Kisten“: so viele Kisten warten ungeöffnet (damit man nach dem Match sieht, dass etwas zu holen ist)
-local function reiterMarke()
-	if G.profil then
-		local da = Z.bereit(G.profil)
-		local pass = da.pass
-		marke("code", if da.code then "!" else "")
-		marke("pass", if pass > 99 then "99+" elseif pass > 0 then tostring(pass) else "")
-		local kauf = Z.kauf(G.profil)
-		marke("arsenal", if kauf and kauf.jetzt then "!" else "")
-	end
-	local b = reiterKnopf.kisten
-	if not b then return end
+-- Zahlen an den Hauptpunkten und Reitern: nur, wo etwas abzuholen ist (Kisten, Tagesgeschenk, Sammler-Stufe, Pass-Belohnungen, Daily-Code).
+-- Am Reiter „Arsenal“ steht „!“, wenn die Coins für eine neue Waffe reichen
+function G.marken()
 	local p = G.profil
-	local n = 0
-	if p and p.boxes then n = kistenDa(p) end
-	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
-	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
-		-- eine abholbare Sammler-Stufe ebenso
-		local hat, alle = F.sammlungVon(p)
-		local st = F.sammlerStufe(hat, alle, p.sammler)
-		if st and st.da then n += 1 end
+	if not p then return end
+	local da = Z.bereit(p)
+	local function wort(n: number): string return if n > 99 then "99+" elseif n > 0 then tostring(n) else "" end
+	local kisten = wort(da.kisten + (if da.geschenk then 1 else 0) + (if da.sammler then 1 else 0))
+	local kauf = Z.kauf(p)
+	Haupt.marke(reiterKnopf.kisten, kisten)
+	Haupt.marke(reiterKnopf.pass, wort(da.pass))
+	Haupt.marke(reiterKnopf.mehr, if da.code then "1" else "")
+	local unten: { [string]: string } = { Seite_kisten = kisten, Seite_pass = wort(da.pass), Seite_arsenal = if kauf and kauf.jetzt then "!" else "", Mehr_code = if da.code then "1" else "" }
+	for name, t in unten do
+		local b = flaeche:FindFirstChild(name, true)
+		if b then Haupt.marke(b, t) end
 	end
-	local m = b:FindFirstChild("Marke") :: TextLabel?
-	if not m then
-		if n <= 0 then return end
-		local neuM: TextLabel = neu("TextLabel", { Name = "Marke", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -12), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = AKZENT,
-			BorderSizePixel = 0, TextColor3 = WEISS, TextSize = 11, Font = FETT, Text = "", ZIndex = 14 }, b)
-		neuM:SetAttribute("Fest", true)
-		rund(neuM, 9)
-		Werk.puls(neuM)
-		m = neuM
-	end
-	local m1 = m :: TextLabel
-	m1.Visible = n > 0
-	local t = if n > 99 then "99+" else tostring(n)
-	if m1.Text ~= t then m1.Text = t end
 end
 
-bilderSeiten = Seiten.bauen({ G = G, menu = menu, inhalt = inhalt, senden = function(...: any) Aktion:FireServer(...) end, knopf = knopf, eintrag = eintrag, ueberschrift = ueberschrift, absatz = absatz, zeile = zeile, zahl = zahl })
+bilderSeiten = Seiten.bauen({ G = G, menu = flaeche, kopf = Haupt.kopf, kopfHoch = Haupt.kopfHoch, faerben = Haupt.faerben, inhalt = inhalt, senden = function(...: any) Aktion:FireServer(...) end, knopf = knopf, eintrag = eintrag, ueberschrift = ueberschrift, absatz = absatz, zeile = zeile, zahl = zahl })
 seiten.arsenal, seiten.skins, seiten.auren, seiten.schuesse, seiten.effekte = bilderSeiten.arsenal, bilderSeiten.skins, bilderSeiten.auren, bilderSeiten.schuesse, bilderSeiten.effekte
 G.seiten = bilderSeiten
 function seiten.laden() G.laden.seite() end
@@ -1825,33 +1845,24 @@ local function knoepfeIn(o: Instance): { any }
 	end
 	return l
 end
--- „Auren“, „Schüsse“ und „Effekte“ haben keinen eigenen Reiter: Sie gehören zu „Skins“ (dort sitzt der Umschalter)
+-- Hauptpunkt in der Leiste, zu dem eine Seite gehört
 function G.oben(seite: string): string
-	return if seite == "auren" or seite == "schuesse" or seite == "effekte" then "skins" elseif seite == "besitzer" then "fortschritt" else seite
+	return Haupt.bereich(seite)
 end
 zeichnen = function()
 	local p = G.profil
 	local oben = G.oben(G.reiter)
 	if p then
+		geldTeile.level.Visible = not Hud.klein and G.reiter ~= "spielen" -- auf der Startseite steht es groß unter dem eigenen Roboter; am Handy zählt jeder Platz
 		geldTeile.level.Text = (if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "") .. "Level " .. p.level
 		geldTeile.coins.Text = zahl(p.coins)
 		geldTeile.gems.Text = zahl(p.gems)
 	end
-	for id, b in reiterKnopf do
-		b.BackgroundColor3 = if id == oben then AKZENT else WEISS
-		b.BackgroundTransparency = if id == oben then 0.05 else Glas.KNOPF
-		b.TextColor3 = WEISS
-		local st = b:FindFirstChildOfClass("UIStroke")
-		if st then
-			st.Color = WEISS
-			st.Transparency = if id == oben then 0.1 else 0.68
-			st.Thickness = if id == oben then 2.2 else 1.4
-		end
-	end
+	Haupt.waehlen(G.reiter)
 	local gleich = letzteSeite == G.reiter
 	local y = if gleich then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
-	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.kaufFrage, G.besitzerFrage = nil, nil, false, nil, nil end
+	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.kaufFrage, G.besitzerFrage, Haupt.zeigt = nil, nil, false, nil, nil, nil end
 	local gewaehlt = GuiService.SelectedObject
 	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
 	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
@@ -1865,8 +1876,8 @@ zeichnen = function()
 	local f = seiten[G.reiter]
 	if f then f() end
 	inhalt.CanvasPosition = y
-	titel.Text = "BLECHDUELL"
-	reiterMarke()
+	titel.Text = Haupt.titel(G.reiter)
+	G.marken()
 	-- Controller: Wurde der gewählte Knopf neu gebaut, geht die Auswahl nicht verloren – gleiche Stelle auf der Seite, sonst der Reiter
 	-- (Zombie-Shop und Basis-Menü haben keinen Reiter: dort der erste Knopf)
 	if warGewaehlt and gewaehlt and not gewaehlt:IsDescendantOf(menu) then
@@ -1877,24 +1888,9 @@ zeichnen = function()
 	end
 end
 
-for i, r in REITER do
-	local b = knopf(leiste, r[2], BG2, function()
-		Werk.klang("klick")
-		G.reiter = r[1]
-		zeichnen()
-	end)
-	-- Acht Reiter, die Sprache und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
-	b.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
-	b.TextScaled = true
-	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 7 }, b)
-	neu("UIPadding", { PaddingLeft = UDim.new(0, if #REITER > 8 then 1 else 4), PaddingRight = UDim.new(0, if #REITER > 8 then 1 else 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
-	b.LayoutOrder = i
-	b.ZIndex = 12
-	reiterKnopf[r[1]] = b
-end
+function G.seiteNeu() zeichnen() end
 G.laden.start(G, { inhalt = inhalt, senden = function(...: any) Aktion:FireServer(...) end, knopf = knopf, zahl = zahl, ueberschrift = ueberschrift, absatz = absatz, seiten = bilderSeiten, reiter = reiterKnopf.laden })
--- Sprache: Der Knopf zeigt die gerade eingestellte und öffnet das Fenster mit allen (Sprachwahl.luau). s = Kürzel oder „auto“ (wie in Roblox)
-G.sprachwahl.start(G, gui, leiste, knopf, UDim2.new(1 / (#REITER + 2), -6, 0, 34))
+G.sprachwahl.start(G, gui, knopf) -- Fenster mit allen Sprachen (Sprachwahl.luau), zu öffnen unter „Mehr“. s = Kürzel oder „auto“ (wie in Roblox)
 function G.sprache(s: string, merken: boolean?)
 	if not G.sprachwahl.setzen(s) then return end
 	if merken then Aktion:FireServer("sprache", s) end
@@ -1902,11 +1898,6 @@ function G.sprache(s: string, merken: boolean?)
 end
 Text.beobachten(gui)
 Text.beobachtenKind(workspace, "Lobby") -- Schilder gibt es nur in der Lobby; schwebende Wörter im Match übersetzt Waffe.luau selbst
-local zu = knopf(leiste, "× (M)", BG2, function() G.menu(false) end)
-zu.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
-zu.LayoutOrder = 99
-zu.ZIndex = 12
-
 -- Das Menü gleitet von unten ins Bild (auch nach der Rangliste am Matchende)
 local menuGross: UIScale = neu("UIScale", { Scale = 1 }, menu)
 function G.menuGleiten()
@@ -1944,6 +1935,7 @@ local function menuBild()
 end
 function G.deckt(grund: string, an: boolean)
 	if an and grund ~= "sprache" then G.sprachwahl.zu() end -- nie zwei Fenster übereinander
+	if an and grund ~= "faehigkeiten" and G.faehigkeiten then G.faehigkeiten.zu(true) end
 	verdeckt[grund] = if an then true else nil
 	Glas.unscharf(grund, an)
 	if grund == "modus" then -- Runden-Menü am Portal: Die Anzeige der Lobby geht so lange weg, sonst lägen „LOBBY“, Ziel-Pille und Gesten über seinen Knöpfen
@@ -1981,8 +1973,10 @@ function G.menu(an: boolean, reiter: string?)
 	end
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
+	if G.faehigkeiten then G.faehigkeiten.zu(true) end
 	if reiter then G.reiter = reiter end
 	if G.reiter == "laden" and not G.laden.offen() then G.reiter = "spielen" end -- mitten im Kampf gibt es keinen Laden
+	if G.reiter == "abstimmung" and not G.stimmbar(G.stand) then G.reiter = "spielen" end
 	local neuAuf = an and not menuAuf
 	menuAuf = an
 	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.kaufFrage, G.besitzerFrage = nil, nil, false, nil, nil end -- auch die Rückfragen gelten nur, solange die Seite offen ist
@@ -2010,6 +2004,34 @@ function G.menu(an: boolean, reiter: string?)
 	end
 end
 
+-- Kann man gerade abstimmen? (in der Lobby, öffentlich, keine Serie)
+function G.stimmbar(s: any): boolean
+	return s ~= nil and s.phase == "pause" and not s.privat and not s.serie and s.wahl ~= nil
+end
+-- „Zurück“ einer Unterseite, auch mit B am Controller; falsch = es gibt nichts, wohin
+function G.zurueck(): boolean
+	local u = if G.menuOffen and menu.Visible then Haupt.UNTER[G.reiter] else nil
+	if not u then return false end
+	G.menu(true, u[1])
+	G.padWahl(menu, G.ersterKnopf())
+	return true
+end
+-- Controller: LB und RB gehen zum vorigen und nächsten Hauptpunkt
+function G.blaettern(um: number)
+	if not G.menuOffen or not menu.Visible then return end
+	local l: { string }, hier = {}, 1
+	for _, b in Haupt.BEREICHE do
+		local k = reiterKnopf[b.id]
+		if k and k.Visible then
+			table.insert(l, b.seite)
+			if b.id == G.oben(G.reiter) then hier = #l end
+		end
+	end
+	Werk.klang("klick")
+	G.menu(true, l[(hier - 1 + um) % #l + 1])
+	G.padWahl(menu, G.ersterKnopf())
+end
+
 -- Der Knopf, der im Menü zuerst gewählt sein soll (Controller): der Reiter; der Zombie-Shop hat keinen, dort der erste Kauf
 function G.ersterKnopf(): GuiObject?
 	return reiterKnopf[G.oben(G.reiter)] or knoepfeIn(inhalt)[1]
@@ -2021,13 +2043,13 @@ function G.profilNeu(p: any)
 	if p.shop then p.shop.seit = os.clock() end -- ab hier läuft die Restzeit des Tagesshops
 	if p.geschenk then p.geschenk.seit = os.clock() end -- und die bis zum nächsten Tagesgeschenk
 	G.lohn.profil(alt, p)
-	if G.menuOffen then zeichnen() else reiterMarke() end
+	if G.menuOffen then zeichnen() else G.marken() end
 end
 
 -- Alles, was das Menü außer den "live"-Beschriftungen aus dem Stand zeigt. Ändert sich der Schlüssel nicht, bleibt das Menü unberührt.
 local function menuSchluessel(s: any, reiter: string): string
 	local t: { string } = { reiter, s.phase, tostring(s.sieger), tostring(s.ergebnis ~= nil), s.version or "" }
-	if reiter == "spielen" then
+	if reiter == "spielen" or reiter == "abstimmung" then
 		for _, w in s.wahl or {} do table.insert(t, w.modusName .. w.karteName) end -- (Stimmen ändern nur die Kacheln: liveAktualisieren)
 		if s.serie then table.insert(t, "serie") end
 		if s.privat then table.insert(t, HttpService:JSONEncode(s.privat)) end -- Warteraum: neu, sobald sich dort etwas ändert
@@ -2038,7 +2060,7 @@ end
 
 local function liveAktualisieren(s: any)
 	if live.pause then live.pause.Text = G.pauseText(s) end
-	if live.pause and G.wahlNeu then G.wahlNeu(s) end
+	if G.wahlNeu then G.wahlNeu(s) end
 end
 
 -- Schlussminute: Was ist beim neuen Stand zu melden? "minute" (einmal, wenn die Uhr unter 1:00 fällt), "tick" (jede der letzten
@@ -2126,7 +2148,12 @@ function G.standNeu(s: any)
 			local bleibt = s.phase == "pause" and (G.filmOffen or G.menuOffen)
 			G.menu(true, if bleibt then nil else "spielen")
 		end
-	elseif G.menuOffen and G.reiter == "spielen" and (not vorher or s.phase ~= "spiel") then
+	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "abstimmung") and (not vorher or s.phase ~= "spiel") then
+		-- abgestimmt (oder es gibt nichts mehr abzustimmen): zurück zur Startseite, dort steht die eigene Stimme groß
+		if G.reiter == "abstimmung" and (not G.stimmbar(s) or (s.meineStimme and vorher and s.meineStimme ~= vorher.meineStimme)) then
+			G.reiter = "spielen"
+			zeichnen()
+		end
 		local k = menuSchluessel(s, G.reiter)
 		if k ~= letzterSchluessel then
 			zeichnen()

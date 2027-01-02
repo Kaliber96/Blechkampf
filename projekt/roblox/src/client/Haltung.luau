@@ -217,8 +217,8 @@ function H.laden(dauer: number, stueck: number, leer: boolean)
 end
 function H.ladenEnde() ladeAb = -1 end
 function H.landen(stark: number)
-	last.v += Vector3.new(0, -5.6 * stark, 0)
-	kipp.v += Vector3.new(-1.7 * stark, 0, 0.6 * stark)
+	last.v += Vector3.new(0, -6.8 * stark, 0.6 * stark)
+	kipp.v += Vector3.new(-2.1 * stark, 0, 0.75 * stark)
 	nickF.v += Vector3.new(0.3 * stark, 0, 0)
 	still, schauZeit = 0, -1
 end
@@ -298,11 +298,11 @@ function H.bild(dt: number, blick: CFrame, l: Lage): CFrame
 	schritt(nickF, Vector3.zero, dt)
 	-- Sprung: Beim Absprung bleibt die Waffe kurz zurück, in der Luft schwebt sie höher, je schneller es hinuntergeht
 	if l.luft and not luftVor and l.fall > 8 then
-		last.v += Vector3.new(0, -1.5 - 1.3 * frei, 0)
-		kipp.v += Vector3.new(-0.5 - 0.5 * frei, 0, -0.4 * frei * math.clamp(l.seit, -1, 1))
+		last.v += Vector3.new(0, -1.6 - 2 * frei, 0.5 * frei)
+		kipp.v += Vector3.new(-0.6 - 0.9 * frei, 0.25 * frei * math.clamp(l.seit, -1, 1), -0.6 * frei * math.clamp(l.seit, -1, 1))
 	end
 	luftVor = l.luft
-	schritt(last, Vector3.new(0, if l.luft then 0.035 + sanft(-l.fall * 0.0022, 0.09) else 0, 0), dt)
+	schritt(last, Vector3.new(0, if l.luft then 0.03 + sanft(-l.fall * 0.0026, 0.07 + 0.05 * frei) else 0, 0), dt)
 
 	-- 3) Haltungen gleiten ineinander
 	schritt(neig, Vector3.new(math.clamp(l.seit, -1.4, 1.4), math.clamp(l.vor, -1.4, 1.4), 0), dt)
@@ -325,12 +325,14 @@ function H.bild(dt: number, blick: CFrame, l: Lage): CFrame
 	local ga = g * (1 + 0.75 * sprint) * (1 + 0.4 * frei) -- aus der Hüfte schwingt sie kräftig mit, beim Zielen bleibt sie ruhig
 	local s1, s2 = math.sin(phase), math.sin(phase - 0.6)
 	local c2 = math.cos(2 * phase - 0.75) + 0.22 * math.cos(4 * phase - 1.2) -- am tiefsten kurz nach dem Aufsetzen, danach langsamer hinauf als hinunter
-	local ort = Vector3.new(s1 * 0.034 * ga + a2 * 0.0028, -c2 * 0.0165 * ga + a1 * 0.0062 * at, math.sin(2 * phase) * 0.008 * ga)
+	local leb = 1 + 0.1 * math.sin(zeit * 1.3) + 0.07 * math.sin(zeit * 2.17 + 2) -- kein Schritt ist genau wie der andere
+	ga *= leb
+	local ort = Vector3.new(s1 * 0.04 * ga + a2 * 0.0028, -c2 * 0.0225 * ga + a1 * 0.0062 * at, math.sin(2 * phase) * 0.011 * ga)
 	-- Drehungen: r… um die Schulter (Stöße, Nachziehen, Schwingen), h… um den Griff (Haltungen)
 	local ruhig = 1 - 0.86 * t
-	local rx = (math.sin(2 * phase - 1.3) * 0.0085 * ga + a1 * 0.0045 * at) * ruhig
-	local ry = (s2 * 0.013 * ga + a2 * 0.003) * ruhig
-	local rz = (math.sin(phase - 0.35) * 0.02 * ga + a2 * 0.0035) * ruhig
+	local rx = (math.sin(2 * phase - 1.3) * 0.0125 * ga + a1 * 0.0045 * at) * ruhig
+	local ry = (s2 * 0.017 * ga + a2 * 0.003) * ruhig
+	local rz = (math.sin(phase - 0.35) * 0.029 * ga + a2 * 0.0035) * ruhig
 	local hx, hy, hz = 0, 0, 0
 
 	-- 5) Nachziehen, Landen, Neigen beim Laufen

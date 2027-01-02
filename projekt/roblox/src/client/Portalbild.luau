@@ -1,7 +1,9 @@
 --!strict
--- Portalbild (26.12., vierte Fassung): Die sieben Portale der Lobby sind Risse in der Wirklichkeit, jeder mit Blick in die Welt seiner Karte. Sie stehen immer da, immer offen.
+-- Portalbild (02.01., fünfte Fassung): Die sieben Portale der Lobby sind Risse in der Wirklichkeit, jeder mit Blick in die Welt seiner Karte. Sie stehen immer da, immer offen.
 -- Rahmen, Boden und Bildschirm stellt der Server (Portalbau.luau); den Riss baut jeder Rechner selbst (Portalriss.luau), hier wird er bewegt.
 --   Tiefe: Die Welt im Riss rutscht gegen den Blick, das Ferne am meisten. Sie steht immer hinter der Öffnung, von welcher Seite man auch schaut.
+--   Wirbel und Motiv (Portalwirbel, Portalmotiv) laufen für sich, in jedem Bild und nach der Zeit gerechnet: nah jedes Bild, fern rund 28-mal je Sekunde. Wer näher kommt,
+--   für den dreht es schneller und glüht kräftiger (P.treiben); alle paar Sekunden bricht es kurz aus. Was in den Wirbel gesogen wird, hängt an seiner innersten Scheibe: Spiralen.
 --   Splitter: jede Spielart bewegt sie anders (GANG): Schrapnell ruckt, Hülsen werden nachgeladen, Eis zuckt und friert, Kristall schwebt …
 --   Nähe: Die Bruchkante weicht zurück, der Schleier wölbt sich entgegen, das Summen wird lauter. Eigene Stimme: Alles rastet ein und hält still.
 --   Durchgang (Portalgang.luau meldet ihn): Der Rand fliegt auseinander und schnappt zurück, das Licht quillt aus dem Bruch.
@@ -15,6 +17,8 @@ local Takt = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Leistung = require(script.Parent.Leistung)
 local ST = require(script.Parent.Portalstoff)
 local Riss = require(script.Parent.Portalriss)
+local Wirbel = require(script.Parent.Portalwirbel)
+local Motiv = require(script.Parent.Portalmotiv)
 local PM = require(game:GetService("ReplicatedStorage").Shared.Portalmass)
 local D = require(game:GetService("ReplicatedStorage").Shared.Daten)
 local Ton = require(script.Parent.Ton)
@@ -23,12 +27,16 @@ local P = {}
 P.WEIT = 320 -- weiter weg steht alles still (die Halle misst 250 Studs: In ihr ist kein Portal je tot)
 P.HOECHSTENS = { 60, 200, 450 } -- so viele Teilchen gleichzeitig über alle Portale zusammen, auch wenn es überall kracht
 P.JE = { { 10, 10, 8, 6, 6, 5, 5 }, { 34, 32, 20, 10, 9, 8, 8 }, { 76, 70, 44, 22, 20, 18, 18 } } -- davon in Ruhe je Stufe und Rang des Portals, egal welche Spielart; der Rest ist Luft für Schläge
-P.DAUER = { 52, 105, 216 } -- mehr bekommt der Dauerlauf aller Portale zusammen nie …
+P.DAUER = { 52, 105, 236 } -- mehr bekommt der Dauerlauf aller Portale zusammen nie …
 P.EIGEN = { 0, 38, 81 } -- … und so viel bleibt immer frei, falls man selbst hindurchläuft (Fetzen, Ringe und was am Roboter haftet)
 P.STAERKE = { 1, 1, 0.7, 0.35 } -- so lebhaft ist ein Portal nach seinem Rang (ab dem vierten der letzte Wert)
 P.LICHTER = { 0, 2, 3 } -- zusätzliche Lichter zu den sieben des Servers: Sie wandern zu den nächsten Portalen
 P.STOSS = { 0, 0.45, 1 } -- Stärke eines Schlags je Stufe
 P.ZONE = PM.ZONE
+P.NAEHE = { 0, 0, 0.3 } -- so viel mehr Teilchen bekommt ein Portal, vor dem man steht (nur „Hoch“; wächst mit dem Weg)
+P.AUSBRUCH = { 5, 11 } -- Sekunden zwischen zwei Ausbrüchen (nur bei den zwei nächsten)
+P.TAKTE = { 0, 0, 1 / 45, 1 / 28 } -- so lange darf der Wirbel eines Portals nach seinem Rang stehen (0 = jedes Bild)
+P.MOTIVTAKT = { 1 / 15, 1 / 15, 1 / 28 } -- … und die Motive ab Rang 3, je Stufe: Aus der Ferne sieht man den Unterschied nicht
 
 local NULL = Vector3.zero
 local PI = math.pi
@@ -41,6 +49,7 @@ export type Portal = {
 	seite: number, zeit: number, nah: number, fern: number, schub: number, hell: number, fuehrung: number, laden: number, ruhe: number, fest: number, offen: number, tempo: number,
 	stossZeit: number, stossKraft: number, stossHoch: number, reiss: number, genaht: number, flanke: number, glanz: number, bild: number, drin: boolean, zuletzt: number,
 	menge: number, fliegen: number, wunsch: number, rest: number, restAb: number, lang: number, ton: number, laut: number, gehoert: number, fein: boolean, fenster: number, fensterstand: number, rang: number, laeuft: number?, leb: number, sammel: number, welle1: number, lichtstand: number, th: string?, blickX: number, blickY: number, haut: number,
+	wirbelZeit: number, wartet: number, motivWartet: number, schwung: number, wegX: number, wegY: number, sollX: number, sollY: number, puls: number, pulsSoll: number, ausbruch: number, sog: Instance?,
 }
 P.portale = {} :: { Portal }
 P.schritte = 0 -- (für die Prüfung)
@@ -169,11 +178,16 @@ local function themaSetzen(p: Portal, modus: string?)
 	Riss.welt(p.riss, th, st)
 	p.blickX, p.blickY = 99, 99
 	st.werfen(p.stoffe, p.mund, st.kante)
+	if p.sog then st.ziehen(p.stoffe, p.sog, Leistung.stufe >= 3, p.riss.motiv and p.riss.motiv.duese) end -- was in den Wirbel gesogen wird
 	richten(p)
 	if Leistung.stufe <= 1 then -- „Niedrig“: nur das Kennzeichen der Spielart
 		for i = #p.stoffe, 1, -1 do if i > 2 then p.stoffe[i].e:Destroy(); table.remove(p.stoffe, i) end end
 	end
-	for _, q in p.quellen do q.e.Color = farben(st.kern, st.kante, st.kante2 or st.zweit) end
+	for _, q in p.quellen do
+		local n = q.e.Name
+		q.e.Color = if n == "Ring" then farben(st.kante, st.kante2 or st.kante, st.himmel[3])
+			else farben(st.kern, st.kante, st.kante2 or st.zweit)
+	end
 	if p.fetzen then p.fetzen.Color = farben(st.kern, st.kante) end
 	-- Große Flächen in Farbe, nie weiß. Ring und Wellen tragen den hellen Kern: In der Farbe der Welt dahinter sähe man sie nicht (Grün auf Grün)
 	if p.schein then p.schein.Color = farben(st.kante, st.glut) end
@@ -193,19 +207,26 @@ local function bauen(anker: BasePart, nr: number, farbe: Color3, eltern: Folder)
 	local basis = anker.CFrame
 	local p: Portal = { nr = nr, anker = anker, farbe = farbe, basis = basis, ordner = o, riss = Riss.bauen(basis, nr, o), quellen = {}, stoffe = {}, seite = -1, zeit = nr * 3.1, nah = 0, fern = 99, schub = 0,
 		hell = 0, fuehrung = 0, laden = 0, ruhe = 0, fest = 0, offen = 0, tempo = 0, stossZeit = 9, stossKraft = 0, stossHoch = 4, reiss = 0, genaht = 0, flanke = -1, glanz = -1, bild = nr, drin = false,
-		zuletzt = -9, menge = -1, fliegen = 0, wunsch = 0, rest = 0, restAb = 0, lang = 1, ton = 0, laut = 0, gehoert = -9, fein = true, fenster = 0, fensterstand = 0, suche = 0, rang = 1, leb = 1, sammel = 0, welle1 = 6 + nr * 1.7, lichtstand = -1, blickX = 99, blickY = 99, haut = -1 } :: any
+		zuletzt = -9, menge = -1, fliegen = 0, wunsch = 0, rest = 0, restAb = 0, lang = 1, ton = 0, laut = 0, gehoert = -9, fein = true, fenster = 0, fensterstand = 0, suche = 0, rang = 1, leb = 1, sammel = 0, welle1 = 6 + nr * 1.7, lichtstand = -1, blickX = 99, blickY = 99, haut = -1,
+		wirbelZeit = nr * 7.3, wartet = 0, motivWartet = 0, schwung = 0.8, wegX = 0, wegY = 0, sollX = 0, sollY = 0, puls = 0, pulsSoll = 0, ausbruch = 3 + nr * 1.1, sog = nil } :: any
 	p.lampe = anker:FindFirstChildWhichIsA("PointLight", true) :: PointLight?
 	p.mund = traeger("Portalmund", mundort(p), Vector3.new(8, 11, 0.2), o)
 	if s >= 2 then
-		local staub = traeger("Portalstaub", basis * CFrame.new(0, 9, 0), Vector3.new(17, 17, 7), o)
-		-- Staub und Funken aus der Halle stürzen in den Riss
-		quelle(p.quellen, "Sog", staub, ST.FLECK, 13, 0.9, 1.4, 14, function(q)
-			q.Shape, q.ShapeStyle, q.ShapeInOut = Enum.ParticleEmitterShape.Sphere, Enum.ParticleEmitterShapeStyle.Surface, Enum.ParticleEmitterShapeInOut.Inward
-			wurf(q, 5, 8, 6, NULL, -0.4, 0)
-			striche(q, 2.2)
-			q.Size, q.Transparency = reihe(0, 0, 0.3, 0.8, 1, 0.2), reihe(0, 1, 0.3, 0.15, 0.85, 0.1, 1, 1)
-			q.Brightness = 2
-		end)
+		-- Der Wirbel trägt seine Teilchen selbst: Sie fliegen auf die Mitte zu, während sich die Scheibe unter ihnen dreht
+		local scheibe = p.riss.wirbel.traeger
+		p.sog = scheibe[#scheibe]
+		-- Ringe laufen von außen in die Tiefe und werden dabei klein: So liest das Auge die Mitte als Schacht
+		if s >= 3 then
+			local auge = Instance.new("Attachment")
+			auge.Name = "Auge"
+			auge.CFrame = CFrame.new(0, Wirbel.MITTE, 0)
+			auge.Parent = p.riss.weltteil
+			quelle(p.quellen, "Ring", auge, ST.WELLE, 0.5, 2.6, 3.4, 1, function(q)
+				q.Speed, q.Orientation, q.LockedToPart = NumberRange.new(0.02), Enum.ParticleOrientation.VelocityPerpendicular, true
+				q.Size, q.Transparency = reihe(0, 27, 0.4, 15, 0.75, 6, 1, 1), reihe(0, 1, 0.25, 0.6, 0.8, 0.3, 1, 1)
+				q.Brightness = 1.1
+			end)
+		end
 		-- nur beim führenden Portal: Licht steigt aus den Fugen des Bodens
 		local boden = traeger("Portalboden", basis * CFrame.new(0, 0.6, 0) * CFrame.Angles(-PI / 2, 0, 0), Vector3.new(14, 14, 0.05), o)
 		quelle(p.quellen, "Saeule", boden, ST.FLECK, 11, 1, 1.6, 0, function(q)
@@ -390,7 +411,8 @@ function P.bewegen(p: Portal, dt: number, auge: Vector3, figur: Vector3?)
 	p.stossZeit += dt
 
 	-- Auf welcher Seite steht der Betrachter? Dorthin wirft der Riss, und auf der anderen liegt die Welt
-	if rel.Z * p.seite < -0.6 then
+	local gewendet = rel.Z * p.seite < -0.6
+	if gewendet then
 		p.seite = -p.seite
 		richten(p)
 		p.blickX, p.haut = 99, -1
@@ -402,24 +424,25 @@ function P.bewegen(p: Portal, dt: number, auge: Vector3, figur: Vector3?)
 	local s = p.seite
 	local weitZ = math.max(math.abs(rel.Z), 2)
 	local bx, by = -s * rel.X / (weitZ + 9), (rel.Y - 9) / (weitZ + 9)
-	if math.abs(bx - p.blickX) + math.abs(by - p.blickY) > (if p.rang <= 3 then 0.004 else 0.02) then
+	if math.abs(bx - p.blickX) + math.abs(by - p.blickY) > (if p.rang <= 2 then 0.001 elseif p.rang == 3 then 0.004 else 0.02) then
 		p.blickX, p.blickY = bx, by
 		for e = 1, 3 do quer[e], hoeh[e] = ruecken(-s * rel.X, weitZ, WEG[e], 2), ruecken(rel.Y - 9, weitZ, WEG[e], 3) end
+		p.sollX, p.sollY = quer[1], hoeh[1]
 		local lage = if s < 0 then basis else basis * ZURUECK
 		for _, x in r.schatten do
 			if x.t.Transparency < 1 then setzen(x.t, lage * CFrame.new(x.x + quer[x.e], x.y + hoeh[x.e], Riss.TIEFE[x.e]) * x.dreh) end
 		end
-		setzen(r.himmelteil, basis * CFrame.new(0, 0, -s * Riss.HINTEN))
-		setzen(r.weltteil, lage * CFrame.new(quer[1] * 1.1, hoeh[1] * 1.1, Riss.HINTEN - 0.2))
+		for i, h in r.himmel do setzen(h, lage * CFrame.new(0, 0, Riss.HINTEN) * (Riss.HIMMEL[i][2] :: CFrame)) end
+		if r.weltteil ~= r.himmelteil then setzen(r.weltteil, lage * CFrame.new(quer[1] * 1.1, hoeh[1] * 1.1, Riss.HINTEN - 0.2)) end
 	end
 	-- Schleier: wölbt sich entgegen, wenn man näher kommt, und atmet
-	local wog = math.floor((p.nah * 1.1 + p.laden * 1.2 + p.reiss * 1.6 + 0.16 * math.sin(p.zeit * 0.9)) * 30 + 0.5) / 30
+	local wog = math.floor((p.nah * 1.1 + p.laden * 1.2 + p.reiss * 1.6 + 0.16 * math.sin(p.zeit * 0.9)) * 120 + 0.5) / 120
 	if wog ~= p.haut and (p.rang <= 3 or p.haut < 0) then
 		p.haut = wog
 		if r.hautteil ~= r.leer then setzen(r.hautteil, basis * CFrame.new(0, 0, s * (0.25 + wog * 0.7)) * (if s < 0 then GERADE else ZURUECK)) end
 		for _, b in r.haut do b.CurveSize0, b.CurveSize1 = 4 + wog * 5, 4 + wog * 4 end
 	end
-	local auf = math.floor(p.fenster * 16 + 0.5) / 16
+	local auf = math.floor(p.fenster * 40 + 0.5) / 40
 	if auf ~= p.fensterstand then
 		p.fensterstand = auf
 		Riss.oeffnen(r, auf)
@@ -435,14 +458,15 @@ function P.bewegen(p: Portal, dt: number, auge: Vector3, figur: Vector3?)
 	-- In Ruhe ist je Bild nur ein Teil dran: Was treibt, bewegt sich so wenig, dass 15-mal je Sekunde reicht
 	local fuss = basis.Position
 	local bewegt = math.abs(p.tempo) > 0.2
-	for j = 1 + p.bild % 2, #r.kreisende, 2 do -- diese kreisen um den Riss, vorn vorbei und hinten herum
+	local halb = if p.rang <= 2 then 1 else 2
+	for j = 1 + p.bild % halb, #r.kreisende, halb do -- diese kreisen um den Riss, vorn vorbei und hinten herum
 		local x = r.kreisende[j]
 		local a, h, d = gang(p.zeit, x.i, x.u, x.seite)
 		local w = x.i * 2.4 + p.zeit * (if x.i % 8 == 3 then 0.26 else -0.19)
 		local weit = x.kreis + (a * lebt + p.offen * x.k + (if fliegt then p.stossKraft * (0.6 + x.k * 1.5) * flug(p.stossZeit) else 0)) * 0.9
 		setzen(x.t, CFrame.fromAxisAngle(x.achse, d + w * 2) + Vector3.new(fuss.X + math.cos(w) * weit, fuss.Y + 3 + (x.i * 5.7) % 15 + h * lebt, fuss.Z + math.sin(w) * weit)) -- (ein Kreis braucht die Richtung des Portals nicht)
 	end
-	local jedes = if fliegt then 1 elseif bewegt then 2 else 4
+	local jedes = if fliegt then 1 elseif bewegt or p.rang == 1 then 2 else 4
 	for j = 1 + p.bild % jedes, #r.ruhende, jedes do
 		local x = r.ruhende[j]
 		local a, h, d = gang(p.zeit, x.i, x.u, x.seite)
@@ -475,16 +499,19 @@ function P.bewegen(p: Portal, dt: number, auge: Vector3, figur: Vector3?)
 	if #teile > 0 then workspace:BulkMoveTo(teile, orte, Enum.BulkMoveMode.FireCFrameChanged) end
 
 	-- Licht im Bruch: quillt beim Durchgang breiter heraus und atmet in den letzten Sekunden vor dem Start
-	local weit = p.reiss + p.laden * (0.3 + 0.12 * math.sin(p.zeit * 6))
+	local weit = p.reiss + p.puls * 0.3 + p.laden * (0.3 + 0.12 * math.sin(p.zeit * 6))
 	if math.abs(weit - p.genaht) > 0.03 then
 		p.genaht = weit
 		Riss.reissen(r, weit)
 	end
-	local glanz = math.floor(math.clamp(0.5 + p.nah * 0.15 + p.fuehrung * 0.12 + p.fest * 0.2 + p.hell * 0.6 - p.ruhe * 0.3, 0.1, 1.4) * 12 + 0.5) / 12
+	local glanz = math.floor(math.clamp(0.5 + p.nah * 0.3 + p.fuehrung * 0.12 + p.fest * 0.2 + p.hell * 0.6 + p.puls * 0.35 - p.ruhe * 0.3, 0.1, 1.4) * 40 + 0.5) / 40
 	if glanz ~= p.glanz then
 		p.glanz = glanz
+		Wirbel.leuchten(r.wirbel, glanz)
+		-- Das Auge glimmt, es gleißt nicht: Auch beim Schlag bleibt die Mitte farbig
+		for i, b in r.sonne do b.Brightness = if i == 1 then 0.35 + glanz * 0.35 else 0.4 + glanz * 0.45 end
 		for _, b in r.hof do b.Brightness = 0.35 + glanz * 1.2 end
-		for _, b in r.haut do b.Brightness = 0.9 + glanz end
+		for _, b in r.haut do b.Brightness = 0.7 + glanz * 0.9 end
 		r.aura.Brightness = 0.2 + glanz * 0.6
 		if r.boden then r.boden.Brightness = 0.25 + glanz * 0.7 end
 	end
@@ -514,17 +541,66 @@ function P.bewegen(p: Portal, dt: number, auge: Vector3, figur: Vector3?)
 			l.Brightness = h
 		end
 	end
+	-- Alle paar Sekunden bricht es aus: Der Wirbel schießt an, das Auge glimmt auf, ein Schwall fliegt heraus. Es schwillt an und ab, nichts blitzt
+	if p.rang <= 2 and Leistung.stufe > 1 then
+		p.ausbruch -= dt * (1 + p.nah * 0.8)
+		if p.ausbruch <= 0 then
+			p.ausbruch = P.AUSBRUCH[1] + math.random() * (P.AUSBRUCH[2] - P.AUSBRUCH[1])
+			if p.ruhe < 0.3 and p.fenster < 0.1 then
+				p.pulsSoll = 1
+				local m = P.STOSS[Leistung.stufe]
+				for _, liste in { p.stoffe, p.quellen } do
+					for _, q in liste do
+						if q.stoss > 0 then ausstossen(q.e, q.stoss * m * (0.4 + p.nah * 0.5), q.leben * 1.25) end
+					end
+				end
+			end
+		end
+	end
+	p.pulsSoll *= math.exp(-dt * 1.5)
+	p.puls += (p.pulsSoll - p.puls) * (1 - math.exp(-dt * 5))
 	P.schritte += 1
+	if gewendet then P.treiben(p, 0) end -- Wirbel und Motiv wechseln im selben Bild die Seite
+end
+
+-- Wirbel und Motiv ein Stück weiter. Alles wird aufaddiert (Tempo mal Zeit): Ein Tempowechsel macht keinen Sprung, und 30, 60 oder 120 Bilder laufen gleich schnell.
+-- Setzt nur Lagen von Teilen (gesammelt für alle Portale, P.bild verschiebt sie in einem Aufruf)
+P.SCHWUNG = 0 -- (für die Prüfung) das höchste Tempo zuletzt
+local function vormerkenLage(p: Portal, dt: number)
+	local ruhig = ST.ruhig()
+	local soll = (0.8 + p.nah * 1.1 + p.fuehrung * 0.2 + p.laden * 1.6 + math.min(1.2, p.hell) * 0.8 + p.puls * 1.1 + p.reiss * 4.5 - p.ruhe * 0.35) * (if ruhig then 0.35 else 1)
+	p.schwung += (soll - p.schwung) * (1 - math.exp(-dt * (if soll > p.schwung then 7 else 2)))
+	P.SCHWUNG = p.schwung
+	p.wirbelZeit += dt * (0.85 + p.nah * 0.2 + p.puls * 0.3) * (if ruhig then 0.6 else 1)
+	local folgt = if dt > 0 and p.wegX ~= 99 then 1 - math.exp(-dt * 30) else 1
+	p.wegX += (p.sollX - p.wegX) * folgt
+	p.wegY += (p.sollY - p.wegY) * folgt
+	local lage = if p.seite < 0 then p.basis else p.basis * ZURUECK
+	Wirbel.drehen(p.riss.wirbel, dt, p.schwung, p.wirbelZeit, lage, p.wegX, p.wegY, setzen)
+	local m = p.riss.motiv
+	p.motivWartet += dt
+	if m and (dt <= 0 or p.rang <= 2 or p.motivWartet >= P.MOTIVTAKT[math.clamp(Leistung.stufe, 1, 3)] - dt * 0.5) then
+		p.motivWartet = 0
+		Motiv.wenden(m, p.seite)
+		Motiv.bewegen(m, p.wirbelZeit, 0.5 + p.leb * 0.5, lage, -p.wegX * 0.06, 0, setzen) -- steht vorn in der Öffnung: rutscht kaum, das Auge dahinter umso mehr
+	end
+end
+function P.treiben(p: Portal, dt: number)
+	table.clear(teile)
+	table.clear(orte)
+	vormerkenLage(p, dt)
+	workspace:BulkMoveTo(teile, orte, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- So viele Teilchen, wie man sieht: hinter dem Rücken und in der Ferne weniger. Gesetzt wird nur bei Änderung.
 function P.mengen(p: Portal, anteil: number)
 	local vorn = p.fuehrung > 0.5
-	local neu = anteil + p.rang * 10 + (if vorn then 1000 else 0)
+	local naehe = math.floor(p.nah * 8 + 0.5) / 8 -- in kleinen Stufen: So wird es beim Herankommen weich dichter
+	local neu = anteil + p.rang * 10 + (if vorn then 1000 else 0) + naehe * 0.001
 	if p.menge == neu and p.fliegen >= p.wunsch then return end
 	p.menge = neu
 	local s = math.clamp(Leistung.stufe, 1, 3)
-	p.wunsch = P.JE[s][math.min(p.rang, 7)] * anteil
+	p.wunsch = P.JE[s][math.min(p.rang, 7)] * anteil * (1 + P.NAEHE[s] * naehe)
 	-- Mehr bekommt ein Portal nur, solange im Dauerlauf Platz ist: Fliegt bei einem anderen noch etwas von vorhin, wächst es in den nächsten Sekunden nach
 	-- (Erst seit einem Augenblick an? Dann ist noch kaum etwas ausgetreten: Im Aufbau zählte sonst jeder Rangwechsel voll, und die hinteren blieben sekundenlang leer)
 	local seit = uhr - p.restAb
@@ -701,6 +777,21 @@ function P.bild(dt: number, auge: Vector3, blick: Vector3?, figur: Vector3?, nr:
 		P.bewegen(p, p.sammel, auge, figur)
 		p.sammel = 0
 	end
+	-- Wirbel und Motive: alle, die man sieht, in einem einzigen Aufruf
+	table.clear(teile)
+	table.clear(orte)
+	for _, p in P.portale do
+		p.wartet += dt
+		if not p.anker.Parent then continue end
+		local r = p.basis.Position - auge
+		local weit = r.Magnitude
+		if weit > P.WEIT or weit > 26 and blick and r:Dot(blick) < weit * 0.2 then continue end -- im Rücken steht es; der Winkel läuft beim Umdrehen von dort weiter
+		local pause = (P.TAKTE[p.rang] or P.TAKTE[4]) * (if spar >= 2 or Leistung.stufe == 2 then 1.5 else 1)
+		if p.wartet < pause - dt * 0.5 then continue end
+		vormerkenLage(p, math.min(p.wartet, 0.2))
+		p.wartet = 0
+	end
+	if #teile > 0 then workspace:BulkMoveTo(teile, orte, Enum.BulkMoveMode.FireCFrameChanged) end
 	leuchten(dt)
 end
 
@@ -860,7 +951,7 @@ function P.pruefen(stueckweise: boolean?)
 		for i, x in P.portale do
 			if x.anker == t then -- Tausch nach einem Stufenwechsel: Was gerade klingt und wie es steht, geht mit
 				platz = i
-				p.seite, p.zeit, p.nah, p.rang, p.leb, p.laut, p.ton, p.gehoert, p.summen, p.scheibe = x.seite, x.zeit, x.nah, x.rang, x.leb, x.laut, x.ton, x.gehoert, x.summen, x.scheibe
+				p.seite, p.zeit, p.nah, p.rang, p.leb, p.laut, p.ton, p.gehoert, p.summen, p.scheibe, p.wirbelZeit, p.schwung = x.seite, x.zeit, x.nah, x.rang, x.leb, x.laut, x.ton, x.gehoert, x.summen, x.scheibe, x.wirbelZeit, x.schwung
 				richten(p)
 				wegraeumen(x)
 				break
@@ -870,6 +961,7 @@ function P.pruefen(stueckweise: boolean?)
 		umgestellt = true
 		local cam = workspace.CurrentCamera
 		P.bewegen(p, 0, if cam then cam.CFrame.Position else p.basis * Vector3.new(0, 5, -40), nil) -- gleich richtig hinstellen („Niedrig“ bleibt so)
+		P.treiben(p, 0)
 		P.mengen(p, 1)
 		if stueckweise then return end
 	end

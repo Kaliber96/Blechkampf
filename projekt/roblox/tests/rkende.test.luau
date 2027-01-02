@@ -42,7 +42,7 @@ gast.Parent = nil
 pruefe("Der Sieger geht, während der Kern noch explodiert: Der Sieg zählt", (p.st.wins or 0) == siege + 1, "Siege +" .. (p.st.wins or 0) - siege)
 while stand.phase == "spiel" and M.jetzt() - fiel < 8 do M.lauf(0.05) end
 local dauer = M.jetzt() - fiel
-pruefe("Der Kern fällt 1,2 s vor Schluss: Alle sehen trotzdem ganze 2,8 s zu", dauer >= 2.6 and dauer <= 3.4 and RKs.siegerTeam == k.team, string.format("%.1f s", dauer))
+pruefe("Der Kern fällt 1,2 s vor Schluss: Alle sehen trotzdem ganze 4,6 s zu", dauer >= 4.4 and dauer <= 5.2 and RKs.siegerTeam == k.team, string.format("%.1f s", dauer))
 fehlerZeigen("Ende des Raketenkriegs")
 print(if ok then "rkende: alle " .. n .. " Prüfungen bestanden" else "rkende: FEHLER")
 if not ok then error("rkende: nicht alle Prüfungen bestanden", 0) end

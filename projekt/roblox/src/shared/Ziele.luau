@@ -233,7 +233,7 @@ function Z.freischaltung(p: any): Ziel?
 	local gl = gesamt(p)
 	local xp = tonumber(p.xp) or 0
 	if p.prestigeGeht then
-		return { art = "prestige", titel = "Prestige " .. tostring((p.pr or 0) + 1), text = "Bereit! Im Reiter „Profil“ starten", anteil = 1, fehlt = 0, jetzt = true }
+		return { art = "prestige", titel = "Prestige " .. tostring((p.pr or 0) + 1), text = "Bereit! Starten unter „Mehr: Profil“", anteil = 1, fehlt = 0, jetzt = true }
 	end
 	if (tonumber(p.pr) or 0) == 0 then
 		local vor, ziel = 1, nil :: any

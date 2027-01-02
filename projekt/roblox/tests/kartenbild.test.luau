@@ -71,6 +71,7 @@ if not MIT_SPIELEREIEN then holen("server/Spielereien").karte = function() end e
 local function bauen(nr: number) if nr == 0 then Karten.bauen(1, D.RAKETENKARTE) else Karten.bauen(nr) end end
 local Ton, SD, KS = holen("client/Ton"), holen("shared/StoffDaten"), holen("client/Kartenstoff")
 -- Bilder laden und alle Teile umstellen lassen. false = wurde nie fertig
+local HZ = holen("client/Hauszier")
 local function stoffeDa(): boolean
 	for _ = 1, 3000 do
 		KS.pruefen()
@@ -250,39 +251,19 @@ do
 	M.karte = karteVor
 end
 
--- ---------- Gesprühte Bilder: dieselben Motive in denselben Farben wie vorher ----------
+-- ---------- Gesprühte Bilder: Seit R-4.14 hängt an keiner Wand mehr eins (Wunsch des Besitzers) ----------
 do
-	local G = holen("client/Graffiti")
-	local falsch, zahl, ohneZettel = {}, 0, 0
+	local da = {}
 	for _, n in namen do
-		local nr = nummer[n]
-		local welt = D.KARTEN[nr].th
-		local function wahl(ohne: boolean?): { string }
-			local traeger = {}
+		for _, an in { false, true } do
+			mit(an)
+			bauen(nummer[n])
 			for _, t in workspace.Karte:GetDescendants() do
-				if t:IsA("BasePart") and t:GetAttribute("Graffiti") then
-					if ohne then t:SetAttribute("AlteWand", nil) end
-					table.insert(traeger, t)
-				end
+				if t:IsA("BasePart") and t:GetAttribute("Graffiti") and (t.Transparency or 0) < 1 then table.insert(da, n .. " " .. t.Name) end
 			end
-			local l = {}
-			for i, e in G.zuordnen(traeger, welt) do l[i] = e.motiv.n .. " in " .. e.farben end
-			return l
-		end
-		mit(false)
-		bauen(nr)
-		local alt = wahl()
-		mit(true)
-		bauen(nr)
-		local neu, blind = wahl(), wahl(true)
-		zahl += #alt
-		for i, a in alt do
-			if neu[i] ~= a then table.insert(falsch, n .. " " .. i .. ": " .. tostring(neu[i]) .. " statt " .. a) end
-			if blind[i] ~= a then ohneZettel += 1 end
 		end
 	end
-	pruefe("Gesprühte Bilder: dieselben Motive in denselben Farben wie auf den alten Karten", #falsch == 0 and zahl > 3, zahl .. " Bilder, falsch " .. kurz(falsch))
-	if #namen > 5 then pruefe("Gegenprobe: Ohne die gemerkte alte Wandfarbe wechselten einige die Farbe", ohneZettel > 0, tostring(ohneZettel)) end
+	pruefe("An keiner Wand hängt noch ein gesprühtes Bild", #da == 0, kurz(da))
 end
 
 -- ---------- 2. Alle anderen Karten: gar nichts anders ----------
@@ -943,7 +924,13 @@ for _, n in namen do
 		local nach = zaehlen()
 		local text = {}
 		for _, k in { "sichtbar", "netze", "schatten", "lampen", "teilchen", "zugleich", "baender" } do table.insert(text, k .. " " .. vor[k] .. " → " .. nach[k]) end
-		local grenzen = nach.sichtbar <= vor.sichtbar and nach.lampen <= vor.lampen and nach.lampenSchatten == 0 and nach.teilchen <= vor.teilchen and nach.zugleich <= vor.zugleich
+		-- Die begehbaren Häuser bekommen seit R-4.14 eigenen Schmuck: dafür gilt ihre eigene Obergrenze (Hauszier.HOECHSTENS) und das Mauerwerk darf je Haus MW.JEHAUS Teile mehr haben
+		local haeuser = 0
+		for _, z in HZ.art do haeuser += z end
+		local stufeNr = 4 - st
+		local hausDazu = MW.haus + haeuser * MW.JEHAUS[stufeNr]
+		table.insert(text, "Häuser " .. haeuser .. " mit " .. MW.haus .. " Teilen")
+		local grenzen = nach.sichtbar <= vor.sichtbar + hausDazu and MW.haus <= haeuser * HZ.HOECHSTENS[stufeNr] and haeuser <= 4 and nach.lampen <= vor.lampen and nach.lampenSchatten == 0 and nach.teilchen <= vor.teilchen and nach.zugleich <= vor.zugleich
 			and nach.schatten <= vor.schatten + (if st == 1 then 90 else 0) and nach.baender <= vor.baender + (if st == 1 then 8 else 0)
 			and nach.netze <= vor.netze + (if st == 1 and bild.anbau then bild.anbau.netze else 0)
 		pruefe(n .. " auf „" .. name .. "“: nicht mehr Teile, Lampen und Teilchen als vorher, fertige Formen nur auf „Hoch“ mehr", ok1 and ok2 and grenzen, table.concat(text, ", "))

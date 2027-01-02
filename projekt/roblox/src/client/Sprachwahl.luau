@@ -1,5 +1,5 @@
 --!strict
--- Sprache wählen: der Knopf mit der Weltkugel oben im Menü und das Glasfenster mit allen Sprachen, jede in ihrem eigenen Namen.
+-- Sprache wählen: das Glasfenster (zu öffnen im Menü unter „Mehr“, Feld mit der Weltkugel) mit allen Sprachen, jede in ihrem eigenen Namen.
 -- Ohne eigene Wahl („auto“) gilt die Einstellung des Spielers in Roblox. Die Wahl merkt sich der Server (Aktion „sprache“, Spielstand.luau).
 -- Das Umstellen der Texte selbst macht Text.luau; Gui.luau hängt dieses Fenster ein und meldet die Wahl weiter (G.sprache).
 local Players = game:GetService("Players")
@@ -22,8 +22,9 @@ local KOPF = 58 -- Höhe der Zeile mit Überschrift und „×“
 local neu = Werk.neu
 
 local gui: any = nil -- das Menü (Gui.luau), an dem dieses Fenster hängt
-local fenster: Frame, rolle: ScrollingFrame, halter: Frame, oeffner: TextButton, auto: TextButton, schluss: TextButton
+local fenster: Frame, rolle: ScrollingFrame, halter: Frame, auto: TextButton, schluss: TextButton
 local masse: UIScale
+local oeffner: GuiObject? = nil -- der Knopf, mit dem es aufging (dorthin kehrt die Auswahl am Controller zurück)
 local sicht = 0 -- so viele Bildpunkte der Liste sieht man auf einmal
 local felder: { { code: string, knopf: TextButton } } = {}
 
@@ -48,15 +49,7 @@ local function marke(b: TextButton, gewaehlt: boolean, zeigt: boolean)
 		s.Thickness = if gewaehlt or zeigt then 2.2 else 1.4
 	end
 end
--- Handy: Neben der Weltkugel sind nur 24 bis 37 Bildpunkte frei. Der Name bräche dort mitten im Wort um („Deuts/ch“), darum steht nur das Kürzel da („DE“)
-function W.schild()
-	if not oeffner then return end
-	local code = Text.welche()
-	local kurz = if code == "zh-hans" then "简" elseif code == "zh-hant" then "繁" else string.upper(string.match(code, "^%a+") or "") -- beide chinesischen Schriften hießen sonst „ZH“
-	oeffner.Text = if Hud.klein then kurz else Sprache.name(code)
-end
 local function marken()
-	W.schild()
 	marke(auto, W.wahl == "auto", false)
 	for _, f in felder do marke(f.knopf, f.code == W.wahl, f.code == Text.welche()) end
 end
@@ -91,9 +84,9 @@ local function gewaehlter(): TextButton
 	return auto
 end
 
-function W.auf()
+function W.auf(von: GuiObject?)
 	if W.offen then return end
-	W.offen = true
+	W.offen, oeffner = true, von
 	W.platz()
 	marken()
 	gui.deckt("sprache", true) -- das Menü dahinter ist so lange weg
@@ -111,10 +104,14 @@ function W.zu()
 	W.offen = false
 	fenster.Visible = false
 	gui.deckt("sprache", false)
-	-- Controller: zurück auf den Knopf mit der Weltkugel
+	-- Controller: zurück auf das Feld mit der Weltkugel
 	local wahl = GuiService.SelectedObject
 	if wahl and wahl:IsDescendantOf(fenster) then GuiService.SelectedObject = nil end
-	if gui.menuOffen then gui.padWahl(oeffner.Parent, oeffner) end
+	if gui.menuOffen then
+		-- Nach einer neuen Wahl ist die Seite frisch gebaut: dasselbe Feld heißt dort genauso
+		local feld = if oeffner and oeffner.Parent then oeffner elseif oeffner then gui.grund:FindFirstChild(oeffner.Name, true) else nil
+		gui.padWahl(gui.grund, feld or gui.ersterKnopf())
+	end
 end
 
 -- Neue Wahl übernehmen; falsch = so eine Sprache gibt es nicht. Alle Beschriftungen wechseln sofort.
@@ -126,23 +123,9 @@ function W.setzen(wahl: any): boolean
 	return true
 end
 
--- g = Gui.luau, grund = seine Anzeige, leiste = Reihe der Menü-Knöpfe, knopf = sein Baustein für Glasknöpfe (mit Schutz gegen Doppeltipps)
-function W.start(g: any, grund: ScreenGui, leiste: Frame, knopf: (Instance, string, Color3?, () -> ()) -> TextButton, breite: UDim2)
+-- g = Gui.luau, grund = seine Anzeige, knopf = sein Baustein für Glasknöpfe (mit Schutz gegen Doppeltipps)
+function W.start(g: any, grund: ScreenGui, knopf: (Instance, string, Color3?, () -> ()) -> TextButton)
 	gui = g
-	oeffner = knopf(leiste, "", nil, W.auf)
-	oeffner.Name = "Sprache"
-	oeffner:SetAttribute("Fest", true) -- der Name einer Sprache wird nie übersetzt
-	oeffner.Size = breite
-	oeffner.TextScaled = true
-	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, oeffner)
-	-- oben und unten weniger Rand als die Reiter: „Bahasa Indonesia“ braucht am Handy zwei Zeilen
-	neu("UIPadding", { PaddingLeft = UDim.new(0, 26), PaddingRight = UDim.new(0, 5), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5) }, oeffner)
-	-- Weltkugel links im Knopf: Daran findet ihn auch, wer die eingestellte Sprache nicht lesen kann
-	local kugel = neu("Frame", { Name = "Weltkugel", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -20, 0.5, 0), Size = UDim2.fromOffset(17, 17), ZIndex = 13 }, oeffner)
-	Glas.symbol(kugel, "welt", 17, WEISS, 13)
-	oeffner.LayoutOrder = 98
-	oeffner.ZIndex = 12
-
 	fenster = neu("Frame", { Name = "Sprachwahl", AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 15 }, grund)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(860, 560) }, fenster)
 	masse = neu("UIScale", { Scale = 1 }, fenster)

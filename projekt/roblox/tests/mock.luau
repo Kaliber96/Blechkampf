@@ -204,6 +204,7 @@ M.NumberRange = { new = function(a, b) return { _t = "NumberRange", a = if b == 
 M.PhysicalProperties = { new = wert("PhysicalProperties") }
 M.Region3 = { new = function(a, b) return { _t = "Region3", a = a, b = b } end }
 M.RaycastParams = { new = function() return { _t = "RaycastParams", FilterDescendantsInstances = {} } end }
+M.OverlapParams = { new = function() return { _t = "OverlapParams", FilterDescendantsInstances = {}, MaxParts = 0 } end }
 
 -- Enum: jeder Pfad ergibt immer dasselbe Zeichen
 local enumCache = {}
@@ -304,6 +305,7 @@ DataStore|GlobalDataStore|||GetVersionAsync GetVersionAtTimeAsync ListKeysAsync 
 DataStoreService|Instance|d||GetDataStore GetGlobalDataStore GetOrderedDataStore GetRequestBudgetForRequestType SetRateLimitForRequestType ListDataStoresAsync|
 Debris|Instance|d|MaxItems=number|AddItem addItem|
 Decal|FaceInstance|n|AutoLocalize=boolean Color3=Color3 ColorMap=string ColorMapContent=Content EmissiveMaskContent<Content EmissiveStrength=number EmissiveTint=Color3 LocalTransparencyModifier=number MetalnessMapContent<Content NormalMapContent<Content ResampleMode=E:ResamplerMode Rotation=number RoughnessMapContent<Content Shiny=number Specular=number Texture=string TextureContent=Content Transparency=number UVOffset=Vector2 UVScale=Vector2 ZIndex=number||
+DistortionSoundEffect|SoundEffect|n|Level=number||
 EqualizerSoundEffect|SoundEffect|n|HighGain=number LowGain=number MidGain=number||
 ExperienceInviteOptions|Instance|n|InviteMessageId=string InviteUser=number LaunchData=string PromptMessage=string||
 FaceInstance|Instance||Face=E:NormalId||
@@ -555,6 +557,7 @@ Camera|CameraType=ECameraType.Fixed;FieldOfView=#70;ViewportSize=v1/1
 Clouds|Color=C1/1/1;Cover=#0.5;Density=#0.7;Enabled=?1
 ColorCorrectionEffect|Brightness=#0;Contrast=#0;Saturation=#0;TintColor=C1/1/1;Enabled=?1
 Decal|AutoLocalize=?1;LocalTransparencyModifier=#0;Rotation=#0;Texture=";Transparency=#0;ZIndex=#1;Face=ENormalId.Front
+DistortionSoundEffect|Level=#0.75;Enabled=?1
 EqualizerSoundEffect|HighGain=#0;LowGain=#-20;MidGain=#-10;Enabled=?1
 FileMesh|MeshId=";Offset=V0/0/0;Scale=V1/1/1
 Folder|
@@ -589,10 +592,10 @@ SpotLight|Angle=#90;Face=ENormalId.Front;Range=#16;Brightness=#1;Color=C1/1/1;En
 SunRaysEffect|Intensity=#0.25;Spread=#1;Enabled=?1
 SurfaceGui|AlwaysOnTop=?0;Brightness=#1;CanvasSize=v800/600;ClipsDescendants=?0;LightInfluence=#0;MaxDistance=#0;PixelsPerStud=#50;SizingMode=ESurfaceGuiSizingMode.FixedSize;ZOffset=#0;Active=?1;Face=ENormalId.Front;Enabled=?1;ResetOnSpawn=?1;ZIndexBehavior=EZIndexBehavior.Global;AutoLocalize=?1
 Team|
-TextBox|ClearTextOnFocus=?1;Font=EFont.Legacy;LineHeight=#1;PlaceholderText=";RichText=?0;Text="TextBox;TextBounds=v0/0;TextDirection=ETextDirection.Auto;TextScaled=?0;TextSize=#8;TextStrokeTransparency=#1;TextTransparency=#0;TextTruncate=ETextTruncate.None;TextWrapped=?0;TextXAlignment=ETextXAlignment.Center;TextYAlignment=ETextYAlignment.Center;Active=?1;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?1;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
-TextButton|Font=EFont.Legacy;LineHeight=#1;RichText=?0;Text="Button;TextBounds=v0/0;TextDirection=ETextDirection.Auto;TextScaled=?0;TextSize=#8;TextStrokeTransparency=#1;TextTransparency=#0;TextTruncate=ETextTruncate.None;TextWrapped=?0;TextXAlignment=ETextXAlignment.Center;TextYAlignment=ETextYAlignment.Center;AutoButtonColor=?1;Modal=?0;Active=?1;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?1;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
+TextBox|TextColor3=C0.106/0.165/0.208;ClearTextOnFocus=?1;Font=EFont.Legacy;LineHeight=#1;PlaceholderText=";RichText=?0;Text="TextBox;TextBounds=v0/0;TextDirection=ETextDirection.Auto;TextScaled=?0;TextSize=#8;TextStrokeTransparency=#1;TextTransparency=#0;TextTruncate=ETextTruncate.None;TextWrapped=?0;TextXAlignment=ETextXAlignment.Center;TextYAlignment=ETextYAlignment.Center;Active=?1;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?1;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
+TextButton|TextColor3=C0.106/0.165/0.208;Font=EFont.Legacy;LineHeight=#1;RichText=?0;Text="Button;TextBounds=v0/0;TextDirection=ETextDirection.Auto;TextScaled=?0;TextSize=#8;TextStrokeTransparency=#1;TextTransparency=#0;TextTruncate=ETextTruncate.None;TextWrapped=?0;TextXAlignment=ETextXAlignment.Center;TextYAlignment=ETextYAlignment.Center;AutoButtonColor=?1;Modal=?0;Active=?1;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?1;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
 TextChatMessageProperties|Text="
-TextLabel|Font=EFont.Legacy;LineHeight=#1;RichText=?0;Text="Label;TextBounds=v0/0;TextDirection=ETextDirection.Auto;TextScaled=?0;TextSize=#8;TextStrokeTransparency=#1;TextTransparency=#0;TextTruncate=ETextTruncate.None;TextWrapped=?0;TextXAlignment=ETextXAlignment.Center;TextYAlignment=ETextYAlignment.Center;Active=?0;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?0;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
+TextLabel|TextColor3=C0.106/0.165/0.208;Font=EFont.Legacy;LineHeight=#1;RichText=?0;Text="Label;TextBounds=v0/0;TextDirection=ETextDirection.Auto;TextScaled=?0;TextSize=#8;TextStrokeTransparency=#1;TextTransparency=#0;TextTruncate=ETextTruncate.None;TextWrapped=?0;TextXAlignment=ETextXAlignment.Center;TextYAlignment=ETextYAlignment.Center;Active=?0;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?0;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
 Trail|Brightness=#1;Color=S1/1/1/1/1/1;Enabled=?1;FaceCamera=?0;Lifetime=#2;LightEmission=#0;LightInfluence=#0;LocalTransparencyModifier=#0;MaxLength=#0;MinLength=#0.1;Texture=";TextureLength=#1;TextureMode=ETextureMode.Stretch;Transparency=N0.5/0.5;WidthScale=N1/1
 UIAspectRatioConstraint|AspectRatio=#1;AspectType=EAspectType.FitWithinMaxSize;DominantAxis=EDominantAxis.Width
 UICorner|BottomLeftRadius=u0/8;BottomRightRadius=u0/8;CornerRadius=u0/8;TopLeftRadius=u0/8;TopRightRadius=u0/8
@@ -814,7 +817,7 @@ local function raster(e: any, g: any, ib: number, ih: number, m: number): (numbe
 	if (g._p.FillDirectionMaxCells or 0) > 0 then sp = math.min(sp, g._p.FillDirectionMaxCells) end
 	return zb, zh, ab, ah, sp
 end
--- Nur mit M.genau = true (tests/anzeige.luau): die Breite, die ein Text selbst wählt (geschätzt: 0,6 der Schriftgröße je Zeichen), und die Grenzen von UISizeConstraint
+-- Nur mit M.genau = true (tests/anzeige.luau): Breite und Höhe, die ein Text selbst wählt (geschätzt: 0,6 und 0,52 der Schriftgröße je Zeichen), und die Grenzen von UISizeConstraint
 M.genau = false
 local function genauer(s: any, b: number, h: number, m: number): (number, number)
 	local auto = tostring(s._p.AutomaticSize)
@@ -830,6 +833,22 @@ local function genauer(s: any, b: number, h: number, m: number): (number, number
 		local r = kindVon(s, "UIPadding")
 		if r then w += ((if r._p.PaddingLeft then r._p.PaddingLeft.Offset else 0) + (if r._p.PaddingRight then r._p.PaddingRight.Offset else 0)) * m end
 		b = math.max(b, w)
+	end
+	if (auto == "Enum.AutomaticSize.Y" or auto == "Enum.AutomaticSize.XY") and (s._c == "TextLabel" or s._c == "TextButton") and s._p.TextWrapped == true then -- Absatz, der mit seinem Text nach unten wächst
+		local zeichen, zeilen = 0.52 * (s._p.TextSize or 14) * m, 0
+		for absatz in string.gmatch(string.gsub(tostring(s._p.Text or ""), "<[^>]+>", "") .. "\n", "([^\n]*)\n") do
+			local x = 0
+			zeilen += 1
+			for wort in string.gmatch(absatz, "%S+") do
+				local w = (utf8.len(wort) or #wort) * zeichen
+				if x > 0 and x + zeichen * 0.5 + w > b then
+					zeilen += 1
+					x = 0
+				end
+				x += (if x > 0 then zeichen * 0.5 else 0) + w
+			end
+		end
+		h = math.max(h, zeilen * (s._p.TextSize or 14) * 1.08 * m)
 	end
 	local g = kindVon(s, "UISizeConstraint")
 	if g then
@@ -959,6 +978,7 @@ M.inst = inst
 I.__index = function(s, k)
 	if k == "IsLoaded" and s._c ~= "Sound" then return function() return true end end -- game:IsLoaded(); bei einem Ton ist es eine Eigenschaft (unten)
 	local me = METH[k]
+	if k == "Pause" and s._c ~= "Sound" then me = nil end -- so heißt auch ein Modul; nur bei einem Ton ist es eine Methode
 	if me then
 		local kl = KL[s._c]
 		if kl and not kl[k] then unerlaubt(s, k, "aufrufen", nil, 1) end
@@ -1262,7 +1282,9 @@ function METH.GetPropertyChangedSignal(s, k)
 	ps[k] = ps[k] or signal()
 	return ps[k]
 end
-function METH.Stop(s) if s._c == "Sound" then s._p.IsPlaying = false end end
+function METH.Stop(s) if s._c == "Sound" then s._p.IsPlaying, s._p.IsPaused = false, false end end
+function METH.Pause(s) if s._p.IsPlaying then s._p.IsPlaying, s._p.IsPaused = false, true end end
+function METH.Resume(s) if s._p.IsPaused then s._p.IsPlaying, s._p.IsPaused = true, false end end
 function METH.SetControlPoints(s, l)
 	if #l > 100 then error("SetControlPoints: " .. #l .. " Punkte (höchstens 100)", 2) end
 	s._p.punkte = l
@@ -2008,6 +2030,19 @@ function METH.Raycast(s, von, weg, params)
 		return nil
 	end
 	return { Instance = METH.FindFirstChild(best, M.zielTeil or "Rumpf"), Position = von + r * bt, Normal = -r, Distance = bt }
+end
+
+-- Teile der Karte, die in die Kugel ragen (wie in Roblox nur solche, die ein Strahl auch träfe). Gerechnet mit dem gedrehten Kasten, Walzen und Kugeln auch
+function METH.GetPartBoundsInRadius(s, pos, radius, params)
+	local l = {}
+	for _, w in M.waende() do
+		if not w.sicht or pos.X < w.x0 - radius or pos.X > w.x1 + radius or pos.Y < w.y0 - radius or pos.Y > w.y1 + radius or pos.Z < w.z0 - radius or pos.Z > w.z1 + radius then continue end
+		local t = w.i
+		local q, g = t.CFrame:PointToObjectSpace(pos), t.Size
+		local a, b, c = math.max(0, math.abs(q.X) - g.X / 2), math.max(0, math.abs(q.Y) - g.Y / 2), math.max(0, math.abs(q.Z) - g.Z / 2)
+		if a * a + b * b + c * c <= radius * radius then table.insert(l, t) end
+	end
+	return l
 end
 
 -- Einen Kasten (nur um die Hochachse gedreht) senkrecht nach unten schieben, mehr braucht das Spiel nicht: das Nächste, was darunter liegt.

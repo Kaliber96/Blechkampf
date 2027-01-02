@@ -96,7 +96,7 @@ function WB.neu(w: Werkzeug)
 		local STAHL = p.stahl or STAHL
 		return function()
 			local F, stufe = w.flaeche(), w.stufe()
-			if not nur[F.stoff] or F.y1 < 9.9 or F.x1 - F.x0 < 5 then return end
+			if not nur[F.stoff] or F.y1 < 9.9 or F.x1 - F.x0 < 5 or F.luft < 0.54 then return end -- (sitzt die Platte zu weit vor, stünde das Rohr zu weit ab)
 			-- Was im Weg steht: von, bis und wie weit das Rohr noch hinein muss, damit es daran anliegt (−1: Dort steht nichts in seiner Höhe, es biegt in die Wand ab)
 			local zu: { { number } } = { { F.x1, F.x1, if F.ecke1 then -1 else 0, 0 } }
 			for _, r in F.davor do
