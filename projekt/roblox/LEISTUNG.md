@@ -163,6 +163,15 @@ Ob diese Ziele erreicht sind, weiß vor den Fotos niemand.
 - **Klassik:** Nach der Wahl geht es jetzt etwa 1 bis 2 Sekunden später weiter als früher, dafür ohne Stillstand.
 - **Noch nicht in echtem Roblox angesehen:** das Bild von R-4.15. Die Vergleichsbilder stammen aus dem eigenen Malprogramm. In echtem Studio geprüft ist bisher nur, dass eine Aura beim Umzug auf die neue Figur richtig hängen bleibt.
 
-## 7. Feste Grenzen, damit es so bleibt
+## 7. Bildvergleich auf „Mittel“
+
+Alle 20 Karten, je zwei Blicke aus Spielerhöhe, R-4.14 gegen R-4.15, gemalt mit dem eigenen Malprogramm und Punkt für Punkt verglichen. Ohne Schatten gemalt, weil das Spiel auf „Mittel“ keine Schatten zeichnet:
+
+- Je Blick sind höchstens 0,16 % der Bildpunkte leicht anders und höchstens 0,08 % deutlich.
+- Jedes Kleinteil, das auf „Mittel“ verschwindet, ist mindestens 40 Studs entfernt und höchstens 3 Bildpunkte breit (bei 1.280 mal 720). Lange Drähte und Stangen sind bis 38 Bildpunkte lang, alles über 10 ist dabei dünner als ein Bildpunkt.
+- Malt man mit Schatten, weichen bis zu 5 % der Punkte ab. Das liegt am Malprogramm, es rechnet Schatten bei weniger Teilen anders aus.
+- Nicht im Bild verglichen: Raketenfeld, Zombie-Karte, Lobby, Kampf und Skins, dazu „Niedrig“.
+
+## 8. Feste Grenzen, damit es so bleibt
 
 `tests/leistung.sh` zählt jede Karte, die Lobby und das Raketenfeld auf allen Stufen und wird rot, sobald etwas über seiner Grenze liegt: Teile, Schattenwerfer, Lichter, Teilchen, Durchsichtiges, neue Dinge je gefallenem Roboter, Daten je Spieler. `zmkarte` tut dasselbe für das Sperrwerk, `rundenwechsel` für Matchstart, Kartenwechsel und Speicherreste, `ruckeln` für die Arbeit je Bild und die Anfangsstufe, `leistungstest` für den Test selbst.
