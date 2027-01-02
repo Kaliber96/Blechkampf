@@ -280,6 +280,14 @@ do
 	M.lauf(1.2)
 	pruefe("Kein Zombie jagt ihn noch", z.ki.fussZiel ~= a)
 	pruefe("Der Bildschirm zeigt ihn im Hubschrauber, die Kamera schaut von außen zu", workspace:FindFirstChild("Fluchtgast") ~= nil and FB.sitzt() and cam.CameraType == M.Enum.CameraType.Scriptable)
+	do -- seine Aura: Sie liegt nicht in der Figur, und der Gast im Hubschrauber trägt sie schon
+		a.figur:SetAttribute("Aura", 3)
+		M.lauf(1.5)
+		local da = false
+		for _, r in geladen["client/AuraLeben"].liste do if r.figur == a.figur and r.aura then da = true end end
+		pruefe("Die unsichtbare Figur am Sitz zeigt keine Aura", not da)
+		a.figur:SetAttribute("Aura", nil)
+	end
 	pruefe("Solange andere draußen leben, wartet er", st.phase == "warten")
 	vorTuer(B)
 	flucht(B, "ein")

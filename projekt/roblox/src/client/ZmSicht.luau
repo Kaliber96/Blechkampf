@@ -1,7 +1,7 @@
 --!strict
 -- Zombie-Karte „Sperrwerk“: Einrichtung und Wandschmuck anderer Stockwerke ausblenden, dazu alles, was je nach Grafikstufe zu weit weg ist.
 -- Durch Decken sieht man nicht, gezeichnet würden diese Teile trotzdem. Wände, Böden, Türen, Säulen und Leuchten bleiben immer da.
--- Nur Bild: Zusammenstöße und Schüsse merken davon nichts.
+-- Nur Bild: Zusammenstöße und Schüsse merken davon nichts. (ZmEinbruch.luau bewegt Bretter und Gitter der Eingänge, ihre Sichtbarkeit gehört allein hierher.)
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Leistung = require(script.Parent.Leistung)
@@ -13,15 +13,24 @@ S.STOCK = 11.5 -- so viel darf das Auge höher oder tiefer sein als ein Auge in 
 S.PUFFER = 10
 S.FELD = 24
 S.JE_BILD = 250 -- so viele Teile wechseln höchstens in einem Bild
+S.LESEN = 1200 -- so viele Teile einer neuen Karte werden je Bild eingeordnet
+S.GROB = 1.6 -- Sockelleisten und Türrahmen gehören zum Gesicht eines Raums: Sie bleiben so viel weiter zu sehen
 S.teile, S.aus = 0, 0
 
-local NAMEN: { [string]: boolean } = { Moebel = true, Kiste = true, Zmzier = true, Zmwand = true }
+local NAMEN: { [string]: boolean } = { Moebel = true, Kiste = true, Zmzier = true, Zmwand = true, Einstieg = true } -- „Einstieg“: Bretter, Gitter und Schutt der 110 Zombie-Eingänge, fast 3.000 Teile
+local GROB: { [string]: boolean } = { Sockel = true, Rahmen = true }
 -- Räume, in die man aus anderen Stockwerken hineinsieht: der Hof vom Dach, die Gießerei von der Galerie
 local WEITHIN: { [string]: boolean } = { giess = true, galerie = true }
-type Gruppe = { x: number, y: number, z: number, offen: boolean, teile: { BasePart }, weg: boolean, bei: number }
+type Gruppe = { x: number, y: number, z: number, offen: boolean, grob: boolean, teile: { BasePart }, weg: boolean, bei: number }
 local gruppen: { Gruppe } = {}
+local nachName: { [string]: Gruppe } = {}
+local wo: { [BasePart]: Gruppe } = {} -- in welcher Gruppe steht das Teil …
+local platz: { [BasePart]: number } = {} -- … und an welcher Stelle
 local karte: Instance? = nil
-local gezaehlt, gezaehltAb, dran = -1, 0, 0
+local horcher: { RBXScriptConnection } = {}
+local offen: { Instance } = {} -- noch einzuordnen
+local gelesen, dran, ruhig = 0, 0, 0 -- ruhig: so viele Gruppen hintereinander stimmten schon
+local altAuge, altStufe = Vector3.new(0, -1e6, 0), 0
 
 local function raumVon(p: Vector3): (string?, any)
 	for id, r in ZK.RAEUME do
@@ -36,29 +45,58 @@ local function setze(t: BasePart, weg: boolean)
 		t.LocalTransparencyModifier = 0
 	end
 end
-local function sammeln(k: Instance)
-	for _, g in gruppen do for i = 1, g.bei do setze(g.teile[i], false) end end
-	table.clear(gruppen)
-	S.teile, S.aus, dran = 0, 0, 0
-	local nach: { [string]: Gruppe } = {}
-	local moebel = k:FindFirstChild("ZmMoebel")
-	for _, t in k:GetDescendants() do
-		if not t:IsA("BasePart") or not (NAMEN[t.Name] or (moebel and t:IsDescendantOf(moebel))) then continue end
-		local p = t.Position
-		local id, r = raumVon(p)
-		if not id then continue end
-		local name = id .. " " .. p.X // S.FELD .. " " .. p.Z // S.FELD
-		local g = nach[name]
-		if not g then
-			g = { x = (p.X // S.FELD + 0.5) * S.FELD, y = r.y + 4, z = (p.Z // S.FELD + 0.5) * S.FELD, offen = r.himmel == true or WEITHIN[id] == true, teile = {}, weg = false, bei = 0 }
-			nach[name] = g
-			table.insert(gruppen, g)
-		end
-		table.insert(g.teile, t)
-		S.teile += 1
+local function einordnen(k: Instance, x: Instance)
+	if not x:IsA("BasePart") or wo[x] then return end
+	local t = x :: BasePart
+	local grob = GROB[t.Name] == true
+	if not grob and not NAMEN[t.Name] then
+		local moebel = k:FindFirstChild("ZmMoebel")
+		if not moebel or not t:IsDescendantOf(moebel) then return end
 	end
+	local p = t.Position
+	local id, r = raumVon(p)
+	if not id then return end
+	local name = id .. " " .. p.X // S.FELD .. " " .. p.Z // S.FELD .. (if grob then " g" else "")
+	local g = nachName[name]
+	if not g then
+		g = { x = (p.X // S.FELD + 0.5) * S.FELD, y = r.y + 4, z = (p.Z // S.FELD + 0.5) * S.FELD, offen = r.himmel == true or WEITHIN[id] == true, grob = grob, teile = {}, weg = false, bei = 0 }
+		nachName[name] = g
+		table.insert(gruppen, g)
+	end
+	table.insert(g.teile, t)
+	wo[t], platz[t] = g, #g.teile
+	S.teile += 1
+	ruhig = 0
+end
+-- Die ersten „bei“ Teile einer Gruppe sind ausgeblendet: Die Lücke füllt das letzte davon, dessen Lücke das letzte überhaupt
+local function austragen(x: Instance)
+	local t = x :: BasePart
+	local g, i = wo[t], platz[t]
+	if not g or not i then return end
+	if i <= g.bei then
+		setze(t, false)
+		local l = g.teile[g.bei]
+		g.teile[i], platz[l] = l, i
+		i = g.bei
+		g.bei -= 1
+		S.aus -= 1
+	end
+	local n = #g.teile
+	if i < n then -- war es das letzte, gibt es keine Lücke (und „l“ steht schon auf seinem neuen Platz)
+		local l = g.teile[n]
+		g.teile[i], platz[l] = l, i
+	end
+	g.teile[n] = nil
+	wo[t], platz[t] = nil, nil
+	S.teile -= 1
+end
+local function vergessen()
+	for _, h in horcher do h:Disconnect() end
+	for _, l in { horcher, gruppen, nachName, wo, platz, offen } :: { any } do table.clear(l) end
+	karte, S.teile, S.aus, gelesen, dran, ruhig = nil, 0, 0, 0, 0, 0
 end
 local function soll(g: Gruppe, auge: Vector3, weit: number): boolean
+	if g.grob then weit *= S.GROB end
 	local mehr = if g.weg then 0 else S.PUFFER -- weg ist es erst ein Stück hinter der Grenze, zurück kommt es schon an der Grenze
 	local dx, dz = math.max(0, math.abs(auge.X - g.x) - S.FELD / 2), math.max(0, math.abs(auge.Z - g.z) - S.FELD / 2)
 	if math.sqrt(dx * dx + dz * dz) > weit + mehr then return true end
@@ -68,36 +106,42 @@ end
 function S.pruefen(alle: boolean?)
 	local k = workspace:FindFirstChild("Karte")
 	if not k or not k:GetAttribute("Ebenen") or k:GetAttribute("Feld") then
-		if karte then
-			karte = nil
-			table.clear(gruppen)
-			S.teile, S.aus = 0, 0
-		end
+		if karte then vergessen() end
 		return
 	end
-	-- Die Karte kommt in Häppchen an, und die Zufallskiste zieht um: neu einsammeln, wenn sich die Zahl der Teile geändert hat
-	local jetzt = os.clock()
-	if k ~= karte or jetzt > gezaehltAb or alle then
-		gezaehltAb = jetzt + 2
-		local zahl = #k:GetChildren()
-		for _, n in { "Zierde", "ZmMoebel" } do
-			local o = k:FindFirstChild(n)
-			if o then zahl += #o:GetDescendants() end
+	if k ~= karte then
+		-- Einmal alles einordnen, in Häppchen. Danach meldet die Karte selbst, was kommt (Zufallskiste, Nachzügler) und geht: Früher wurde alle zwei Sekunden
+		-- nachgezählt, 22.000 Dinge in einem Bild
+		vergessen()
+		karte = k
+		offen = k:GetDescendants()
+		table.insert(horcher, k.DescendantAdded:Connect(function(t: Instance) einordnen(k, t) end))
+		table.insert(horcher, k.DescendantRemoving:Connect(austragen))
+	end
+	if gelesen < #offen then
+		local bis = if alle then #offen else math.min(#offen, gelesen + S.LESEN)
+		for i = gelesen + 1, bis do
+			if offen[i]:IsDescendantOf(k) then einordnen(k, offen[i]) end
 		end
-		if k ~= karte or zahl ~= gezaehlt then
-			karte, gezaehlt = k, zahl
-			sammeln(k)
+		gelesen = bis
+		if gelesen >= #offen then
+			table.clear(offen)
+			gelesen = 0
 		end
 	end
 	local cam = workspace.CurrentCamera
 	if not cam or #gruppen == 0 then return end
-	local auge = cam.CFrame.Position
-	local weit = S.WEIT[math.clamp(Leistung.stufe, 1, 3)]
+	local auge, stufe = cam.CFrame.Position, math.clamp(Leistung.stufe, 1, 3)
+	if alle or stufe ~= altStufe or (auge - altAuge).Magnitude > 0.7 then ruhig, altAuge, altStufe = 0, auge, stufe end
+	local weit = S.WEIT[stufe]
 	local rest = if alle then math.huge else S.JE_BILD
-	for _ = 1, #gruppen do
+	-- Jede Gruppe kommt alle fünf Bilder dran; steht die Kamera und stimmt alles, gar keine
+	for _ = 1, if alle then #gruppen else math.ceil(#gruppen / 5) do
+		if ruhig >= #gruppen then return end
 		dran = dran % #gruppen + 1
 		local g = gruppen[dran]
 		g.weg = soll(g, auge, weit)
+		ruhig += 1
 		while g.weg and g.bei < #g.teile and rest > 0 do
 			g.bei += 1
 			setze(g.teile[g.bei], true)
@@ -110,7 +154,10 @@ function S.pruefen(alle: boolean?)
 			rest -= 1
 			S.aus -= 1
 		end
-		if rest <= 0 then return end
+		if rest <= 0 then
+			ruhig, dran = 0, dran - 1 -- diese Gruppe ist noch nicht fertig: Im nächsten Bild geht es mit ihr weiter
+			return
+		end
 	end
 end
 function S.start()

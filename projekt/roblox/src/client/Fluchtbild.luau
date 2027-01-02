@@ -11,6 +11,7 @@ local Netz = require(RS.Shared.Netz)
 local Hubbau = require(script.Parent.Hubbau)
 local FX = require(script.Parent.Bosseffekt)
 local Ansage = require(script.Parent.Ansage)
+local AuraLeben = require(script.Parent.AuraLeben)
 local Glas = require(script.Parent.Glas)
 local Hud = require(script.Parent.Hud)
 local Lack = require(RS.Shared.Lack)
@@ -323,6 +324,7 @@ local function figurenVerstecken(jetzt: number)
 		local sp = Players:GetPlayerByUserId(s.uid)
 		local c = sp and sp.Character
 		if not c or not (alle or sp == spieler) then continue end
+		AuraLeben.verbergen(c) -- sie liegt nicht in der Figur, und der Gast trägt seine eigene
 		for _, t in c:GetDescendants() do
 			if t:IsA("BasePart") then
 				if t.LocalTransparencyModifier ~= 1 then t.LocalTransparencyModifier = 1 end

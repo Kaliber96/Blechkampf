@@ -36,7 +36,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.14 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.15 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -69,7 +69,7 @@ local Stand = Netz.holen("Stand")
 local Meldung = Netz.holen("Meldung")
 local Z = {
 	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
-	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, dran = {} :: { [any]: boolean }, neu = {} :: { [any]: boolean }, sieger = nil :: any, umbau = false },
+	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, dran = {} :: { [any]: boolean }, neu = {} :: { [any]: boolean }, sieger = nil :: any, umbau = false, tauschBis = 0 }, mitte = nil :: { number }?,
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
 	zmBoss = nil :: any, podest = nil :: { any }?, top = nil :: { any }?,
@@ -209,7 +209,7 @@ local function senden(nur: Player?)
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = Regelwerk.ziel(MODI[Z.modus].ziel), stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = if pause then Z.wahl else {}, stimmen = if pause then stimmenZahl() else {}, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest, top = Z.top,
 		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp), zahl = #Zombies.zustand.bosse } else nil,
-		runde = Z.runde, zombies = zomb + Z.zmOffen + #Zombies.zustand.kommen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
+		runde = Z.runde, zombies = zomb + Z.zmOffen + #Zombies.zustand.kommen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else Z.mitte or { 100, 60 },
 		regeln = Regelwerk.kurz(), -- was in dieser Runde anders ist als sonst
 		pause = nil :: any,
 		serie = if Z.serie then { nr = Z.serie.nr, von = Z.serie.von } else nil,
@@ -503,8 +503,8 @@ local function neulingBots(m: number): number
 	return n
 end
 
--- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind
-local function botsAnpassen()
+-- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind (hoechstens: nur so viele auf einmal dazu; dann geht es mit dem nächsten Aufruf weiter)
+local function botsAnpassen(hoechstens: number?)
 	if Z.phase ~= "spiel" or Z.modus == "zm" then return end
 	if Z.modus == "kl" and Z.runde > 0 and not Z.kl.umbau then return end -- Klassik: nur zwischen den Runden
 	local m, bots = 0, {}
@@ -535,9 +535,12 @@ local function botsAnpassen()
 		end
 		kaempferWeg(table.remove(bots, i))
 	end
+	local neu = 0
 	while #bots < soll do
+		if hoechstens and neu >= hoechstens then return end
 		botDazu(if teamModus() then kleineresTeam() else nil)
 		table.insert(bots, Kampf.liste[#Kampf.liste])
+		neu += 1
 	end
 	-- Gehen Menschen aus einem Team, steht ein Bot für Neulinge manchmal im größeren: Er wechselt hinüber, bis beide gleich groß sind
 	if teamModus() and BOTS_NEULING.arten[Z.modus] then
@@ -603,8 +606,10 @@ local function klRundeStart()
 	Kampf.minenWeg()
 	Zusatz.ruf("runde", Z.runde)
 	Kampf.laeuft = true
-	for _, k in table.clone(Kampf.liste) do
-		if not k.lebt then hinstellen(k) end
+	-- je Bild eine Figur: Acht auf einmal sind fast 2.000 Teile (wer zuerst steht, ist noch geschützt)
+	for i, k in table.clone(Kampf.liste) do
+		if i > 1 then task.wait() end
+		if not k.lebt and table.find(Kampf.liste, k) then hinstellen(k) end
 	end
 end
 
@@ -657,7 +662,16 @@ local function klSchritt(): string?
 			k.lebt = false
 			klAnbieten(k, if k == kl.sieger then 3 else 4)
 		end
+		-- Jede Runde eine andere der normal großen Karten
+		local karte: any = Regelwerk.festeKarte() or Zusatz.ruf("karte", Z.runde + 1)
+		if not karte or not D.KARTEN[karte] then
+			repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
+		end
+		kl.tauschBis = 0
+		if Karten.aktuell then Z.mitte = { Karten.aktuell.w, Karten.aktuell.h } end
+		Z.karte = karte
 		senden()
+		Karten.naechste(karte)
 	elseif kl.phase == "wahl" then
 		local offen, warten = false, 0
 		for k in kl.angebot do
@@ -673,15 +687,17 @@ local function klSchritt(): string?
 		end
 		-- Hat mindestens die Hälfte gewählt, bleiben den anderen noch 8 s
 		if warten > 0 and warten * 2 <= #menschen() then kl.bis = math.min(kl.bis, jetzt + 8) end
-		if offen and jetzt < kl.bis then return nil end
+		if offen and jetzt < kl.bis and kl.tauschBis == 0 then return nil end -- (die alte Karte geht schon: jetzt wartet niemand mehr)
 		for k in table.clone(kl.angebot) do klNehmen(k, 1) end -- Zeit um: die erste Karte
-		-- Jede Runde eine andere der normal großen Karten
-		local karte: any = Regelwerk.festeKarte() or Zusatz.ruf("karte", Z.runde + 1)
-		if not karte or not D.KARTEN[karte] then
-			repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
+		-- Die nächste Karte entsteht seit dem Anfang der Wahl (Karten.naechste); jetzt tauscht sie in wenigen Bildern mit der alten
+		if kl.tauschBis == 0 then
+			kl.tauschBis = jetzt + 5
+			Karten.wechseln()
+			return nil
 		end
-		Z.karte = karte
-		Karten.bauen(karte, nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler zwischen den Runden)
+		if not Karten.bereit(Z.karte) and Karten.baut() and jetzt < kl.tauschBis then return nil end
+		kl.tauschBis = 0
+		Karten.bauen(Z.karte, nil, true) -- steht sie schon, wird nur noch umgeschaltet
 		kl.umbau = true
 		botsAnpassen()
 		kl.umbau = false
@@ -981,12 +997,22 @@ local function matchStart(wahl: any)
 	if teamModus() then
 		if Regelwerk.wert("teams") == "zufall" then mischen(da) else nachKoennen(da) end
 	end
-	for _, sp in da do spielerDazu(sp) end
+	-- Je Bild eine Figur, zuerst die Menschen: Acht auf einmal sind fast 2.000 Teile, die jeder Rechner in einem einzigen Bild bekäme (so lange hielt es an)
+	for i, sp in da do
+		if i > 1 then task.wait() end
+		if sp.Parent then spielerDazu(sp) end
+	end
+	for _ = 1, 16 do
+		local vorher = #Kampf.liste
+		if vorher > 0 then task.wait() end
+		botsAnpassen(1)
+		if #Kampf.liste <= vorher then break end
+	end
 	botsAnpassen()
 	if Z.modus == "kl" then
 		Kampf.minenWeg()
 		Z.runde = 1
-		Z.kl = { phase = "kampf", bis = os.clock() + Regelwerk.sek(KL_RUNDE_SEK), angebot = {}, dran = {}, neu = {}, sieger = nil, umbau = false }
+		Z.kl = { phase = "kampf", bis = os.clock() + Regelwerk.sek(KL_RUNDE_SEK), angebot = {}, dran = {}, neu = {}, sieger = nil, umbau = false, tauschBis = 0 }
 	end
 	Zusatz.ruf("los")
 	senden()
@@ -1307,6 +1333,16 @@ Ladenstand.rest = function(): number return if Z.wartet then math.huge else Z.bi
 
 -- Film drehen (Besitzer-Menü). Allein auf dem Server startet das gewünschte Match sofort; sind andere da, sieht der Besitzer nur ihrem zu.
 local filmStart: string? = nil
+-- Leistungstest (Besitzer-Menü): immer dieselben Karten, damit sich Geräte vergleichen lassen
+type Messplatz = { name: string, modus: string, karte: number, regeln: any }
+local MESSPLATZ: { [string]: Messplatz } = {
+	stadt = { name = "Großstadt", modus = "dm", karte = 15 },
+	neon = { name = "Neonkreuzung", modus = "dm", karte = 2 },
+	tempel = { name = "Tempelhof", modus = "dm", karte = 3 },
+	rakete = { name = "Raketenfeld", modus = "rk", karte = 1 },
+	zombie = { name = "Sperrwerk, Welle 20", modus = "zm", karte = 1, regeln = { startWelle = 20 } },
+}
+local messStart: Messplatz? = nil
 Besitzer.filmen = function(sp: any, modus: string?): string
 	if not modus then
 		filmStart = nil
@@ -1333,6 +1369,32 @@ Besitzer.filmen = function(sp: any, modus: string?): string
 	return "Film ab! Schließ das Menü, du siehst den anderen zu."
 end
 
+Besitzer.messfahrt = function(sp: any, platz: string?): (string, boolean)
+	if not platz then
+		messStart = nil
+		if sp:GetAttribute("Messen") == nil then return "Es läuft gerade kein Leistungstest.", false end
+		sp:SetAttribute("Messen", nil)
+		if Z.phase ~= "spiel" then return "Leistungstest beendet.", true end
+		if #Players:GetPlayers() > 1 then -- inzwischen ist jemand dazugekommen: Sein Match geht weiter
+			local k = Kampf.von(sp)
+			if k then k.schutzBis, k.schutzFest = os.clock() + 3, nil end
+			if filmt(sp) then
+				sp:SetAttribute("Film", nil)
+				spielerDazu(sp)
+				botsAnpassen()
+				senden(sp)
+			end
+			return "Leistungstest beendet. Das Match läuft für die anderen weiter.", true
+		end
+		matchEnde()
+		return "Leistungstest beendet. Gleich bist du wieder in der Lobby.", true
+	end
+	if #Players:GetPlayers() > 1 then return "Den Leistungstest gibt es nur, wenn du allein auf dem Server bist.", false end
+	if Z.phase ~= "pause" then return "Der Leistungstest startet in der Lobby. Warte auf das Ende des Matches.", false end
+	messStart = MESSPLATZ[platz]
+	return if platz == "zombie" then "Leistungstest: Schließ das Menü. Er dauert rund 100 Sekunden, danach kommt die Tafel." else "Leistungstest: Schließ das Menü. Er dauert rund 70 Sekunden, danach kommt die Tafel.", true
+end
+
 Players.PlayerAdded:Connect(function(sp: any)
 	Spielstand.laden(sp)
 	if not sp.Parent or not Privat.dazu(sp) then return end
@@ -1355,7 +1417,7 @@ Players.PlayerRemoving:Connect(function(sp: any)
 	Z.stimmen[sp], Z.wunsch[sp] = nil, nil
 	Z.ergebnis[sp] = nil
 	Freunde.weg(sp)
-	task.defer(botsAnpassen)
+	task.defer(function() botsAnpassen() end)
 end)
 
 Spielstand.start()
@@ -1419,8 +1481,20 @@ task.spawn(function()
 			if Pause.an() then return end
 			jetzt = os.clock()
 			untaetigePruefen()
-			if Z.phase == "pause" and not filmStart then Serie.vorbauen() end
-			if Z.phase == "pause" and filmStart then
+			if Z.phase == "pause" and not filmStart and not messStart then Serie.vorbauen() end
+			if Z.phase == "pause" and messStart then
+				local m: Messplatz = messStart :: Messplatz
+				messStart = nil
+				local ich: any = Players:GetPlayers()[1]
+				if ich then
+					local eigen = m.modus == "rk" or m.modus == "zm" -- dort geht es nicht ohne eigenen Roboter: Er steht geschützt herum
+					if not eigen then ich:SetAttribute("Film", true) end
+					matchStart({ modus = m.modus, karte = m.karte, regeln = m.regeln, privat = m.regeln ~= nil })
+					local k = if eigen then Kampf.von(ich) else nil
+					if k then k.schutzBis, k.schutzFest = math.huge, math.huge end
+					ich:SetAttribute("Messen", m.name)
+				end
+			elseif Z.phase == "pause" and filmStart then
 				local m = filmStart
 				filmStart = nil
 				local nr
@@ -1528,6 +1602,7 @@ task.spawn(function()
 			elseif Z.phase == "ende" then
 				if jetzt >= Z.bis then
 					filmAus() -- ein Film dauert ein Match
+					for _, sp in Players:GetPlayers() do sp:SetAttribute("Messen", nil) end
 					Zusatz.weg()
 					Kampf.alleWeg()
 					Raketen.abbauen()

@@ -24,6 +24,7 @@ B.WERTE = {
 	level = { 1, 25, 50, 100 },
 	kisten = F.KISTEN_ARTEN,
 	film = { "tdm", "kl", "dm", "aus" },
+	messen = { "stadt", "neon", "tempel", "rakete", "zombie", "aus" },
 } :: { [string]: { any } }
 B.KISTEN = 10 -- so viele Kisten je Tipp
 
@@ -119,6 +120,13 @@ B.filmen = nil :: ((sp: any, modus: string?) -> string)?
 function B.film(sp: any, wert: any): (string?, boolean)
 	if not erlaubt("film", wert) or not B.filmen then return nil, false end
 	return (B.filmen :: any)(sp, if wert == "aus" then nil else wert), true
+end
+
+-- Leistungstest: ein Match auf einer festen Karte, die Messung und die Tafel macht das Gerät des Besitzers (client/Leistungstest.luau).
+B.messfahrt = nil :: ((sp: any, platz: string?) -> (string, boolean))?
+function B.messen(sp: any, wert: any): (string?, boolean)
+	if not erlaubt("messen", wert) or not B.messfahrt then return nil, false end
+	return (B.messfahrt :: any)(sp, if wert == "aus" then nil else wert)
 end
 
 -- Einen Befehl ausführen. neu() = leerer Stand, flicken(p) = Stand prüfen und ergänzen (beides aus Spielstand.luau).

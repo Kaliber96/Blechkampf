@@ -1626,7 +1626,7 @@ end
 
 -- ---------- in der Spielwelt ----------
 -- bild(Zeit, Schritt, so viele Studs ist der Träger geduckt, so hoch sind seine Sohlen über dem Boden); offen() = so viele Zeichnungen sind noch nicht fertig gemalt (bild() malt sie nach und nach)
-export type Aura = { heben: (number) -> (), ordner: Folder, bild: (number, number, number?, number?) -> (), licht: { any }, anzahl: number, schichten: number, teilchen: number, sichtbar: (boolean) -> (), offen: () -> number }
+export type Aura = { umziehen: (Model) -> boolean, heben: (number) -> (), ordner: Folder, bild: (number, number, number?, number?) -> (), licht: { any }, anzahl: number, schichten: number, teilchen: number, sichtbar: (boolean) -> (), offen: () -> number }
 function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local alt = figur:FindFirstChild("AuraBild")
 	if alt then alt:Destroy() end
@@ -1635,6 +1635,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local wurzel = figur.PrimaryPart or figur:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not x or not bau or not wurzel then return nil end
 	local kern0: BasePart = wurzel
+	local zuletzt = wurzel.CFrame
 	stufe = clamp(stufe, 1, 3)
 	local ordner = Instance.new("Folder")
 	ordner.Name = "AuraBild"
@@ -2044,8 +2045,34 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	bild(nr * 1.37, 0)
 	seit = nil
 	ordner.Parent = figur
-	return { ordner = ordner, licht = lichter, anzahl = w.anzahl, schichten = schichten, teilchen = teilchen,
+	-- Umzug auf eine neue Figur gleicher Größe: Jede Wiederkehr baute sonst bis zu 1.200 Instanzen neu. Alles hängt an der Wurzel der alten Figur: mitnehmen und dort neu anhängen
+	local function umziehen(neu: Model): boolean
+		local w2 = neu.PrimaryPart or neu:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not w2 then return false end
+		local vorige = neu:FindFirstChild("AuraBild")
+		if vorige and vorige ~= ordner then vorige:Destroy() end
+		local weg = w2.CFrame * zuletzt:Inverse()
+		for _, p in ordner:GetChildren() do
+			if p:IsA("BasePart") then
+				p.CFrame = weg * p.CFrame
+				for _, j in p:GetChildren() do
+					if (j:IsA("Weld") or j:IsA("Motor6D")) and (j.Part0 == kern0 or j.Part0 == nil) then j.Part0 = w2 end
+				end
+			elseif p:IsA("Highlight") then
+				p.Adornee = neu
+			end
+		end
+		kern0, zuletzt = w2, w2.CFrame
+		seit = nil -- wächst wie beim ersten Mal aus der Mitte heraus
+		for _, e in schalter do
+			if e:IsA("Trail") or e:IsA("ParticleEmitter") then e:Clear() end -- kein Band quer durch die Karte
+		end
+		ordner.Parent = neu
+		return true
+	end
+	return { umziehen = umziehen, ordner = ordner, licht = lichter, anzahl = w.anzahl, schichten = schichten, teilchen = teilchen,
 		bild = function(t: number, dt: number, geduckt: number?, hub: number?)
+			zuletzt = kern0.CFrame
 			ducken(geduckt or 0, hub or 0)
 			bild(t, dt)
 			verblassen(hub or 0, dt)
@@ -92068,6 +92095,7 @@ B.WERTE = {
 	level = { 1, 25, 50, 100 },
 	kisten = F.KISTEN_ARTEN,
 	film = { "tdm", "kl", "dm", "aus" },
+	messen = { "stadt", "neon", "tempel", "rakete", "zombie", "aus" },
 } :: { [string]: { any } }
 B.KISTEN = 10 -- so viele Kisten je Tipp
 
@@ -92163,6 +92191,13 @@ B.filmen = nil :: ((sp: any, modus: string?) -> string)?
 function B.film(sp: any, wert: any): (string?, boolean)
 	if not erlaubt("film", wert) or not B.filmen then return nil, false end
 	return (B.filmen :: any)(sp, if wert == "aus" then nil else wert), true
+end
+
+-- Leistungstest: ein Match auf einer festen Karte, die Messung und die Tafel macht das Gerät des Besitzers (client/Leistungstest.luau).
+B.messfahrt = nil :: ((sp: any, platz: string?) -> (string, boolean))?
+function B.messen(sp: any, wert: any): (string?, boolean)
+	if not erlaubt("messen", wert) or not B.messfahrt then return nil, false end
+	return (B.messfahrt :: any)(sp, if wert == "aus" then nil else wert)
 end
 
 -- Einen Befehl ausführen. neu() = leerer Stand, flicken(p) = Stand prüfen und ergänzen (beides aus Spielstand.luau).
@@ -100549,9 +100584,9 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 			local vorbild = groesstes.teil :: BasePart
 			local f = h.form
 			koerperBauen(ziel, f, vorbild.Color, vorbild.Material)
-			table.insert(alle, f)
 			local ohne = table.clone(f)
-			ohne.teil = nil -- sonst bliebe die alte Karte im Speicher
+			ohne.teil = nil -- sonst bliebe die alte Karte im Speicher (die Liste hängt am Plan der Karte, und den gibt es für immer)
+			table.insert(alle, ohne)
 			table.insert(merk.koerper, { form = ohne, farbe = vorbild.Color, stoff = vorbild.Material })
 			-- Kennzeichen: Wo sähe man auf „Niedrig“ nichts mehr? Das Teil, das die meisten solcher Stellen belegt, bleibt; dann das nächste
 			local gross = table.clone(f)
@@ -106513,8 +106548,9 @@ local sperren: { BasePart } = {}
 -- während der Start herunterläuft (die Halle steht 4000 Studs daneben): K.vorbereiten baut in Häppchen und stellt sie als „Vorkarte“ hin, auch das in
 -- Häppchen; K.bauen schaltet sie dann nur noch um. Kommt es anders (andere Spielart gewinnt), wird sie verworfen.
 K.JE_BILD = 0.006 -- so viele Sekunden je Bild
-type Vorab = { nr: number, karte: any, los: boolean, bereit: boolean, ord: Instance?, m: any }
+type Vorab = { nr: number, karte: any, runde: boolean, los: boolean, bereit: boolean, ord: Instance?, m: any }
 local vorab: Vorab? = nil
+local vorige: Instance? = nil -- Klassik: die Karte der letzten Runde; sie bleibt stehen, bis die nächste fertig im Speicher liegt (K.naechste)
 local misslungen = "" -- diese Karte ging voraus nicht: nicht viermal je Sekunde noch einmal versuchen, sie entsteht dann beim Start
 local rohbau: (nr: number, karte: any?, sanft: boolean?) -> any
 local raeumen: () -> ()
@@ -106536,7 +106572,7 @@ function K.vorbereiten(nr: number, karte: any?)
 	local alt = vorab
 	if alt and alt.nr == nr and alt.karte == karte then return end
 	K.verwerfen()
-	local v: Vorab = { nr = nr, karte = karte, los = false, bereit = false, ord = nil, m = nil }
+	local v: Vorab = { nr = nr, karte = karte, runde = vorige ~= nil, los = false, bereit = false, ord = nil, m = nil }
 	vorab = v
 	Takt.neu(function() v.m = rohbau(nr, karte, true) end)
 	task.spawn(function()
@@ -106558,9 +106594,13 @@ function K.bereit(nr: number, karte: any?): boolean
 end
 -- Im Vorausbau: das Fertige Stück für Stück in die Welt stellen, dann auf den Start warten
 local HAPPEN = 60 -- Teile je Bild
+K.RUNDE = 200 -- … und zwischen zwei Runden Klassik: Dort warten alle darauf
+local alt: Instance? = nil -- die Karte von eben, während sie Stück für Stück verschwindet
 local function hinstellen(ord: Instance, deko: Instance): boolean
 	local v = vorab
 	if not v then return false end
+	local function steht(): boolean return vorige ~= nil or (alt ~= nil and (alt :: Instance).Parent ~= nil) end
+	while steht() and not v.los do coroutine.yield() end -- beide stünden sonst ineinander
 	v.ord = ord
 	ord.Name = "Vorkarte"
 	local lager = Instance.new("Model")
@@ -106577,7 +106617,7 @@ local function hinstellen(ord: Instance, deko: Instance): boolean
 	for _, q in teile do
 		q[1].Parent = q[2]
 		n += 1 + #q[1]:GetDescendants()
-		if n >= HAPPEN then
+		if n >= (if v.runde then K.RUNDE else HAPPEN) then
 			n = 0
 			Takt.bild()
 		end
@@ -106589,8 +106629,11 @@ local function hinstellen(ord: Instance, deko: Instance): boolean
 	return true
 end
 
-local alt: Instance? = nil -- die Karte von eben, während sie Stück für Stück verschwindet
 raeumen = function()
+	if vorige and not imVorbau() then
+		vorige:Destroy()
+		vorige = nil
+	end
 	if alt then
 		alt:Destroy()
 		alt = nil
@@ -106608,8 +106651,9 @@ end
 K.WEG = 40 -- so viele Teile verschwinden je Bild
 -- sanft: in Häppchen (nach dem Match, wenn alle in die Halle gehen); sonst sofort
 function K.abbauen(sanft: boolean?)
+	local o = K.ordner or vorige
+	vorige = nil
 	K.verwerfen()
-	local o = K.ordner
 	if sanft and o then
 		K.ordner = nil
 		raeumen()
@@ -106619,6 +106663,26 @@ function K.abbauen(sanft: boolean?)
 	else
 		raeumen()
 	end
+end
+
+-- Klassik: Während alle ihre Fähigkeit aussuchen, entsteht die Karte der nächsten Runde im Speicher. Die alte bleibt so lange stehen (niemand läuft mehr darauf).
+-- In einem Stück gebaut stand nach jeder Runde alles rund 0,8 Sekunden still.
+K.WECHSEL = 240 -- so viele Teile der alten verschwinden dann je Bild: Der Wechsel selbst soll kurz sein
+function K.naechste(nr: number)
+	local o = K.ordner
+	if not o or ZmWege.an or RkWege.an or vorab then return end
+	K.ordner, K.aktuell = nil, nil
+	vorige = o -- vor dem Bauen merken: Das erste Häppchen läuft sofort
+	K.vorbereiten(nr)
+end
+-- Alle haben gewählt: die alte weg, die neue hin. Danach K.bereit abwarten und K.bauen rufen
+function K.wechseln()
+	local o = vorige
+	if not o then return end
+	vorige = nil
+	o.Name = "KarteAlt"
+	alt = o
+	Takt.abreissen(o, K.WECHSEL, function() return alt == o end)
 end
 
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
@@ -107567,13 +107631,15 @@ rohbau = function(nr: number, karte: any?, sanft: boolean?): any
 	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
 	local alle = ord:GetDescendants()
 	netzBauen(m)
-	local steht = imVorbau() and hinstellen(ord, deko)
+	local vorbau = imVorbau()
 	local lager: Model? = nil
-	if sanft and not steht then
+	-- Die Zierde kommt nach, wenn schon gespielt wird: ohne Vorausbau und zwischen zwei Runden Klassik (dort soll niemand auf die letzte Blume warten)
+	if sanft and (not vorbau or vorab and vorab.runde) then
 		local l = Instance.new("Model")
 		for _, t in deko:GetChildren() do t.Parent = l end
 		lager = l
 	end
+	local steht = vorbau and hinstellen(ord, deko)
 	licht(th, m.th)
 	if not steht then ord.Parent = workspace end
 	K.ordner = ord
@@ -109184,7 +109250,7 @@ function M.stand(k: any, _sp: Player): any
 	if kl.phase ~= "kampf" then e.naechste, e.sonder = M.naechste, nil elseif k and kl.angebot[k] then e.naechste = M.naechste end
 	if k then
 		goldPruefen(k)
-		if kl.phase == "wahl" and zweite[k] and not kl.angebot[k] and kl.neu[k] then zweiteKarte(k) end
+		if kl.phase == "wahl" and kl.tauschBis == 0 and zweite[k] and not kl.angebot[k] and kl.neu[k] then zweiteKarte(k) end -- (wird die Karte schon getauscht, gibt M.runde ihm eine gute)
 		local z = k.klRacheZiel
 		if z and z.lebt and k.lebt then e.rache = z.id end
 		if kl.angebot[k] then
@@ -112072,7 +112138,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.14 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.15 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -112105,7 +112171,7 @@ local Stand = Netz.holen("Stand")
 local Meldung = Netz.holen("Meldung")
 local Z = {
 	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
-	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, dran = {} :: { [any]: boolean }, neu = {} :: { [any]: boolean }, sieger = nil :: any, umbau = false },
+	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, dran = {} :: { [any]: boolean }, neu = {} :: { [any]: boolean }, sieger = nil :: any, umbau = false, tauschBis = 0 }, mitte = nil :: { number }?,
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
 	zmBoss = nil :: any, podest = nil :: { any }?, top = nil :: { any }?,
@@ -112245,7 +112311,7 @@ local function senden(nur: Player?)
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = Regelwerk.ziel(MODI[Z.modus].ziel), stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = if pause then Z.wahl else {}, stimmen = if pause then stimmenZahl() else {}, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest, top = Z.top,
 		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp), zahl = #Zombies.zustand.bosse } else nil,
-		runde = Z.runde, zombies = zomb + Z.zmOffen + #Zombies.zustand.kommen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
+		runde = Z.runde, zombies = zomb + Z.zmOffen + #Zombies.zustand.kommen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else Z.mitte or { 100, 60 },
 		regeln = Regelwerk.kurz(), -- was in dieser Runde anders ist als sonst
 		pause = nil :: any,
 		serie = if Z.serie then { nr = Z.serie.nr, von = Z.serie.von } else nil,
@@ -112539,8 +112605,8 @@ local function neulingBots(m: number): number
 	return n
 end
 
--- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind
-local function botsAnpassen()
+-- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind (hoechstens: nur so viele auf einmal dazu; dann geht es mit dem nächsten Aufruf weiter)
+local function botsAnpassen(hoechstens: number?)
 	if Z.phase ~= "spiel" or Z.modus == "zm" then return end
 	if Z.modus == "kl" and Z.runde > 0 and not Z.kl.umbau then return end -- Klassik: nur zwischen den Runden
 	local m, bots = 0, {}
@@ -112571,9 +112637,12 @@ local function botsAnpassen()
 		end
 		kaempferWeg(table.remove(bots, i))
 	end
+	local neu = 0
 	while #bots < soll do
+		if hoechstens and neu >= hoechstens then return end
 		botDazu(if teamModus() then kleineresTeam() else nil)
 		table.insert(bots, Kampf.liste[#Kampf.liste])
+		neu += 1
 	end
 	-- Gehen Menschen aus einem Team, steht ein Bot für Neulinge manchmal im größeren: Er wechselt hinüber, bis beide gleich groß sind
 	if teamModus() and BOTS_NEULING.arten[Z.modus] then
@@ -112639,8 +112708,10 @@ local function klRundeStart()
 	Kampf.minenWeg()
 	Zusatz.ruf("runde", Z.runde)
 	Kampf.laeuft = true
-	for _, k in table.clone(Kampf.liste) do
-		if not k.lebt then hinstellen(k) end
+	-- je Bild eine Figur: Acht auf einmal sind fast 2.000 Teile (wer zuerst steht, ist noch geschützt)
+	for i, k in table.clone(Kampf.liste) do
+		if i > 1 then task.wait() end
+		if not k.lebt and table.find(Kampf.liste, k) then hinstellen(k) end
 	end
 end
 
@@ -112693,7 +112764,16 @@ local function klSchritt(): string?
 			k.lebt = false
 			klAnbieten(k, if k == kl.sieger then 3 else 4)
 		end
+		-- Jede Runde eine andere der normal großen Karten
+		local karte: any = Regelwerk.festeKarte() or Zusatz.ruf("karte", Z.runde + 1)
+		if not karte or not D.KARTEN[karte] then
+			repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
+		end
+		kl.tauschBis = 0
+		if Karten.aktuell then Z.mitte = { Karten.aktuell.w, Karten.aktuell.h } end
+		Z.karte = karte
 		senden()
+		Karten.naechste(karte)
 	elseif kl.phase == "wahl" then
 		local offen, warten = false, 0
 		for k in kl.angebot do
@@ -112709,15 +112789,17 @@ local function klSchritt(): string?
 		end
 		-- Hat mindestens die Hälfte gewählt, bleiben den anderen noch 8 s
 		if warten > 0 and warten * 2 <= #menschen() then kl.bis = math.min(kl.bis, jetzt + 8) end
-		if offen and jetzt < kl.bis then return nil end
+		if offen and jetzt < kl.bis and kl.tauschBis == 0 then return nil end -- (die alte Karte geht schon: jetzt wartet niemand mehr)
 		for k in table.clone(kl.angebot) do klNehmen(k, 1) end -- Zeit um: die erste Karte
-		-- Jede Runde eine andere der normal großen Karten
-		local karte: any = Regelwerk.festeKarte() or Zusatz.ruf("karte", Z.runde + 1)
-		if not karte or not D.KARTEN[karte] then
-			repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
+		-- Die nächste Karte entsteht seit dem Anfang der Wahl (Karten.naechste); jetzt tauscht sie in wenigen Bildern mit der alten
+		if kl.tauschBis == 0 then
+			kl.tauschBis = jetzt + 5
+			Karten.wechseln()
+			return nil
 		end
-		Z.karte = karte
-		Karten.bauen(karte, nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler zwischen den Runden)
+		if not Karten.bereit(Z.karte) and Karten.baut() and jetzt < kl.tauschBis then return nil end
+		kl.tauschBis = 0
+		Karten.bauen(Z.karte, nil, true) -- steht sie schon, wird nur noch umgeschaltet
 		kl.umbau = true
 		botsAnpassen()
 		kl.umbau = false
@@ -113017,12 +113099,22 @@ local function matchStart(wahl: any)
 	if teamModus() then
 		if Regelwerk.wert("teams") == "zufall" then mischen(da) else nachKoennen(da) end
 	end
-	for _, sp in da do spielerDazu(sp) end
+	-- Je Bild eine Figur, zuerst die Menschen: Acht auf einmal sind fast 2.000 Teile, die jeder Rechner in einem einzigen Bild bekäme (so lange hielt es an)
+	for i, sp in da do
+		if i > 1 then task.wait() end
+		if sp.Parent then spielerDazu(sp) end
+	end
+	for _ = 1, 16 do
+		local vorher = #Kampf.liste
+		if vorher > 0 then task.wait() end
+		botsAnpassen(1)
+		if #Kampf.liste <= vorher then break end
+	end
 	botsAnpassen()
 	if Z.modus == "kl" then
 		Kampf.minenWeg()
 		Z.runde = 1
-		Z.kl = { phase = "kampf", bis = os.clock() + Regelwerk.sek(KL_RUNDE_SEK), angebot = {}, dran = {}, neu = {}, sieger = nil, umbau = false }
+		Z.kl = { phase = "kampf", bis = os.clock() + Regelwerk.sek(KL_RUNDE_SEK), angebot = {}, dran = {}, neu = {}, sieger = nil, umbau = false, tauschBis = 0 }
 	end
 	Zusatz.ruf("los")
 	senden()
@@ -113343,6 +113435,16 @@ Ladenstand.rest = function(): number return if Z.wartet then math.huge else Z.bi
 
 -- Film drehen (Besitzer-Menü). Allein auf dem Server startet das gewünschte Match sofort; sind andere da, sieht der Besitzer nur ihrem zu.
 local filmStart: string? = nil
+-- Leistungstest (Besitzer-Menü): immer dieselben Karten, damit sich Geräte vergleichen lassen
+type Messplatz = { name: string, modus: string, karte: number, regeln: any }
+local MESSPLATZ: { [string]: Messplatz } = {
+	stadt = { name = "Großstadt", modus = "dm", karte = 15 },
+	neon = { name = "Neonkreuzung", modus = "dm", karte = 2 },
+	tempel = { name = "Tempelhof", modus = "dm", karte = 3 },
+	rakete = { name = "Raketenfeld", modus = "rk", karte = 1 },
+	zombie = { name = "Sperrwerk, Welle 20", modus = "zm", karte = 1, regeln = { startWelle = 20 } },
+}
+local messStart: Messplatz? = nil
 Besitzer.filmen = function(sp: any, modus: string?): string
 	if not modus then
 		filmStart = nil
@@ -113369,6 +113471,32 @@ Besitzer.filmen = function(sp: any, modus: string?): string
 	return "Film ab! Schließ das Menü, du siehst den anderen zu."
 end
 
+Besitzer.messfahrt = function(sp: any, platz: string?): (string, boolean)
+	if not platz then
+		messStart = nil
+		if sp:GetAttribute("Messen") == nil then return "Es läuft gerade kein Leistungstest.", false end
+		sp:SetAttribute("Messen", nil)
+		if Z.phase ~= "spiel" then return "Leistungstest beendet.", true end
+		if #Players:GetPlayers() > 1 then -- inzwischen ist jemand dazugekommen: Sein Match geht weiter
+			local k = Kampf.von(sp)
+			if k then k.schutzBis, k.schutzFest = os.clock() + 3, nil end
+			if filmt(sp) then
+				sp:SetAttribute("Film", nil)
+				spielerDazu(sp)
+				botsAnpassen()
+				senden(sp)
+			end
+			return "Leistungstest beendet. Das Match läuft für die anderen weiter.", true
+		end
+		matchEnde()
+		return "Leistungstest beendet. Gleich bist du wieder in der Lobby.", true
+	end
+	if #Players:GetPlayers() > 1 then return "Den Leistungstest gibt es nur, wenn du allein auf dem Server bist.", false end
+	if Z.phase ~= "pause" then return "Der Leistungstest startet in der Lobby. Warte auf das Ende des Matches.", false end
+	messStart = MESSPLATZ[platz]
+	return if platz == "zombie" then "Leistungstest: Schließ das Menü. Er dauert rund 100 Sekunden, danach kommt die Tafel." else "Leistungstest: Schließ das Menü. Er dauert rund 70 Sekunden, danach kommt die Tafel.", true
+end
+
 Players.PlayerAdded:Connect(function(sp: any)
 	Spielstand.laden(sp)
 	if not sp.Parent or not Privat.dazu(sp) then return end
@@ -113391,7 +113519,7 @@ Players.PlayerRemoving:Connect(function(sp: any)
 	Z.stimmen[sp], Z.wunsch[sp] = nil, nil
 	Z.ergebnis[sp] = nil
 	Freunde.weg(sp)
-	task.defer(botsAnpassen)
+	task.defer(function() botsAnpassen() end)
 end)
 
 Spielstand.start()
@@ -113455,8 +113583,20 @@ task.spawn(function()
 			if Pause.an() then return end
 			jetzt = os.clock()
 			untaetigePruefen()
-			if Z.phase == "pause" and not filmStart then Serie.vorbauen() end
-			if Z.phase == "pause" and filmStart then
+			if Z.phase == "pause" and not filmStart and not messStart then Serie.vorbauen() end
+			if Z.phase == "pause" and messStart then
+				local m: Messplatz = messStart :: Messplatz
+				messStart = nil
+				local ich: any = Players:GetPlayers()[1]
+				if ich then
+					local eigen = m.modus == "rk" or m.modus == "zm" -- dort geht es nicht ohne eigenen Roboter: Er steht geschützt herum
+					if not eigen then ich:SetAttribute("Film", true) end
+					matchStart({ modus = m.modus, karte = m.karte, regeln = m.regeln, privat = m.regeln ~= nil })
+					local k = if eigen then Kampf.von(ich) else nil
+					if k then k.schutzBis, k.schutzFest = math.huge, math.huge end
+					ich:SetAttribute("Messen", m.name)
+				end
+			elseif Z.phase == "pause" and filmStart then
 				local m = filmStart
 				filmStart = nil
 				local nr
@@ -113564,6 +113704,7 @@ task.spawn(function()
 			elseif Z.phase == "ende" then
 				if jetzt >= Z.bis then
 					filmAus() -- ein Film dauert ein Match
+					for _, sp in Players:GetPlayers() do sp:SetAttribute("Messen", nil) end
 					Zusatz.weg()
 					Kampf.alleWeg()
 					Raketen.abbauen()
@@ -124880,7 +125021,13 @@ function AKTION.besitzer(sp: any, p: any, was: any, wert: any)
 		return
 	end
 	local satz, gut
-	if was == "film" then satz, gut = Besitzer.film(sp, wert) else satz, gut = Besitzer.befehl(p, was, wert, neu, flicken) end
+	if was == "film" then
+		satz, gut = Besitzer.film(sp, wert)
+	elseif was == "messen" then
+		satz, gut = Besitzer.messen(sp, wert)
+	else
+		satz, gut = Besitzer.befehl(p, was, wert, neu, flicken)
+	end
 	if satz then sagen(sp, satz, gut) end
 end
 
@@ -139011,7 +139158,7 @@ L.HOECHSTENS = { 2, 5, 9 } -- so viele gleichzeitig
 L.LICHTER = 3
 L.WARTE = 0.35 -- so viele Sekunden steht eine Figur, ehe ihre Aura gebaut wird
 L.MALZEIT = { 0.0015, 0.002, 0.003 } -- so lange darf je Bild an neuen Zeichnungen gemalt werden (alle Auren zusammen)
-type Rec = { figur: Model, wurzel: BasePart?, nr: number, aura: AuraBild.Aura?, stufe: number, gross: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean, zeit: number, hub: number, regung: any, horcht: RBXScriptConnection? }
+type Rec = { figur: Model, wurzel: BasePart?, nr: number, aura: AuraBild.Aura?, stufe: number, gross: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean, zeit: number, hub: number, regung: any, horcht: RBXScriptConnection?, ausBis: number }
 local liste: { Rec } = {}
 L.liste = liste
 L.bewegt, L.teile = 0, 0 -- so viele Auren und Bauteile im letzten Bild (für die Prüfung)
@@ -139020,11 +139167,56 @@ local function nummer(m: Instance): number
 	local nr = m:GetAttribute("Aura")
 	return if type(nr) == "number" and nr > 0 then nr else 0
 end
-local function ablegen(r: Rec)
-	if r.aura then
-		r.aura.ordner:Destroy()
-		r.aura = nil
+-- Auren zerstörter Roboter und solcher, die gerade zu weit weg sind, warten hier auf die nächste Figur mit derselben Aura (AuraBild: umziehen), statt neu gebaut zu werden
+type Wartende = { aura: AuraBild.Aura, nr: number, stufe: number, gross: number, bis: number }
+local lager: { Wartende } = {}
+L.lager = lager
+L.LAGER = { 1, 3, 6 } -- so viele warten höchstens (je Grafikstufe)
+L.LAGERZEIT = 25 -- Sekunden; wer so lange nicht wiederkommt, dessen Aura geht
+local function aufraeumen(t: number, stufe: number)
+	for i = #lager, 1, -1 do
+		local x = lager[i]
+		if t >= x.bis or x.stufe ~= stufe or i <= #lager - L.LAGER[stufe] then
+			x.aura.ordner:Destroy()
+			table.remove(lager, i)
+		end
 	end
+end
+-- Die Auren liegen in einem eigenen Ordner, nicht in der Figur: Der Server löscht eine zerstörte Figur sofort, und alles darin wäre mit ihr weg
+local heim: Folder? = nil
+local function daheim(): Folder
+	if heim and heim.Parent == workspace then return heim end
+	local h = Instance.new("Folder")
+	h.Name = "Auren"
+	h.Parent = workspace
+	heim = h
+	return h
+end
+-- behalten: Die Aura ist noch gut, nur braucht sie gerade niemand
+local function ablegen(r: Rec, behalten: boolean?)
+	local a = r.aura
+	if not a then return end
+	r.aura = nil
+	if behalten and a.ordner.Parent then
+		if not r.an then a.sichtbar(true) end
+		for _, l in a.licht do l.Enabled = false end
+		a.ordner.Parent = nil
+		table.insert(lager, { aura = a, nr = r.nr, stufe = r.stufe, gross = r.gross, bis = os.clock() + L.LAGERZEIT })
+		aufraeumen(os.clock(), r.stufe)
+	else
+		a.ordner:Destroy()
+	end
+end
+local function ausLager(r: Rec): AuraBild.Aura?
+	for i, x in lager do
+		if x.nr == r.nr and x.stufe == r.stufe and x.gross == r.gross then
+			table.remove(lager, i)
+			if x.aura.umziehen(r.figur) then return x.aura end
+			x.aura.ordner:Destroy()
+			return nil
+		end
+	end
+	return nil
 end
 -- Geht an einer Aura etwas schief, verschwindet nur sie; alle anderen laufen weiter
 local gemeldet: { [number]: boolean } = {}
@@ -139053,7 +139245,7 @@ function gekommen(m: Instance)
 		return
 	end
 	for _, r in liste do if r.figur == m then return end end
-	local r: Rec = { figur = m, wurzel = nil, nr = nummer(m), aura = nil, stufe = 0, gross = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + L.WARTE, nah = false, ich = false, an = true, zeit = os.clock(), hub = 0, regung = nil, horcht = nil }
+	local r: Rec = { figur = m, wurzel = nil, nr = nummer(m), aura = nil, stufe = 0, gross = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + L.WARTE, nah = false, ich = false, an = true, zeit = os.clock(), hub = 0, regung = nil, horcht = nil, ausBis = 0 }
 	table.insert(liste, r)
 	-- In der Lobby wechselt man die Aura, ohne dass der Roboter neu gebaut wird. Kurz warten: Wer wild hin und her schaltet, löst so keinen Neubau nach dem anderen aus
 	r.horcht = m:GetAttributeChangedSignal("Aura"):Connect(function()
@@ -139074,6 +139266,7 @@ local function ordnen(t: number, cam: Camera)
 		local r = liste[i]
 		if not r.figur.Parent then
 			if r.horcht then r.horcht:Disconnect() end
+			ablegen(r, r.stufe == stufe)
 			table.remove(liste, i)
 			continue
 		end
@@ -139084,6 +139277,7 @@ local function ordnen(t: number, cam: Camera)
 		r.rang = if r.aura then r.weit * 0.8 else r.weit -- wer schon eine zeigt, behält seinen Platz: sonst flackert es beim Überholen
 	end
 	table.sort(liste, function(a: Rec, b: Rec) return a.rang < b.rang end)
+	if #lager > 0 then aufraeumen(t, stufe) end
 	local gebaut, traegt, lichter = 0, 0, 0
 	for _, r in liste do
 		-- Wer zerfällt, verliert die Aura sofort: Sie stünde sonst in der leeren Luft
@@ -139092,14 +139286,18 @@ local function ordnen(t: number, cam: Camera)
 		local mass = r.figur:GetAttribute("Mass")
 		local gross = if type(mass) == "number" then mass else 1
 		-- Ich-Sicht: Die Kamera sitzt im eigenen Kopf, bei einem großen Roboter entsprechend höher über der Mitte
-		local soll = r.nr > 0 and lebt and r.wurzel ~= nil and r.weit < L.WEIT[stufe] * (if r.aura then 1.15 else 1) and traegt < math.ceil(L.HOECHSTENS[stufe] * Leistung.je(1, 1, 0.8, 0.6)) and not (r.ich and r.weit < 3 * math.max(1, gross)) and t >= r.fertigAb
+		local soll = r.nr > 0 and lebt and r.wurzel ~= nil and r.weit < L.WEIT[stufe] * (if r.aura then 1.15 else 1) and traegt < math.ceil(L.HOECHSTENS[stufe] * Leistung.je(1, 1, 0.8, 0.6)) and not (r.ich and r.weit < 3 * math.max(1, gross)) and t >= r.fertigAb and t >= r.ausBis
 		if soll then traegt += 1 end
-		if r.aura and (not soll or r.stufe ~= stufe or r.gross ~= gross or not r.aura.ordner.Parent) then ablegen(r) end
+		if r.aura and (not soll or r.stufe ~= stufe or r.gross ~= gross or not r.aura.ordner.Parent) then ablegen(r, r.stufe == stufe and r.gross == gross) end
 		if soll and not r.aura and gebaut < 1 then
 			gebaut += 1 -- eine je Durchgang: kein Ruckler, wenn alle zugleich einsteigen
 			r.stufe, r.gross, r.an, r.zeit = stufe, gross, true, t
-			local gut, a = pcall(AuraBild.anziehen, r.figur, r.nr, stufe)
-			if gut and a then r.aura = a :: AuraBild.Aura elseif gut then r.fertigAb = math.huge else aufgeben(r, a) end -- nil = unbekannte Nummer
+			local gut, a = pcall(ausLager, r)
+			if gut and not a then gut, a = pcall(AuraBild.anziehen, r.figur, r.nr, stufe) end
+			if gut and a then
+				r.aura = a :: AuraBild.Aura
+				(a :: AuraBild.Aura).ordner.Parent = daheim()
+			elseif gut then r.fertigAb = math.huge else aufgeben(r, a) end -- nil = unbekannte Nummer
 		end
 		r.nah = r.weit < (if stufe >= 3 then Leistung.je(40, 32, 26, 20) else 22)
 		local a = r.aura
@@ -139140,6 +139338,15 @@ function L.nachsetzen()
 end
 
 function L.eilt() ordnenAb = 0 end
+-- Diese Figur ist gerade nur ein unsichtbarer Platzhalter (Fluchtbild.luau): eine Sekunde lang ohne Aura. Wer sie länger verstecken will, ruft das immer wieder
+function L.verbergen(figur: Instance)
+	for _, r in liste do if r.figur == figur then r.ausBis = os.clock() + 1 end end
+end
+-- Die Teile ihrer Aura, falls sie gerade eine trägt (Truhenfilm.luau)
+function L.ordnerVon(figur: Instance): Instance?
+	for _, r in liste do if r.figur == figur then return if r.aura then r.aura.ordner else nil end end
+	return nil
+end
 function L.bild(_dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -139169,6 +139376,17 @@ function L.bild(_dt: number)
 	end
 end
 
+-- Eine Figur ist weg: ihre Aura noch im selben Bild einpacken, sonst fiele sie herunter
+local function gegangen(m: Instance)
+	for i, r in liste do
+		if r.figur == m then
+			if r.horcht then r.horcht:Disconnect() end
+			ablegen(r, true)
+			table.remove(liste, i)
+			break
+		end
+	end
+end
 -- Die Denkmäler der Lobby können ebenso eine Aura tragen
 local function halle(l: Instance)
 	if l.Name ~= "Lobby" then return end
@@ -139178,6 +139396,7 @@ local function halle(l: Instance)
 	end
 	for _, m in l:GetChildren() do statue(m) end
 	l.ChildAdded:Connect(statue)
+	l.ChildRemoved:Connect(gegangen)
 end
 function L.start()
 	for _, m in workspace:GetChildren() do
@@ -139189,6 +139408,7 @@ function L.start()
 		halle(m)
 	end)
 	workspace.ChildRemoved:Connect(function(m: Instance)
+		gegangen(m)
 		if not wartet[m] then return end
 		wartet[m]:Disconnect()
 		wartet[m] = nil
@@ -143042,6 +143262,7 @@ local M = {}
 
 local ZEILEN: { { was: string, kopf: string, unter: string, werte: { { t: string, w: any } } } } = {
 	{ was = "film", kopf = "Film drehen", unter = "Bots kämpfen allein, du filmst: Klick = nächster Roboter, M = Menü", werte = { { t = "Teams", w = "tdm" }, { t = "Klassik", w = "kl" }, { t = "Jeder gegen jeden", w = "dm" }, { t = "Aus", w = "aus" } } },
+	{ was = "messen", kopf = "Leistungstest", unter = "fährt 60 s über die Karte und zeigt eine Tafel zum Abfotografieren; nur in der Lobby und allein auf dem Server", werte = { { t = "Großstadt", w = "stadt" }, { t = "Neon", w = "neon" }, { t = "Tempel", w = "tempel" }, { t = "Raketen", w = "rakete" }, { t = "Zombies", w = "zombie" } } },
 	{ was = "coins", kopf = "Coins", unter = "Coins dazugeben", werte = { { t = "+10.000", w = 10000 }, { t = "+100.000", w = 100000 }, { t = "+1.000.000", w = 1000000 } } },
 	{ was = "juwelen", kopf = "Juwelen", unter = "Juwelen dazugeben", werte = { { t = "+100", w = 100 }, { t = "+1.000", w = 1000 }, { t = "+10.000", w = 10000 } } },
 	{ was = "level", kopf = "Level", unter = "auf dieses Level setzen, auch nach unten", werte = { { t = "1", w = 1 }, { t = "25", w = 25 }, { t = "50", w = 50 }, { t = "100", w = 100 } } },
@@ -153862,6 +154083,7 @@ local Netz = require(RS.Shared.Netz)
 local Hubbau = require(script.Parent.Hubbau)
 local FX = require(script.Parent.Bosseffekt)
 local Ansage = require(script.Parent.Ansage)
+local AuraLeben = require(script.Parent.AuraLeben)
 local Glas = require(script.Parent.Glas)
 local Hud = require(script.Parent.Hud)
 local Lack = require(RS.Shared.Lack)
@@ -154174,6 +154396,7 @@ local function figurenVerstecken(jetzt: number)
 		local sp = Players:GetPlayerByUserId(s.uid)
 		local c = sp and sp.Character
 		if not c or not (alle or sp == spieler) then continue end
+		AuraLeben.verbergen(c) -- sie liegt nicht in der Figur, und der Gast trägt seine eigene
 		for _, t in c:GetDescendants() do
 			if t:IsA("BasePart") then
 				if t.LocalTransparencyModifier ~= 1 then t.LocalTransparencyModifier = 1 end
@@ -171346,7 +171569,7 @@ return K
             <string name="Source"><![CDATA[--!strict
 -- Kleine Zierde in der Ferne ausblenden: Schrauben, Fugen, Lämpchen und Rohrschellen, die dort nur noch ein paar Bildpunkte groß sind. Eine Karte hat davon
 -- über tausend, und jedes Teil kostet beim Zeichnen gleich viel, ob groß oder klein.
--- Das geschieht nur als weiche Entlastung für „Auto“ (Leistung.sparen); ohne sie rechnet hier nichts, und alles ist da.
+-- Auf „Mittel“ und „Niedrig“ immer, auf „Hoch“ nur als weiche Entlastung für „Auto“ (Leistung.sparen); sonst rechnet hier auf „Hoch“ nichts, und alles ist da.
 -- Damit nichts aufblitzt: Es zählt der Abstand ganzer Felder der Karte, ausgeblendet wird erst ein Stück hinter der Grenze, und je Bild nur ein paar Teile.
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
@@ -171354,24 +171577,46 @@ local Leistung = require(script.Parent.Leistung)
 local K = {}
 K.FELD = 20 -- Kantenlänge eines Felds in Studs
 K.KLASSEN = { 0.5, 0.9, 1.3 } -- längste Seite; was größer ist, bleibt immer
+K.FEIN = { 0.25, 0.35, 0.45, 0.55, 0.65, 0.8, 1, 1.3 } -- dasselbe für „Mittel“ und „Niedrig“: feiner, damit jedes so früh geht, wie man es darf
 K.WEIT = { 150, 110, 80 } -- je Schritt der Entlastung: So viele Studs weit weg darf ein 1 Stud großes Teil sein (ein halb so großes halb so weit)
+-- „Mittel“ und „Niedrig“: Weg ist, was weniger als etwa 5 Bildpunkte groß wäre (bei 1080 Zeilen; am Handy sind es noch weniger). Gemessen an der Fläche:
+-- Eine Leiste von 0,15 × 4 Studs zählt wie 0,8 × 0,8 – sie wäre dort nur noch ein Strich, dünner als ein Bildpunkt.
+K.WEIT_SPARSAM = 150
 K.MINDESTENS = 45
+K.MINDESTENS_SPARSAM = 36
 K.PUFFER = 12 -- erst so weit hinter der Grenze verschwindet es
 K.JE_BILD = 60 -- so viele Teile ändern sich höchstens in einem Bild
 K.zahl, K.aus = 0, 0 -- bekannte und gerade ausgeblendete Teile (für die Prüfung)
 
 local NAMEN: { [string]: boolean } = { Mauerwerk = true, Hauszier = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true, Anbau = true }
+-- nur auf „Mittel“ und „Niedrig“: Augen, Arme und Fähnchen der Zuschauer (sie bleiben auf ihrem Platz), Zapfen, Blätter, Flecken, Kleinteile der
+-- Spielereien (Spiel) und an den Stellungen im Raketenkrieg (Basis)
+local SPARSAM: { [string]: boolean } = { Augen = true, ArmL = true, ArmR = true, Stock = true, Tuch = true, Eiszapfen = true, Farnwedel = true, Fenster = true, Efeu = true, Russ = true, Bambusblatt = true,
+	Lavaader = true, Fussspur = true, Betonriss = true, Laubblatt = true, Pappkarton = true, Kabelkanal = true, Platte = true, Spiel = true, Basis = true }
 type Gruppe = { x: number, z: number, weit: number, teile: { BasePart }, weg: boolean, bei: number } -- weit: Größe der Klasse; bei: so weit ist der Wechsel gekommen
 local gruppen: { Gruppe } = {}
 local dran = 1
 local woher: { [Instance]: number } = {} -- Ordner → Zahl seiner Kinder beim Einsammeln
 local sammelt = false
 local unsere: { [BasePart]: boolean } = {} -- gerade von hier ausgeblendet
+local nachFlaeche = false -- so wurde zuletzt eingesammelt
+local gesammeltAb = 0 -- und dann
+local function sparsam(): boolean return Leistung.stufe <= 2 end
+-- So weit weg darf ein 1 Stud großes Teil sein; 0 = nichts ausblenden
+local function weite(): number
+	if sparsam() then return K.WEIT_SPARSAM end
+	return if Leistung.sparen > 0 then K.WEIT[math.min(Leistung.sparen, 3)] else 0
+end
+-- Größe eines Teils für die Klassen: längste Seite, auf „Mittel“ und „Niedrig“ die Seite eines gleich großen Quadrats
+local function mass(g: Vector3, flaeche: boolean): number
+	local lang = math.max(g.X, g.Y, g.Z)
+	if not flaeche then return lang end
+	return math.sqrt(lang * (g.X + g.Y + g.Z - lang - math.min(g.X, g.Y, g.Z)))
+end
 
 local function klein(t: Instance): BasePart?
-	if not t:IsA("BasePart") or not NAMEN[t.Name] or t.CanCollide or t.CanQuery or not t.Anchored then return nil end
-	local g = t.Size
-	if math.max(g.X, g.Y, g.Z) >= K.KLASSEN[#K.KLASSEN] or t.Transparency >= 1 or (t.LocalTransparencyModifier ~= 0 and not unsere[t]) then return nil end
+	if not t:IsA("BasePart") or not (NAMEN[t.Name] or sparsam() and SPARSAM[t.Name]) or t.CanCollide or t.CanQuery or not t.Anchored then return nil end
+	if mass(t.Size, sparsam()) >= K.KLASSEN[#K.KLASSEN] or t.Transparency >= 1 or (t.LocalTransparencyModifier ~= 0 and not unsere[t]) then return nil end
 	if t:GetAttribute("Huelle") ~= nil or t:GetAttribute("Basis") ~= nil or #t:GetChildren() > 0 then return nil end -- fest, Teil eines Bauwerks oder Träger von etwas
 	return t
 end
@@ -171379,6 +171624,10 @@ end
 local function ordner(): { Instance }
 	local l = {}
 	for _, n in { "Mauerwerk", "Zierwerk", "Anbau" } do
+		local o = workspace:FindFirstChild(n)
+		if o then table.insert(l, o) end
+	end
+	for _, n in if sparsam() then { "Basenbild", "Spielereien" } else {} do
 		local o = workspace:FindFirstChild(n)
 		if o then table.insert(l, o) end
 	end
@@ -171401,25 +171650,27 @@ end
 
 local function sammeln()
 	sammelt = true
+	local flaeche = sparsam()
+	local klassen = if flaeche then K.FEIN else K.KLASSEN
 	local da = ordner()
 	local zahlen: { [Instance]: number } = {}
 	for _, o in da do zahlen[o] = #o:GetChildren() end
 	local nach: { [string]: Gruppe } = {}
-	local zeit = Leistung.bauzeit(function(): boolean return Leistung.sparen > 0 end)
+	local zeit = Leistung.bauzeit(function(): boolean return weite() > 0 and sparsam() == flaeche end)
 	local zahl = 0
 	for _, o in da do
 		for i, t in o:GetDescendants() do
 			local p = klein(t)
 			if p then
-				local s, ort = p.Size, p.Position
-				local lang = math.max(s.X, s.Y, s.Z)
+				local ort = p.Position
+				local lang = mass(p.Size, flaeche)
 				local art = 1
-				while lang >= K.KLASSEN[art] do art += 1 end
+				while lang >= klassen[art] do art += 1 end
 				local ix, iz = ort.X // K.FELD, ort.Z // K.FELD
 				local name = ix .. " " .. iz .. " " .. art
 				local g = nach[name]
 				if not g then
-					g = { x = (ix + 0.5) * K.FELD, z = (iz + 0.5) * K.FELD, weit = K.KLASSEN[art], teile = {}, weg = false, bei = 0 }
+					g = { x = (ix + 0.5) * K.FELD, z = (iz + 0.5) * K.FELD, weit = klassen[art], teile = {}, weg = false, bei = 0 }
 					nach[name] = g
 				end
 				table.insert(g.teile, p)
@@ -171436,6 +171687,12 @@ local function sammeln()
 			end
 		end
 	end
+	-- was eben noch hierher gehörte und jetzt zu groß ist (andere Stufe, anderes Maß): wieder herzeigen
+	for _, g in nach do for i = 1, g.bei do unsere[g.teile[i]] = nil end end
+	for t in unsere do
+		if t.Parent and t.LocalTransparencyModifier == 1 and not Leistung.verborgen(t) then t.LocalTransparencyModifier = 0 end
+	end
+	nachFlaeche, gesammeltAb = flaeche, os.clock()
 	table.clear(gruppen)
 	table.clear(woher)
 	table.clear(unsere)
@@ -171451,18 +171708,20 @@ end
 
 -- Hat sich etwas geändert (neue Karte, Mauerwerk fertig gebaut)?
 local function veraltet(): boolean
+	if nachFlaeche ~= sparsam() then return true end
 	local n = 0
 	for _, o in ordner() do
 		n += 1
-		if woher[o] ~= #o:GetChildren() then return true end
+		-- Basen: Dort kommt und geht im Kampf laufend etwas. Alles neu einzusammeln lohnt sich dafür nur ab und zu
+		if woher[o] ~= #o:GetChildren() and (o.Name ~= "Basenbild" or os.clock() - gesammeltAb > 12) then return true end
 	end
 	for _ in woher do n -= 1 end
 	return n ~= 0
 end
 
 function K.schritt()
-	local s = Leistung.sparen
-	if s <= 0 then
+	local weit = weite()
+	if weit <= 0 then
 		if #gruppen == 0 then return end
 		-- Entlastung vorbei: nach und nach wieder herzeigen
 		local rest = K.JE_BILD
@@ -171487,7 +171746,7 @@ function K.schritt()
 		local g = gruppen[dran]
 		local dx, dz = math.max(0, math.abs(auge.X - g.x) - K.FELD / 2), math.max(0, math.abs(auge.Z - g.z) - K.FELD / 2)
 		local d = math.sqrt(dx * dx + dz * dz) -- bis zum Rand des Felds
-		local grenze = math.max(K.MINDESTENS, g.weit * K.WEIT[math.min(s, 3)])
+		local grenze = math.max(if sparsam() then K.MINDESTENS_SPARSAM else K.MINDESTENS, g.weit * weit)
 		if d > grenze + K.PUFFER then g.weg = true elseif d < grenze then g.weg = false end
 		if g.weg and g.bei < #g.teile then
 			local bis = math.min(#g.teile, g.bei + rest)
@@ -171516,7 +171775,7 @@ function K.start()
 		zeit += dt
 		if zeit > 2 then
 			zeit = 0
-			if Leistung.sparen > 0 and not sammelt and veraltet() then
+			if weite() > 0 and not sammelt and veraltet() then
 				task.spawn(function()
 					local gut, f = pcall(sammeln)
 					sammelt = false
@@ -174843,8 +175102,17 @@ local function entlasten(traege: number, gleich: boolean): boolean
 	end
 	return false
 end
+-- Wer in Roblox selbst die Grafik von Hand gestellt hat (1 bis 10), weiß, was sein Gerät schafft: Danach richtet sich die erste Stufe und wie hoch „Auto“ gehen darf.
+-- Steht sie dort auf „Automatisch“ (0), entscheidet das Gerät: Handy und Tablet fangen mit „Mittel“ an, alle anderen mit „Hoch“.
+function L.robloxStufe(): number
+	local gut, n = pcall(function(): number return (UserSettings():GetService("UserGameSettings") :: any).SavedQualityLevel.Value end)
+	return if gut and type(n) == "number" then n else 0
+end
 local function anfang(): number
-	return if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3
+	local geraet = if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3
+	local n = L.robloxStufe()
+	if n <= 0 then return geraet end
+	return if n <= 2 then 1 elseif n <= 4 then math.min(geraet, 2) else geraet
 end
 local function waechterNeu()
 	schlecht, gut, ruhe, probe, decke = 0, 0, math.max(ruhe, 8), 0, anfang()
@@ -174966,6 +175234,328 @@ return L
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="332">
+          <Properties>
+            <string name="Name">Leistungstest</string>
+            <string name="Source"><![CDATA[--!strict
+-- Leistungstest (Besitzer-Menü): fährt rund 60 Sekunden lang immer denselben Weg über eine Karte, mit kämpfenden Bots und Explosionen an festen Stellen,
+-- und zeigt danach eine Tafel zum Abfotografieren. So lassen sich echte Geräte vergleichen, die der Entwickler nicht vor sich hat.
+--   * Läuft nur auf dem Gerät des Besitzers. Solange er nicht läuft, ruft niemand dieses Modul auf: Er kostet dann nichts.
+--   * Gleiche Karte = gleicher Weg: Er wird aus dem Boden und den festen Körpern der Karte gerechnet, ohne Zufall.
+--   * Was Roblox auf einem Gerät nicht hergibt (0 oder Fehler), steht nicht auf der Tafel. Geschätzt wird nichts.
+-- Der Server (Besitzer.luau, Main.server.luau) startet das Match nur mit Bots und setzt das Merkmal „Messen“ am Spieler.
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local Stats = game:GetService("Stats")
+local ZK: any = require(game:GetService("ReplicatedStorage").Shared.ZmKarte)
+local Leistung = require(script.Parent.Leistung)
+local Effekte = require(script.Parent.Effekte)
+local Werk: any = require(script.Parent.Werk)
+
+local LT = {}
+LT.SEK = 60 -- so lange wird gemessen
+LT.VORLAUF = 8 -- so lange nach dem Start der Runde wird noch gebaut und geladen: zählt nicht
+LT.VORLAUF_ZM = 32 -- Zombies: Die ersten 20 Sekunden kommt keiner (Wellen.VORSPRUNG), dann füllen sie erst die Räume
+LT.KNALL = 3 -- alle so viele Sekunden eine Explosion, immer an derselben Stelle des Wegs
+LT.PUNKTE = 240 -- Stützpunkte des Wegs
+LT.laeuft = false
+LT.fertig = nil :: (() -> ())? -- Rückruf: Tafel geschlossen
+
+export type Werte = {
+	bilder: number, mittel: number, schlecht: number, laengstes: number, ueber50: number, ueber100: number,
+	speicher: number?, speicherVor: number?, ping: number?, aufrufe: number?, dreiecke: number?, grafik: number?, rechner: number?, teile: number?,
+}
+
+-- ---------- Rechnen ----------
+-- Aus den Bilddauern (Sekunden): Durchschnitt, die schlechtesten 1 % (Durchschnitt der längsten Bilder), der längste Hänger
+function LT.auswerten(dauern: { number }): Werte
+	local n, summe = #dauern, 0
+	local l = table.clone(dauern)
+	table.sort(l, function(a: number, b: number): boolean return a > b end)
+	local ueber50, ueber100 = 0, 0
+	for _, d in l do
+		summe += d
+		if d > 0.05 then ueber50 += 1 end
+		if d > 0.1 then ueber100 += 1 end
+	end
+	local k = math.max(1, math.floor(n / 100 + 0.5))
+	local lang = 0
+	for i = 1, math.min(k, n) do lang += l[i] end
+	return {
+		bilder = n, mittel = if summe > 0 then n / summe else 0, schlecht = if lang > 0 then math.min(k, n) / lang else 0,
+		laengstes = (l[1] or 0) * 1000, ueber50 = ueber50, ueber100 = ueber100,
+	}
+end
+
+-- Der Weg: einmal außen herum, dann als Acht durch die Mitte. Über Hindernisse steigt die Kamera hinweg (die Oberkante der festen Körper, geglättet)
+function LT.weg(k: Instance, feld: { number }): { Vector3 }
+	local breit, tief = feld[1] * 0.39, feld[2] * 0.39 -- (die Mitte jeder Karte liegt im Ursprung)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { k }
+	local fuehler = { Vector3.zero, Vector3.new(1.5, 0, 0), Vector3.new(-1.5, 0, 0), Vector3.new(0, 0, 1.5), Vector3.new(0, 0, -1.5) }
+	local n = LT.PUNKTE
+	local flach: { Vector3 }, hoch: { number } = {}, {}
+	for i = 1, n do
+		local t = (i - 1) / (n - 1)
+		local x, z
+		if t < 0.5 then
+			local w = t * 2 * math.pi * 2
+			x, z = math.cos(w) * breit, math.sin(w) * tief
+		else
+			local w = (t - 0.5) * 2 * math.pi * 2
+			x, z = math.cos(w) * breit, math.sin(w * 2) * tief * 0.62
+		end
+		local p = Vector3.new(x, 0, z)
+		flach[i] = p
+		local oben = 0
+		for _, f in fuehler do
+			local r = workspace:Raycast(p + f + Vector3.new(0, 120, 0), Vector3.new(0, -130, 0), params)
+			if r then oben = math.max(oben, r.Position.Y) end
+		end
+		hoch[i] = math.clamp(oben + 4, 6.5, 100)
+	end
+	local weg: { Vector3 } = {}
+	local spitze: { number } = {}
+	for i = 1, n do
+		local m = 0
+		for j = math.max(1, i - 4), math.min(n, i + 4) do m = math.max(m, hoch[j]) end
+		spitze[i] = m
+	end
+	for i = 1, n do
+		local s, z = 0, 0
+		for j = math.max(1, i - 4), math.min(n, i + 4) do
+			s += spitze[j]
+			z += 1
+		end
+		weg[i] = flach[i] + Vector3.new(0, s / z, 0)
+	end
+	return weg
+end
+-- Die Zombie-Karte hat Decken: Dort geht es in Augenhöhe von Raum zu Raum (immer zum nächsten, den die Fahrt noch nicht hatte). Durch Wände dazwischen
+-- schwebt die Kamera hindurch – so sieht sie jeden Raum von innen, wie ein Spieler.
+function LT.raumweg(): { Vector3 }
+	local offen: { Vector3 } = {}
+	for _, r: any in ZK.RAEUME do table.insert(offen, Vector3.new((r.x0 + r.x1) / 2, r.y + 6, (r.z0 + r.z1) / 2)) end
+	table.sort(offen, function(a: Vector3, b: Vector3): boolean
+		if a.Y ~= b.Y then return a.Y < b.Y end
+		if a.X ~= b.X then return a.X < b.X end
+		return a.Z < b.Z
+	end)
+	local weg = { table.remove(offen, 1) :: Vector3 }
+	while #offen > 0 do
+		local da, best, nr = weg[#weg], math.huge, 1
+		for i, p in offen do
+			local weit = ((p - da) * Vector3.new(1, 4, 1)).Magnitude -- erst ein Stockwerk fertig
+			if weit < best then best, nr = weit, i end
+		end
+		table.insert(weg, table.remove(offen, nr) :: Vector3)
+	end
+	return weg
+end
+-- Ort auf dem Weg zum Anteil a (0 bis 1), weich zwischen den Stützpunkten
+function LT.ort(weg: { Vector3 }, a: number): Vector3
+	local f = math.clamp(a, 0, 1) * (#weg - 1) + 1
+	local i = math.min(math.floor(f), #weg - 1)
+	local t = f - i
+	return weg[i]:Lerp(weg[i + 1], t)
+end
+
+-- ---------- Was Roblox über das Gerät hergibt ----------
+local function wert(f: () -> any): number?
+	local ok, w = pcall(f)
+	return if ok and type(w) == "number" and w == w and w > 0 then w else nil
+end
+function LT.geraet(): string
+	local art = "PC"
+	local ok, fern = pcall(function() return GuiService:IsTenFootInterface() end)
+	local cam = workspace.CurrentCamera
+	local g = if cam then cam.ViewportSize else Vector2.new(0, 0)
+	if ok and fern then
+		art = "Konsole oder Fernseher"
+	elseif UIS.TouchEnabled and not UIS.MouseEnabled then
+		art = if math.min(g.X, g.Y) >= 600 then "Tablet" else "Handy"
+	end
+	return string.format("%s, Bildschirm %d × %d", art, g.X, g.Y)
+end
+function LT.roblox(): string? -- die eigene Grafik-Einstellung von Roblox (Esc-Menü)
+	local ok, q = pcall(function() return (UserSettings() :: any):GetService("UserGameSettings").SavedQualityLevel end)
+	if not ok or q == nil then return nil end
+	local z = string.match(tostring(q), "QualityLevel(%d+)")
+	return if z then "Roblox-Grafik " .. z .. " von 10" else "Roblox-Grafik automatisch"
+end
+
+-- ---------- Lauf ----------
+type Lauf = {
+	karte: string, weg: { Vector3 }, t: number, vor: number, dauern: { number }, knall: number, probe: number,
+	summen: { [string]: { s: number, n: number } }, speicherVor: number?, stufen: { [string]: boolean },
+}
+local lauf: Lauf? = nil
+local tafel: ScreenGui? = nil
+local geschlossen = false -- Tafel zu, der Server weiß es noch nicht: keine zweite Fahrt anfangen
+
+local function proben(l: Lauf)
+	local st: any = Stats
+	local function dazu(name: string, w: number?)
+		if not w then return end
+		local e = l.summen[name] or { s = 0, n = 0 }
+		e.s += w
+		e.n += 1
+		l.summen[name] = e
+	end
+	dazu("aufrufe", wert(function() return st.SceneDrawcallCount end))
+	dazu("dreiecke", wert(function() return st.SceneTriangleCount end))
+	dazu("grafik", wert(function() return st.RenderGPUFrameTime end))
+	dazu("rechner", wert(function() return st.RenderCPUFrameTime end))
+	dazu("teile", wert(function() return st.PrimitivesCount end))
+	dazu("ping", wert(function() return Players.LocalPlayer:GetNetworkPing() end))
+	l.stufen[Leistung.name()] = true
+end
+local function speicher(): number? return wert(function() return Stats:GetTotalMemoryUsageMb() end) end
+
+local function zahl(n: number): string -- 12345 → 12.345
+	local s = tostring(math.floor(n + 0.5))
+	local aus = s
+	while true do
+		local neu, k = string.gsub(aus, "^(%d+)(%d%d%d)", "%1.%2")
+		aus = neu
+		if k == 0 then return aus end
+	end
+end
+local function komma(n: number): string return (string.gsub(string.format("%.1f", n), "%.", ",")) end
+
+function LT.zeilen(karte: string, w: Werte, stufen: { string }): { { string } }
+	local z: { { string } } = {
+		{ "Gerät", LT.geraet() },
+		{ "Karte", karte },
+		{ "Grafik-Stufe", table.concat(stufen, ", dann ") },
+	}
+	local r = LT.roblox()
+	if r then table.insert(z, { "Roblox-Menü", r }) end
+	table.insert(z, { "Bilder je Sekunde im Schnitt", komma(w.mittel) })
+	table.insert(z, { "… in den schlechtesten 1 %", komma(w.schlecht) })
+	table.insert(z, { "Längster Hänger", zahl(w.laengstes) .. " Millisekunden" })
+	table.insert(z, { "Hänger über 50 / über 100 ms", w.ueber50 .. " / " .. w.ueber100 })
+	if w.speicher then table.insert(z, { "Speicher", zahl(w.speicher) .. " MB" .. (if w.speicherVor then " (am Anfang " .. zahl(w.speicherVor) .. ")" else "") }) end
+	if w.ping then table.insert(z, { "Ping", zahl(w.ping * 1000) .. " Millisekunden" }) end
+	if w.aufrufe then table.insert(z, { "Zeichenaufrufe je Bild", zahl(w.aufrufe) }) end
+	if w.dreiecke then table.insert(z, { "Dreiecke je Bild", zahl(w.dreiecke) }) end
+	if w.rechner then table.insert(z, { "Zeichnen: Prozessor", komma(w.rechner * 1000) .. " Millisekunden je Bild" }) end
+	if w.grafik then table.insert(z, { "Zeichnen: Grafikkarte", komma(w.grafik * 1000) .. " Millisekunden je Bild" }) end
+	return z
+end
+
+local function tafelZu()
+	if tafel then tafel:Destroy() end
+	tafel = nil
+	geschlossen = true
+	if LT.fertig and Players.LocalPlayer:GetAttribute("Messen") ~= nil then LT.fertig() end -- (ist das Match schon zu Ende, hat der Server selbst aufgeräumt)
+end
+local function tafelBauen(karte: string, w: Werte, stufen: { string })
+	local neu = Werk.neu
+	local g: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "LeistungsTafel", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 90 })
+	local grund = neu("TextButton", { Name = "Grund", Text = "", AutoButtonColor = false, Modal = true, BackgroundColor3 = Color3.fromRGB(10, 13, 21), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Selectable = false }, g)
+	local zeilen = LT.zeilen(karte, w, stufen)
+	local function schrift(t: string, x: number, y: number, b: number, h: number, farbe: Color3, font: Enum.Font, rechts: boolean?)
+		local l = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(b, h), Text = "", TextScaled = true, Font = font, TextColor3 = farbe,
+			TextXAlignment = if rechts then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left })
+		l:SetAttribute("Fest", true)
+		l.Text = t
+		neu("UITextSizeConstraint", { MaxTextSize = 34, MinTextSize = 8 }, l)
+		l.Parent = grund
+	end
+	schrift("Leistungstest – bitte abfotografieren", 0.06, 0.03, 0.7, 0.08, Werk.AKZENT, Werk.FETT)
+	local h = 0.84 / #zeilen
+	for i, z in zeilen do
+		local y = 0.13 + (i - 1) * h
+		if i % 2 == 1 then neu("Frame", { BackgroundColor3 = Color3.fromRGB(26, 33, 50), BorderSizePixel = 0, Position = UDim2.fromScale(0.05, y), Size = UDim2.fromScale(0.9, h) }, grund) end
+		schrift(z[1], 0.06, y + h * 0.14, 0.38, h * 0.72, Color3.fromRGB(190, 202, 224), Werk.NORMAL)
+		schrift(z[2], 0.45, y + h * 0.14, 0.49, h * 0.72, Color3.fromRGB(246, 249, 255), Werk.FETT)
+	end
+	local zu: TextButton = neu("TextButton", { Name = "Schliessen", BackgroundColor3 = Werk.AKZENT, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.95, 0.03),
+		Size = UDim2.fromScale(0.17, 0.08), Text = "", TextScaled = true, Font = Werk.FETT, TextColor3 = Color3.new(1, 1, 1) })
+	zu:SetAttribute("Fest", true)
+	zu.Text = "Schließen"
+	neu("UITextSizeConstraint", { MaxTextSize = 26, MinTextSize = 8 }, zu)
+	neu("UIPadding", { PaddingTop = UDim.new(0.12, 0), PaddingBottom = UDim.new(0.12, 0) }, zu)
+	Werk.rund(zu, 10)
+	zu.Activated:Connect(tafelZu)
+	zu.Parent = grund
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	tafel = g
+	if UIS.GamepadEnabled then GuiService.SelectedObject = zu end
+end
+
+function LT.start(fertig: () -> ())
+	LT.fertig, geschlossen = fertig, false
+end
+function LT.abbrechen()
+	lauf = nil
+	LT.laeuft = false
+end
+-- Jedes Bild, solange das Merkmal „Messen“ am Spieler steht (Main.client.luau). Gibt true zurück, wenn die Kamera dem Test gehört.
+function LT.bild(cam: Camera, dt: number, stand: any): boolean
+	if tafel or geschlossen then return true end
+	local k = workspace:FindFirstChild("Karte")
+	if not stand or stand.phase ~= "spiel" or not k then
+		if lauf then LT.abbrechen() end
+		return false
+	end
+	local l = lauf
+	if not l then
+		l = {
+			karte = tostring(Players.LocalPlayer:GetAttribute("Messen") or ""), weg = if stand.modus == "zm" then LT.raumweg() else LT.weg(k, stand.mitte), t = 0, vor = 0, dauern = {}, knall = 1, probe = 0, summen = {}, speicherVor = nil, stufen = {},
+		} :: Lauf
+		lauf = l
+		LT.laeuft = true
+	end
+	local L: Lauf = l :: Lauf
+	if L.vor < (if stand.modus == "zm" then LT.VORLAUF_ZM else LT.VORLAUF) then
+		L.vor += dt
+		L.speicherVor = speicher()
+	else
+		L.t += dt
+		table.insert(L.dauern, dt)
+		L.probe -= dt
+		if L.probe <= 0 then
+			L.probe = 0.5
+			proben(L)
+		end
+	end
+	-- immer dieselbe Fahrt: Ort und Blick hängen nur von der Zeit ab, nicht von der Zahl der Bilder
+	local a = L.t / LT.SEK
+	local ort, vorn = LT.ort(L.weg, a), LT.ort(L.weg, a + 0.05)
+	local ziel = Vector3.new(vorn.X, math.max(2, vorn.Y - 4), vorn.Z)
+	if (ziel - ort).Magnitude < 1 then ziel = ort + (ort - LT.ort(L.weg, a - 0.05)) end
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = CFrame.lookAt(ort, ziel)
+	if L.t >= L.knall * LT.KNALL then
+		L.knall += 1
+		local p = LT.ort(L.weg, a + 0.07)
+		Effekte.explosion(Vector3.new(p.X, 1, p.Z), 9.4)
+	end
+	if L.t < LT.SEK then return true end
+	local w = LT.auswerten(L.dauern)
+	local function schnitt(name: string): number?
+		local e = L.summen[name]
+		return if e then e.s / e.n else nil
+	end
+	w.aufrufe, w.dreiecke, w.grafik, w.rechner, w.teile, w.ping = schnitt("aufrufe"), schnitt("dreiecke"), schnitt("grafik"), schnitt("rechner"), schnitt("teile"), schnitt("ping")
+	w.speicher, w.speicherVor = speicher(), L.speicherVor
+	local stufen: { string } = {}
+	for s in L.stufen do table.insert(stufen, s) end
+	LT.letzte = w
+	LT.abbrechen()
+	tafelBauen(L.karte, w, stufen)
+	return true
+end
+LT.letzte = nil :: Werte?
+
+return LT
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="333">
           <Properties>
             <string name="Name">Lenkbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -175531,7 +176121,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="333">
+        <Item class="ModuleScript" referent="334">
           <Properties>
             <string name="Name">Lohn</string>
             <string name="Source"><![CDATA[--!strict
@@ -176368,7 +176958,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="334">
+        <Item class="LocalScript" referent="335">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -177227,6 +177817,17 @@ RunService:BindToRenderStep("BlechduellVor", Enum.RenderPriority.Camera.Value - 
 	blickEnde = nil
 	if c0 then ziehenAnwenden(c0) end -- vor der Roblox-Kamera: sie übernimmt die Blickrichtung und dreht von dort weiter
 end)
+-- Leistungstest (Besitzer-Menü): Das Modul wird erst geholt, wenn der Server ihn startet
+local messen: any = nil
+spieler:GetAttributeChangedSignal("Messen"):Connect(function()
+	if spieler:GetAttribute("Messen") ~= nil then
+		messen = require(script.Parent.Leistungstest) :: any
+		messen.start(function() Netz.holen("Aktion"):FireServer("besitzer", "messen", "aus") end)
+	elseif messen then
+		messen.abbrechen()
+		messen = nil
+	end
+end)
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -177385,6 +177986,10 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		jetztEhrung = true
 		Waffe.feuert = false
 	end
+	if messen and not jetztEhrung and messen.bild(cam, dt, Gui.stand) then -- Leistungstest: eine feste Fahrt über die Karte
+		jetztEhrung = true
+		Waffe.feuert = false
+	end
 	if jetztEhrung then Lenkbild.schluss(nil) elseif Lenkbild.kamera(cam, dt) then Waffe.feuert = false end
 	if ehrung and not jetztEhrung then letzteFigur = nil end
 	ehrung = jetztEhrung
@@ -177402,7 +178007,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="335">
+        <Item class="ModuleScript" referent="336">
           <Properties>
             <string name="Name">Mauerwerk</string>
             <string name="Source"><![CDATA[--!strict
@@ -178976,7 +179581,7 @@ return MW
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="336">
+        <Item class="ModuleScript" referent="337">
           <Properties>
             <string name="Name">Mehr</string>
             <string name="Source"><![CDATA[--!strict
@@ -179038,7 +179643,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="337">
+        <Item class="ModuleScript" referent="338">
           <Properties>
             <string name="Name">Minikarte</string>
             <string name="Source"><![CDATA[--!strict
@@ -179972,7 +180577,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="338">
+        <Item class="ModuleScript" referent="339">
           <Properties>
             <string name="Name">Mittelbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -180198,7 +180803,7 @@ return MB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="339">
+        <Item class="ModuleScript" referent="340">
           <Properties>
             <string name="Name">Modusmenue</string>
             <string name="Source"><![CDATA[--!strict
@@ -180604,7 +181209,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="340">
+        <Item class="ModuleScript" referent="341">
           <Properties>
             <string name="Name">Parcoursbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -181012,7 +181617,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="341">
+        <Item class="ModuleScript" referent="342">
           <Properties>
             <string name="Name">Pausenbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -181160,7 +181765,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="342">
+        <Item class="ModuleScript" referent="343">
           <Properties>
             <string name="Name">PerkBild</string>
             <string name="Source"><![CDATA[--!strict
@@ -183611,7 +184216,7 @@ return PB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="343">
+        <Item class="ModuleScript" referent="344">
           <Properties>
             <string name="Name">Portalbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -184609,7 +185214,7 @@ return P
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="344">
+        <Item class="ModuleScript" referent="345">
           <Properties>
             <string name="Name">Portalgang</string>
             <string name="Source"><![CDATA[--!strict
@@ -185024,7 +185629,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="345">
+        <Item class="ModuleScript" referent="346">
           <Properties>
             <string name="Name">Portalkrone</string>
             <string name="Source"><![CDATA[--!strict
@@ -185153,7 +185758,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="346">
+        <Item class="ModuleScript" referent="347">
           <Properties>
             <string name="Name">Portalmotiv</string>
             <string name="Source"><![CDATA[--!strict
@@ -185510,7 +186115,7 @@ return PO
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="347">
+        <Item class="ModuleScript" referent="348">
           <Properties>
             <string name="Name">Portalriss</string>
             <string name="Source"><![CDATA[--!strict
@@ -185941,7 +186546,7 @@ return R
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="348">
+        <Item class="ModuleScript" referent="349">
           <Properties>
             <string name="Name">Portalstoff</string>
             <string name="Source"><![CDATA[--!strict
@@ -186264,7 +186869,7 @@ return ST
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="349">
+        <Item class="ModuleScript" referent="350">
           <Properties>
             <string name="Name">Portalwelt</string>
             <string name="Source"><![CDATA[--!strict
@@ -186399,7 +187004,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="350">
+        <Item class="ModuleScript" referent="351">
           <Properties>
             <string name="Name">Portalwirbel</string>
             <string name="Source"><![CDATA[--!strict
@@ -186531,7 +187136,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="351">
+        <Item class="ModuleScript" referent="352">
           <Properties>
             <string name="Name">Privatmenue</string>
             <string name="Source"><![CDATA[--!strict
@@ -186703,7 +187308,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="352">
+        <Item class="ModuleScript" referent="353">
           <Properties>
             <string name="Name">Punktetafel</string>
             <string name="Source"><![CDATA[--!strict
@@ -187034,7 +187639,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="353">
+        <Item class="ModuleScript" referent="354">
           <Properties>
             <string name="Name">Raketenbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -188772,7 +189377,7 @@ return RB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="354">
+        <Item class="ModuleScript" referent="355">
           <Properties>
             <string name="Name">Rang</string>
             <string name="Source"><![CDATA[--!strict
@@ -188885,7 +189490,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="355">
+        <Item class="ModuleScript" referent="356">
           <Properties>
             <string name="Name">Regelwahl</string>
             <string name="Source"><![CDATA[--!strict
@@ -189133,7 +189738,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="356">
+        <Item class="ModuleScript" referent="357">
           <Properties>
             <string name="Name">Regung</string>
             <string name="Source"><![CDATA[--!strict
@@ -190773,7 +191378,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="357">
+        <Item class="ModuleScript" referent="358">
           <Properties>
             <string name="Name">RkZier</string>
             <string name="Source"><![CDATA[--!strict
@@ -190923,7 +191528,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="358">
+        <Item class="ModuleScript" referent="359">
           <Properties>
             <string name="Name">Rkfinale</string>
             <string name="Source"><![CDATA[--!strict
@@ -191352,7 +191957,7 @@ return RF
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="359">
+        <Item class="ModuleScript" referent="360">
           <Properties>
             <string name="Name">Rkknall</string>
             <string name="Source"><![CDATA[--!strict
@@ -191686,7 +192291,7 @@ return KN
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="360">
+        <Item class="ModuleScript" referent="361">
           <Properties>
             <string name="Name">Rkmehrbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -192728,7 +193333,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="361">
+        <Item class="ModuleScript" referent="362">
           <Properties>
             <string name="Name">Rkregung</string>
             <string name="Source"><![CDATA[--!strict
@@ -193175,7 +193780,7 @@ return R
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="362">
+        <Item class="ModuleScript" referent="363">
           <Properties>
             <string name="Name">Rkstimmung</string>
             <string name="Source"><![CDATA[--!strict
@@ -193582,7 +194187,7 @@ return St
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="363">
+        <Item class="ModuleScript" referent="364">
           <Properties>
             <string name="Name">Seiten</string>
             <string name="Source"><![CDATA[--!strict
@@ -194879,7 +195484,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="364">
+        <Item class="ModuleScript" referent="365">
           <Properties>
             <string name="Name">Sieger</string>
             <string name="Source"><![CDATA[--!strict
@@ -195802,7 +196407,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="365">
+        <Item class="ModuleScript" referent="366">
           <Properties>
             <string name="Name">SkinLeben</string>
             <string name="Source"><![CDATA[--!strict
@@ -196044,7 +196649,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="366">
+        <Item class="ModuleScript" referent="367">
           <Properties>
             <string name="Name">Spielereibild</string>
             <string name="Source"><![CDATA[--!strict
@@ -196936,7 +197541,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="367">
+        <Item class="ModuleScript" referent="368">
           <Properties>
             <string name="Name">Sprachwahl</string>
             <string name="Source"><![CDATA[--!strict
@@ -197118,7 +197723,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="368">
+        <Item class="ModuleScript" referent="369">
           <Properties>
             <string name="Name">Sprengbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -197541,7 +198146,7 @@ return SB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="369">
+        <Item class="ModuleScript" referent="370">
           <Properties>
             <string name="Name">Tdmgestalt</string>
             <string name="Source"><![CDATA[--!strict
@@ -198258,7 +198863,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="370">
+        <Item class="ModuleScript" referent="371">
           <Properties>
             <string name="Name">Tdmmehrbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -199325,7 +199930,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="371">
+        <Item class="ModuleScript" referent="372">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -199451,7 +200056,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="372">
+        <Item class="ModuleScript" referent="373">
           <Properties>
             <string name="Name">Ton</string>
             <string name="Source"><![CDATA[--!strict
@@ -200392,7 +200997,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="373">
+        <Item class="ModuleScript" referent="374">
           <Properties>
             <string name="Name">Truhenfilm</string>
             <string name="Source"><![CDATA[--!strict
@@ -200415,6 +201020,7 @@ local Truhen = require(RS.Shared.Truhen)
 local Truhenbau = require(RS.Shared.Truhenbau)
 local Zier = require(RS.Shared.Zier)
 local W = require(script.Parent.Werk)
+local AuraLeben = require(script.Parent.AuraLeben)
 local Glas = require(script.Parent.Glas)
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
@@ -200562,7 +201168,10 @@ end
 local function abbild(m: Model, wurzel: BasePart, eltern: Instance): Model
 	local neu = Instance.new("Model")
 	neu.Name = "Fund"
-	for _, x in m:GetDescendants() do
+	local teile = m:GetDescendants()
+	local aura = AuraLeben.ordnerVon(m) -- sie liegt neben der Figur
+	for _, x in if aura then aura:GetDescendants() else {} do table.insert(teile, x) end
+	for _, x in teile do
 		if not x:IsA("BasePart") or (x.Transparency >= 0.99 and x ~= wurzel) then continue end
 		local p = x:Clone() :: BasePart
 		for _, k in p:GetChildren() do
@@ -201582,7 +202191,7 @@ return TF
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="374">
+        <Item class="ModuleScript" referent="375">
           <Properties>
             <string name="Name">Truhenhilfe</string>
             <string name="Source"><![CDATA[--!strict
@@ -201708,7 +202317,7 @@ return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="375">
+        <Item class="ModuleScript" referent="376">
           <Properties>
             <string name="Name">Truhenszene1</string>
             <string name="Source"><![CDATA[--!strict
@@ -202062,7 +202671,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="376">
+        <Item class="ModuleScript" referent="377">
           <Properties>
             <string name="Name">Truhenszene2</string>
             <string name="Source"><![CDATA[--!strict
@@ -202356,7 +202965,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="377">
+        <Item class="ModuleScript" referent="378">
           <Properties>
             <string name="Name">Truhenszene3</string>
             <string name="Source"><![CDATA[--!strict
@@ -202380,7 +202989,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="378">
+        <Item class="ModuleScript" referent="379">
           <Properties>
             <string name="Name">Truhenszene4</string>
             <string name="Source"><![CDATA[--!strict
@@ -202707,7 +203316,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="379">
+        <Item class="ModuleScript" referent="380">
           <Properties>
             <string name="Name">Truhenszene5</string>
             <string name="Source"><![CDATA[--!strict
@@ -203117,7 +203726,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="380">
+        <Item class="ModuleScript" referent="381">
           <Properties>
             <string name="Name">Vollbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -203207,7 +203816,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="381">
+        <Item class="ModuleScript" referent="382">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -204093,7 +204702,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="382">
+        <Item class="ModuleScript" referent="383">
           <Properties>
             <string name="Name">Wahlfeld</string>
             <string name="Source"><![CDATA[--!strict
@@ -204305,7 +204914,7 @@ return WF
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="383">
+        <Item class="ModuleScript" referent="384">
           <Properties>
             <string name="Name">Wandbau</string>
             <string name="Source"><![CDATA[--!strict
@@ -204654,7 +205263,7 @@ return WB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="384">
+        <Item class="ModuleScript" referent="385">
           <Properties>
             <string name="Name">Wandeis</string>
             <string name="Source"><![CDATA[--!strict
@@ -204938,7 +205547,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="385">
+        <Item class="ModuleScript" referent="386">
           <Properties>
             <string name="Name">Wandhoehe</string>
             <string name="Source"><![CDATA[--!strict
@@ -205168,7 +205777,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="386">
+        <Item class="ModuleScript" referent="387">
           <Properties>
             <string name="Name">Wandlava</string>
             <string name="Source"><![CDATA[--!strict
@@ -205481,7 +206090,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="387">
+        <Item class="ModuleScript" referent="388">
           <Properties>
             <string name="Name">Wandneon</string>
             <string name="Source"><![CDATA[--!strict
@@ -205782,7 +206391,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="388">
+        <Item class="ModuleScript" referent="389">
           <Properties>
             <string name="Name">Wandpolar</string>
             <string name="Source"><![CDATA[--!strict
@@ -205812,7 +206421,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="389">
+        <Item class="ModuleScript" referent="390">
           <Properties>
             <string name="Name">Wandrost</string>
             <string name="Source"><![CDATA[--!strict
@@ -206165,7 +206774,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="390">
+        <Item class="ModuleScript" referent="391">
           <Properties>
             <string name="Name">Wandstadt</string>
             <string name="Source"><![CDATA[--!strict
@@ -206459,7 +207068,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="391">
+        <Item class="ModuleScript" referent="392">
           <Properties>
             <string name="Name">Wandtempel</string>
             <string name="Source"><![CDATA[--!strict
@@ -206693,7 +207302,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="392">
+        <Item class="ModuleScript" referent="393">
           <Properties>
             <string name="Name">Wandwueste</string>
             <string name="Source"><![CDATA[--!strict
@@ -207019,7 +207628,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="393">
+        <Item class="ModuleScript" referent="394">
           <Properties>
             <string name="Name">Wappen</string>
             <string name="Source"><![CDATA[--!strict
@@ -207306,7 +207915,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="394">
+        <Item class="ModuleScript" referent="395">
           <Properties>
             <string name="Name">Warenkarte</string>
             <string name="Source"><![CDATA[--!strict
@@ -207554,7 +208163,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="395">
+        <Item class="ModuleScript" referent="396">
           <Properties>
             <string name="Name">Weichfleck</string>
             <string name="Source"><![CDATA[--!strict
@@ -207719,7 +208328,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="396">
+        <Item class="ModuleScript" referent="397">
           <Properties>
             <string name="Name">Werk</string>
             <string name="Source"><![CDATA[--!strict
@@ -208424,7 +209033,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="397">
+        <Item class="ModuleScript" referent="398">
           <Properties>
             <string name="Name">Wurf</string>
             <string name="Source"><![CDATA[--!strict
@@ -208929,7 +209538,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="398">
+        <Item class="ModuleScript" referent="399">
           <Properties>
             <string name="Name">Wurfhand</string>
             <string name="Source"><![CDATA[--!strict
@@ -209280,7 +209889,7 @@ return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="399">
+        <Item class="ModuleScript" referent="400">
           <Properties>
             <string name="Name">Wurfziel</string>
             <string name="Source"><![CDATA[--!strict
@@ -209686,7 +210295,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="400">
+        <Item class="ModuleScript" referent="401">
           <Properties>
             <string name="Name">Zielbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -209953,7 +210562,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="401">
+        <Item class="ModuleScript" referent="402">
           <Properties>
             <string name="Name">Zierwerk</string>
             <string name="Source"><![CDATA[--!strict
@@ -210301,7 +210910,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="402">
+        <Item class="ModuleScript" referent="403">
           <Properties>
             <string name="Name">ZmAusbau</string>
             <string name="Source"><![CDATA[--!strict
@@ -210728,7 +211337,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="403">
+        <Item class="ModuleScript" referent="404">
           <Properties>
             <string name="Name">ZmEinbruch</string>
             <string name="Source"><![CDATA[--!strict
@@ -211018,7 +211627,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="404">
+        <Item class="ModuleScript" referent="405">
           <Properties>
             <string name="Name">ZmLicht</string>
             <string name="Source"><![CDATA[--!strict
@@ -211037,11 +211646,13 @@ type Lampe = { l: PointLight, p: BasePart, d: number }
 local lampen: { Lampe } = {}
 local stationen: { Lampe } = {}
 local karte: Instance? = nil
-local gezaehlt = 0
+local neues = false -- ein Licht kam oder ging: noch einmal einsammeln
+local horcher: { RBXScriptConnection } = {}
 ZL.lampen = lampen
 ZL.an = 0
 
 local function sammeln(k: Instance)
+	neues = false
 	table.clear(lampen)
 	table.clear(stationen)
 	local moebel = k:FindFirstChild("ZmMoebel")
@@ -211061,19 +211672,23 @@ function ZL.pruefen()
 	if not k or not k:GetAttribute("Ebenen") or k:GetAttribute("Feld") then
 		if karte then
 			karte = nil
+			for _, h in horcher do h:Disconnect() end
+			table.clear(horcher)
 			table.clear(lampen)
 			table.clear(stationen)
 		end
 		return
 	end
-	-- Die Leuchten kommen in Häppchen an: so lange noch einmal zählen, bis alle da sind
-	local z = k:FindFirstChild("Zierde")
-	local moebel = k:FindFirstChild("ZmMoebel")
-	local zahl = (if z then #z:GetChildren() else 0) + (if moebel then #moebel:GetDescendants() * 10000 else 0)
-	if k ~= karte or zahl ~= gezaehlt then
-		karte, gezaehlt = k, zahl
-		sammeln(k)
+	if k ~= karte then
+		karte, neues = k, true
+		for _, h in horcher do h:Disconnect() end
+		table.clear(horcher)
+		local function licht(x: Instance) if x:IsA("PointLight") then neues = true end end -- Die Leuchten kommen in Häppchen an, die Zufallskiste zieht um
+		table.insert(horcher, k.DescendantAdded:Connect(licht))
+		table.insert(horcher, k.DescendantRemoving:Connect(licht))
 	end
+	if neues then sammeln(k) end
+	local moebel = k:FindFirstChild("ZmMoebel")
 	local cam = workspace.CurrentCamera
 	if not cam then return end
 	local o = cam.CFrame.Position
@@ -211112,7 +211727,7 @@ return ZL
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="405">
+        <Item class="ModuleScript" referent="406">
           <Properties>
             <string name="Name">ZmOrte</string>
             <string name="Source"><![CDATA[--!strict
@@ -212109,13 +212724,13 @@ return O
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="406">
+        <Item class="ModuleScript" referent="407">
           <Properties>
             <string name="Name">ZmSicht</string>
             <string name="Source"><![CDATA[--!strict
 -- Zombie-Karte „Sperrwerk“: Einrichtung und Wandschmuck anderer Stockwerke ausblenden, dazu alles, was je nach Grafikstufe zu weit weg ist.
 -- Durch Decken sieht man nicht, gezeichnet würden diese Teile trotzdem. Wände, Böden, Türen, Säulen und Leuchten bleiben immer da.
--- Nur Bild: Zusammenstöße und Schüsse merken davon nichts.
+-- Nur Bild: Zusammenstöße und Schüsse merken davon nichts. (ZmEinbruch.luau bewegt Bretter und Gitter der Eingänge, ihre Sichtbarkeit gehört allein hierher.)
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Leistung = require(script.Parent.Leistung)
@@ -212127,15 +212742,24 @@ S.STOCK = 11.5 -- so viel darf das Auge höher oder tiefer sein als ein Auge in 
 S.PUFFER = 10
 S.FELD = 24
 S.JE_BILD = 250 -- so viele Teile wechseln höchstens in einem Bild
+S.LESEN = 1200 -- so viele Teile einer neuen Karte werden je Bild eingeordnet
+S.GROB = 1.6 -- Sockelleisten und Türrahmen gehören zum Gesicht eines Raums: Sie bleiben so viel weiter zu sehen
 S.teile, S.aus = 0, 0
 
-local NAMEN: { [string]: boolean } = { Moebel = true, Kiste = true, Zmzier = true, Zmwand = true }
+local NAMEN: { [string]: boolean } = { Moebel = true, Kiste = true, Zmzier = true, Zmwand = true, Einstieg = true } -- „Einstieg“: Bretter, Gitter und Schutt der 110 Zombie-Eingänge, fast 3.000 Teile
+local GROB: { [string]: boolean } = { Sockel = true, Rahmen = true }
 -- Räume, in die man aus anderen Stockwerken hineinsieht: der Hof vom Dach, die Gießerei von der Galerie
 local WEITHIN: { [string]: boolean } = { giess = true, galerie = true }
-type Gruppe = { x: number, y: number, z: number, offen: boolean, teile: { BasePart }, weg: boolean, bei: number }
+type Gruppe = { x: number, y: number, z: number, offen: boolean, grob: boolean, teile: { BasePart }, weg: boolean, bei: number }
 local gruppen: { Gruppe } = {}
+local nachName: { [string]: Gruppe } = {}
+local wo: { [BasePart]: Gruppe } = {} -- in welcher Gruppe steht das Teil …
+local platz: { [BasePart]: number } = {} -- … und an welcher Stelle
 local karte: Instance? = nil
-local gezaehlt, gezaehltAb, dran = -1, 0, 0
+local horcher: { RBXScriptConnection } = {}
+local offen: { Instance } = {} -- noch einzuordnen
+local gelesen, dran, ruhig = 0, 0, 0 -- ruhig: so viele Gruppen hintereinander stimmten schon
+local altAuge, altStufe = Vector3.new(0, -1e6, 0), 0
 
 local function raumVon(p: Vector3): (string?, any)
 	for id, r in ZK.RAEUME do
@@ -212150,29 +212774,58 @@ local function setze(t: BasePart, weg: boolean)
 		t.LocalTransparencyModifier = 0
 	end
 end
-local function sammeln(k: Instance)
-	for _, g in gruppen do for i = 1, g.bei do setze(g.teile[i], false) end end
-	table.clear(gruppen)
-	S.teile, S.aus, dran = 0, 0, 0
-	local nach: { [string]: Gruppe } = {}
-	local moebel = k:FindFirstChild("ZmMoebel")
-	for _, t in k:GetDescendants() do
-		if not t:IsA("BasePart") or not (NAMEN[t.Name] or (moebel and t:IsDescendantOf(moebel))) then continue end
-		local p = t.Position
-		local id, r = raumVon(p)
-		if not id then continue end
-		local name = id .. " " .. p.X // S.FELD .. " " .. p.Z // S.FELD
-		local g = nach[name]
-		if not g then
-			g = { x = (p.X // S.FELD + 0.5) * S.FELD, y = r.y + 4, z = (p.Z // S.FELD + 0.5) * S.FELD, offen = r.himmel == true or WEITHIN[id] == true, teile = {}, weg = false, bei = 0 }
-			nach[name] = g
-			table.insert(gruppen, g)
-		end
-		table.insert(g.teile, t)
-		S.teile += 1
+local function einordnen(k: Instance, x: Instance)
+	if not x:IsA("BasePart") or wo[x] then return end
+	local t = x :: BasePart
+	local grob = GROB[t.Name] == true
+	if not grob and not NAMEN[t.Name] then
+		local moebel = k:FindFirstChild("ZmMoebel")
+		if not moebel or not t:IsDescendantOf(moebel) then return end
 	end
+	local p = t.Position
+	local id, r = raumVon(p)
+	if not id then return end
+	local name = id .. " " .. p.X // S.FELD .. " " .. p.Z // S.FELD .. (if grob then " g" else "")
+	local g = nachName[name]
+	if not g then
+		g = { x = (p.X // S.FELD + 0.5) * S.FELD, y = r.y + 4, z = (p.Z // S.FELD + 0.5) * S.FELD, offen = r.himmel == true or WEITHIN[id] == true, grob = grob, teile = {}, weg = false, bei = 0 }
+		nachName[name] = g
+		table.insert(gruppen, g)
+	end
+	table.insert(g.teile, t)
+	wo[t], platz[t] = g, #g.teile
+	S.teile += 1
+	ruhig = 0
+end
+-- Die ersten „bei“ Teile einer Gruppe sind ausgeblendet: Die Lücke füllt das letzte davon, dessen Lücke das letzte überhaupt
+local function austragen(x: Instance)
+	local t = x :: BasePart
+	local g, i = wo[t], platz[t]
+	if not g or not i then return end
+	if i <= g.bei then
+		setze(t, false)
+		local l = g.teile[g.bei]
+		g.teile[i], platz[l] = l, i
+		i = g.bei
+		g.bei -= 1
+		S.aus -= 1
+	end
+	local n = #g.teile
+	if i < n then -- war es das letzte, gibt es keine Lücke (und „l“ steht schon auf seinem neuen Platz)
+		local l = g.teile[n]
+		g.teile[i], platz[l] = l, i
+	end
+	g.teile[n] = nil
+	wo[t], platz[t] = nil, nil
+	S.teile -= 1
+end
+local function vergessen()
+	for _, h in horcher do h:Disconnect() end
+	for _, l in { horcher, gruppen, nachName, wo, platz, offen } :: { any } do table.clear(l) end
+	karte, S.teile, S.aus, gelesen, dran, ruhig = nil, 0, 0, 0, 0, 0
 end
 local function soll(g: Gruppe, auge: Vector3, weit: number): boolean
+	if g.grob then weit *= S.GROB end
 	local mehr = if g.weg then 0 else S.PUFFER -- weg ist es erst ein Stück hinter der Grenze, zurück kommt es schon an der Grenze
 	local dx, dz = math.max(0, math.abs(auge.X - g.x) - S.FELD / 2), math.max(0, math.abs(auge.Z - g.z) - S.FELD / 2)
 	if math.sqrt(dx * dx + dz * dz) > weit + mehr then return true end
@@ -212182,36 +212835,42 @@ end
 function S.pruefen(alle: boolean?)
 	local k = workspace:FindFirstChild("Karte")
 	if not k or not k:GetAttribute("Ebenen") or k:GetAttribute("Feld") then
-		if karte then
-			karte = nil
-			table.clear(gruppen)
-			S.teile, S.aus = 0, 0
-		end
+		if karte then vergessen() end
 		return
 	end
-	-- Die Karte kommt in Häppchen an, und die Zufallskiste zieht um: neu einsammeln, wenn sich die Zahl der Teile geändert hat
-	local jetzt = os.clock()
-	if k ~= karte or jetzt > gezaehltAb or alle then
-		gezaehltAb = jetzt + 2
-		local zahl = #k:GetChildren()
-		for _, n in { "Zierde", "ZmMoebel" } do
-			local o = k:FindFirstChild(n)
-			if o then zahl += #o:GetDescendants() end
+	if k ~= karte then
+		-- Einmal alles einordnen, in Häppchen. Danach meldet die Karte selbst, was kommt (Zufallskiste, Nachzügler) und geht: Früher wurde alle zwei Sekunden
+		-- nachgezählt, 22.000 Dinge in einem Bild
+		vergessen()
+		karte = k
+		offen = k:GetDescendants()
+		table.insert(horcher, k.DescendantAdded:Connect(function(t: Instance) einordnen(k, t) end))
+		table.insert(horcher, k.DescendantRemoving:Connect(austragen))
+	end
+	if gelesen < #offen then
+		local bis = if alle then #offen else math.min(#offen, gelesen + S.LESEN)
+		for i = gelesen + 1, bis do
+			if offen[i]:IsDescendantOf(k) then einordnen(k, offen[i]) end
 		end
-		if k ~= karte or zahl ~= gezaehlt then
-			karte, gezaehlt = k, zahl
-			sammeln(k)
+		gelesen = bis
+		if gelesen >= #offen then
+			table.clear(offen)
+			gelesen = 0
 		end
 	end
 	local cam = workspace.CurrentCamera
 	if not cam or #gruppen == 0 then return end
-	local auge = cam.CFrame.Position
-	local weit = S.WEIT[math.clamp(Leistung.stufe, 1, 3)]
+	local auge, stufe = cam.CFrame.Position, math.clamp(Leistung.stufe, 1, 3)
+	if alle or stufe ~= altStufe or (auge - altAuge).Magnitude > 0.7 then ruhig, altAuge, altStufe = 0, auge, stufe end
+	local weit = S.WEIT[stufe]
 	local rest = if alle then math.huge else S.JE_BILD
-	for _ = 1, #gruppen do
+	-- Jede Gruppe kommt alle fünf Bilder dran; steht die Kamera und stimmt alles, gar keine
+	for _ = 1, if alle then #gruppen else math.ceil(#gruppen / 5) do
+		if ruhig >= #gruppen then return end
 		dran = dran % #gruppen + 1
 		local g = gruppen[dran]
 		g.weg = soll(g, auge, weit)
+		ruhig += 1
 		while g.weg and g.bei < #g.teile and rest > 0 do
 			g.bei += 1
 			setze(g.teile[g.bei], true)
@@ -212224,7 +212883,10 @@ function S.pruefen(alle: boolean?)
 			rest -= 1
 			S.aus -= 1
 		end
-		if rest <= 0 then return end
+		if rest <= 0 then
+			ruhig, dran = 0, dran - 1 -- diese Gruppe ist noch nicht fertig: Im nächsten Bild geht es mit ihr weiter
+			return
+		end
 	end
 end
 function S.start()
@@ -212235,7 +212897,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="407">
+        <Item class="ModuleScript" referent="408">
           <Properties>
             <string name="Name">Zmbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -212488,7 +213150,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="408">
+        <Item class="ModuleScript" referent="409">
           <Properties>
             <string name="Name">Zmklang</string>
             <string name="Source"><![CDATA[--!strict
@@ -213069,7 +213731,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="409">
+        <Item class="ModuleScript" referent="410">
           <Properties>
             <string name="Name">Zmlaute</string>
             <string name="Source"><![CDATA[--!strict
@@ -213392,7 +214054,7 @@ return {
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="410">
+        <Item class="ModuleScript" referent="411">
           <Properties>
             <string name="Name">Zuschauen</string>
             <string name="Source"><![CDATA[--!strict
@@ -213529,13 +214191,14 @@ function Z.aus()
 end
 
 -- Film drehen (Besitzer-Menü): Solange das Match läuft und kein Menü offen ist, sind alle Anzeigen und der Mauszeiger weg.
+-- Der Leistungstest fährt ebenso ohne Anzeigen; steht seine Tafel da, kommen sie und der Mauszeiger zurück.
 Z.filmt = false
 local versteckt: { [ScreenGui]: boolean } = {}
 function Z.film(stand: any): boolean
 	local ich = Players.LocalPlayer
-	local an = ich:GetAttribute("Film") == true and stand ~= nil and stand.phase == "spiel" and not Gui.menuOffen
+	local pg = ich:FindFirstChild("PlayerGui")
+	local an = ich:GetAttribute("Film") == true and stand ~= nil and stand.phase == "spiel" and not Gui.menuOffen and not (pg and pg:FindFirstChild("LeistungsTafel"))
 	if an then
-		local pg = ich:FindFirstChild("PlayerGui")
 		for _, g in if pg then pg:GetChildren() else {} do
 			if g:IsA("ScreenGui") and g.Enabled then
 				versteckt[g] = true

@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Pause", "Natur", "Raum", "Horizont", "Weltding", "Innenzeug", "Innenbild1", "Innenbild2", "Innenbild3", "Innenform", "Innen", "Kulisse", "Fassade", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "RkWege", "Spielereien", "Sprengung", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "RkKauf", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby", "ZmZiele", "Fluchtboss", "Flucht", "Parcoursbau", "Parcourslauf" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Abschussgefuehl", "Hauszier", "Sprengbild", "Pausenbild", "Fahrplan", "Mehr", "Minikarte", "Punktetafel", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Faehigkeiten", "Hauptmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "ZmEinbruch", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalwirbel", "Portalmotiv", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Zmlaute", "Zmklang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Knallbild", "Knallton", "Rkfinale", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Gestenhaltung", "Gesteneffekt", "Gestenwerk", "Gestenbild", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung", "ZmAusbau", "Bossregung4", "Hubbau", "Fluchtbild", "Parcoursbild" } do modul("client/" .. n, cl) end
+for _, n in { "Leistungstest", "Abschussgefuehl", "Hauszier", "Sprengbild", "Pausenbild", "Fahrplan", "Mehr", "Minikarte", "Punktetafel", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Wurfhand", "Wurfziel", "Regelwahl", "Modusmenue", "Privatmenue", "Faehigkeiten", "Hauptmenue", "Text", "Leistung", "RkZier", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "ZmEinbruch", "Weichfleck", "Laubwerk", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbauteile", "Anbauhoehe", "Anbautempel", "Anbauwueste", "Anbaueis", "Anbaulava", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalwirbel", "Portalmotiv", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Zmlaute", "Zmklang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Warenkarte", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Knallbild", "Knallton", "Rkfinale", "Rkknall", "Raketenbild", "Rkregung", "Basenbild", "Feldbild", "Kaufbau", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Feldland", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Wandhoehe", "Wandtempel", "Wandwueste", "Wandeis", "Wandlava", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Gestenhaltung", "Gesteneffekt", "Gestenwerk", "Gestenbild", "Kleinkram", "Effektkasten", "Spielereibild", "Effekthalle", "Effektkampf", "Rkstimmung", "ZmAusbau", "Bossregung4", "Hubbau", "Fluchtbild", "Parcoursbild" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -3384,9 +3384,13 @@ local function raketen(k: any): boolean
 	kauf(12)
 	M.lauf(8.3 + RKs.VORLAUF)
 	local nachEinschlag = es.hp
-	M.lauf(11)
+	local flakTief = flak.hp -- ein Bot darf sie danach wieder reparieren
+	for _ = 1, 44 do
+		M.lauf(0.25)
+		flakTief = math.min(flakTief, flak.hp)
+	end
 	pruefe("Inferno: 220 beim Einschlag, dann 10 s Brand mit 55 pro Sekunde am Kern", nachEinschlag <= 7280 and nachEinschlag >= 7280 - 30 and es.hp <= 7280 - 520 and es.hp >= 7280 - 550, nachEinschlag .. " → " .. es.hp)
-	pruefe("Inferno: Bauwerke im Brandfeld nehmen 16 pro Sekunde, Raketen 40 % ihres Schadens", flak.hp < flakVor - 150 and flak.hp > 0, flakVor .. " → " .. flak.hp)
+	pruefe("Inferno: Bauwerke im Brandfeld nehmen 16 pro Sekunde, Raketen 40 % ihres Schadens", flakTief < flakVor - 150 and flakTief > 0, flakVor .. " → " .. flakTief)
 	-- Verteidiger am Brandfeld (Runden 23 und 24). Früher endete die Flucht 2,5 Studs vor dem Rand, und der Wachpunkt im Feuer zog den Bot
 	-- sofort zurück – er kippte bis zu 10 s am Rand hin und her (Raketenfeld, Basis). Ein nachgebauter Bot (nicht in der Kämpferliste, damit
 	-- niemand sonst ihn lenkt), Brandfeld mitten auf der gegnerischen Basis. Echte Schrotthaufen kommen solange beiseite – sonst fängt
@@ -5257,7 +5261,10 @@ for _ = 1, 20 do
 				zs.tot, zs.uhr = M.jetzt(), os.clock()
 				for _, q in Kampf.liste do q.schutzBis = M.jetzt() + 8 end
 				Kampf.tot(f, nil, false)
-			elseif zs.tot and not zs.fertig and M.jetzt() - zs.tot > 0.5 and os.clock() - zs.uhr > 1 then -- gleich nach dem Tod zählt ein Klick noch als Schuss (Zuschauen.luau: SCHUSSPAUSE)
+			elseif zs.tot and not zs.fertig and (M.jetzt() - zs.tot <= 0.5 or os.clock() - zs.uhr <= 1) then
+				-- Auf einem schnellen Rechner vergehen in der einen echten Sekunde mehr als acht Spiel-Sekunden: Bis dahin darf die Runde nicht zu Ende sein
+				for _, q in Kampf.liste do q.schutzBis = M.jetzt() + 8 end
+			elseif zs.tot and not zs.fertig then -- gleich nach dem Tod zählt ein Klick noch als Schuss (Zuschauen.luau: SCHUSSPAUSE)
 				zs.fertig = true
 				local function wer(): any
 					for _, q in Kampf.liste do
@@ -7559,6 +7566,8 @@ do
 			for j = i + 1, #namen do
 				local y = e[namen[j]]
 				local nieZugleich = a == "hinweis" and namen[j] == "zerstoert" -- „Nachladen …“ gibt es nur mit Figur
+				-- Ist neben den Knöpfen kein Platz, steht „ZERSTÖRT …“ mit Absicht in der Zeile des Punktebands; „Platz 3 von 6“ macht so lange Platz (Hud.zeile)
+				nieZugleich = nieZugleich or a == "band" and namen[j] == "zerstoert" and HudC.texteEng
 				if not nieZugleich and x[1] < y[3] and y[1] < x[3] and x[2] < y[4] and y[2] < x[4] then table.insert(maengel, b .. ": " .. a .. " auf " .. namen[j]) end
 			end
 		end

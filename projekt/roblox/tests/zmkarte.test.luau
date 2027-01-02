@@ -721,11 +721,66 @@ do
 	local f = {}
 	for id, n in falsch do table.insert(f, id .. " " .. n) end
 	pruefe("Lampen: nie mehr als 7 / 15 / 27 zugleich (Niedrig, Mittel, Hoch), in keinem Raum ist es ganz dunkel", #zuViele == 0 and #dunkel == 0, table.concat(zuViele, ", ") .. " " .. table.concat(dunkel, ", "))
+	-- Leistung: Was steht höchstens noch da, wenn man in einem Raum steht? Und im Ruhigen kostet das Ausblenden nichts mehr (R-4.15)
+	do
+		local function sichtbar(): number
+			local z = 0
+			for _, t in Karten.ordner:GetDescendants() do if t:IsA("BasePart") and t.Transparency < 0.995 and (t.LocalTransparencyModifier or 0) < 0.995 then z += 1 end end
+			return z
+		end
+		local meist, text = {}, {}
+		for stufe, n in { "Niedrig", "Mittel", "Hoch" } do
+			Lei.stufe = stufe
+			meist[stufe] = 0
+			for id, r in ZK.RAEUME do
+				workspace.CurrentCamera.CFrame = M.CFrame.new(V3.new((r.x0 + r.x1) / 2, r.y + 4.5, (r.z0 + r.z1) / 2))
+				SI.pruefen(true)
+				local z = sichtbar()
+				if z > meist[stufe] then meist[stufe], text[stufe] = z, id end
+			end
+		end
+		pruefe("Sichtbare Teile der Karte: höchstens 5.600 / 7.500 / 9.400 (Niedrig, Mittel, Hoch), egal in welchem Raum", meist[1] <= 5600 and meist[2] <= 7500 and meist[3] <= 9400,
+			string.format("%d %s, %d %s, %d %s", meist[1], text[1], meist[2], text[2], meist[3], text[3]))
+		local ruft, alt = 0, M.meta.METH.GetDescendants
+		M.meta.METH.GetDescendants = function(...) ruft += 1 return alt(...) end
+		for _ = 1, 200 do SI.pruefen() ZL.pruefen() end
+		M.meta.METH.GetDescendants = alt
+		local vor, t = SI.teile, M.inst("Part", "Moebel")
+		local r = ZK.RAEUME.bahn
+		t.Position, t.Parent = V3.new((r.x0 + r.x1) / 2, r.y + 2, (r.z0 + r.z1) / 2), Karten.ordner
+		workspace.CurrentCamera.CFrame = M.CFrame.new(V3.new((ZK.RAEUME.training.x0 + ZK.RAEUME.training.x1) / 2, ZK.RAEUME.training.y + 4.5, 60))
+		for _ = 1, 200 do SI.pruefen() end
+		local da, weg = SI.teile - vor, t.LocalTransparencyModifier
+		t.Parent = nil
+		for _ = 1, 20 do SI.pruefen() end
+		pruefe("Ausblenden: Steht alles, wird nichts mehr durchgezählt; ein neues Teil kommt dazu und verschwindet, ein entferntes wird vergessen", ruft == 0 and da == 1 and weg == 1 and SI.teile == vor and t.LocalTransparencyModifier == 0,
+			string.format("%d-mal gezählt, %d dazu, %s, danach %d", ruft, da, tostring(weg), SI.teile - vor))
+		-- Teile gehen in bunter Reihe weg und kommen wieder (Zufallskiste, aufgebrochene Eingänge): Die Liste muss stimmen, nichts darf ausgeblendet hängen bleiben
+		do
+			SI.pruefen(true)
+			local fehler, l = #M.fehler, {}
+			for i, t in Karten.ordner:GetDescendants() do if t:IsA("BasePart") and (t.Name == "Zmzier" or t.Name == "Einstieg") and i % 3 == 0 then table.insert(l, { t, t.Parent, (i * 7919) % 1009 }) end end
+			table.sort(l, function(x, y) return x[3] < y[3] end)
+			local vorher, sicht = SI.teile, 0
+			for i, x in l do
+				x[1].Parent = nil
+				if x[1].LocalTransparencyModifier ~= 0 then sicht += 1 end
+				if i % 50 == 0 then SI.pruefen() end
+			end
+			local dazwischen = SI.teile
+			for _, x in l do x[1].Parent = x[2] end
+			SI.pruefen(true)
+			local aus = 0
+			for _, t in Karten.ordner:GetDescendants() do if t:IsA("BasePart") and (t.LocalTransparencyModifier or 0) > 0 then aus += 1 end end
+			pruefe("Ausblenden: Hunderte Teile gehen und kommen in bunter Reihe, die Liste stimmt danach", #l > 500 and #M.fehler == fehler and sicht == 0 and dazwischen < vorher and SI.teile == vorher and aus == SI.aus,
+				string.format("%d Teile, %d → %d → %d, ausgeblendet %d, gezählt %d, %s", #l, vorher, dazwischen, SI.teile, aus, SI.aus, tostring(M.fehler[fehler + 1]):sub(1, 90)))
+		end
+	end
 	pruefe("Einrichtung anderer Stockwerke wird nicht gezeichnet, die im eigenen Raum immer", weg0 > SI.teile * 0.5 and #f == 0, "höchstens " .. weg0 .. " von " .. SI.teile .. " aus; fehlt: " .. table.concat(f, ", "))
 	-- Wände, Böden, Türen und Leuchten bleiben immer da
 	local zuviel = {}
 	for _, t in Karten.ordner:GetDescendants() do
-		if t:IsA("BasePart") and (t.LocalTransparencyModifier or 0) > 0 and not t:FindFirstAncestor("ZmMoebel") and not table.find({ "Moebel", "Kiste", "Zmzier", "Zmwand" }, t.Name) then zuviel[t.Name] = true end
+		if t:IsA("BasePart") and (t.LocalTransparencyModifier or 0) > 0 and not t:FindFirstAncestor("ZmMoebel") and not table.find({ "Moebel", "Kiste", "Zmzier", "Zmwand", "Einstieg", "Sockel", "Rahmen" }, t.Name) then zuviel[t.Name] = true end
 	end
 	pruefe("Wände, Böden, Türen und Leuchten werden nie ausgeblendet", next(zuviel) == nil, tostring(next(zuviel)))
 	-- Wandschmuck ragt nirgends weit in den Raum und ist nicht fest

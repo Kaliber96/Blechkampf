@@ -388,7 +388,12 @@ end
 -- 5) Im Spiel (AuraLeben): wer wann eine Aura zeigt
 local ich = M.spieler("Ich", 1, true)
 AL.start()
-local function hat(f: any): any return f:FindFirstChild("AuraBild") end
+local function hat(f: any): any -- in der Figur (Denkmal, Vorschau) oder dort, wo AuraLeben sie aufhebt
+	local o = f:FindFirstChild("AuraBild")
+	if o then return o end
+	for _, r in AL.liste do if r.figur == f and r.aura and r.aura.ordner.Parent then return r.aura.ordner end end
+	return nil
+end
 local function an(f: any): number -- so viele Schichten sind eingeschaltet
 	local n, o = 0, hat(f)
 	for _, x in (if o then o:GetDescendants() else {}) do
@@ -499,6 +504,43 @@ do
 	pruefe("Wer umfällt, verliert seine Aura sofort", weg1 and da2 and not hat(f), tostring(weg1) .. ", " .. tostring(da2))
 	f:Destroy()
 	M.lauf(0.3)
+end
+
+do -- Zerstört und wieder da: Dieselbe Aura zieht auf die neue Figur um, nichts wird neu gebaut
+		for _, x in AL.lager do x.bis = 0 end
+		local f = roboter(13)
+		f.Parent = workspace
+		M.lauf(3)
+		local ordner = hat(f)
+		local offen = 0
+		for _, r in AL.liste do if r.figur == f and r.aura then offen = r.aura.offen() end end
+		f:Destroy() -- so macht es der Server (Kampf.figurWeg): ohne Vorwarnung, in einem Bild
+		local ab1, wartet = hat(f) == nil, #AL.lager
+		M.lauf(0.4)
+		table.clear(gebaut)
+		local f2 = roboter(13)
+		f2.PrimaryPart.CFrame = CFr.new(V3(7, f2.PrimaryPart.Position.Y, -4))
+		f2.Parent = workspace
+		M.lauf(1.5)
+		local o2 = hat(f2)
+		local fest, naeher, teile = true, 0, 0
+		for _, j in (if o2 then o2:GetDescendants() else {}) do
+			if (j:IsA("Weld") or j:IsA("Motor6D")) and (j.Part0 == nil or j.Part0 ~= f2.PrimaryPart and j.Part0.Parent ~= o2) then fest = false end
+			if j:IsA("BasePart") then teile += 1 naeher = math.max(naeher, (j.Position - f2.PrimaryPart.Position).Magnitude) end
+		end
+		pruefe("Nach dem Tod zieht die Aura auf die neue Figur um, statt neu gebaut zu werden", ab1 and wartet == 1 and o2 ~= nil and o2 == ordner and #gebaut == 0 and fest and naeher < 12 and #AL.lager == 0,
+			string.format("ab %s, im Lager %d, offen %d, neu gebaut %d, hängt %s, weitestes Teil %.1f", tostring(ab1), wartet, offen, #gebaut, tostring(fest), naeher))
+		f2:FindFirstChildOfClass("Humanoid").Health = 0
+		M.lauf(0.4)
+		f2:Destroy()
+		local vor = #AL.lager
+		for _, x in AL.lager do x.bis = 0 end
+		f = roboter(14)
+		f.Parent = workspace
+		M.lauf(1)
+		pruefe("… und wer nicht wiederkommt, dessen Aura verschwindet aus dem Speicher", vor == 1 and #AL.lager == 0 and hat(f) ~= nil, vor .. " → " .. #AL.lager)
+		f:Destroy()
+		M.lauf(0.3)
 end
 
 do -- Grenzen je Grafikstufe: Nur die nächsten Roboter tragen eine sichtbare Aura
@@ -655,6 +697,7 @@ do -- Aufräumen: Roboter kommen und gehen, die Lobby wird auf- und abgebaut –
 		M.lauf(0.1)
 	end
 	teuer = 0
+	local sofort = true
 	for _ = 1, 3 do
 		local lobby = M.inst("Model", "Lobby")
 		for i = 1, 5 do
@@ -664,9 +707,15 @@ do -- Aufräumen: Roboter kommen und gehen, die Lobby wird auf- und abgebaut –
 		end
 		lobby.Parent = workspace
 		M.lauf(0.4)
+		local fuenf = lobby:GetChildren()[5]
+		fuenf.Parent = nil
+		for _, r in AL.liste do if r.figur == fuenf then sofort = false end end
+		fuenf.Parent = lobby
+		M.lauf(0.1)
 		lobby:Destroy()
 		M.lauf(0.4)
 	end
+	pruefe("Aufräumen: Verschwindet ein Denkmal, wird seine Aura noch im selben Bild eingepackt", sofort)
 	local w = 0
 	for _ in AL.wartet do w += 1 end
 	pruefe("Aufräumen: Gegangene Roboter und die abgebaute Lobby bleiben nicht im Speicher hängen", #AL.liste == 0 and w == 0 and getrennt, #AL.liste .. " in der Liste, " .. w .. " warten, Verbindung getrennt: " .. tostring(getrennt))
@@ -678,6 +727,7 @@ do -- Regung zählt die Gelenke des Roboters, bevor sie ihn bewegt: Die Gelenke 
 		f.Parent = workspace
 		M.lauf(0.6)
 		zuege = 0
+		if hat(f) then hat(f).Parent = f end -- wie bei den Figuren in Menü und Schaukasten: dort liegt die Aura in der Figur
 		for _, t in f:GetDescendants() do if t.Name == "AuraZug" then zuege += 1 end end
 		if zuege >= 1 then break end
 		f:Destroy()
@@ -707,7 +757,7 @@ do -- „Niedrig“ blendet winzige Zierteile an Robotern aus. Aura-Teile bleibe
 		f.Parent = workspace
 		M.lauf(0.7)
 		local n, zu = 0, 0
-		for _, t in f:GetDescendants() do
+		for _, t in if hat(f) then hat(f):GetDescendants() else {} do
 			if t.Name == "AuraTeil" then
 				n += 1
 				if t.LocalTransparencyModifier >= 1 then zu += 1 end
@@ -737,7 +787,7 @@ do
 			cam.CFrame = CFr.lookAt(V3(0, 5, 0), V3(0, 3, ziel))
 			M.lauf(sek, function()
 				local hell = false
-				local o = f:FindFirstChild("AuraBild")
+				local o = hat(f)
 				for _, b in if o then o:GetDescendants() else {} do
 					if b.ClassName == "Beam" and b.Enabled ~= false and (b.Brightness or 0) > 0.1 and b.Attachment0.Position.Y - b.Attachment1.Position.Y > 14 then hell = true end
 				end

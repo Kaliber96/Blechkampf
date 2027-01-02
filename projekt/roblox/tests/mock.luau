@@ -374,6 +374,7 @@ SpecialMesh|FileMesh|n|MeshType=E:MeshType||
 SpotLight|Light|n|Angle=number Face=E:NormalId Range=number||
 StarterGui|BasePlayerGui|d|ResetPlayerGuiOnSpawn=boolean ScreenOrientation=E:ScreenOrientation ShowDevelopmentGui=boolean|GetCoreGuiEnabled SetCore SetCoreGuiEnabled GetCore|
 StarterPlayer|Instance|d|AllowCustomAnimations<boolean AutoJumpEnabled=boolean CameraMaxZoomDistance=number CameraMinZoomDistance=number CameraMode=E:CameraMode CharacterBreakJointsOnDeath=boolean CharacterJumpHeight=number CharacterJumpPower=number CharacterMaxSlopeAngle=number CharacterUseJumpPower=boolean CharacterWalkSpeed=number ClassicDeath=boolean DevCameraOcclusionMode=E:DevCameraOcclusionMode DevComputerCameraMovementMode=E:DevComputerCameraMovementMode DevComputerMovementMode=E:DevComputerMovementMode DevTouchCameraMovementMode=E:DevTouchCameraMovementMode DevTouchMovementMode=E:DevTouchMovementMode EnableMouseLockOption=boolean HealthDisplayDistance=number LoadCharacterAppearance=boolean LuaCharacterController=E:CharacterControlMode NameDisplayDistance=number PlaceAvatarRules=I:Instance UserEmotesEnabled=boolean||
+Stats|Instance|d|ContactsCount<number DataReceiveKbps<number DataSendKbps<number FrameTime<number HeartbeatTime<number HeartbeatTimeMs<number InstanceCount<number MemoryTrackingEnabled<boolean MovingPrimitivesCount<number PhysicsReceiveKbps<number PhysicsSendKbps<number PhysicsStepTime<number PhysicsStepTimeMs<number PrimitivesCount<number RenderCPUFrameTime<number RenderGPUFrameTime<number SceneDrawcallCount<number SceneTriangleCount<number ShadowsDrawcallCount<number ShadowsTriangleCount<number UI2DDrawcallCount<number UI2DTriangleCount<number UI3DDrawcallCount<number UI3DTriangleCount<number|GetMemoryUsageMbForTag GetTotalMemoryUsageMb|
 SunRaysEffect|PostEffect|n|Intensity=number Spread=number||
 SurfaceGui|SurfaceGuiBase|n|AlwaysOnTop=boolean Brightness=number CanvasSize=Vector2 ClipsDescendants=boolean LightInfluence=number MaxDistance=number PixelsPerStud=number SizingMode=E:SurfaceGuiSizingMode ToolPunchThroughDistance=number ZOffset=number||
 SurfaceGuiBase|LayerCollector||Active=boolean Adornee=I:Instance Face=E:NormalId||
@@ -1786,7 +1787,9 @@ local KACHEL = 8
 local kachelVon, kacheln = nil, {}
 function M.mitEbenen(): boolean
 	local o = M.karte()
-	return o ~= nil and METH.GetAttribute(o, "Ebenen") == true
+	local ja = o ~= nil and METH.GetAttribute(o, "Ebenen") == true
+	if not ja and kachelVon then kachelVon, kacheln = nil, {} end -- sonst hielte die Nachbildung die Teile der alten Karte fest
+	return ja
 end
 local function gekachelt(): { [number]: { any } }
 	local l = M.waende()

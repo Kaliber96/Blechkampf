@@ -813,7 +813,7 @@ function M.stand(k: any, _sp: Player): any
 	if kl.phase ~= "kampf" then e.naechste, e.sonder = M.naechste, nil elseif k and kl.angebot[k] then e.naechste = M.naechste end
 	if k then
 		goldPruefen(k)
-		if kl.phase == "wahl" and zweite[k] and not kl.angebot[k] and kl.neu[k] then zweiteKarte(k) end
+		if kl.phase == "wahl" and kl.tauschBis == 0 and zweite[k] and not kl.angebot[k] and kl.neu[k] then zweiteKarte(k) end -- (wird die Karte schon getauscht, gibt M.runde ihm eine gute)
 		local z = k.klRacheZiel
 		if z and z.lebt and k.lebt then e.rache = z.id end
 		if kl.angebot[k] then

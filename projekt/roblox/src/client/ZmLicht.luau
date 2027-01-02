@@ -14,11 +14,13 @@ type Lampe = { l: PointLight, p: BasePart, d: number }
 local lampen: { Lampe } = {}
 local stationen: { Lampe } = {}
 local karte: Instance? = nil
-local gezaehlt = 0
+local neues = false -- ein Licht kam oder ging: noch einmal einsammeln
+local horcher: { RBXScriptConnection } = {}
 ZL.lampen = lampen
 ZL.an = 0
 
 local function sammeln(k: Instance)
+	neues = false
 	table.clear(lampen)
 	table.clear(stationen)
 	local moebel = k:FindFirstChild("ZmMoebel")
@@ -38,19 +40,23 @@ function ZL.pruefen()
 	if not k or not k:GetAttribute("Ebenen") or k:GetAttribute("Feld") then
 		if karte then
 			karte = nil
+			for _, h in horcher do h:Disconnect() end
+			table.clear(horcher)
 			table.clear(lampen)
 			table.clear(stationen)
 		end
 		return
 	end
-	-- Die Leuchten kommen in Häppchen an: so lange noch einmal zählen, bis alle da sind
-	local z = k:FindFirstChild("Zierde")
-	local moebel = k:FindFirstChild("ZmMoebel")
-	local zahl = (if z then #z:GetChildren() else 0) + (if moebel then #moebel:GetDescendants() * 10000 else 0)
-	if k ~= karte or zahl ~= gezaehlt then
-		karte, gezaehlt = k, zahl
-		sammeln(k)
+	if k ~= karte then
+		karte, neues = k, true
+		for _, h in horcher do h:Disconnect() end
+		table.clear(horcher)
+		local function licht(x: Instance) if x:IsA("PointLight") then neues = true end end -- Die Leuchten kommen in Häppchen an, die Zufallskiste zieht um
+		table.insert(horcher, k.DescendantAdded:Connect(licht))
+		table.insert(horcher, k.DescendantRemoving:Connect(licht))
 	end
+	if neues then sammeln(k) end
+	local moebel = k:FindFirstChild("ZmMoebel")
 	local cam = workspace.CurrentCamera
 	if not cam then return end
 	local o = cam.CFrame.Position

@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.14)
+# Blechduell für Roblox (Fassung R-4.15)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.14, 2.1.2027): 88 von 96 Reihen grün. An den acht roten Reihen waren Fehler an den neuen Häusern (flimmernde Flächen, zu weit vorstehende Lampen und Rinnen, Holzfarben) und veraltete oder zu knapp eingestellte Prüfungen; beides ist berichtigt, die acht und die davon betroffenen Reihen auf dem Endstand wiederholt: alle grün. Dazu acht lange Testspiele (Startwerte 1554 bis 1561): alle grün. **Von R-4.14 ist noch nichts in echtem Studio angesehen.** Aus R-4.13 dort angesehen (1.1.2027, Zwischenstand): Arsenal, Reiter „Bots“, Abschuss-Effekt. Nicht dort angesehen: Zombie-Eingänge, Bosse und die neuen Pass-Skins. In echtem Studio angesehen (28.12., Stand R-4.5): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Aus R-4.6 dort angesehen (29.12.): Kisten-Anzeige, Automaten und Werkbank bei Zombies, Aura-Kreis beim Springen. Am 30.12. dort angesehen: Raketenfeld samt Bildrate (60 Bilder je Sekunde), Sandsturm, saubere Hausböden, die Karten Neonkreuzung, Gletscher, Wüstenfort, Lavagrube, Vulkankrater und Atomsiedlung, dazu Punktetafel, Schüsse und der Kauf „Größere Reichweite“ aus R-4.11. Kein Ton ist angehört. Nur in der Nachbildung geprüft: die übrigen Käufe und die Effekte des Raketenfelds, begehbare Häuser samt ihren Außenformen, Spielereien, die vergrößerte Zombie-Karte samt Bildrate, Granaten, neue Skins, Menü vor dem Match und die übrigen elf Karten.
+Letzte volle Prüfung in der Nachbildung (R-4.15, 2.1.2027): 97 von 99 Reihen grün. Die zwei roten waren ungenaue Prüfungen (eine hielt die Aura eines Vorführ-Roboters für einen Rest des Kisten-Films, eine sah nach der Flak, als ein Bot sie schon repariert hatte); beide sind berichtigt und wiederholt: grün. Dazu acht lange Testspiele (Startwerte 1562 bis 1569) und der Ablauf-Test zweimal: alle grün, zwei Bots steckten in zusammen 14.700 Lauf-Sekunden je einmal kurz fest. **Von R-4.14 und R-4.15 ist noch nichts in echtem Studio angesehen.** Dort geprüft ist nur, dass eine Aura beim Umzug auf eine neue Figur richtig hängen bleibt. Aus R-4.13 dort angesehen (1.1.2027, Zwischenstand): Arsenal, Reiter „Bots“, Abschuss-Effekt.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,19 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.15: Flüssiger auf schwachen Geräten, Leistungstest zum Abfotografieren (2.1.2027)
+
+Alle Messwerte stehen in [LEISTUNG.md](LEISTUNG.md). Es sind gezählte Werte aus der Nachbildung, keine Bilder pro Sekunde.
+
+- **Leistungstest:** Im Besitzer-Menü fährt die Kamera 60 Sekunden lang immer denselben Weg über eine Karte, mit Bots und Explosionen, und zeigt danach eine Tafel zum Abfotografieren (`Leistungstest.luau`). Er läuft nur in der Lobby, allein auf dem Server, und kostet sonst nichts.
+- **Klassik ohne Stillstand zwischen den Runden:** Die nächste Karte entsteht nebenher in kleinen Stücken (`Karten.naechste`, `Karten.wechseln`). Vorher entstanden rund 6.500 Dinge in einem Bild, jetzt höchstens 550.
+- **Matchstart:** Die Kämpfer erscheinen in 0,1 bis 0,2 Sekunden nacheinander statt alle im selben Bild (`matchStart`).
+- **Zombies:** Möbel und Zierde anderer Stockwerke und weit entfernter Räume werden nicht gezeichnet (`ZmSicht.luau`), auf „Niedrig“ 36 % weniger Teile.
+- **„Mittel“ und „Niedrig“:** Winzige Zierteile verschwinden in der Ferne (`Kleinkram.luau`). „Hoch“ ist unverändert.
+- **Auren ziehen um:** Nach dem Tod trägt die neue Figur dieselbe Aura weiter, statt sie neu zu bauen (`AuraLeben.luau`, `AuraBild.umziehen`). Die Auren liegen dafür im Ordner `Auren` statt in der Figur.
+- **Speicher:** Von abgebauten Karten hält der Server keine Teile mehr fest (`Huelle.luau`).
+- **„Auto“** beginnt auf „Niedrig“ oder „Mittel“, wenn in Roblox selbst eine niedrige Grafik eingestellt ist (`Leistung.robloxStufe`).
 
 ## Neu in R-4.14: Wände, Häuser und Boden gehen kaputt, Häuser mit Rahmen und Dach, natürlicher Gang, klares Glas, Zombies endlos (2.1.2027)
 
@@ -1414,10 +1427,13 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.14.** `tools/pruefen.sh` lässt 96 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.15.** `tools/pruefen.sh` lässt 99 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
+| `leistung` | feste Obergrenzen für alle 20 Karten, die Lobby und das Raketenfeld auf jeder Grafikstufe: Teile, Schattenwerfer, Lichter, Teilchen, Durchsichtiges, neue Dinge und Daten im laufenden Match |
+| `leistungstest` | der Leistungstest im Besitzer-Menü: nur für den Besitzer, immer derselbe Weg, richtige Rechnung, sichtbare Tafel, danach alles wie vorher; kommt jemand dazu, geht dessen Match weiter |
+| `rundenwechsel` | Klassik wechselt die Karte ohne Hänger, auch wenn vor der Entscheidung jemand seine Wahlzeit verstreichen lässt; am Matchstart kommen die Figuren nacheinander, von alten Karten bleibt nichts im Speicher |
 | `hausboden` | In den begehbaren Häusern liegt nichts auf dem Fußboden, was nach draußen gehört (Bild der Kartenmitte, Pfützen, Zebrastreifen, Eisbrocken), und nichts flackert |
 | `lauf` | Zahlen und Regeln aus Blechduell: XP, Preise, Belohnung, Fähigkeiten, Raketen |
 | `spiel` | ganze Matches in allen Spielarten, Menüs, Handy, Controller, hängende Bots (3 bis 7 Minuten) |

@@ -15,7 +15,7 @@ L.HOECHSTENS = { 2, 5, 9 } -- so viele gleichzeitig
 L.LICHTER = 3
 L.WARTE = 0.35 -- so viele Sekunden steht eine Figur, ehe ihre Aura gebaut wird
 L.MALZEIT = { 0.0015, 0.002, 0.003 } -- so lange darf je Bild an neuen Zeichnungen gemalt werden (alle Auren zusammen)
-type Rec = { figur: Model, wurzel: BasePart?, nr: number, aura: AuraBild.Aura?, stufe: number, gross: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean, zeit: number, hub: number, regung: any, horcht: RBXScriptConnection? }
+type Rec = { figur: Model, wurzel: BasePart?, nr: number, aura: AuraBild.Aura?, stufe: number, gross: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean, zeit: number, hub: number, regung: any, horcht: RBXScriptConnection?, ausBis: number }
 local liste: { Rec } = {}
 L.liste = liste
 L.bewegt, L.teile = 0, 0 -- so viele Auren und Bauteile im letzten Bild (für die Prüfung)
@@ -24,11 +24,56 @@ local function nummer(m: Instance): number
 	local nr = m:GetAttribute("Aura")
 	return if type(nr) == "number" and nr > 0 then nr else 0
 end
-local function ablegen(r: Rec)
-	if r.aura then
-		r.aura.ordner:Destroy()
-		r.aura = nil
+-- Auren zerstörter Roboter und solcher, die gerade zu weit weg sind, warten hier auf die nächste Figur mit derselben Aura (AuraBild: umziehen), statt neu gebaut zu werden
+type Wartende = { aura: AuraBild.Aura, nr: number, stufe: number, gross: number, bis: number }
+local lager: { Wartende } = {}
+L.lager = lager
+L.LAGER = { 1, 3, 6 } -- so viele warten höchstens (je Grafikstufe)
+L.LAGERZEIT = 25 -- Sekunden; wer so lange nicht wiederkommt, dessen Aura geht
+local function aufraeumen(t: number, stufe: number)
+	for i = #lager, 1, -1 do
+		local x = lager[i]
+		if t >= x.bis or x.stufe ~= stufe or i <= #lager - L.LAGER[stufe] then
+			x.aura.ordner:Destroy()
+			table.remove(lager, i)
+		end
 	end
+end
+-- Die Auren liegen in einem eigenen Ordner, nicht in der Figur: Der Server löscht eine zerstörte Figur sofort, und alles darin wäre mit ihr weg
+local heim: Folder? = nil
+local function daheim(): Folder
+	if heim and heim.Parent == workspace then return heim end
+	local h = Instance.new("Folder")
+	h.Name = "Auren"
+	h.Parent = workspace
+	heim = h
+	return h
+end
+-- behalten: Die Aura ist noch gut, nur braucht sie gerade niemand
+local function ablegen(r: Rec, behalten: boolean?)
+	local a = r.aura
+	if not a then return end
+	r.aura = nil
+	if behalten and a.ordner.Parent then
+		if not r.an then a.sichtbar(true) end
+		for _, l in a.licht do l.Enabled = false end
+		a.ordner.Parent = nil
+		table.insert(lager, { aura = a, nr = r.nr, stufe = r.stufe, gross = r.gross, bis = os.clock() + L.LAGERZEIT })
+		aufraeumen(os.clock(), r.stufe)
+	else
+		a.ordner:Destroy()
+	end
+end
+local function ausLager(r: Rec): AuraBild.Aura?
+	for i, x in lager do
+		if x.nr == r.nr and x.stufe == r.stufe and x.gross == r.gross then
+			table.remove(lager, i)
+			if x.aura.umziehen(r.figur) then return x.aura end
+			x.aura.ordner:Destroy()
+			return nil
+		end
+	end
+	return nil
 end
 -- Geht an einer Aura etwas schief, verschwindet nur sie; alle anderen laufen weiter
 local gemeldet: { [number]: boolean } = {}
@@ -57,7 +102,7 @@ function gekommen(m: Instance)
 		return
 	end
 	for _, r in liste do if r.figur == m then return end end
-	local r: Rec = { figur = m, wurzel = nil, nr = nummer(m), aura = nil, stufe = 0, gross = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + L.WARTE, nah = false, ich = false, an = true, zeit = os.clock(), hub = 0, regung = nil, horcht = nil }
+	local r: Rec = { figur = m, wurzel = nil, nr = nummer(m), aura = nil, stufe = 0, gross = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + L.WARTE, nah = false, ich = false, an = true, zeit = os.clock(), hub = 0, regung = nil, horcht = nil, ausBis = 0 }
 	table.insert(liste, r)
 	-- In der Lobby wechselt man die Aura, ohne dass der Roboter neu gebaut wird. Kurz warten: Wer wild hin und her schaltet, löst so keinen Neubau nach dem anderen aus
 	r.horcht = m:GetAttributeChangedSignal("Aura"):Connect(function()
@@ -78,6 +123,7 @@ local function ordnen(t: number, cam: Camera)
 		local r = liste[i]
 		if not r.figur.Parent then
 			if r.horcht then r.horcht:Disconnect() end
+			ablegen(r, r.stufe == stufe)
 			table.remove(liste, i)
 			continue
 		end
@@ -88,6 +134,7 @@ local function ordnen(t: number, cam: Camera)
 		r.rang = if r.aura then r.weit * 0.8 else r.weit -- wer schon eine zeigt, behält seinen Platz: sonst flackert es beim Überholen
 	end
 	table.sort(liste, function(a: Rec, b: Rec) return a.rang < b.rang end)
+	if #lager > 0 then aufraeumen(t, stufe) end
 	local gebaut, traegt, lichter = 0, 0, 0
 	for _, r in liste do
 		-- Wer zerfällt, verliert die Aura sofort: Sie stünde sonst in der leeren Luft
@@ -96,14 +143,18 @@ local function ordnen(t: number, cam: Camera)
 		local mass = r.figur:GetAttribute("Mass")
 		local gross = if type(mass) == "number" then mass else 1
 		-- Ich-Sicht: Die Kamera sitzt im eigenen Kopf, bei einem großen Roboter entsprechend höher über der Mitte
-		local soll = r.nr > 0 and lebt and r.wurzel ~= nil and r.weit < L.WEIT[stufe] * (if r.aura then 1.15 else 1) and traegt < math.ceil(L.HOECHSTENS[stufe] * Leistung.je(1, 1, 0.8, 0.6)) and not (r.ich and r.weit < 3 * math.max(1, gross)) and t >= r.fertigAb
+		local soll = r.nr > 0 and lebt and r.wurzel ~= nil and r.weit < L.WEIT[stufe] * (if r.aura then 1.15 else 1) and traegt < math.ceil(L.HOECHSTENS[stufe] * Leistung.je(1, 1, 0.8, 0.6)) and not (r.ich and r.weit < 3 * math.max(1, gross)) and t >= r.fertigAb and t >= r.ausBis
 		if soll then traegt += 1 end
-		if r.aura and (not soll or r.stufe ~= stufe or r.gross ~= gross or not r.aura.ordner.Parent) then ablegen(r) end
+		if r.aura and (not soll or r.stufe ~= stufe or r.gross ~= gross or not r.aura.ordner.Parent) then ablegen(r, r.stufe == stufe and r.gross == gross) end
 		if soll and not r.aura and gebaut < 1 then
 			gebaut += 1 -- eine je Durchgang: kein Ruckler, wenn alle zugleich einsteigen
 			r.stufe, r.gross, r.an, r.zeit = stufe, gross, true, t
-			local gut, a = pcall(AuraBild.anziehen, r.figur, r.nr, stufe)
-			if gut and a then r.aura = a :: AuraBild.Aura elseif gut then r.fertigAb = math.huge else aufgeben(r, a) end -- nil = unbekannte Nummer
+			local gut, a = pcall(ausLager, r)
+			if gut and not a then gut, a = pcall(AuraBild.anziehen, r.figur, r.nr, stufe) end
+			if gut and a then
+				r.aura = a :: AuraBild.Aura
+				(a :: AuraBild.Aura).ordner.Parent = daheim()
+			elseif gut then r.fertigAb = math.huge else aufgeben(r, a) end -- nil = unbekannte Nummer
 		end
 		r.nah = r.weit < (if stufe >= 3 then Leistung.je(40, 32, 26, 20) else 22)
 		local a = r.aura
@@ -144,6 +195,15 @@ function L.nachsetzen()
 end
 
 function L.eilt() ordnenAb = 0 end
+-- Diese Figur ist gerade nur ein unsichtbarer Platzhalter (Fluchtbild.luau): eine Sekunde lang ohne Aura. Wer sie länger verstecken will, ruft das immer wieder
+function L.verbergen(figur: Instance)
+	for _, r in liste do if r.figur == figur then r.ausBis = os.clock() + 1 end end
+end
+-- Die Teile ihrer Aura, falls sie gerade eine trägt (Truhenfilm.luau)
+function L.ordnerVon(figur: Instance): Instance?
+	for _, r in liste do if r.figur == figur then return if r.aura then r.aura.ordner else nil end end
+	return nil
+end
 function L.bild(_dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -173,6 +233,17 @@ function L.bild(_dt: number)
 	end
 end
 
+-- Eine Figur ist weg: ihre Aura noch im selben Bild einpacken, sonst fiele sie herunter
+local function gegangen(m: Instance)
+	for i, r in liste do
+		if r.figur == m then
+			if r.horcht then r.horcht:Disconnect() end
+			ablegen(r, true)
+			table.remove(liste, i)
+			break
+		end
+	end
+end
 -- Die Denkmäler der Lobby können ebenso eine Aura tragen
 local function halle(l: Instance)
 	if l.Name ~= "Lobby" then return end
@@ -182,6 +253,7 @@ local function halle(l: Instance)
 	end
 	for _, m in l:GetChildren() do statue(m) end
 	l.ChildAdded:Connect(statue)
+	l.ChildRemoved:Connect(gegangen)
 end
 function L.start()
 	for _, m in workspace:GetChildren() do
@@ -193,6 +265,7 @@ function L.start()
 		halle(m)
 	end)
 	workspace.ChildRemoved:Connect(function(m: Instance)
+		gegangen(m)
 		if not wartet[m] then return end
 		wartet[m]:Disconnect()
 		wartet[m] = nil

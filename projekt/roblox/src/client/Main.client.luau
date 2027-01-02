@@ -854,6 +854,17 @@ RunService:BindToRenderStep("BlechduellVor", Enum.RenderPriority.Camera.Value - 
 	blickEnde = nil
 	if c0 then ziehenAnwenden(c0) end -- vor der Roblox-Kamera: sie übernimmt die Blickrichtung und dreht von dort weiter
 end)
+-- Leistungstest (Besitzer-Menü): Das Modul wird erst geholt, wenn der Server ihn startet
+local messen: any = nil
+spieler:GetAttributeChangedSignal("Messen"):Connect(function()
+	if spieler:GetAttribute("Messen") ~= nil then
+		messen = require(script.Parent.Leistungstest) :: any
+		messen.start(function() Netz.holen("Aktion"):FireServer("besitzer", "messen", "aus") end)
+	elseif messen then
+		messen.abbrechen()
+		messen = nil
+	end
+end)
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -1009,6 +1020,10 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	local jetztEhrung = Sieger.bild(cam, dt)
 	if jetztEhrung then Basenbild.fallAus() elseif Basenbild.kamera(cam) then jetztEhrung = true end
 	if Fluchtbild.bild(dt, cam) and not jetztEhrung then -- Zombies: im Hubschrauber
+		jetztEhrung = true
+		Waffe.feuert = false
+	end
+	if messen and not jetztEhrung and messen.bild(cam, dt, Gui.stand) then -- Leistungstest: eine feste Fahrt über die Karte
 		jetztEhrung = true
 		Waffe.feuert = false
 	end

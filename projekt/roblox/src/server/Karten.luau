@@ -88,8 +88,9 @@ local sperren: { BasePart } = {}
 -- während der Start herunterläuft (die Halle steht 4000 Studs daneben): K.vorbereiten baut in Häppchen und stellt sie als „Vorkarte“ hin, auch das in
 -- Häppchen; K.bauen schaltet sie dann nur noch um. Kommt es anders (andere Spielart gewinnt), wird sie verworfen.
 K.JE_BILD = 0.006 -- so viele Sekunden je Bild
-type Vorab = { nr: number, karte: any, los: boolean, bereit: boolean, ord: Instance?, m: any }
+type Vorab = { nr: number, karte: any, runde: boolean, los: boolean, bereit: boolean, ord: Instance?, m: any }
 local vorab: Vorab? = nil
+local vorige: Instance? = nil -- Klassik: die Karte der letzten Runde; sie bleibt stehen, bis die nächste fertig im Speicher liegt (K.naechste)
 local misslungen = "" -- diese Karte ging voraus nicht: nicht viermal je Sekunde noch einmal versuchen, sie entsteht dann beim Start
 local rohbau: (nr: number, karte: any?, sanft: boolean?) -> any
 local raeumen: () -> ()
@@ -111,7 +112,7 @@ function K.vorbereiten(nr: number, karte: any?)
 	local alt = vorab
 	if alt and alt.nr == nr and alt.karte == karte then return end
 	K.verwerfen()
-	local v: Vorab = { nr = nr, karte = karte, los = false, bereit = false, ord = nil, m = nil }
+	local v: Vorab = { nr = nr, karte = karte, runde = vorige ~= nil, los = false, bereit = false, ord = nil, m = nil }
 	vorab = v
 	Takt.neu(function() v.m = rohbau(nr, karte, true) end)
 	task.spawn(function()
@@ -133,9 +134,13 @@ function K.bereit(nr: number, karte: any?): boolean
 end
 -- Im Vorausbau: das Fertige Stück für Stück in die Welt stellen, dann auf den Start warten
 local HAPPEN = 60 -- Teile je Bild
+K.RUNDE = 200 -- … und zwischen zwei Runden Klassik: Dort warten alle darauf
+local alt: Instance? = nil -- die Karte von eben, während sie Stück für Stück verschwindet
 local function hinstellen(ord: Instance, deko: Instance): boolean
 	local v = vorab
 	if not v then return false end
+	local function steht(): boolean return vorige ~= nil or (alt ~= nil and (alt :: Instance).Parent ~= nil) end
+	while steht() and not v.los do coroutine.yield() end -- beide stünden sonst ineinander
 	v.ord = ord
 	ord.Name = "Vorkarte"
 	local lager = Instance.new("Model")
@@ -152,7 +157,7 @@ local function hinstellen(ord: Instance, deko: Instance): boolean
 	for _, q in teile do
 		q[1].Parent = q[2]
 		n += 1 + #q[1]:GetDescendants()
-		if n >= HAPPEN then
+		if n >= (if v.runde then K.RUNDE else HAPPEN) then
 			n = 0
 			Takt.bild()
 		end
@@ -164,8 +169,11 @@ local function hinstellen(ord: Instance, deko: Instance): boolean
 	return true
 end
 
-local alt: Instance? = nil -- die Karte von eben, während sie Stück für Stück verschwindet
 raeumen = function()
+	if vorige and not imVorbau() then
+		vorige:Destroy()
+		vorige = nil
+	end
 	if alt then
 		alt:Destroy()
 		alt = nil
@@ -183,8 +191,9 @@ end
 K.WEG = 40 -- so viele Teile verschwinden je Bild
 -- sanft: in Häppchen (nach dem Match, wenn alle in die Halle gehen); sonst sofort
 function K.abbauen(sanft: boolean?)
+	local o = K.ordner or vorige
+	vorige = nil
 	K.verwerfen()
-	local o = K.ordner
 	if sanft and o then
 		K.ordner = nil
 		raeumen()
@@ -194,6 +203,26 @@ function K.abbauen(sanft: boolean?)
 	else
 		raeumen()
 	end
+end
+
+-- Klassik: Während alle ihre Fähigkeit aussuchen, entsteht die Karte der nächsten Runde im Speicher. Die alte bleibt so lange stehen (niemand läuft mehr darauf).
+-- In einem Stück gebaut stand nach jeder Runde alles rund 0,8 Sekunden still.
+K.WECHSEL = 240 -- so viele Teile der alten verschwinden dann je Bild: Der Wechsel selbst soll kurz sein
+function K.naechste(nr: number)
+	local o = K.ordner
+	if not o or ZmWege.an or RkWege.an or vorab then return end
+	K.ordner, K.aktuell = nil, nil
+	vorige = o -- vor dem Bauen merken: Das erste Häppchen läuft sofort
+	K.vorbereiten(nr)
+end
+-- Alle haben gewählt: die alte weg, die neue hin. Danach K.bereit abwarten und K.bauen rufen
+function K.wechseln()
+	local o = vorige
+	if not o then return end
+	vorige = nil
+	o.Name = "KarteAlt"
+	alt = o
+	Takt.abreissen(o, K.WECHSEL, function() return alt == o end)
 end
 
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
@@ -1142,13 +1171,15 @@ rohbau = function(nr: number, karte: any?, sanft: boolean?): any
 	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
 	local alle = ord:GetDescendants()
 	netzBauen(m)
-	local steht = imVorbau() and hinstellen(ord, deko)
+	local vorbau = imVorbau()
 	local lager: Model? = nil
-	if sanft and not steht then
+	-- Die Zierde kommt nach, wenn schon gespielt wird: ohne Vorausbau und zwischen zwei Runden Klassik (dort soll niemand auf die letzte Blume warten)
+	if sanft and (not vorbau or vorab and vorab.runde) then
 		local l = Instance.new("Model")
 		for _, t in deko:GetChildren() do t.Parent = l end
 		lager = l
 	end
+	local steht = vorbau and hinstellen(ord, deko)
 	licht(th, m.th)
 	if not steht then ord.Parent = workspace end
 	K.ordner = ord

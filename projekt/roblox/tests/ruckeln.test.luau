@@ -384,5 +384,21 @@ end
 for i = 1, math.min(5, #M.fehler) do print("  Fehler: " .. string.sub(M.fehler[i], 1, 400)) end
 pruefe("Kein Fehler in einem Faden", #M.fehler == 0, #M.fehler)
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
+-- ---------- Startstufe: Was in Roblox selbst eingestellt ist, gilt auch hier ----------
+do
+	local Lei, UIS = holen("client/Leistung"), game:GetService("UserInputService")
+	local wahl, stufe, frage, touch, maus = Lei.wahl, Lei.stufe, Lei.robloxStufe, UIS.TouchEnabled, UIS.MouseEnabled
+	local ist = {}
+	for _, x in { { 0, false }, { 0, true }, { 1, false }, { 2, true }, { 3, false }, { 4, true }, { 5, false }, { 10, false }, { 10, true } } do
+		Lei.robloxStufe = function(): number return x[1] end
+		UIS.TouchEnabled, UIS.MouseEnabled = x[2], not x[2]
+		Lei.setze(0)
+		table.insert(ist, Lei.stufe)
+	end
+	Lei.robloxStufe = frage
+	UIS.TouchEnabled, UIS.MouseEnabled = touch, maus
+	pruefe("Startstufe von „Auto“: 1–2 in Roblox heißt Niedrig, 3–4 Mittel, sonst das Gerät (PC Hoch, Handy Mittel); ohne Angabe ändert sich nichts", table.concat(ist, "") == "321122332" and frage() == 0, table.concat(ist, ""))
+	Lei.setze(if wahl == "auto" then 0 else 4 - stufe)
+end
 print(gut .. " Ruckel-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")
 if schlecht > 0 then error("FEHLER in der Ruckel-Prüfung") end

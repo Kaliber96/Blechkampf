@@ -331,8 +331,17 @@ local function entlasten(traege: number, gleich: boolean): boolean
 	end
 	return false
 end
+-- Wer in Roblox selbst die Grafik von Hand gestellt hat (1 bis 10), weiß, was sein Gerät schafft: Danach richtet sich die erste Stufe und wie hoch „Auto“ gehen darf.
+-- Steht sie dort auf „Automatisch“ (0), entscheidet das Gerät: Handy und Tablet fangen mit „Mittel“ an, alle anderen mit „Hoch“.
+function L.robloxStufe(): number
+	local gut, n = pcall(function(): number return (UserSettings():GetService("UserGameSettings") :: any).SavedQualityLevel.Value end)
+	return if gut and type(n) == "number" then n else 0
+end
 local function anfang(): number
-	return if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3
+	local geraet = if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3
+	local n = L.robloxStufe()
+	if n <= 0 then return geraet end
+	return if n <= 2 then 1 elseif n <= 4 then math.min(geraet, 2) else geraet
 end
 local function waechterNeu()
 	schlecht, gut, ruhe, probe, decke = 0, 0, math.max(ruhe, 8), 0, anfang()

@@ -132,13 +132,14 @@ function Z.aus()
 end
 
 -- Film drehen (Besitzer-Menü): Solange das Match läuft und kein Menü offen ist, sind alle Anzeigen und der Mauszeiger weg.
+-- Der Leistungstest fährt ebenso ohne Anzeigen; steht seine Tafel da, kommen sie und der Mauszeiger zurück.
 Z.filmt = false
 local versteckt: { [ScreenGui]: boolean } = {}
 function Z.film(stand: any): boolean
 	local ich = Players.LocalPlayer
-	local an = ich:GetAttribute("Film") == true and stand ~= nil and stand.phase == "spiel" and not Gui.menuOffen
+	local pg = ich:FindFirstChild("PlayerGui")
+	local an = ich:GetAttribute("Film") == true and stand ~= nil and stand.phase == "spiel" and not Gui.menuOffen and not (pg and pg:FindFirstChild("LeistungsTafel"))
 	if an then
-		local pg = ich:FindFirstChild("PlayerGui")
 		for _, g in if pg then pg:GetChildren() else {} do
 			if g:IsA("ScreenGui") and g.Enabled then
 				versteckt[g] = true

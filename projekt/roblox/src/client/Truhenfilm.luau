@@ -18,6 +18,7 @@ local Truhen = require(RS.Shared.Truhen)
 local Truhenbau = require(RS.Shared.Truhenbau)
 local Zier = require(RS.Shared.Zier)
 local W = require(script.Parent.Werk)
+local AuraLeben = require(script.Parent.AuraLeben)
 local Glas = require(script.Parent.Glas)
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
@@ -165,7 +166,10 @@ end
 local function abbild(m: Model, wurzel: BasePart, eltern: Instance): Model
 	local neu = Instance.new("Model")
 	neu.Name = "Fund"
-	for _, x in m:GetDescendants() do
+	local teile = m:GetDescendants()
+	local aura = AuraLeben.ordnerVon(m) -- sie liegt neben der Figur
+	for _, x in if aura then aura:GetDescendants() else {} do table.insert(teile, x) end
+	for _, x in teile do
 		if not x:IsA("BasePart") or (x.Transparency >= 0.99 and x ~= wurzel) then continue end
 		local p = x:Clone() :: BasePart
 		for _, k in p:GetChildren() do

@@ -1717,7 +1717,13 @@ function AKTION.besitzer(sp: any, p: any, was: any, wert: any)
 		return
 	end
 	local satz, gut
-	if was == "film" then satz, gut = Besitzer.film(sp, wert) else satz, gut = Besitzer.befehl(p, was, wert, neu, flicken) end
+	if was == "film" then
+		satz, gut = Besitzer.film(sp, wert)
+	elseif was == "messen" then
+		satz, gut = Besitzer.messen(sp, wert)
+	else
+		satz, gut = Besitzer.befehl(p, was, wert, neu, flicken)
+	end
 	if satz then sagen(sp, satz, gut) end
 end
 

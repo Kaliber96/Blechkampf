@@ -42,6 +42,15 @@ local function bestand(): { [string]: any }
 		local n = 1 + #o:GetDescendants()
 		-- Einschläge der Roboter im Hintergrund: ein Vorrat, den das Spiel immer wieder benutzt (Effekte.luau), kein Rest der Truhe
 		if o.Name == "Effekte" then for _, x in o:GetChildren() do if x.Name == "Einschlag" or x.Name == "EffektOrt" then n -= 1 + #x:GetDescendants() end end end
+		-- Auren liegen neben ihren Robotern, auch die der Vorführ-Roboter. Ein Rest ist nur, was zu keinem gehört
+		if o.Name == "Auren" then
+			n = 0
+			for _, a in o:GetChildren() do
+				local meins = false
+				for _, r in geladen["client/AuraLeben"].liste do if r.aura and r.aura.ordner == a and r.figur.Parent then meins = true end end
+				if not meins then n += 1 end
+			end
+		end
 		z.teile += n
 		z.namen[o.Name] = (z.namen[o.Name] or 0) + n
 	end end
@@ -179,11 +188,11 @@ if TF then
 	-- 3) Alle Arten von bestem Fund und keiner
 	do (function()
 		local faelle = {
-			{ "Skin gewöhnlich", { t = "s", i = 3, selten = "c" } }, { "Hut legendär", { t = "h", i = 5, selten = "l" } }, { "Aura mythisch", { t = "a", i = 7, selten = "m" } },
+			{ "Skin gewöhnlich", { t = "s", i = 3, selten = "c" } }, { "Hut legendär", { t = "h", i = 5, selten = "l" } }, { "Aura mythisch", { t = "a", i = 34, selten = "m" } },
 			{ "Schussfarbe selten", { t = "f", i = 3, selten = "r" } }, { "Skin doppelt", { t = "s", i = 12, selten = "e", doppelt = 400 } }, { "nur Juwelen", nil, "gem" }, { "nur Coins", nil },
 		}
 		local schlecht, hell = {}, {}
-		local Reg, gesehen, sprung = geladen["client/Regung"], 0, 0
+		local Reg, gesehen, sprung, schilder = geladen["client/Regung"], 0, 0, 0
 		for _, f in faelle do
 			local wellen0, fund, schrift, hoch, weg = M.teilchen.Truhe_welle or 0, false, "", -9, false
 			Gui.kisteNeu(kiste("m", f[2], f[3]))
@@ -208,6 +217,13 @@ if TF then
 					local n = gibt("Schau")
 					if n and n:FindFirstChild("Name") then schrift = n.Name end
 				end
+				local flieger = nil -- (der Träger der Funken heißt auch „Fund“)
+				for _, x in if b and b.ordner then b.ordner:GetChildren() else {} do if x.Name == "Fund" and x:IsA("Model") then flieger = x end end
+				if flieger and f[1] == "Aura mythisch" then
+					local n = 0
+					for _, x in flieger:GetDescendants() do if x.Name == "AuraTeil" then n += 1 end end
+					schilder = math.max(schilder, n)
+				end
 				if gibt("Gewinn") then break end
 			end
 			for _, m in workspace:GetChildren() do if m.Name == "Truhenfund" then weg = true end end
@@ -221,6 +237,7 @@ if TF then
 		end
 		pruefe("Fund: Der aufsteigende Roboter schwebt – er springt nicht und landet nicht mit Staub in der Luft", gesehen > 100 and sprung == 0, gesehen .. " Bilder, " .. sprung .. " im Sprung")
 		pruefe("Bester Fund: Skin, Hut, Aura, Schussfarbe, doppelt und keiner – jeder steigt auf, wird benannt und wieder abgeräumt; ab legendär drei Druckwellen mehr", #schlecht == 0, table.concat(schlecht, "; "))
+		pruefe("Bester Fund: Die festen Teile einer gewonnenen Aura fliegen mit ins Inventar", schilder > 0, schilder .. " Teile")
 		local function wie(name: string, c: any): boolean
 			local f = hell[name]
 			return f ~= nil and math.abs(f.R - c.R) + math.abs(f.G - c.G) + math.abs(f.B - c.B) < 0.02

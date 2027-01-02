@@ -442,7 +442,7 @@ end
 
 -- ---------- in der Spielwelt ----------
 -- bild(Zeit, Schritt, so viele Studs ist der Träger geduckt, so hoch sind seine Sohlen über dem Boden); offen() = so viele Zeichnungen sind noch nicht fertig gemalt (bild() malt sie nach und nach)
-export type Aura = { heben: (number) -> (), ordner: Folder, bild: (number, number, number?, number?) -> (), licht: { any }, anzahl: number, schichten: number, teilchen: number, sichtbar: (boolean) -> (), offen: () -> number }
+export type Aura = { umziehen: (Model) -> boolean, heben: (number) -> (), ordner: Folder, bild: (number, number, number?, number?) -> (), licht: { any }, anzahl: number, schichten: number, teilchen: number, sichtbar: (boolean) -> (), offen: () -> number }
 function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local alt = figur:FindFirstChild("AuraBild")
 	if alt then alt:Destroy() end
@@ -451,6 +451,7 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	local wurzel = figur.PrimaryPart or figur:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not x or not bau or not wurzel then return nil end
 	local kern0: BasePart = wurzel
+	local zuletzt = wurzel.CFrame
 	stufe = clamp(stufe, 1, 3)
 	local ordner = Instance.new("Folder")
 	ordner.Name = "AuraBild"
@@ -860,8 +861,34 @@ function A.anziehen(figur: Model, nr: number, stufe: number): Aura?
 	bild(nr * 1.37, 0)
 	seit = nil
 	ordner.Parent = figur
-	return { ordner = ordner, licht = lichter, anzahl = w.anzahl, schichten = schichten, teilchen = teilchen,
+	-- Umzug auf eine neue Figur gleicher Größe: Jede Wiederkehr baute sonst bis zu 1.200 Instanzen neu. Alles hängt an der Wurzel der alten Figur: mitnehmen und dort neu anhängen
+	local function umziehen(neu: Model): boolean
+		local w2 = neu.PrimaryPart or neu:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not w2 then return false end
+		local vorige = neu:FindFirstChild("AuraBild")
+		if vorige and vorige ~= ordner then vorige:Destroy() end
+		local weg = w2.CFrame * zuletzt:Inverse()
+		for _, p in ordner:GetChildren() do
+			if p:IsA("BasePart") then
+				p.CFrame = weg * p.CFrame
+				for _, j in p:GetChildren() do
+					if (j:IsA("Weld") or j:IsA("Motor6D")) and (j.Part0 == kern0 or j.Part0 == nil) then j.Part0 = w2 end
+				end
+			elseif p:IsA("Highlight") then
+				p.Adornee = neu
+			end
+		end
+		kern0, zuletzt = w2, w2.CFrame
+		seit = nil -- wächst wie beim ersten Mal aus der Mitte heraus
+		for _, e in schalter do
+			if e:IsA("Trail") or e:IsA("ParticleEmitter") then e:Clear() end -- kein Band quer durch die Karte
+		end
+		ordner.Parent = neu
+		return true
+	end
+	return { umziehen = umziehen, ordner = ordner, licht = lichter, anzahl = w.anzahl, schichten = schichten, teilchen = teilchen,
 		bild = function(t: number, dt: number, geduckt: number?, hub: number?)
+			zuletzt = kern0.CFrame
 			ducken(geduckt or 0, hub or 0)
 			bild(t, dt)
 			verblassen(hub or 0, dt)

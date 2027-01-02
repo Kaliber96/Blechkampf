@@ -856,9 +856,9 @@ function HU.bauen(ziel: Instance, wurzel: Instance, feldmass: Feld): { Form }
 			local vorbild = groesstes.teil :: BasePart
 			local f = h.form
 			koerperBauen(ziel, f, vorbild.Color, vorbild.Material)
-			table.insert(alle, f)
 			local ohne = table.clone(f)
-			ohne.teil = nil -- sonst bliebe die alte Karte im Speicher
+			ohne.teil = nil -- sonst bliebe die alte Karte im Speicher (die Liste hängt am Plan der Karte, und den gibt es für immer)
+			table.insert(alle, ohne)
 			table.insert(merk.koerper, { form = ohne, farbe = vorbild.Color, stoff = vorbild.Material })
 			-- Kennzeichen: Wo sähe man auf „Niedrig“ nichts mehr? Das Teil, das die meisten solcher Stellen belegt, bleibt; dann das nächste
 			local gross = table.clone(f)
