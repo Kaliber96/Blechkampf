@@ -84,7 +84,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		local px, py = x, y + H / 2
 		for i = 1, n do
 			local qx, qy = x + (if i % 2 == 0 then 0.1 else -0.1) * B * (0.5 + z() * 0.5), y + H / 2 - H * i / n
-			w.stab(px, py, qx, qy, 0.09, 0.08, ORANGE, M.Fabric, 0.16 + i * 0.006)
+			w.stab(px, py, qx, qy, 0.09, 0.08, ORANGE, M.Leather, 0.16 + i * 0.006)
 			w.rund(qx, qy, 0.2, 0.32, STAHL, METALL)
 			px, py = qx, qy
 		end

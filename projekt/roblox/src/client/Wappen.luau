@@ -82,6 +82,19 @@ function W.bild(name: string, farben: string, stufe: number, px: number, o: Wuns
 	return bild:Clone(), zahl
 end
 
+-- Sammelbild: Alles darin malt Roblox einmal auf ein eigenes Blatt und legt danach nur noch dieses Blatt hin. In echtem Roblox gemessen (2.1.2027):
+-- Das Bild in der Kartenmitte kostete vorher 280 Zeichenbefehle, jetzt 1; ein Tier vor der Mauer 138, jetzt 1. Das Blatt belegt nur Speicher, solange man es sieht.
+-- Es schneidet am Rand ab – darum ist es hier größer als das Bild (W.LUFT), damit der Sprühnebel weich ausläuft
+W.LUFT = 1.25
+function W.gruppe(groesse: UDim2): CanvasGroup
+	local g = Instance.new("CanvasGroup")
+	g.Name = "Blatt"
+	g.BackgroundTransparency, g.BorderSizePixel = 1, 0
+	g.AnchorPoint, g.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	g.Size = groesse
+	return g
+end
+
 -- Sprüht ein Motiv auf eine Seite eines Teils. Breite und Höhe der Fläche bestimmen die Größe; das Bild bleibt immer ganz darauf
 function W.auf(p: BasePart, seite: Enum.NormalId, name: string, farben: string, stufe: number, o: Wunsch?, weiter: (() -> boolean)?): SurfaceGui?
 	local m = W.finde(name)
@@ -114,9 +127,11 @@ function W.auf(p: BasePart, seite: Enum.NormalId, name: string, farben: string, 
 	s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	s.ResetOnSpawn = false
 	s:SetAttribute("Motiv", name .. " " .. farben) -- für die Prüfung
-	bild.Rotation = dreh
-	bild.Position = UDim2.fromScale(w.x or 0.5, w.y or 0.5)
-	bild.Parent = s
+	local blatt = W.gruppe(UDim2.fromOffset(math.ceil(bild.Size.X.Offset * W.LUFT), math.ceil(bild.Size.Y.Offset * W.LUFT)))
+	blatt.Rotation = dreh
+	blatt.Position = UDim2.fromScale(w.x or 0.5, w.y or 0.5)
+	bild.Parent = blatt
+	blatt.Parent = s
 	s.Parent = p
 	W.teile += zahl
 	return s

@@ -22,6 +22,12 @@ if [ "$TEIL" = 1 ]; then
   if [ -z "$LISTE" ]; then echo "  ✓ Quelltext: kein Emoji und kein Bildzeichen aus Schriften (Stern, Raute, Haken, Punkt, Zahnrad, Herz, Blitz, Pfeil, Note, Schneeflocke, Warnzeichen)"
   else EMOJI=1; echo "  ✗ Quelltext: Emojis oder Bildzeichen aus Schriften: $(echo "$LISTE" | wc -l | tr -d ' ') Zeilen, z. B. $(echo "$LISTE" | cut -d: -f1,2 | head -4 | tr '\n' ' ')"; fi
 fi
+# „Fabric“ zeigt Roblox fast schwarz (ein Viertel der Farbe): Säcke, Vorhänge und Sitze waren kaum zu erkennen. Stoff = Leather, Teppich und Fell = Carpet
+if [ "$TEIL" = 1 ]; then
+  STOFF=$(grep -rnE '\.Fabric\b' src --include='*.luau' | grep -v ':[[:space:]]*--')
+  if [ -z "$STOFF" ]; then echo "  ✓ Kein Bauteil ist aus „Fabric“ (fast schwarz)"
+  else EMOJI=1; echo "  ✗ „Fabric“ (fast schwarz) in $(echo "$STOFF" | wc -l | tr -d ' ') Zeilen, z. B. $(echo "$STOFF" | cut -d: -f1,2 | head -4 | tr '\n' ' ')"; fi
+fi
 # Die kleinen 3D-Bilder (Fähigkeiten, Aufsätze, Gesten) und die Tasten sind Zeichnungen: Die Bausteine der alten Zeichen gibt es nicht mehr
 if [ "$TEIL" = 1 ]; then
   ALT=$(grep -nE '\bt\.(kreuz|blitz|pfeil|strich)\b|local function (herz|sternspitzen|schluessel)\(|^[[:space:]]+(herz|pfeil|blitz) = \{ \{' src/client/PerkBild.luau src/client/Glas.luau | cut -d: -f1,2 | head -4 | tr '\n' ' ')

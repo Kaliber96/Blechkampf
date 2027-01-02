@@ -279,10 +279,10 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innenseite des Deckels: roter Samt in goldenem Rahmen, in der Mitte eine Sonne
 	if innen then
 		b.q(3.56, 0.05, 2.5, CF(0, 2.565, 0), L, M.Neon, 0.7)
-		b.q(3.4, 0.05, 2.34, CF(0, 2.545, 0), C.samt, M.Fabric)
+		b.q(3.4, 0.05, 2.34, CF(0, 2.545, 0), C.samt, M.Leather)
 		if fein >= 2 then
 			for _, i in { -1, 1 } do
-				for _, z in { -1, 1 } do b.ei(1.3, 0.2, 0.98, CF(i * 0.96, 2.53, z * 0.56), C.samt:Lerp(WEISS, 0.1), M.Fabric) end
+				for _, z in { -1, 1 } do b.ei(1.3, 0.2, 0.98, CF(i * 0.96, 2.53, z * 0.56), C.samt:Lerp(WEISS, 0.1), M.Leather) end
 			end
 			for k = 0, if fein >= 3 then 3 else 1 do b.q(1.24, 0.06, 0.1, CF(0, 2.5, 0) * W(0, k * PI / 4, 0), GOLD, M.Metal) end
 			b.z(0.1, 0.33, CF(0, 2.5, 0) * STEHT, GOLD2, M.Metal)

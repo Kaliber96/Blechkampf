@@ -152,7 +152,7 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 		for i = 1, n do
 			local function p(u: number): Vector3 return V(s * 2.06, 1.4 - 0.46 * sin(PI * u), -0.52 * cos(PI * u)) end
 			local a, e = p((i - 1) / n), p(i / n)
-			b.z((e - a).Magnitude + 0.06, 0.07, CFrame.lookAt((a + e) / 2, e) * W(0, PI / 2, 0), if i % 2 == 0 then C.seil:Lerp(RITZE, 0.25) else C.seil, M.Fabric)
+			b.z((e - a).Magnitude + 0.06, 0.07, CFrame.lookAt((a + e) / 2, e) * W(0, PI / 2, 0), if i % 2 == 0 then C.seil:Lerp(RITZE, 0.25) else C.seil, M.Leather)
 		end
 		b.gruppe = "k"
 	end
@@ -174,11 +174,11 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innen: Holzwolle, darauf Münzen, ein Zahnrad und ein Schraubenschlüssel
 	if innen then
 		b.q(3.3, 0.05, 2.14, CF(0, 1.53, 0), HELL, M.Neon, 1.2)
-		b.ei(3.2, 0.66, 2.0, CF(0, 1.56, 0), C.wolle, M.Fabric)
+		b.ei(3.2, 0.66, 2.0, CF(0, 1.56, 0), C.wolle, M.Leather)
 		b.ei(2.3, 0.74, 1.5, CF(0.1, 1.64, 0.06), C.schatz, M.Metal)
 		for i = 1, if fein >= 3 then 7 elseif fein >= 2 then 6 else 0 do
 			local w = i * 2.4
-			b.q(0.62, 0.05, 0.05, CF(cos(w) * 1.3, 1.84 + 0.05 * (i % 3), sin(w) * 0.78) * W(0.3 * sin(i * 1.7), w * 1.7, 0.35 * cos(i * 2.1)), if i % 2 == 0 then C.wolle else C.wolle:Lerp(HELL, 0.35), M.Fabric)
+			b.q(0.62, 0.05, 0.05, CF(cos(w) * 1.3, 1.84 + 0.05 * (i % 3), sin(w) * 0.78) * W(0.3 * sin(i * 1.7), w * 1.7, 0.35 * cos(i * 2.1)), if i % 2 == 0 then C.wolle else C.wolle:Lerp(HELL, 0.35), M.Leather)
 		end
 		for i = 0, ({ 3, 5, 6 })[fein] do
 			local w, r = i * 2.4, 0.16 + 0.62 * math.sqrt((i + 0.5) / 9)
@@ -261,11 +261,11 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innenseite des Deckels: Sackleinen mit Naht, zwei Leisten
 	if innen then
 		b.q(3.7, 0.05, 2.52, CF(0, 2.02, 0), HOLZ[4], M.Wood)
-		b.q(3.3, 0.04, 2.14, CF(0, 1.99, 0), C.samt, M.Fabric)
+		b.q(3.3, 0.04, 2.14, CF(0, 1.99, 0), C.samt, M.Leather)
 		for _, s in { -1, 1 } do b.q(0.26, 0.07, 2.5, CF(s * HALB, 1.97, 0), HOLZ[2], M.Wood) end
 		if fein >= 2 then
-			b.q(0.9, 0.03, 0.7, CF(0.16, 1.965, 0.24) * W(0, 0.2, 0), C.samt:Lerp(C.rost, 0.5), M.Fabric)
-			for i = -1, 1 do b.q(0.05, 0.03, 0.16, CF(0.16, 1.95, 0.24) * W(0, 0.2, 0) * CF(i * 0.27, 0, 0.34), C.seil, M.Fabric) end
+			b.q(0.9, 0.03, 0.7, CF(0.16, 1.965, 0.24) * W(0, 0.2, 0), C.samt:Lerp(C.rost, 0.5), M.Leather)
+			for i = -1, 1 do b.q(0.05, 0.03, 0.16, CF(0.16, 1.95, 0.24) * W(0, 0.2, 0) * CF(i * 0.27, 0, 0.34), C.seil, M.Leather) end
 			for _, s in { -1, 1 } do for _, z in if fein >= 3 then { -1, 1 } else {} do b.kugel(0.06, CF(s * HALB, 1.935, z * 1.0), BLANK, M.Metal) end end
 		end
 	end

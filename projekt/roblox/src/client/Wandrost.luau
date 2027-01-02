@@ -7,7 +7,7 @@
 local Wandbau = require(script.Parent.Wandbau)
 
 local c = Color3.fromRGB
-local METALL, HOLZ, BRETT, STOFF = Enum.Material.Metal, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Fabric
+local METALL, HOLZ, BRETT, STOFF = Enum.Material.Metal, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Leather
 local ROST = c(98, 70, 50)
 
 type Rechteck = Wandbau.Rechteck

@@ -406,10 +406,13 @@ if LAUF ~= "alle" then
 		table.insert(folge, r.r)
 	end
 	pruefe(wer .. ": Was geht, steht vorn, was nicht geht, dahinter, Fertiges am Ende", sortiert and zahlen[1] > 1 and zahlen[2] > 1 and zahlen[3] == 2, table.concat(folge, " "))
-	local zu, matt = true, true
+	local zu, matt, hell = true, true, 0
 	for _, r in reihen do
 		if r.r == 3 and (r.f.AbsoluteSize.X > 50 or (r.f:FindFirstChild("Titel") and r.f.Titel.Visible)) then zu = false end
-		if r.r == 2 and r.f.BackgroundTransparency < 0.9 then matt = false end
+		if r.r == 1 and r.f.BackgroundTransparency > hell then hell = r.f.BackgroundTransparency end
+	end
+	for _, r in reihen do -- was gerade nicht geht, ist blasser als alles, was geht
+		if r.r == 2 and r.f.BackgroundTransparency < hell + 0.09 then matt = false end
 	end
 	pruefe(wer .. ": Fertiges ist zu kleinen Bildern zusammengefasst, nicht Kaufbares ist gedimmt", NEU and zu and matt and abteil(3).Fertig.Visible)
 	local vorher = {}
@@ -518,6 +521,26 @@ if LAUF ~= "alle" then
 				end
 			end
 		end
+	end
+	if not FINGER then -- kleines Fenster (in echtem Roblox gesehen: „Rocket defense“ stand dort halb so groß wie „Turret“)
+		BM.zeigen(false)
+		kamera.ViewportSize = M.Vector2.new(797, 483)
+		Gui.anordnen()
+		geld(2000)
+		BM.zeigen(true, 6)
+		lauf(0.7)
+		M.genau = true
+		local winzig: { string } = {}
+		for i = 1, 4 do
+			local z = kachel(6, i)
+			local g, passt = schrift(z.Titel)
+			if g < 10 or not passt then table.insert(winzig, string.format("%s %.1f", z.Titel.Text, g)) end
+		end
+		M.genau = false
+		pruefe(wer .. ": Kleines Fenster: Alle vier Namen in „Empfohlen“ sind mindestens 10 Punkte groß", #winzig == 0, text(winzig))
+		BM.zeigen(false)
+		kamera.ViewportSize = M.Vector2.new(1280, 720)
+		Gui.anordnen()
 	end
 	pruefe(wer .. ": Ohne Rollen ganz zu sehen: am PC 12 Raketen, am Handy 6 und 4", genug, table.concat(sicht, " "))
 	pruefe(wer .. ": Nichts ragt aus dem Fenster oder aus der Liste", #maengel.raus == 0, text(maengel.raus))
@@ -637,8 +660,25 @@ if LAUF ~= "alle" then
 		Sprache.setzen(s.code)
 		for _, t in liste do if Sprache.t(t) == t then table.insert(deutsch, s.code .. ": " .. t) end end
 	end
-	Sprache.setzen("de")
+	-- Zahlen: englisch 9,214 und 2,800, nicht 9.214 (in echtem Roblox gesehen: Preise, Schrott und Kern blieben deutsch geschrieben)
+	local Text = holen("client/Text")
+	Text.sprache("en")
+	local punkte: { string }, komma = {}, 0
+	local function zahlenLesen(wurzel: any)
+		for _, o in wurzel:GetDescendants() do
+			if o.ClassName ~= "TextLabel" and o.ClassName ~= "TextButton" then continue end
+			if string.find(o.Text, "%d%.%d%d%d") then table.insert(punkte, o.Name .. " „" .. o.Text .. "“") end
+			if string.find(o.Text, "^%d+,%d%d%d$") then komma += 1 end
+		end
+	end
+	BM.zeigen(false)
+	BM.zeigen(true, 1)
+	lauf(0.5)
+	zahlenLesen(feld)
+	zahlenLesen(teil("Basisleiste"))
+	Text.sprache("de")
 	pruefe(wer .. ": Die neuen Texte gibt es in allen 21 Sprachen", #deutsch == 0, text(deutsch))
+	pruefe(wer .. ": Auf Englisch stehen auch Preise, Schrott und Kern englisch (2,800 statt 2.800)", #punkte == 0 and komma >= 3, komma .. " Zahlen; falsch " .. text(punkte))
 else
 	-- ===================================================== Alle gegen alle =====================================================
 	halt = true

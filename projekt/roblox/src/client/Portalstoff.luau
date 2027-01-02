@@ -77,12 +77,14 @@ end
 -- kante: Farbe des Randes (kante2: rechts eine andere) · kern: der gleißende Faden darin · farben: Bruchstücke · glut: die wenigen, die glühen · gang: wie sie sich bewegen (Portalbild.luau)
 -- fels: Randsteine und Bruchkante (zwei Töne) aus felsstoff · himmel: oben, Mitte, am Horizont · schatten: so dunkel sind die nächsten Schattenrisse der Welt
 -- rund: Hülsen statt Keile · platte: flache Bleche statt Keile · zweit: zweite Farbe in der Tiefe · werfen(Liste, Fläche, aus der es kommt, Farbe) · ziehen(Liste, Scheibe des Wirbels, beide Stoffe (nur „Hoch“), Düse der Rakete)
-export type Stoff = { kante: Color3, kante2: Color3?, kern: Color3, farben: { Color3 }, stoff: Enum.Material, glanz: number, durch: number?, glut: Color3, gang: string, rund: boolean?, platte: boolean?,
+-- arm: zweite Farbe für die Lichtbahnen des Wirbels (sonst kante2 oder kante)
+export type Stoff = { kante: Color3, kante2: Color3?, arm: Color3?, kern: Color3, farben: { Color3 }, stoff: Enum.Material, glanz: number, durch: number?, glut: Color3, gang: string, rund: boolean?, platte: boolean?,
 	fels: { Color3 }, felsstoff: Enum.Material, felsglanz: number?, himmel: { Color3 }, schatten: Color3, zweit: Color3, werfen: (l: { Quelle }, mund: Part, f: Color3) -> (), ziehen: (l: { Quelle }, an: Instance, zwei: boolean, duese: Instance?) -> () }
 local ALLE: { [string]: Stoff } = {
 	-- Deathmatch: glühende Metallspäne regnen heraus, Glut steigt auf
-	dm = { kante = rgb(255, 44, 48), kern = rgb(255, 206, 170), farben = { rgb(86, 62, 56), rgb(58, 56, 62), rgb(112, 66, 46) }, stoff = Enum.Material.CorrodedMetal, glanz = 0, glut = rgb(255, 96, 24), gang = "ruckt",
-		fels = { rgb(92, 72, 76), rgb(62, 50, 56) }, felsstoff = Enum.Material.CorrodedMetal, himmel = { rgb(38, 4, 14), rgb(190, 22, 34), rgb(255, 150, 96) }, schatten = rgb(26, 5, 12),
+	-- (Der Himmel ist fast schwarz und jede zweite Bahn orange: Rot auf Rot war in echtem Roblox eine platte Fläche, vom Wirbel sah man nichts)
+	dm = { kante = rgb(255, 44, 48), arm = rgb(255, 132, 44), kern = rgb(255, 206, 170), farben = { rgb(86, 62, 56), rgb(58, 56, 62), rgb(112, 66, 46) }, stoff = Enum.Material.CorrodedMetal, glanz = 0, glut = rgb(255, 96, 24), gang = "ruckt",
+		fels = { rgb(92, 72, 76), rgb(62, 50, 56) }, felsstoff = Enum.Material.CorrodedMetal, himmel = { rgb(14, 2, 8), rgb(98, 14, 20), rgb(255, 160, 84) }, schatten = rgb(26, 5, 12),
 		zweit = rgb(255, 116, 26), werfen = function(l, mund, _)
 		quelle(l, "Spaene", mund, FLECK, 24, 1, 1.7, 12, function(e)
 			wurf(e, 9, 18, 42, Vector3.new(0, -15, 0), 0.6, 0)

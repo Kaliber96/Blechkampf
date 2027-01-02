@@ -73,7 +73,7 @@ B.Polarstation = {
 		{ namen = { "Berg" }, matt = 0.5 },
 		{ namen = { "Detail" }, stoff = M.Wood, ab = 1, farbe = c(116, 88, 64), rest = 0.5, variante = "BD_Balken" }, -- kleine Holzkisten und Schlitten
 		{ namen = { "Laeufer" }, farbe = c(92, 80, 66) },
-		{ namen = { "Fassade" }, stoff = M.Fabric, matt = 0.4 },
+		{ namen = { "Fassade" }, stoff = M.Leather, matt = 0.4 },
 		{ namen = { "Fassade" }, von = c(176, 220, 246), zu = M.SmoothPlastic, farbe = c(54, 66, 82), spiegel = 0.12 }, -- blinde Fenster: dunkles kaltes Glas
 		-- Holz: graubraun verwitterte Bretter, Rahmen und Pfosten aus rohem Balken
 		{ namen = { "Wand", "RaumHuelle" }, stoff = M.WoodPlanks, ab = 4, farbe = c(126, 103, 85), rest = 0.25, variante = "BD_Bretter" },

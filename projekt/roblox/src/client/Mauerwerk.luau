@@ -574,7 +574,7 @@ local function leiter(x: number, y: number, _b: number, h: number)
 	local u, o = y - h / 2, y + math.min(h / 2, 5) - 0.2
 	for _, s in { -1, 1 } do rohr(x + s * 0.62, u, o, 0.17, BRAUN, HOLZ, 0.08) end
 	for i = 1, math.floor((o - u) / 0.8) do liegt(u + i * 0.8 - 0.3, x - 0.86, x + 0.86, 0.13, c(150, 108, 68), HOLZ, 0.16) end
-	for _, s in { -1, 1 } do k(x + s * 0.62, o - 0.5, 0.27, 0.16, 0.28, SEIL, Enum.Material.Fabric) end
+	for _, s in { -1, 1 } do k(x + s * 0.62, o - 0.5, 0.27, 0.16, 0.28, SEIL, Enum.Material.Leather) end
 end
 
 -- Kirschgarten
@@ -629,7 +629,7 @@ local function bambus(x: number, y: number, b: number, h: number)
 			end
 		end
 	end
-	for _, v in { 0.22, 0.58 } do k(x, u + h * v, b - 0.3, 0.13, 0.34, SEIL, Enum.Material.Fabric) end
+	for _, v in { 0.22, 0.58 } do k(x, u + h * v, b - 0.3, 0.13, 0.34, SEIL, Enum.Material.Leather) end
 end
 
 -- Bergwerk
@@ -664,9 +664,9 @@ local function seilrolle(x: number, y: number, b: number, h: number)
 	local r = math.min(b / 2, (h - 0.9) / 2, 1.3) - 0.15
 	y += 0.42
 	rund(x, y + r - 0.05, 0.2, 0.36, DUNKEL, METALL)
-	for i = 0, 2 do ring(x + (i - 1) * 0.05, y - i * 0.05, r - i * 0.11, 0.13, 0.12, if i == 1 then dunkler(SEIL, 0.14) else SEIL, 9, Enum.Material.Fabric, i * 0.08) end
-	stab(x + r * 0.5, y - r * 0.8, x + r * 0.62, y - r - 0.7, 0.13, 0.12, SEIL, Enum.Material.Fabric)
-	k(x + r * 0.62, y - r - 0.8, 0.22, 0.22, 0.16, dunkler(SEIL, 0.2), Enum.Material.Fabric)
+	for i = 0, 2 do ring(x + (i - 1) * 0.05, y - i * 0.05, r - i * 0.11, 0.13, 0.12, if i == 1 then dunkler(SEIL, 0.14) else SEIL, 9, Enum.Material.Leather, i * 0.08) end
+	stab(x + r * 0.5, y - r * 0.8, x + r * 0.62, y - r - 0.7, 0.13, 0.12, SEIL, Enum.Material.Leather)
+	k(x + r * 0.62, y - r - 0.8, 0.22, 0.22, 0.16, dunkler(SEIL, 0.2), Enum.Material.Leather)
 end
 local function ader(farben: { Color3 }, splitter: boolean): (number, number, number, number) -> ()
 	-- Riss mit etwas Leuchtendem darin: Kristalle in der Höhle, Glut in der Lava
@@ -792,7 +792,7 @@ local function anker(x: number, y: number, b: number, h: number)
 		table.insert(p, x + e[1] * g)
 		table.insert(p, y + e[2] * g)
 	end
-	for i = 1, #p / 2 - 1 do stab(p[i * 2 - 1], p[i * 2], p[i * 2 + 1], p[i * 2 + 2], g * 0.15, 0.13, if i % 2 == 0 then SEIL else dunkler(SEIL, 0.1), Enum.Material.Fabric, 0.2) end
+	for i = 1, #p / 2 - 1 do stab(p[i * 2 - 1], p[i * 2], p[i * 2 + 1], p[i * 2 + 2], g * 0.15, 0.13, if i % 2 == 0 then SEIL else dunkler(SEIL, 0.1), Enum.Material.Leather, 0.2) end
 end
 
 -- ---------- Spuren vom Kampf ----------

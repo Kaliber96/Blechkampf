@@ -57,7 +57,7 @@ local function kisten(h: Bildart.Anbauzeug, a: Art, bis: number)
 			for i = 1, n do
 				local l = s.h * (0.42 + h.z() * 0.26)
 				local bb = (s.b * 0.72) / n
-				h.teil(V(bb + 0.02, l, 0.06), s.cf * CFrame.new((i - 2) * bb, s.h / 2 - l / 2 + 0.04, 0.13 + (i % 2) * 0.03) * CFrame.Angles((i % 2) * 0.02, 0, 0), p:Lerp(Color3.new(), (i % 2) * 0.12), M.Fabric)
+				h.teil(V(bb + 0.02, l, 0.06), s.cf * CFrame.new((i - 2) * bb, s.h / 2 - l / 2 + 0.04, 0.13 + (i % 2) * 0.03) * CFrame.Angles((i % 2) * 0.02, 0, 0), p:Lerp(Color3.new(), (i % 2) * 0.12), M.Leather)
 			end
 		end
 	end
@@ -106,7 +106,7 @@ local function fuss(h: Bildart.Anbauzeug, a: Art, bis: number)
 					for j = 1, 5 + math.floor(h.z() * 4) do -- Laub und Papier: flach am Boden
 						local p, y = liegt((h.z() - 0.5) * 4, 0.35 + h.z() * 1.8)
 						local g = 0.2 + h.z() * 0.26
-						if p then h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), a.laub[1 + math.floor(h.z() * #a.laub) % #a.laub], M.Fabric) end
+						if p then h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), a.laub[1 + math.floor(h.z() * #a.laub) % #a.laub], M.Leather) end
 					end
 				else
 					for j = 1, 2 do -- Bretter

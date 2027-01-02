@@ -467,7 +467,7 @@ F.Gletscher = {
 			local fell, zahn = c(150, 100, 70), c(248, 238, 214)
 			sockel(1.1, { c(168, 216, 240), M.Ice })
 			platte(0.7, 0.9, GDUNKEL)
-			sattel(23, 11, 19.6, 12, { fell, M.Fabric })
+			sattel(23, 11, 19.6, 12, { fell, M.Leather })
 			sattel(24.4, 3.4, 6.2, 19.9, { GSCHNEE, M.Snow })
 			beide(function(u)
 				beide(function(v)
@@ -527,11 +527,11 @@ F["Wüstenfort"] = {
 			band(0.6, 0.5, WHOLZ)
 			platte(1.3, 0.5, WLEHM)
 			beide(function(u) for _, v in SEITEN do T(u * 11.2, 12, v * 8, u * 11.2, if v > 0 then 20 else 15.6, v * 8, 0.8, WHOLZ[1], M.Wood) end end)
-			for i = 0, 5 do K(4.4, 0.4, 18.4, -11 + i * 4.4, 17.6, 0, ({ WROT, WHELL[1], WTUERKIS })[i % 3 + 1], M.Fabric, -0.268) end
+			for i = 0, 5 do K(4.4, 0.4, 18.4, -11 + i * 4.4, 17.6, 0, ({ WROT, WHELL[1], WTUERKIS })[i % 3 + 1], M.Leather, -0.268) end
 			anBlickwand(b)
 			-- gefärbte Tücher trocknen auf einer Stange, daneben ein Färbebottich
 			quer(13, 0.5, 0, 8.6, WHOLZ[1], M.Wood)
-			for i, q in { { -4.4, 5.4, WROT }, { -0.9, 4.4, WOCKER }, { 2.4, 5.8, WTUERKIS } } do K(2.9, q[2] :: number, 0.24, q[1] :: number, 8.5 - (q[2] :: number), 0.4 - i % 2 * 0.06, q[3] :: Color3, M.Fabric, 0.03, nil, i * 0.03 - 0.06) end
+			for i, q in { { -4.4, 5.4, WROT }, { -0.9, 4.4, WOCKER }, { 2.4, 5.8, WTUERKIS } } do K(2.9, q[2] :: number, 0.24, q[1] :: number, 8.5 - (q[2] :: number), 0.4 - i % 2 * 0.06, q[3] :: Color3, M.Leather, 0.03, nil, i * 0.03 - 0.06) end
 		end,
 	},
 	-- Brunnenhaus: ein hoher Windturm mit Luftschlitzen kühlt das Wasser darunter
@@ -691,7 +691,7 @@ F.Containerhafen = {
 			anBlickwand(b)
 			-- an der Stange hängt ein in Falten gelegtes Fischernetz mit Schwimmern, ein Ruder lehnt daneben
 			quer(11, 0.5, -1.6, 8.7, c(120, 84, 60), M.Wood)
-			for i, h in { 5.6, 4.6, 5.2 } do rohr(h, 1.5, -5.4 + i * 1.35, 8.7 - h, if i == 2 then c(66, 106, 96) else c(84, 130, 114), M.Fabric) end
+			for i, h in { 5.6, 4.6, 5.2 } do rohr(h, 1.5, -5.4 + i * 1.35, 8.7 - h, if i == 2 then c(66, 106, 96) else c(84, 130, 114), M.Leather) end
 			for i = 0, 1 do rohr(0.9, 1.1, -4.05 + i * 2.7, 2.3 + i * 0.4, if i == 1 then c(236, 232, 220) else c(224, 130, 66)) end
 			Zg.schmuck(true)
 			stab(6.4, 5.2, 9.6, 0.42, c(168, 126, 86), M.Wood)
@@ -715,7 +715,7 @@ F.Containerhafen = {
 			-- Taufender hängen an einem Rohr, daneben Schlauch und Steigleitung
 			quer(10.8, 0.6, -1.4, 8.4, CWEISS[1], M.Metal)
 			Zg.schmuck(true)
-			for i = 0, 1 do rohr(3.6 - i * 0.5, 1.45, i * 3.4 - 4, 3 + i * 0.9, c(176, 142, 98), M.Fabric) end
+			for i = 0, 1 do rohr(3.6 - i * 0.5, 1.45, i * 3.4 - 4, 3 + i * 0.9, c(176, 142, 98), M.Leather) end
 			Zg.schmuck(false)
 			rohr(9.8, 0.9, 5.7, 1, CROT, M.Metal)
 		end,
@@ -991,7 +991,7 @@ F["Großstadt"] = {
 			Zg.schmuck(true)
 			quer(10.4, 0.26, -1.8, 8.3, c(238, 242, 246), M.Metal)
 			Zg.schmuck(false)
-			for i, q in { { -5.2, 3.6, c(214, 226, 234) }, { -2.2, 4.6, c(92, 142, 186) }, { 1.2, 3.1, c(226, 178, 104) } } do K(2.6, q[2] :: number, 0.2, q[1] :: number, 8.4 - (q[2] :: number), 0.4 - i % 2 * 0.05, q[3] :: Color3, M.Fabric, 0.03, nil, i * 0.03 - 0.05) end
+			for i, q in { { -5.2, 3.6, c(214, 226, 234) }, { -2.2, 4.6, c(92, 142, 186) }, { 1.2, 3.1, c(226, 178, 104) } } do K(2.6, q[2] :: number, 0.2, q[1] :: number, 8.4 - (q[2] :: number), 0.4 - i % 2 * 0.05, q[3] :: Color3, M.Leather, 0.03, nil, i * 0.03 - 0.05) end
 			rohr(8, 1.5, 5.6, 2.6, c(168, 176, 184), M.Metal)
 		end,
 	},
@@ -1012,7 +1012,7 @@ F["Großstadt"] = {
 			anBlickwand(b)
 			-- Löschschläuche hängen zum Trocknen an der Schiene, unten der Wasseranschluss
 			kiste(11, 0.6, -0.6, 8.9, c(150, 156, 164), M.Metal, 0.5)
-			for i, h in { 6.4, 5.4, 7 } do rohr(h, 0.8, -5.4 + i * 1.7, 9 - h, if i == 2 then c(206, 190, 150) else c(182, 78, 64), M.Fabric) end
+			for i, h in { 6.4, 5.4, 7 } do rohr(h, 0.8, -5.4 + i * 1.7, 9 - h, if i == 2 then c(206, 190, 150) else c(182, 78, 64), M.Leather) end
 			rohr(3.1, 1.4, 4, 1, c(206, 66, 58), M.Metal)
 		end,
 	},
@@ -1031,7 +1031,7 @@ F["Großstadt"] = {
 			for i = -1, 1 do Q(1.3, 7.3, i * 5, 21.6, 0, c(246, 214, 152), nil, 0.35) end
 			anBlickwand(b)
 			-- Mehlsäcke lehnen gestapelt an der Wand, daneben das Rohr vom Ofen
-			for i, p in { { -3.4, 1.75 }, { -0.2, 1.75 }, { -1.8, 3.1 } } do quer(3, 1.45, p[1], p[2], if i == 2 then c(214, 194, 158) else c(232, 218, 186), M.Fabric) end
+			for i, p in { { -3.4, 1.75 }, { -0.2, 1.75 }, { -1.8, 3.1 } } do quer(3, 1.45, p[1], p[2], if i == 2 then c(214, 194, 158) else c(232, 218, 186), M.Leather) end
 			rohr(9.8, 1.4, 5, 1, c(150, 118, 96), M.Metal)
 		end,
 	},

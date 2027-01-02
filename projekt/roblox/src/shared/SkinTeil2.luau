@@ -143,7 +143,7 @@ BAU["Goldritter"] = function(w: Bauer)
 		w.setze("Wange", function(s) return { form = "q", g = V(0.5, 0.62, 0.12), cf = CF(0.24 * s, 1.08, -0.58) * W(0.1, -0.5 * s, 0), farbe = w.ton(0.1), mat = w.stoff } end)
 		w.setze("Kinn", { form = "q", g = V(0.08, 0.66, 0.1), cf = CF(0, 1.08, -0.72) * W(0.1, 0, 0), farbe = GLANZ, mat = M.Foil })
 		local busch: { Fo.Glied } = {}
-		for i = 1, 5 do table.insert(busch, { form = if i == 5 then "w" else "q", g = V(0.18, 0.46, 0.5 - i * 0.03), farbe = TUCH:Lerp(w.frei(C(255, 70, 60), 0.2), (i % 2) * 0.4), mat = M.Fabric }) end
+		for i = 1, 5 do table.insert(busch, { form = if i == 5 then "w" else "q", g = V(0.18, 0.46, 0.5 - i * 0.03), farbe = TUCH:Lerp(w.frei(C(255, 70, 60), 0.2), (i % 2) * 0.4), mat = M.Leather }) end
 		Fo.kette(w, "kopf", CF(0, 2.02, 0.02) * W(-2.75, 0, 0), busch, { krumm = -0.5, schwung = 0.07, seit = 0.06, wind = 0.004, tempo = 2.2 })
 	else w.weg({ "Stirn", "Kinn", "Wange", "Ohr" }) end
 	Fo.visier(w, "q", V(1.02, 0.2, 0.3), CF(0, 1.52, -0.46))
@@ -158,7 +158,7 @@ BAU["Goldritter"] = function(w: Bauer)
 	w.paar(function(s, q) w.setze("Brust" .. q, { g = V(0.62, 0.84, 0.2), cf = CF(0.29 * s, 0.58, -0.56) * W(0.12, -0.36 * s, 0), ton = 0.25 }) end)
 	w.setze("Lampenring", { form = "q", g = V(0.14, 0.46, 0.46), cf = CF(0, 0.5, -0.74) * Fo.VORN * W(PI / 4, 0, 0), farbe = GLANZ })
 	w.setze("Brustlicht", { form = "q", g = V(0.14, 0.32, 0.32), cf = CF(0, 0.5, -0.78) * Fo.VORN * W(PI / 4, 0, 0) })
-	local rock: { Fo.Glied } = { { form = "q", g = V(0.58, 0.42, 0.05), farbe = TUCH, mat = M.Fabric }, { form = "q", g = V(0.62, 0.42, 0.05), farbe = TUCH, mat = M.Fabric } }
+	local rock: { Fo.Glied } = { { form = "q", g = V(0.58, 0.42, 0.05), farbe = TUCH, mat = M.Leather }, { form = "q", g = V(0.62, 0.42, 0.05), farbe = TUCH, mat = M.Leather } }
 	if mittel then table.insert(rock, { form = "q", g = V(0.64, 0.1, 0.06), farbe = GLANZ, mat = M.Foil }) end
 	Fo.kette(w, "huefte", CF(0, -0.62, -0.52), rock, { schwung = 0.06, wind = 0.02, tempo = 1.8 })
 	-- Schultern: geschobene Platten; spitze Eisenschuhe
@@ -186,7 +186,7 @@ BAU["Goldritter"] = function(w: Bauer)
 		w.n("schiene" .. q, "q", V(0.08, 0.5, 0.08), CF(0.37 * s, -1.62, -0.34), GLANZ, M.Foil)
 		if not w.hut then for i = 0, 1 do w.n("kopf", "q", V(0.22, 0.045, 0.05), CF(0.27 * s, 1.18 - 0.14 * i, -0.64) * W(0.1, -0.5 * s, 0), DUNKEL) end end -- Atemschlitze
 	end)
-	w.n("brust", "q", V(0.24, 1.46, 0.1), schild * CF(0, 0.22, 0.08) * W(0, 0, -0.9), TUCH, M.Fabric)
+	w.n("brust", "q", V(0.24, 1.46, 0.1), schild * CF(0, 0.22, 0.08) * W(0, 0, -0.9), TUCH, M.Leather)
 	w.n("brust", "q", V(0.36, 0.36, 0.16), schild * CF(0, 0.22, 0.12) * W(0, 0, PI / 4), GLANZ, M.Foil, nil, 0.2)
 end
 BAU["Bronzeveteran"] = function(w: Bauer)
@@ -201,7 +201,7 @@ BAU["Bronzeveteran"] = function(w: Bauer)
 		w.setze("Wange", function(s) return { form = "e", g = V(0.2, 0.78, 0.6), cf = CF(0.52 * s, 1.14, -0.36) * W(0.1, 0.25 * s, 0.08 * s), ton = 0.2 } end)
 		-- Bürste: ein hoher Fächer, der beim Laufen federt
 		local kamm: { any } = {}
-		for i = 1, 5 do table.insert(kamm, { w.zn("kopf", "q", V(0.56, 1.02, 0.26 + (i % 2) * 0.04), if i % 2 == 0 then BUERSTE:Lerp(SCHWARZ, 0.18) else BUERSTE, M.Fabric), (i - 3) * 0.52 }) end
+		for i = 1, 5 do table.insert(kamm, { w.zn("kopf", "q", V(0.56, 1.02, 0.26 + (i % 2) * 0.04), if i % 2 == 0 then BUERSTE:Lerp(SCHWARZ, 0.18) else BUERSTE, M.Leather), (i - 3) * 0.52 }) end
 		w.immer(function(t, v)
 			local kipp = CF(0, 1.5, 0.1) * W(sin(t * 2.4) * 0.03 + min(0.16, v * 0.012) * (1 + 0.3 * sin(t * 11)), 0, 0)
 			for _, e in kamm do w.stell(e[1], kipp * W(0, 0, -e[2]) * CF(0, 0.62, 0)) end
@@ -229,7 +229,7 @@ BAU["Bronzeveteran"] = function(w: Bauer)
 	local n = if w.stufe >= 3 then 9 else 7
 	for i = 1, n do
 		local a = (i - (n + 1) / 2) * 2 * PI / (n + (if w.stufe >= 3 then 0 else 2))
-		table.insert(rock, { w.zn("huefte", "q", V(0.3, 0.66, 0.07), if i % 2 == 0 then LEDER else w.ton(0.05), M.Fabric), CF(0, -0.58, 0) * W(0, -a, 0) * CF(0, 0, -0.52), i })
+		table.insert(rock, { w.zn("huefte", "q", V(0.3, 0.66, 0.07), if i % 2 == 0 then LEDER else w.ton(0.05), M.Leather), CF(0, -0.58, 0) * W(0, -a, 0) * CF(0, 0, -0.52), i })
 	end
 	w.immer(function(t, v) for _, e in rock do w.stell(e[1], e[2] * W(0.24 + sin(t * (2 + v * 0.5) + e[3] * 1.3) * (0.05 + min(0.2, v * 0.014)), 0, 0) * CF(0, -0.33, 0)) end end)
 	w.n("brust", "k", V(0.6, 0.6, 0.6), CF(0, 0.1, 1.12), BLANK, M.Foil, nil, 0.2) -- Schildbuckel
@@ -239,7 +239,7 @@ BAU["Bronzeveteran"] = function(w: Bauer)
 		w.n("brust", "q", V(0.1, 2.54, 0.2), CF(0.91 * s, 0.12, 0.92) * W(0, 0.38 * s, 0), BLANK, M.Foil, nil, 0.15)
 		w.n("brust", "e", V(0.42, 0.24, 0.2), CF(0.2 * s, 0.0, -0.53) * W(-0.15, -0.2 * s, 0), w.ton(0.16), M.Foil) -- Bauchmuskeln
 	end)
-	for i, farbe in { ROT, GOLD, BLAU } do w.n("brust", "q", V(0.13, 0.2, 0.06), CF(0.28 + 0.14 * (i - 1), 0.84, -0.63 + 0.05 * (i - 1)) * W(0.1, -0.35, 0), farbe, M.Fabric) end
+	for i, farbe in { ROT, GOLD, BLAU } do w.n("brust", "q", V(0.13, 0.2, 0.06), CF(0.28 + 0.14 * (i - 1), 0.84, -0.63 + 0.05 * (i - 1)) * W(0.1, -0.35, 0), farbe, M.Leather) end
 	w.n("brust", "q", V(0.46, 0.05, 0.08), CF(0.42, 0.95, -0.56) * W(0.1, -0.35, 0), BLANK, M.Foil)
 	for i = 0, 1 do w.n("brust", "q", V(0.04, 0.5, 0.03), CF(-0.2 + 0.36 * i, 0.72 - i * 1.2, 1.2) * W(0, 0, 0.6 + i * 0.3), LEDER) end -- Kratzer
 end
@@ -270,7 +270,7 @@ BAU["Silberwache"] = function(w: Bauer)
 	w.l("armL", "q", V(0.16, 0.8, 1.1), CF(-0.94, 1.38, 0.02) * W(0, 0, 0.16), 0.5)
 	w.setze("PanzerR", { form = "e", g = V(0.62, 0.5, 0.86), cf = CF(1.0, 0.88, 0) * W(0, 0, -0.25), ton = 0.2 })
 	local bahn: { Fo.Glied } = {}
-	for i = 1, 4 do table.insert(bahn, { form = "q", g = V(0.94 + 0.07 * i, 0.5, 0.09 + 0.012 * (i % 2)), farbe = TUCH:Lerp(SCHWARZ, 0.09 * (i % 2)), mat = M.Fabric }) end
+	for i = 1, 4 do table.insert(bahn, { form = "q", g = V(0.94 + 0.07 * i, 0.5, 0.09 + 0.012 * (i % 2)), farbe = TUCH:Lerp(SCHWARZ, 0.09 * (i % 2)), mat = M.Leather }) end
 	if w.stufe >= 2 then table.insert(bahn, { form = "q", g = V(1.24, 0.09, 0.12), farbe = HELL, mat = M.Metal }) end
 	Fo.kette(w, "brust", CF(1.04, 1.02, 0.12) * W(0, -PI / 2 + 0.25, 0) * W(0.62, 0, 0), bahn, { krumm = 0.17, schwung = 0.06, wind = -0.004, tempo = 1.9 })
 	w.l("brust", "e", V(0.7, 0.3, 1.0), CF(0.96, 1.06, 0.1) * W(0, 0, -0.3), 0.1)
@@ -655,7 +655,7 @@ BAU["Amethystmantel"] = function(w: Bauer)
 	if not w.hut then
 		Fo.kopf(w, "e", V(1.04, 1.16, 1.1), -0.4, { "Ohrfinne", "Ohrlicht" })
 		w.setze("Helmkamm", { form = "e", g = V(1.42, 1.52, 1.34), cf = CF(0, 1.48, 0.14), ton = 0.1 })
-		w.n("kopf", "c", V(1.24, 1.5, 1.14), CF(0, 1.9, 0.78) * W(1.05, 0, 0), STOFF, M.Fabric)
+		w.n("kopf", "c", V(1.24, 1.5, 1.14), CF(0, 1.9, 0.78) * W(1.05, 0, 0), STOFF, M.Leather)
 		w.setze("Stirn", { form = "e", g = V(1.22, 0.3, 0.8), cf = CF(0, 1.82, -0.36) * W(-0.3, 0, 0), ton = 0.2 })
 		Fo.visier(w, "e", V(1.02, 0.84, 0.5), CF(0, 1.38, -0.4))
 		Fo.augen(w, "e", V(0.3, 0.15, 0.1), 0.22, 1.44, -0.66, -0.2)
@@ -664,18 +664,18 @@ BAU["Amethystmantel"] = function(w: Bauer)
 	local kn = if w.stufe >= 2 then 5 else 3
 	for i = 1, kn do
 		local a = PI + (i - (kn + 1) / 2) * (if kn == 5 then 0.62 else 1.0)
-		w.n("brust", "q", V(if kn == 5 then 0.66 else 0.98, 1.0, 0.1), CF(0, 1.32 - 0.05 * abs(i - (kn + 1) / 2), 0.02) * W(0, -a, 0) * CF(0, 0, -0.84) * W(-0.24, 0, 0), if i % 2 == 0 then STOFF else SAMT, M.Fabric)
+		w.n("brust", "q", V(if kn == 5 then 0.66 else 0.98, 1.0, 0.1), CF(0, 1.32 - 0.05 * abs(i - (kn + 1) / 2), 0.02) * W(0, -a, 0) * CF(0, 0, -0.84) * W(-0.24, 0, 0), if i % 2 == 0 then STOFF else SAMT, M.Leather)
 	end
 	-- Mantel: Bahnen rundum, unten weit ausgestellt; sie wehen nacheinander, vorn bleibt ein Spalt
 	w.setze("Bauch", { form = "e", g = V(1.6, 1.6, 1.24), ton = 0 })
 	w.setze("Guertelring", { g = V(0.2, 1.12, 1.12), farbe = SPANGE })
-	w.setze("Taille", { form = "e", g = V(0.9, 1.16, 1.0), farbe = SAMT, mat = M.Fabric })
+	w.setze("Taille", { form = "e", g = V(0.9, 1.16, 1.0), farbe = SAMT, mat = M.Leather })
 	w.weg({ "Balg" })
 	local bahnen: { any } = {}
 	local n = if w.stufe >= 2 then 8 else 4
 	for i = 1, n do
 		local a = 0.42 + (i - 0.5) / n * (2 * PI - 0.84)
-		local z = w.zn("huefte", "q", V(if n == 8 then 0.98 else 1.5, 1.72, 0.09), if i % 2 == 0 then STOFF else SAMT, M.Fabric)
+		local z = w.zn("huefte", "q", V(if n == 8 then 0.98 else 1.5, 1.72, 0.09), if i % 2 == 0 then STOFF else SAMT, M.Leather)
 		table.insert(bahnen, { z, CF(0, -0.44, 0) * W(0, -a, 0) * CF(0, 0, -0.46), i, math.cos(a), if w.stufe >= 3 then w.zn("huefte", "q", V(0.92, 0.1, 0.13), A, M.Neon) else nil })
 	end
 	w.immer(function(t, v)
@@ -744,13 +744,13 @@ BAU["Rubinfürst"] = function(w: Bauer)
 	Fo.kantig(w, { rumpf = V(1.36, 1.2, 1.04), huefte = V(0.96, 0.42, 0.7), schenkel = V(0.66, 0.66, 0.64), schiene = V(0.48, 0.66, 0.44), fuss = V(0.56, 0.34, 0.92), arm = V(0.5, 0.48, 0.66), faust = 0.44, gelenk = C(96, 14, 30), mat = M.Metal, raute = true })
 	-- Pelzkragen: zottige Lagen, unten in Spitzen geschnitten
 	w.paar(function(s, q)
-		w.setze("Panzer" .. q, { form = "q", g = V(1.0, 0.4, 1.2), cf = CF(1.04 * s, 0.94, 0) * W(0, 0, -0.32 * s), farbe = PELZ, mat = M.Fabric, glanz = 0 })
+		w.setze("Panzer" .. q, { form = "q", g = V(1.0, 0.4, 1.2), cf = CF(1.04 * s, 0.94, 0) * W(0, 0, -0.32 * s), farbe = PELZ, mat = M.Leather, glanz = 0 })
 		if w.stufe >= 2 then
-			w.n("brust", "q", V(0.8, 0.4, 0.5), CF(0.38 * s, 1.02, 0.5) * W(0.3, 0.24 * s, 0), PELZ, M.Fabric)
-			w.n("brust", "w", V(0.5, 0.34, 0.6), CF(0.5 * s, 0.98, -0.4) * W(-0.1, 0.5 * s, 0), PELZ, M.Fabric)
+			w.n("brust", "q", V(0.8, 0.4, 0.5), CF(0.38 * s, 1.02, 0.5) * W(0.3, 0.24 * s, 0), PELZ, M.Leather)
+			w.n("brust", "w", V(0.5, 0.34, 0.6), CF(0.5 * s, 0.98, -0.4) * W(-0.1, 0.5 * s, 0), PELZ, M.Leather)
 		end
 	end)
-	if w.stufe < 2 then w.n("brust", "q", V(1.5, 0.4, 0.5), CF(0, 1.0, 0.5) * W(0.3, 0, 0), PELZ, M.Fabric) end
+	if w.stufe < 2 then w.n("brust", "q", V(1.5, 0.4, 0.5), CF(0, 1.0, 0.5) * W(0.3, 0, 0), PELZ, M.Leather) end
 	-- Rücken: kurzer Königsmantel, quer dahinter das Zepter
 	w.setze("Tornisterdeckel", { g = V(0.3, 0.22, 0.56), cf = CF(0.2, 1.03, 0.98), farbe = GOLDEN, mat = M.Foil })
 	w.setze("Tornister", { g = V(1.0, 0.8, 0.4), cf = CF(0, 0.44, 0.6), ton = 0.1 })
@@ -759,10 +759,10 @@ BAU["Rubinfürst"] = function(w: Bauer)
 	for i = 1, bahnen do
 		local k = i - (bahnen + 1) / 2
 		local ton = TUCH:Lerp(SCHWARZ, 0.22 * (i % 2))
-		local bahn: { Fo.Glied } = { { form = "q", g = V(breit, 1.12, 0.09), farbe = ton, mat = M.Fabric } }
+		local bahn: { Fo.Glied } = { { form = "q", g = V(breit, 1.12, 0.09), farbe = ton, mat = M.Leather } }
 		if w.stufe >= 3 then 
 			bahn[1].g = V(breit, 0.54, 0.09)
-			table.insert(bahn, { form = "q", g = V(breit + 0.03, 0.54, 0.1), farbe = ton, mat = M.Fabric })
+			table.insert(bahn, { form = "q", g = V(breit + 0.03, 0.54, 0.1), farbe = ton, mat = M.Leather })
 			table.insert(bahn, { form = "q", g = V(breit + 0.04, 0.1, 0.12), farbe = GOLDEN, mat = M.Foil })
 		end
 		Fo.kette(w, "brust", CF(k * breit * 0.9, 0.88, 0.94 - abs(k) * 0.12) * W(0, k * 0.24, 0) * W(-0.14, 0, k * 0.09), bahn, { schwung = 0.05, wind = 0.02, tempo = 1.8, versatz = i * 0.5 })
@@ -797,11 +797,11 @@ BAU["Rubinfürst"] = function(w: Bauer)
 	if w.stufe < 3 then return end
 	-- Tupfen im Pelz, Schärpe
 	w.paar(function(s, q)
-		w.n("arm" .. q, "q", V(0.2, 0.05, 0.1), CF(1.2 * s, 1.09, -0.3) * W(0, 0, -0.32 * s), TUPF, M.Fabric)
+		w.n("arm" .. q, "q", V(0.2, 0.05, 0.1), CF(1.2 * s, 1.09, -0.3) * W(0, 0, -0.32 * s), TUPF, M.Leather)
 	end)
 	Fo.rohr(w, "brust", z1:Lerp(z2, 0.92), z1:Lerp(z2, 0.97), 0.3, GOLDEN, M.Foil)
 	table.insert(steine, w.n("huefte", "q", V(0.17, 0.17, 0.17), CF(0, -0.56, -0.58) * ECK, STEIN, M.Neon))
-	w.n("brust", "q", V(0.2, 1.16, 0.08), CF(-0.38, 0.4, -0.63) * W(0, 0.25, -0.5), GOLDEN, M.Fabric)
+	w.n("brust", "q", V(0.2, 1.16, 0.08), CF(-0.38, 0.4, -0.63) * W(0, 0.25, -0.5), GOLDEN, M.Leather)
 	gleiten(steine, C(190, 20, 50), WEISS:Lerp(STEIN, 0.4), 5, w)
 end
 BAU["Diamant"] = function(w: Bauer)
@@ -1234,7 +1234,7 @@ BAU["Graffiti"] = function(w: Bauer)
 	Fo.augen(w, "q", V(0.3, 0.2, 0.1), 0.24, 1.5, -0.6, -0.2)
 	w.setze("Kinn", { form = "q", g = V(0.5, 0.44, 0.36), cf = CF(0, 1.12, -0.6) * W(0.2, 0, 0), farbe = BLECH })
 	w.paar(function(s) w.n("kopf", "q", V(0.26, 0.26, 0.22), CF(0.34 * s, 1.08, -0.7) * W(0, -0.5 * s, 0) * W(0, 0, PI / 4), BLECH, M.Metal) end)
-	Fo.kantig(w, { rumpf = V(1.42, 1.22, 1.06), huefte = V(1.0, 0.44, 0.72), schenkel = V(0.66, 0.78, 0.72), schiene = V(0.58, 0.62, 0.6), fuss = V(0.64, 0.38, 1.02), arm = V(0.56, 0.54, 0.66), faust = 0.42, gelenk = C(58, 60, 70), mat = M.Fabric })
+	Fo.kantig(w, { rumpf = V(1.42, 1.22, 1.06), huefte = V(1.0, 0.44, 0.72), schenkel = V(0.66, 0.78, 0.72), schiene = V(0.58, 0.62, 0.6), fuss = V(0.64, 0.38, 1.02), arm = V(0.56, 0.54, 0.66), faust = 0.42, gelenk = C(58, 60, 70), mat = M.Leather })
 	-- Rücken: zwei große Sprühdosen, weit nach außen gespreizt: Sie ragen links und rechts über die Schultern
 	local function dose(s: number, h: number): CFrame return CF(0.98 * s, 1.16, 0.96) * W(0, 0, -0.5 * s) * CF(0, h, 0) * Fo.STEHT end
 	local kappen: { any } = {}
@@ -1288,8 +1288,8 @@ BAU["Graffiti"] = function(w: Bauer)
 		w.n("brust", "z", V(0.14, 0.18, 0.18), dose(s, 1.21), SOHLE) -- Düse
 		w.n("fuss" .. q, "q", V(0.66, 0.1, 1.08), CF(0.4 * s, -2.22, -0.13), SOHLE)
 	end)
-	Fo.rohr(w, "brust", V(-0.72, 0.42, 1.22), V(0.6, 0.98, 1.22), 0.13, GUMMI, M.Fabric) -- Gurt um die Dosen, schräg
-	w.paar(function(s) Fo.rohr(w, "brust", V(0.3 * s, 0.86, -0.62), V(0.32 * s, 0.3 - 0.06 * s, -0.7), 0.06, SOHLE, M.Fabric) end) -- Kordeln
+	Fo.rohr(w, "brust", V(-0.72, 0.42, 1.22), V(0.6, 0.98, 1.22), 0.13, GUMMI, M.Leather) -- Gurt um die Dosen, schräg
+	w.paar(function(s) Fo.rohr(w, "brust", V(0.3 * s, 0.86, -0.62), V(0.32 * s, 0.3 - 0.06 * s, -0.7), 0.06, SOHLE, M.Leather) end) -- Kordeln
 	if not w.hut then
 		-- Kleckse auf der Kapuze: ein großer oben auf einer Seite, ein kleiner tief auf der anderen. Nie zwei gleiche nebeneinander, das sähe von hinten wie Augen aus
 		w.n("kopf", "q", V(0.74, 0.3, 0.06), CF(0.16, 1.5, 0.81) * W(0, 0, 0.3), w.frei(f[4], 0.4))

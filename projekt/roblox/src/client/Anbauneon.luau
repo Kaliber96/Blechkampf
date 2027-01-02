@@ -55,8 +55,8 @@ local function kisten(h: Zeug, ab: number, je: number, eisen: Color3, planen: { 
 			if drin(h, (s.cf * CFrame.new(0, 0, 0.1)).Position, t) or drin(h, (s.cf * CFrame.new(b * 0.4, -hh * 0.3, 0.1)).Position, t) or drin(h, (s.cf * CFrame.new(-b * 0.4, -hh * 0.3, 0.1)).Position, t) then continue end
 			if plane then -- Plane: hängt an jeder Seite verschieden weit herunter, unten eine dicke Saumkante
 				local tief = hh * math.clamp(lang + (h.z() - 0.5) * 0.36, 0.3, 0.92)
-				h.teil(V(b + 0.1, tief, 0.09), s.cf * CFrame.new(0, hh / 2 - tief / 2 + 0.02, 0.055 + i * 0.004), dunkler(tuch, h.z() * 0.12), M.Fabric)
-				h.teil(V(b + 0.14, 0.12, 0.16), s.cf * CFrame.new(0, hh / 2 - tief + 0.05, 0.07 + i * 0.004), dunkler(tuch, 0.3), M.Fabric)
+				h.teil(V(b + 0.1, tief, 0.09), s.cf * CFrame.new(0, hh / 2 - tief / 2 + 0.02, 0.055 + i * 0.004), dunkler(tuch, h.z() * 0.12), M.Leather)
+				h.teil(V(b + 0.14, 0.12, 0.16), s.cf * CFrame.new(0, hh / 2 - tief + 0.05, 0.07 + i * 0.004), dunkler(tuch, 0.3), M.Leather)
 			else
 				for _, q in { -1, 1 } do h.teil(V(0.3, hh - 0.04, 0.05), s.cf * CFrame.new(q * (b / 2 - 0.13), 0, 0.02 + i * 0.003), eisen, M.Metal) end
 				h.teil(V(b - 0.56, 0.22, 0.05), s.cf * CFrame.new(0, hh / 2 - 0.2, 0.016), dunkler(eisen, 0.25), M.Metal)

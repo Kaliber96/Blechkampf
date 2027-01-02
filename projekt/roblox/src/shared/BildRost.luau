@@ -18,8 +18,8 @@ B.Containerhafen = {
 		{ namen = { "Brueckendeck", "Brueckenpfeiler", "Brueckenseil", "Wasserlinie" }, matt = 0.62 }, -- weit weg im Dunst: Kräftiges Rot sah aus wie Spielzeug
 		{ namen = { "Lichthof", "Mauerlicht" }, von = c(255, 138, 42), fort = true },
 		{ namen = { "Fassade" }, stoff = M.Wood, von = c(120, 80, 50), fort = true },
-		{ namen = { "Fassade" }, stoff = M.Fabric, von = c(186, 152, 100), bis = 1.6, fort = true },
-		{ namen = { "Fassade" }, stoff = M.Fabric, von = c(150, 118, 74), bis = 1.6, fort = true },
+		{ namen = { "Fassade" }, stoff = M.Leather, von = c(186, 152, 100), bis = 1.6, fort = true },
+		{ namen = { "Fassade" }, stoff = M.Leather, von = c(150, 118, 74), bis = 1.6, fort = true },
 		{ namen = { "Fassade" }, stoff = M.Metal, walze = false, von = c(196, 202, 212), bis = 1, fort = true },
 		{ namen = { "Fassade" }, stoff = M.SmoothPlastic, von = c(20, 24, 32), fort = true },
 		{ namen = { "Containerschild" }, fort = true },

@@ -63,12 +63,12 @@ function B.bauen(stufe: number): Hub
 	f(1, "block", { 0.55, 0.3, 8.4 }, { -3.05, 1.95, 0.5 }, FLICK, M.CorrodedMetal) -- abgetretene Schwelle
 	table.insert(kasten, f(1, "block", { 5.7, 5, 0.3 }, { 0, 4.4, 5.1 }, LACK2, M.Metal))
 	-- Rückenbank, Halteschlaufen, Kisten
-	f(1, "block", { 1.0, 0.5, 8.4 }, { 1.9, 2.75, 0.5 }, POLSTER, M.Fabric)
-	f(1, "block", { 0.3, 1.8, 8.4 }, { 2.6, 3.9, 0.5 }, POLSTER, M.Fabric)
+	f(1, "block", { 1.0, 0.5, 8.4 }, { 1.9, 2.75, 0.5 }, POLSTER, M.Leather)
+	f(1, "block", { 0.3, 1.8, 8.4 }, { 2.6, 3.9, 0.5 }, POLSTER, M.Leather)
 	f(2, "walze", { 8.8, 0.18, 0.18 }, { -1.5, 6.55, 0.5 }, HELL, M.Metal, { 0, 90, 0 })
 	for i = 0, 3 do
-		f(3, "block", { 0.12, 0.7, 0.35 }, { -1.5, 6.15, -2.7 + i * 2.1 }, FLICK, M.Fabric)
-		f(3, "block", { 0.9, 0.08, 0.12 }, { 1.9, 3.03, -2.4 + i * 1.9 }, DUNKEL, M.Fabric)
+		f(3, "block", { 0.12, 0.7, 0.35 }, { -1.5, 6.15, -2.7 + i * 2.1 }, FLICK, M.Leather)
+		f(3, "block", { 0.9, 0.08, 0.12 }, { 1.9, 3.03, -2.4 + i * 1.9 }, DUNKEL, M.Leather)
 	end
 	f(2, "block", { 1.5, 1.2, 1.1 }, { 0.6, 2.6, 4.3 }, FLICK2, M.Metal)
 
@@ -82,9 +82,9 @@ function B.bauen(stufe: number): Hub
 		f(1, "block", { 0.12, 2.8, 2.0 }, { 2.7 * x, 5.3, -5.2 }, GLASBLAU, M.Glass, nil, 0.5)
 		f(1, "block", { 0.3, 0.3, 4.1 }, { 2.62 * x, 5.25, -7.35 }, LACK2, M.Metal, { -49, 0, 0 })
 		f(2, "block", { 0.3, 3.0, 0.35 }, { 2.72 * x, 5.3, -6.15 }, LACK2, M.Metal)
-		f(1, "block", { 1.5, 0.4, 1.5 }, { 1.3 * x, 2.7, -6.4 + 0.2 }, POLSTER, M.Fabric)
-		f(1, "block", { 1.5, 2.2, 0.35 }, { 1.3 * x, 4.1, -5.35 }, POLSTER, M.Fabric)
-		f(2, "block", { 0.9, 0.7, 0.3 }, { 1.3 * x, 5.5, -5.35 }, DUNKEL, M.Fabric)
+		f(1, "block", { 1.5, 0.4, 1.5 }, { 1.3 * x, 2.7, -6.4 + 0.2 }, POLSTER, M.Leather)
+		f(1, "block", { 1.5, 2.2, 0.35 }, { 1.3 * x, 4.1, -5.35 }, POLSTER, M.Leather)
+		f(2, "block", { 0.9, 0.7, 0.3 }, { 1.3 * x, 5.5, -5.35 }, DUNKEL, M.Leather)
 	end
 	f(2, "block", { 0.25, 0.3, 4.1 }, { 0, 5.3, -7.33 }, LACK2, M.Metal, { -49, 0, 0 })
 	f(2, "block", { 4.6, 0.7, 0.8 }, { 0, 3.9, -7.6 }, DUNKEL, M.Metal, { 20, 0, 0 })

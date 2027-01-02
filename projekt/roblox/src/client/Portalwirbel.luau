@@ -85,7 +85,7 @@ end
 -- Farben der Spielart: außen die Farbe des Randes, nach innen heller. Zwei Heere: Die Arme gehören abwechselnd zu ihnen
 function W.faerben(w: Wirbel, st: ST.Stoff)
 	for _, a in w.arme do
-		local f: Color3 = if (a.nr + a.scheibe) % 2 == 0 then (st.kante2 or st.kante) else st.kante
+		local f: Color3 = if (a.nr + a.scheibe) % 2 == 0 then (st.arm or st.kante2 or st.kante) else st.kante
 		if a.dunkel then
 			a.b.Color = ST.farben(st.schatten:Lerp(f, 0.12), st.schatten)
 		else

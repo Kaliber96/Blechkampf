@@ -9,7 +9,7 @@ local A = {} :: Bildart.Eigenbau
 
 local c, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local PI = math.pi
-local METALL, ROSTIG, HOLZ, STOFF, GLATT, GUMMI, BETON = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Wood, Enum.Material.Fabric, Enum.Material.SmoothPlastic, Enum.Material.Rubber, Enum.Material.Concrete
+local METALL, ROSTIG, HOLZ, STOFF, GLATT, GUMMI, BETON = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Wood, Enum.Material.Leather, Enum.Material.SmoothPlastic, Enum.Material.Rubber, Enum.Material.Concrete
 local WALZE = Enum.PartType.Cylinder
 local ROST = c(112, 70, 50)
 

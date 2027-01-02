@@ -1,7 +1,7 @@
 --!strict
 -- Mittelbild (24.12.): das große Bild in der Mitte jeder Arena – der Ring mit dem Schriftzug, und daraus bricht je Welt eine andere gesprühte Bestie hervor
 -- (Kobra im Tempel, Skorpion in der Wüste, Wolf im Eis …). Bis zum 23.12. lagen dort flache Zeichen: Zahnrad, Sonne, Schneeflocke, Kompass.
--- Alles ist aus einfachen Flächen gemalt und liegt auf EINEM durchsichtigen Teil: Roblox zeichnet es in einem Zug. Der Server legt nur Ring und Fläche
+-- Alles ist aus einfachen Flächen gemalt und liegt auf EINEM durchsichtigen Teil, zusammengefasst in einem Sammelbild (Wappen.gruppe): Roblox zeichnet es in einem Zug. Der Server legt nur Ring und Fläche
 -- hin (Weltding.mittelzeichen); das sieht man auf „Niedrig“. Aufgehängt wird das Bild von Zierwerk.luau.
 local Wappen = require(script.Parent.Wappen)
 
@@ -206,8 +206,10 @@ function MB.legen(welt: string, wohin: Instance, weiter: (() -> boolean)?, stufe
 	g.ResetOnSpawn = false
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- die Bestie steckt in einem eigenen Rahmen und liegt als Ganzes über dem Ring
 	g.Parent = p
+	local blatt = Wappen.gruppe(UDim2.fromScale(1, 1)) -- fast 300 Zeichenbefehle werden einer
+	blatt.Parent = g
 	luft = weiter
-	local fertig = MB.malen(g, welt, stufe)
+	local fertig = MB.malen(blatt, welt, stufe)
 	luft = nil
 	if not fertig or not wohin.Parent then
 		p:Destroy()

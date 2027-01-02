@@ -101,7 +101,7 @@ end
 
 -- ---------- 2. Alle Karten ----------
 local LEIN = { Zierwerk = true, Ferne = true }
-local fehler: { [string]: { string } } = { bau = {}, fest = {}, lage = {}, zahl = {}, mitte = {}, tafel = {}, land = {}, rest = {}, mittel = {}, niedrig = {}, vogel = {} }
+local fehler: { [string]: { string } } = { bau = {}, fest = {}, lage = {}, zahl = {}, mitte = {}, tafel = {}, land = {}, rest = {}, mittel = {}, niedrig = {}, vogel = {}, blatt = {} }
 local function f(art: string, s: string) table.insert(fehler[art], s) end
 local meist = { zier = 0, schatten = 0, bild = 0, tafel = 0, ferne = 0, mittel = 0, ferneM = 0 }
 local summe = { schatten = 0, schein = 0, kacheln = 0, voegel = 0 }
@@ -204,7 +204,9 @@ for nr = 1, 21 do
 		local g = bild:FindFirstChildOfClass("SurfaceGui")
 		if math.abs(bild.Size.X - MB.FLAECHE) > 0.01 or math.abs(bild.Size.Z - MB.FLAECHE) > 0.01 or g.PixelsPerStud ~= MB.PUNKTE then f("mitte", name .. ": Fläche und Bild passen nicht zusammen") end
 		local buchstaben, bestien = {}, 0
-		for _, e in g:GetChildren() do
+		local blatt = g:FindFirstChildOfClass("CanvasGroup")
+		if not blatt or #g:GetChildren() ~= 1 or blatt.Size.X.Scale ~= 1 or blatt.Size.Y.Scale ~= 1 then f("blatt", name) end
+		for _, e in (blatt or g):GetChildren() do
 			if e:IsA("GuiObject") then
 				local r, seite = reicht(e)
 				if e.Name == "Bestie" then
@@ -289,6 +291,7 @@ pruefe("Alle 20 Karten und das Raketenfeld bekommen ihr Zierwerk und ihre Landsc
 pruefe("Niemand stößt daran, kein Schuss trifft es: jedes eigene Teil steht fest und ist durchlässig", #fehler.fest == 0, if #fehler.fest > 0 then kurz(fehler.fest) else "")
 pruefe("Schatten und Fenster-Schmuck liegen auf dem Spielfeld und an seinen Wänden", #fehler.lage == 0, if #fehler.lage > 0 then kurz(fehler.lage) else summe.schatten .. " Schatten, davon " .. summe.schein .. " farbig")
 pruefe("Zahl der Teile bleibt im Rahmen", #fehler.zahl == 0 and meist.ferne <= 900, if #fehler.zahl > 0 then kurz(fehler.zahl) else string.format("höchstens %d am Zierwerk, %d Schatten, %d in der Ferne", meist.zier, meist.schatten, meist.ferne))
+pruefe("Mittelbild: alles in einem Sammelbild (1 Zeichenbefehl statt fast 300)", #fehler.blatt == 0, if #fehler.blatt > 0 then kurz(fehler.blatt) else "")
 pruefe("Mittelbild: jede Welt mit Bestie und Schriftzug, nichts ist am Rand abgeschnitten", #fehler.mitte == 0, if #fehler.mitte > 0 then kurz(fehler.mitte) else "höchstens " .. meist.bild .. " Flächen")
 pruefe("Landschaft: Fels, Schnee und Wasser wachsen nirgends in die Arena", #fehler.land == 0 and summe.kacheln > 1000, if #fehler.land > 0 then kurz(fehler.land) else "")
 pruefe("Vögel bekommen Kopf, Schnabel, Schwanz und Flügelspitzen – einmal, nicht bei jedem Nachsehen", #fehler.vogel == 0 and summe.voegel > 60, if #fehler.vogel > 0 then kurz(fehler.vogel) else summe.voegel .. " Vögel")
@@ -692,7 +695,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 		string.format("%.2f, %.2f, %.2f, %.2f; %d falsche Seite, %d draußen", mitten[1], mitten[2], mitten[3], mitten[4], falsch, draussen))
 	-- Nie leer: jede Spielart, jede Kartenwelt, von vorn und von hinten – Himmel, Horizontlicht und Schattenrisse in allen drei Entfernungen, nirgends eine schwarze Fläche
 	do
-		local leer, dunkel, anders, welten = {}, 1, 0, 0
+		local leer, dunkel, anders, welten, schwarz, wenigste = {}, 1, 0, 0, 0, 99
 		local Welt = holen("client/Portalwelt")
 		local Riss = holen("client/Portalriss")
 		for _, m in MODI7 do
@@ -719,6 +722,21 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 						hell += math.max(c.R, c.G, c.B) / #p.riss.himmel
 					end
 					dunkel = math.min(dunkel, hell)
+					-- Ein dunkler Himmel (seit R-4.16 beim roten Portal) ist nur dann kein schwarzes Loch, wenn genug helle Lichtbahnen davor liegen – von beiden Seiten
+					if hell <= 0.35 then
+						local bahnen = 0
+						for _, a in (if p.riss.wirbel then p.riss.wirbel.arme else {}) do
+							local c: any = a.b.Color.a and a.b.Color.a[1]
+							local s = 0
+							for _, k in (if type(c) == "table" then c else {}) do
+								local f = k.a[2]
+								s = math.max(s, f.R, f.G, f.B)
+							end
+							if not a.dunkel and a.b.LightEmission > 0.5 and a.b.LocalTransparencyModifier < 0.05 and s * a.b.Brightness > 0.9 then bahnen += 1 end
+						end
+						wenigste = math.min(wenigste, bahnen)
+						if hell < 0.15 or bahnen < 4 then schwarz += 1 end
+					end
 					if math.min(arten[1], arten[2], arten[3]) < 1 then table.insert(leer, m .. "/" .. th) end
 				end
 				for i, o in bilder[1] do if not bilder[2][i] or (bilder[2][i] - o).Magnitude > 0.1 then anders += 1 end end
@@ -727,8 +745,8 @@ if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/
 		PO.stand({ phase = "pause", wahl = {} })
 		p.modus = nil
 		PO.stand({ phase = "pause", wahl = { {}, { modus = "tdm" } } })
-		pruefe("Portale: Vorn wie hinten nie leer – jede Welt hat Himmel, Licht am Horizont und Umrisse nah, mittel und fern, und von hinten sieht man dasselbe Bild", welten == 91 and #leer == 0 and dunkel > 0.35 and anders == 0,
-			string.format("%d Welten, leer: %s, dunkelster Himmel %.2f, %d anders", welten, table.concat(leer, " ", 1, math.min(4, #leer)), dunkel, anders))
+		pruefe("Portale: Vorn wie hinten nie leer – jede Welt hat Himmel, Licht am Horizont und Umrisse nah, mittel und fern, und von hinten sieht man dasselbe Bild", welten == 91 and #leer == 0 and schwarz == 0 and anders == 0,
+			string.format("%d Welten, leer: %s, dunkelster Himmel %.2f, davor mindestens %d helle Bahnen, %d schwarz, %d anders", welten, table.concat(leer, " ", 1, math.min(4, #leer)), dunkel, wenigste, schwarz, anders))
 	end
 	-- Kein Neonstrich, kein Tannenbaum: Das Licht steckt in ungleich dicken Stücken im Bruch, davor liegt fester Stoff in vielen Größen, links und rechts zackt der Rand nie
 	-- auf derselben Höhe aus, und keine Lichtbahn ist ein dünner Strich

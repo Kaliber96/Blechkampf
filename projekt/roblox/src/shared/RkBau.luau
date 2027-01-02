@@ -19,7 +19,7 @@ local M = Enum.Material
 local c = Color3.fromRGB
 local BEIDE = { -1, 1 }
 
-local SAND, HOLZ, BETON, ZIEGEL, ROST, METALL, STOFF, GLATT, NEON = M.Sand, M.WoodPlanks, M.Concrete, M.Brick, M.CorrodedMetal, M.Metal, M.Fabric, M.SmoothPlastic, M.Neon
+local SAND, HOLZ, BETON, ZIEGEL, ROST, METALL, STOFF, GLATT, NEON = M.Sand, M.WoodPlanks, M.Concrete, M.Brick, M.CorrodedMetal, M.Metal, M.Leather, M.SmoothPlastic, M.Neon
 local FELD, SOHLE, SCHLAMM = c(190, 156, 111), c(126, 100, 72), c(92, 74, 56)
 local BRETT, BRETT2, SACK, SACK2 = c(132, 98, 64), c(104, 76, 50), c(176, 158, 124), c(156, 138, 108)
 local LATTE = c(178, 146, 108) -- helles Holz in den Häusern: Rahmen, Deckenbalken, Decke

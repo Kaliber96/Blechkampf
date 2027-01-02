@@ -250,10 +250,10 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innenseite des Deckels: Samt mit Polstern und leuchtendem Rand
 	if innen then
 		b.q(3.62, 0.05, 2.5, CF(0, 2.215, 0), L, M.Neon, 0.7)
-		b.q(3.46, 0.05, 2.34, CF(0, 2.195, 0), SAMT, M.Fabric)
+		b.q(3.46, 0.05, 2.34, CF(0, 2.195, 0), SAMT, M.Leather)
 		if fein >= 2 then
 			for i = -1, 1 do
-				for _, z in { -1, 1 } do b.ei(1.1, 0.2, 1.1, CF(i * 1.13, 2.18, z * 0.57), SAMT:Lerp(WEISS, 0.08), M.Fabric) end
+				for _, z in { -1, 1 } do b.ei(1.1, 0.2, 1.1, CF(i * 1.13, 2.18, z * 0.57), SAMT:Lerp(WEISS, 0.08), M.Leather) end
 			end
 			for _, i in { -1, 1 } do b.kugel(0.075, CF(i * 0.565, 2.13, 0), MESSING, M.Metal) end
 		end

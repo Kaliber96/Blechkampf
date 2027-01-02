@@ -270,7 +270,7 @@ local function signal()
 end
 local SIGNALE = { TeleportInitFailed = true, LocalPlayerArrivedFromTeleport = true, GameInvitePromptClosed = true, PromptGamePassPurchaseFinished = true, PromptProductPurchaseFinished = true, OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
 	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, DescendantRemoving = true, AncestryChanged = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, SelectionGained = true, SelectionLost = true, MouseLeave = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
-local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
+local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", CanvasGroup = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
 -- ---------- Was echtes Roblox erlaubt ----------
 -- Alles, was der Code des Spiels anfasst, wird gegen die echte Liste geprüft: Klasse, Eigenschaft (gibt es sie, darf ein Skript sie setzen, passt der Wert),
@@ -291,6 +291,7 @@ BillboardGui|LayerCollector|n|Active=boolean Adornee=I:Instance AlwaysOnTop=bool
 BloomEffect|PostEffect|n|Intensity=number Size=number Threshold=number||
 BlurEffect|PostEffect|n|Size=number||
 Camera|PVInstance|n|CFrame=CFrame CameraSubject=I:Instance CameraType=E:CameraType CoordinateFrame=CFrame DiagonalFieldOfView=number FieldOfView=number FieldOfViewMode=E:FieldOfViewMode Focus=CFrame HeadLocked=boolean HeadScale=number MaxAxisFieldOfView=number NearPlaneZ<number OrthographicMode=E:OrthographicMode OrthographicSize=number ProjectionType=E:ProjectionType VRTiltAndRollEnabled=boolean ViewStretch=number ViewportSize<Vector2 focus=CFrame|GetLargestCutoffDistance GetPanSpeed GetPartsObscuringTarget GetRenderCFrame GetRoll GetTiltSpeed Interpolate PanUnits ScreenPointToRay SetCameraPanMode SetRoll TiltUnits ViewportPointToRay WorldToScreenPoint WorldToViewportPoint ZoomToExtents|InterpolationFinished
+CanvasGroup|GuiObject|n|GroupColor3=Color3 GroupTransparency=number ResolutionScale=number||
 CharacterAppearance|Instance||||
 ChatInputBarConfiguration|TextChatConfigurations||AbsolutePosition<Vector2 AbsoluteSize<Vector2 AutocompleteEnabled=boolean BackgroundColor3=Color3 BackgroundTransparency=number Enabled=boolean FontFace=Font IsFocused<boolean KeyboardKeyCode=E:KeyCode PlaceholderColor3=Color3 TargetTextChannel=I:TextChannel TextBox=I:TextBox TextColor3=Color3 TextSize=number TextStrokeColor3=Color3 TextStrokeTransparency=number||
 ChatWindowConfiguration|TextChatConfigurations||AbsolutePosition<Vector2 AbsoluteSize<Vector2 BackgroundColor3=Color3 BackgroundTransparency=number Enabled=boolean FontFace=Font HeightScale=number HorizontalAlignment=E:HorizontalAlignment TextChannelDisplayMode<E:TextChannelDisplayMode TextColor3=Color3 TextSize=number TextStrokeColor3=Color3 TextStrokeTransparency=number VerticalAlignment=E:VerticalAlignment WidthScale=number|DeriveNewMessageProperties|
@@ -563,6 +564,7 @@ EqualizerSoundEffect|HighGain=#0;LowGain=#-20;MidGain=#-10;Enabled=?1
 FileMesh|MeshId=";Offset=V0/0/0;Scale=V1/1/1
 Folder|
 ForceField|Visible=?1
+CanvasGroup|GroupTransparency=#0;Active=?0;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?1;LayoutOrder=#0;Rotation=#0;Selectable=?0;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
 Frame|Active=?0;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?0;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
 Highlight|DepthMode=EHighlightDepthMode.AlwaysOnTop;Enabled=?1;FillColor=C1/0/0;FillTransparency=#0.5;OutlineColor=C1/1/1;OutlineTransparency=#0
 Humanoid|AutoRotate=?1;BreakJointsOnDeath=?1;CameraOffset=V0/0/0;DisplayDistanceType=EHumanoidDisplayDistanceType.Viewer;DisplayName=";FloorMaterial=EMaterial.Air;Health=#100;HealthDisplayType=EHumanoidHealthDisplayType.DisplayWhenDamaged;HipHeight=#0;Jump=?0;JumpHeight=#7.2;MaxHealth=#100;MoveDirection=V0/0/0;NameDisplayDistance=#100;NameOcclusion=ENameOcclusion.OccludeAll;RequiresNeck=?1;RigType=EHumanoidRigType.R6;UseJumpPower=?1;WalkSpeed=#16

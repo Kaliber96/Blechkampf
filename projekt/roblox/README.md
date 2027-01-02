@@ -1,13 +1,13 @@
-# Blechduell für Roblox (Fassung R-4.15)
+# Blechduell für Roblox (Fassung R-4.16)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 
 **Stand der Prüfung:** Seit dem 22.12. läuft das Spiel in echtem Roblox Studio (Windows, seit R-3.2 auch auf einem MacBook): Es startet ohne rote Zeile,
-Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
+Lobby und Match laufen dort mit rund 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
-Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.15, 2.1.2027): 97 von 99 Reihen grün. Die zwei roten waren ungenaue Prüfungen (eine hielt die Aura eines Vorführ-Roboters für einen Rest des Kisten-Films, eine sah nach der Flak, als ein Bot sie schon repariert hatte); beide sind berichtigt und wiederholt: grün. Dazu acht lange Testspiele (Startwerte 1562 bis 1569) und der Ablauf-Test zweimal: alle grün, zwei Bots steckten in zusammen 14.700 Lauf-Sekunden je einmal kurz fest. **Von R-4.14 und R-4.15 ist noch nichts in echtem Studio angesehen.** Dort geprüft ist nur, dass eine Aura beim Umzug auf eine neue Figur richtig hängen bleibt. Aus R-4.13 dort angesehen (1.1.2027, Zwischenstand): Arsenal, Reiter „Bots“, Abschuss-Effekt.
+Mit Bildern in Studio angesehen (R-4.15 und R-4.16, 2.1.2027): Lobby mit Portalen, Großstadt, Kirschgarten, Raketenfeld, Basis-Menü, Einschlag des Titan, Ende einer Basis, Granaten-Loch in einer Wand, sieben Zombie-Räume, zwölf Skins, Liste der Fähigkeiten, Hauptmenü. Die übrigen Karten sind dort gemessen, aber nicht Bild für Bild angesehen. **Dort noch gar nicht angesehen:** Gang und Sprung in Bewegung, Gesten ab Seite 2, Zombie-Eingänge und Bosse, Hubschrauber, Parcours, Truhen mit Stoff, Menüs in Handy-Größe. Töne hat noch niemand abgehört.
+Letzte volle Prüfung in der Nachbildung (R-4.16, 2.1.2027): 98 von 99 Reihen grün. Rot war in `zierwerk` die Regel „kein schwarzer Himmel im Portal“, weil der Himmel des roten Portals jetzt mit Absicht dunkel ist. Sie verlangt nun stattdessen mindestens vier helle Lichtbahnen davor, von beiden Seiten (es sind mindestens zwölf); ohne die Bahnen wird sie rot. Danach wiederholt: grün. Acht lange Testspiele liefen zuletzt für R-4.15 (Startwerte 1562 bis 1569, alle grün); seitdem hat sich an Server, Bots und Ablauf nichts geändert, nur am Aussehen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,15 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.16: In echtem Roblox gemessen und nachgebessert (2.1.2027)
+
+Alle 20 Karten liefen in echtem Roblox Studio auf allen drei Stufen mit rund 60 Bildern pro Sekunde (MacBook, kein schwaches Gerät). Die Messwerte stehen in [LEISTUNG.md](LEISTUNG.md), Abschnitt 9. Was dabei auffiel, ist behoben:
+
+- **Bodenbilder und Fahnen kosten fast nichts mehr:** Jede gemalte Bestie ist jetzt ein einziges flaches Bild statt vieler einzelner Linien (`Graffiti.luau`, `Wappen.luau`, `Mittelbild.luau`). Beim Laufen durch den Kirschgarten braucht die Grafikkarte im Schnitt 248 statt 705 Zeichen-Aufrufe. Es sieht gleich aus.
+- **Stoff ist nicht mehr schwarz:** Das Material `Fabric` gibt echtes Roblox nur mit etwa einem Viertel der Helligkeit wieder. Sandsäcke, Vorhänge, Sofas, Betten, Planen und zwölf Skins waren darum fast schwarz. Sie sind jetzt `Leather`, Teppiche `Carpet`. **`Fabric` nicht mehr benutzen**, die Prüfreihe `zeichen` wird sonst rot.
+- **Raketen-Menü lesbar:** tiefblaues Glas hinter den Kacheln, alle Namen gleich groß, auch in kleinen Fenstern. Zahlen stehen in der Schreibweise der gewählten Sprache (2.407 oder 2,407).
+- **Rotes Portal mit Tiefe:** Roter Wirbel vor rotem Himmel war in echtem Roblox eine platte rote Fläche. Der Grund ist jetzt fast schwarz, jede zweite Lichtbahn orange (`Portalstoff.luau`, Feld `arm`). Hinter den Figuren steht in keinem Portal mehr ein Umriss, der wie ein Kreuz aussieht (`Portalwelt.luau`).
 
 ## Neu in R-4.15: Flüssiger auf schwachen Geräten, Leistungstest zum Abfotografieren (2.1.2027)
 
@@ -230,7 +239,7 @@ Nur das Aussehen. Alle 4081 festen Teile und Kästen stehen wie vorher.
 - `brand()`: Der Rand der Flecken muss heller sein als Rot 0,6. Dunklerer Sand bekommt den Stoff Schlacke, dann sieht man den Kreis hart.
 - Säcke: Zierde darf höchstens 0,6 Studs vorstehen. Längere oder schräger liegende Säcke macht `rkfeld` rot.
 - Teile namens „Rolle“ gibt es nur auf Mittel, „Sack“ und „Feinheit“ nur auf Hoch.
-- Säcke und Planen sind jetzt `Fabric` statt `Leather`, ohne eigenes Bild.
+- Säcke und Planen waren `Fabric`, ohne eigenes Bild. Seit R-4.16 sind sie wieder `Leather`: `Fabric` ist in echtem Roblox fast schwarz.
 
 ## Neu in R-4.8: Raketen-Effekte, eigene Hausformen auf allen 20 Karten (29.12.)
 
@@ -1427,7 +1436,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.15.** `tools/pruefen.sh` lässt 99 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.16.** `tools/pruefen.sh` lässt 99 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

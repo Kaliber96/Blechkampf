@@ -25,7 +25,7 @@ St.TOENE = { 12, 20, 26 } -- ab so vielen Tönen der Schlacht zugleich fallen le
 St.an = false
 
 local rgb, PI = Color3.fromRGB, math.pi
-local NEON, GLATT, METALL, STOFF = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Fabric
+local NEON, GLATT, METALL, STOFF = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Leather
 local BEIDE = { -1, 1 }
 local ordner: Folder? = nil
 local stufe = 0

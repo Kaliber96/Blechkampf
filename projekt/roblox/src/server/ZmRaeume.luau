@@ -65,7 +65,7 @@ local STIL: { [string]: Stil } = {
 	bowl = s(c(120, 104, 130), M.Concrete, BF, c(92, 78, 128), M.Concrete, BW, c(62, 56, 82), c(214, 92, 140), c(255, 170, 230)),
 	feuer = s(c(150, 146, 142), M.Concrete, BF, c(178, 74, 58), M.Brick, ZI, c(120, 112, 108), c(222, 214, 200), NEUTRAL),
 	waesch = s(c(170, 190, 198), M.Concrete, BF, c(174, 212, 222), M.Concrete, BW, c(150, 166, 172), c(72, 132, 170), KALT),
-	kino = s(c(112, 52, 56), M.Fabric, nil, c(104, 44, 52), M.Fabric, nil, c(52, 40, 46), c(176, 136, 62), WARM),
+	kino = s(c(52, 16, 20), M.Carpet, nil, c(104, 44, 52), M.Leather, nil, c(52, 40, 46), c(176, 136, 62), WARM),
 	schlaf = s(c(120, 128, 142), M.WoodPlanks, DI, c(120, 142, 172), M.Concrete, BW, c(96, 104, 120), c(72, 88, 116), KALT),
 	biblio = s(c(116, 82, 56), M.WoodPlanks, DI, c(86, 112, 88), M.Concrete, BW, c(96, 82, 66), c(92, 62, 40), WARM),
 	musik = s(c(150, 104, 70), M.WoodPlanks, DI, c(206, 158, 92), M.Concrete, BW, c(122, 96, 72), c(116, 58, 48), WARM),
@@ -350,7 +350,7 @@ function ZR.einrichten(B: any, Weg: any)
 		end
 		q(-7.4, 0, 1.4, 5, 5.6, 6.4, f, M.Metal)
 		q(-9.8, 0, 4, 0.3, 2.2, 5.6, c(40, 52, 60), M.Glass, true)
-		q(2.6, 0, 2.4, 14.4, 6.4, 6.8, plane, M.Fabric)
+		q(2.6, 0, 2.4, 14.4, 6.4, 6.8, plane, M.Leather)
 		q(0, 0, 1.3, 19, 1.1, 5, DUNKEL, M.Metal)
 		for _, l in { -7, 3.4, 7 } do
 			for _, s in { -1, 1 } do rolle(x + (if laengs then l else s * 2.9), z + (if laengs then s * 2.9 else l), 1.4, 1.4, 1.1, not laengs, GUMMI, M.SmoothPlastic, true) end
@@ -420,8 +420,8 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-33, 51, 7.6, 11, 1, 11, c(84, 88, 84), M.Metal)
 		for _, e in { { -4.7, -4.7 }, { 4.7, -4.7 }, { -4.7, 4.7 }, { 4.7, 4.7 } } do zier(-33 + e[1], 51 + e[2], 4, 0.6, 3.6, 0.6, c(76, 90, 66), M.Metal) end
 	end
-	if platz(-21.5, 50, 2.4, 6, 4) then k(-21.5, 50, 0, 2.4, 3.8, 6, c(150, 140, 112), M.Fabric) end
-	if platz(-42, 62, 9, 2.4, 4) then k(-42, 62, 0, 9, 3.4, 2.4, c(150, 140, 112), M.Fabric) end
+	if platz(-21.5, 50, 2.4, 6, 4) then k(-21.5, 50, 0, 2.4, 3.8, 6, c(150, 140, 112), M.Leather) end
+	if platz(-42, 62, 9, 2.4, 4) then k(-42, 62, 0, 9, 3.4, 2.4, c(150, 140, 112), M.Leather) end
 	faesser(-20, 39, c(92, 116, 98), c(170, 120, 52))
 	kisten(-46, 41, 2)
 	raum("kantine")
@@ -572,7 +572,7 @@ function ZR.einrichten(B: any, Weg: any)
 	kisten(130, 11, 1)
 	if platz(121, 2.5, 6, 6, 4) then -- Palette mit Säcken
 		k(121, 2.5, 0, 6, 0.8, 6, HOLZ, M.WoodPlanks)
-		k(121, 2.5, 0.8, 5.4, 2.6, 5.4, c(176, 164, 134), M.Fabric)
+		k(121, 2.5, 0.8, 5.4, 2.6, 5.4, c(176, 164, 134), M.Leather)
 	end
 	rohr(97, 20, 143, 20, 14.2, 0.6, EISEN)
 
@@ -654,9 +654,9 @@ function ZR.einrichten(B: any, Weg: any)
 	raum("ruhe")
 	for _, o in { { 0, -9, 0 }, { 0, 5.5, 1 } } do -- Sofas
 		if platz(o[1], o[2], 11, 4, 4) then
-			k(o[1], o[2], 0, 11, 1.8, 4, c(92, 112, 84), M.Fabric)
-			k(o[1], o[2] + (if o[3] == 0 then -1.6 else 1.6), 1.8, 11, 2, 0.9, c(82, 100, 74), M.Fabric)
-			for _, e in { -1, 1 } do k(o[1] + e * 5, o[2], 1.8, 1, 0.9, 4, c(82, 100, 74), M.Fabric) end
+			k(o[1], o[2], 0, 11, 1.8, 4, c(92, 112, 84), M.Leather)
+			k(o[1], o[2] + (if o[3] == 0 then -1.6 else 1.6), 1.8, 11, 2, 0.9, c(82, 100, 74), M.Leather)
+			for _, e in { -1, 1 } do k(o[1] + e * 5, o[2], 1.8, 1, 0.9, 4, c(82, 100, 74), M.Leather) end
 		end
 	end
 	tisch(0, -1.8, 6, 3, HOLZ)
@@ -679,7 +679,7 @@ function ZR.einrichten(B: any, Weg: any)
 				zier(o[1] + e * 2.2, o[2] + e * 1.58, 3, 2.1, 1.3, 0.1, c(150, 200, 235), M.Neon)
 				k(o[1] + e * 4, o[2], 0, 0.8, 2.5, 6.2, c(150, 152, 150), M.Metal)
 			end
-			zier(o[1], o[2], 2.8, 9, 1.8, 0.2, c(92, 108, 128), M.Fabric)
+			zier(o[1], o[2], 2.8, 9, 1.8, 0.2, c(92, 108, 128), M.Leather)
 		end
 	end
 	raum("pruef")
@@ -710,16 +710,16 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	raum("training")
 	if platz(-60, 49, 17, 17, 6) then -- Ring
-		k(-60, 49, 0, 17, 1.8, 17, c(62, 84, 120), M.Fabric)
-		zier(-60, 49, 1.8, 15.5, 0.08, 15.5, c(196, 190, 172), M.Fabric)
+		k(-60, 49, 0, 17, 1.8, 17, c(62, 84, 120), M.Leather)
+		zier(-60, 49, 1.8, 15.5, 0.08, 15.5, c(196, 190, 172), M.Leather)
 		for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do k(-60 + e[1] * 7.8, 49 + e[2] * 7.8, 1.8, 0.7, 4, 0.7, c(170, 60, 50), M.Metal) end
 		for _, y in { 3.2, 4.6 } do
-			for _, e in { -1, 1 } do zier(-60, 49 + e * 7.8, y, 15.6, 0.2, 0.2, c(226, 222, 208), M.Fabric); zier(-60 + e * 7.8, 49, y, 0.2, 0.2, 15.6, c(226, 222, 208), M.Fabric) end
+			for _, e in { -1, 1 } do zier(-60, 49 + e * 7.8, y, 15.6, 0.2, 0.2, c(226, 222, 208), M.Leather); zier(-60 + e * 7.8, 49, y, 0.2, 0.2, 15.6, c(226, 222, 208), M.Leather) end
 		end
 	end
 	for _, z in { 38, 50 } do -- Sandsäcke
 		if platz(-34, z, 3, 3, 9) then
-			walze(-34, z, 1.6, 1.4, 5.4, c(120, 62, 46), M.Fabric)
+			walze(-34, z, 1.6, 1.4, 5.4, c(120, 62, 46), M.Leather)
 			zier(-34, z, 7, 0.2, 9, 0.2, DUNKEL, M.Metal)
 		end
 	end
@@ -727,7 +727,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-82, 55, 0, 4.4, 2.4, 11.6, DUNKEL, M.Metal)
 		for i = -2, 2 do rolle(-82, 55 + i * 2.3, 3, 0.7, 3.4, true, c(60, 62, 66), M.Metal, true) end
 	end
-	if platz(-28, 63, 9, 5, 1) then k(-28, 63, 0, 9, 0.5, 5, c(54, 108, 118), M.Fabric) end
+	if platz(-28, 63, 9, 5, 1) then k(-28, 63, 0, 9, 0.5, 5, c(54, 108, 118), M.Leather) end
 	raum("modell")
 	if platz(33, 49, 22, 11, 6) then -- Modellstadt
 		k(33, 49, 0, 21, 2.4, 10, c(150, 108, 70), M.WoodPlanks)
@@ -939,9 +939,9 @@ function ZR.einrichten(B: any, Weg: any)
 		if not platz(x, z, 9, 4.4, 7) then return end
 		for _, y in { 1.2, 5 } do
 			k(x, z, y, 9, 0.5, 4.2, EISEN, M.Metal)
-			k(x, z, y + 0.5, 8.6, 0.7, 3.9, c(224, 222, 212), M.Fabric)
-			k(x + 1.4, z, y + 1.2, 5.8, 0.25, 4, f, M.Fabric)
-			k(x - 3.2, z, y + 1.2, 1.8, 0.5, 3, c(240, 240, 236), M.Fabric)
+			k(x, z, y + 0.5, 8.6, 0.7, 3.9, c(224, 222, 212), M.Leather)
+			k(x + 1.4, z, y + 1.2, 5.8, 0.25, 4, f, M.Leather)
+			k(x - 3.2, z, y + 1.2, 1.8, 0.5, 3, c(240, 240, 236), M.Leather)
 		end
 		for _, a in { -4.4, 4.4 } do for _, b in { -2, 2 } do k(x + a, z + b, 0, 0.35, 7.4, 0.35, EISEN, M.Metal) end end
 	end
@@ -1039,7 +1039,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-6, 4, 0.9, 6, 0.8, 26, DUNKEL, M.Metal)
 	end
 	spinde(17, -8, 7, c(204, 60, 48))
-	for i = -1, 1 do zier(14.9, -8 + i * 4.6, 2.6, 0.4, 3.6, 2, c(214, 176, 72), M.Fabric) end
+	for i = -1, 1 do zier(14.9, -8 + i * 4.6, 2.6, 0.4, 3.6, 2, c(214, 176, 72), M.Leather) end
 	if platz(14, 14, 5, 5, 16) then -- Rutschstange
 		walze(14, 14, 0, 2.4, 0.5, c(60, 62, 66), M.Rubber)
 		walze(14, 14, 0.5, 0.35, 15.5, c(222, 180, 84), M.Metal)
@@ -1047,7 +1047,7 @@ function ZR.einrichten(B: any, Weg: any)
 	for _, x in { -20, -14 } do -- aufgerollte Schläuche
 		if platz(x, 23, 4.4, 3, 5) then
 			k(x, 23, 0, 4, 0.6, 2.6, DUNKEL, M.Metal)
-			rolle(x, 23, 2.6, 2, 1.4, false, c(222, 214, 190), M.Fabric, true)
+			rolle(x, 23, 2.6, 2, 1.4, false, c(222, 214, 190), M.Leather, true)
 			rolle(x, 23, 2.6, 0.7, 1.7, false, c(204, 44, 38), M.Metal, false)
 		end
 	end
@@ -1066,13 +1066,13 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	for _, z in { -4, 16 } do
 		zier(-5, z, 12, 40, 0.15, 0.15, DUNKEL, M.SmoothPlastic)
-		for i = 0, 6 do zier(-20 + i * 5, z, 6.6 + (i % 3) * 0.6, 3.6, 5.4 - (i % 3) * 0.6, 0.14, ({ c(240, 240, 236), c(150, 200, 226), c(240, 206, 120), c(226, 130, 120) })[i % 4 + 1], M.Fabric) end
+		for i = 0, 6 do zier(-20 + i * 5, z, 6.6 + (i % 3) * 0.6, 3.6, 5.4 - (i % 3) * 0.6, 0.14, ({ c(240, 240, 236), c(150, 200, 226), c(240, 206, 120), c(226, 130, 120) })[i % 4 + 1], M.Leather) end
 	end
 	for _, o in { { -16, 21 }, { -6, 22 } } do -- Wäschewagen
 		if platz(o[1], o[2], 6, 4, 4) then
-			k(o[1], o[2], 0.8, 6, 2.6, 4, c(72, 132, 170), M.Fabric)
-			kugel(o[1] - 1, o[2], 3.4, 1.6, c(240, 240, 236), M.Fabric)
-			kugel(o[1] + 1.4, o[2], 3.2, 1.4, c(226, 130, 120), M.Fabric)
+			k(o[1], o[2], 0.8, 6, 2.6, 4, c(72, 132, 170), M.Leather)
+			kugel(o[1] - 1, o[2], 3.4, 1.6, c(240, 240, 236), M.Leather)
+			kugel(o[1] + 1.4, o[2], 3.2, 1.4, c(226, 130, 120), M.Leather)
 		end
 	end
 	if platz(17, -17, 7, 7, 11) then -- Trockner: eine große Trommel
@@ -1083,21 +1083,21 @@ function ZR.einrichten(B: any, Weg: any)
 
 	neu("kino") -- Leinwand, davor steigen die Reihen an
 	if platz(0, -21, 30, 3, 14) then
-		k(0, -21.6, 0, 30, 14, 1.4, c(48, 36, 42), M.Fabric)
+		k(0, -21.6, 0, 30, 14, 1.4, c(48, 36, 42), M.Leather)
 		zier(0, -20.8, 2.4, 26, 10.4, 0.15, c(206, 214, 226), M.Neon).Transparency = 0.25
 		zier(-5, -20.7, 3, 8, 5, 0.06, c(96, 116, 150), M.SmoothPlastic)
 		schraeg(6, -20.7, 6.5, V(7, 7, 0.06), CFrame.Angles(0, 0, math.pi / 4), c(214, 128, 92), M.SmoothPlastic)
-		for _, e in { -1, 1 } do zier(e * 14, -20.4, 0, 2.6, 14, 0.6, c(150, 34, 44), M.Fabric) end
+		for _, e in { -1, 1 } do zier(e * 14, -20.4, 0, 2.6, 14, 0.6, c(150, 34, 44), M.Leather) end
 	end
 	for r2 = 0, 2 do
 		for _, e in { -1, 1 } do
 			local z = -7 + r2 * 11
 			if platz(e * 10.5, z, 14, 4.4, 5) then
-				k(e * 10.5, z, 0, 14, 0.4 + r2 * 0.4, 4.4, c(66, 40, 46), M.Fabric)
+				k(e * 10.5, z, 0, 14, 0.4 + r2 * 0.4, 4.4, c(66, 40, 46), M.Leather)
 				for i = 0, 4 do
 					local x = e * 10.5 - 5.6 + i * 2.8
-					k(x, z - 0.4, 0.4 + r2 * 0.4, 2.2, 1.4, 2.4, c(172, 38, 46), M.Fabric)
-					k(x, z + 1.1, 0.4 + r2 * 0.4, 2.2, 3.4, 0.7, c(152, 30, 40), M.Fabric)
+					k(x, z - 0.4, 0.4 + r2 * 0.4, 2.2, 1.4, 2.4, c(172, 38, 46), M.Leather)
+					k(x, z + 1.1, 0.4 + r2 * 0.4, 2.2, 3.4, 0.7, c(152, 30, 40), M.Leather)
 				end
 			end
 		end
@@ -1147,9 +1147,9 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	for _, z in { 14, 23 } do -- Sessel
 		if platz(16, z, 5, 5, 5) then
-			k(16, z, 0, 4.6, 1.8, 4.6, c(120, 48, 46), M.Fabric)
-			k(17.9, z, 1.8, 0.9, 2.8, 4.6, c(106, 40, 40), M.Fabric)
-			for _, e in { -1, 1 } do k(16, z + e * 2, 1.8, 4, 1, 0.7, c(106, 40, 40), M.Fabric) end
+			k(16, z, 0, 4.6, 1.8, 4.6, c(120, 48, 46), M.Leather)
+			k(17.9, z, 1.8, 0.9, 2.8, 4.6, c(106, 40, 40), M.Leather)
+			for _, e in { -1, 1 } do k(16, z + e * 2, 1.8, 4, 1, 0.7, c(106, 40, 40), M.Leather) end
 		end
 	end
 
@@ -1166,7 +1166,7 @@ function ZR.einrichten(B: any, Weg: any)
 		for _, e in { -1, 1 } do
 			walze(-1 + e * 4.6, -17, 1.4, 0.12, 5, HELL, M.Metal)
 			schraeg(-1 + e * 4.6, -17, 6.4, V(3.2, 0.12, 3.2), CFrame.Angles(0.2, 0, e * 0.2), c(226, 184, 84), M.Metal)
-			k(-1 + e * 11, -17, 1.4, 5, 5, 3, c(48, 46, 50), M.Fabric)
+			k(-1 + e * 11, -17, 1.4, 5, 5, 3, c(48, 46, 50), M.Leather)
 			k(-1 + e * 11, -17, 6.4, 4.6, 1.6, 2.6, c(62, 58, 62), M.Metal)
 			rolle(-1 + e * 11, -15.45, 4, 1.7, 0.1, false, c(92, 88, 90), M.SmoothPlastic, false)
 		end
@@ -1181,12 +1181,12 @@ function ZR.einrichten(B: any, Weg: any)
 		for _, o in { { -4.4, 12 }, { 4.4, 12 }, { 0, 6.4 } } do walze(-9 + o[1], o[2], 0, 0.4, 2.6, c(30, 28, 32), M.SmoothPlastic) end
 		schraeg(-9, 6.6, 6.2, V(9.8, 0.25, 6.4), CFrame.Angles(0.9, 0, 0), c(36, 34, 38), M.SmoothPlastic)
 	end
-	if platz(-9, 18, 5, 2.4, 2) then k(-9, 18, 0, 4.6, 1.8, 2, c(116, 58, 48), M.Fabric) end
+	if platz(-9, 18, 5, 2.4, 2) then k(-9, 18, 0, 4.6, 1.8, 2, c(116, 58, 48), M.Leather) end
 	for i = 0, 2 do -- Stuhlreihe
 		if platz(12, 6 + i * 6, 9, 3, 4) then
 			for e = -1, 1 do
-				k(12 + e * 3, 6 + i * 6, 0, 2.2, 1.6, 2.2, c(116, 58, 48), M.Fabric)
-				k(12 + e * 3, 7 + i * 6, 1.6, 2.2, 2.2, 0.4, c(96, 46, 40), M.Fabric)
+				k(12 + e * 3, 6 + i * 6, 0, 2.2, 1.6, 2.2, c(116, 58, 48), M.Leather)
+				k(12 + e * 3, 7 + i * 6, 1.6, 2.2, 2.2, 0.4, c(96, 46, 40), M.Leather)
 			end
 		end
 	end
@@ -1428,7 +1428,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-6, 24, 4, 7, 6.6, 7, c(196, 226, 240), M.Glass).Transparency = 0.7
 		k(-6, 24, 10.6, 7.8, 1.6, 7.8, c(236, 92, 140), M.SmoothPlastic)
 		zier(-6, 24, 12.2, 8, 0.4, 8, c(255, 226, 120), M.Neon)
-		for i = 0, 8 do kugel(-8 + i % 3 * 2, 22 + i // 3 * 2, 4.9 + (i * 5 % 3) * 0.3, 1.05, ({ c(255, 170, 80), c(120, 200, 255), c(170, 230, 120), c(240, 110, 130) })[i % 4 + 1], M.Fabric) end
+		for i = 0, 8 do kugel(-8 + i % 3 * 2, 22 + i // 3 * 2, 4.9 + (i * 5 % 3) * 0.3, 1.05, ({ c(255, 170, 80), c(120, 200, 255), c(170, 230, 120), c(240, 110, 130) })[i % 4 + 1], M.Leather) end
 		zier(-6, 24, 8, 0.2, 2.6, 0.2, HELL, M.Metal)
 		for i = 0, 2 do schraeg(-6, 24, 7.7, V(0.3, 1.6, 0.3), CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0.6, 0, 0) * CFrame.Angles(0, 0, 0.4), HELL, M.Metal) end
 	end
@@ -1910,8 +1910,8 @@ function ZR.bodenbild(B: any)
 	end
 	-- Teppich mit Rand
 	local function teppich(id: string, x: number, z: number, b: number, t: number, f: Color3)
-		flach(id, x, z, b, t, f:Lerp(Color3.new(0, 0, 0), 0.35), M.Fabric, 0.05)
-		flach(id, x, z, b - 1.2, t - 1.2, f, M.Fabric, 0.12)
+		flach(id, x, z, b, t, f:Lerp(Color3.new(0, 0, 0), 0.35), M.Carpet, 0.05)
+		flach(id, x, z, b - 1.2, t - 1.2, f, M.Carpet, 0.12)
 	end
 	-- Rahmen aus vier Streifen, ab = Abstand von der Wand
 	local function rahmen(id: string, ab: number, f: Color3)

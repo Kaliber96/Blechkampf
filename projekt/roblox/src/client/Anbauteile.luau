@@ -160,7 +160,7 @@ local function brocken(h: Bildart.Anbauzeug, p: Vector3, y: number, f: Color3, m
 end
 local function blatt(h: Bildart.Anbauzeug, p: Vector3, y: number, j: number, f: Color3)
 	local g = 0.2 + h.z() * 0.26
-	h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), f, M.Fabric)
+	h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), f, M.Leather)
 end
 -- Grasbüschel: drei schräge Halme
 local function bueschel(h: Bildart.Anbauzeug, x: number, y: number, z: number, f: Color3)

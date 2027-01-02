@@ -41,8 +41,8 @@ function N.abweichung(f: Color3): Color3
 	return f:Lerp(if ton > 0 then WEISS else SCHWARZ, math.abs(ton))
 end
 -- Roblox-Muster färben mit: „LeafyGrass“ macht jede Farbe gut ein Drittel dunkler (in Studio an weißen Platten verglichen). Damit Blätter so
--- frisch aussehen wie gewollt, bekommen sie die hellere Farbe. „Fabric“ schluckt noch mehr und wird im ganzen Spiel nicht benutzt (Stoff = Leather,
--- grobes Gewebe und Fell = Carpet).
+-- frisch aussehen wie gewollt, bekommen sie die hellere Farbe. „Fabric“ wird fast schwarz (2.1.2027 nachgemessen: ein Viertel der Farbe)
+-- und darum im ganzen Spiel nicht benutzt: Stoff = Leather, grobes Gewebe und Fell = Carpet (Prüfung: tests/zeichen.sh).
 local LAUB_HELL = 1.6
 function N.farbe(f: Color3, mat: Enum.Material): Color3
 	if ton ~= 0 and mat ~= M.Neon then f = N.abweichung(f) end

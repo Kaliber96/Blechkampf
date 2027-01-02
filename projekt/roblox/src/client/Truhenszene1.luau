@@ -121,11 +121,11 @@ function S.raum(b: H.Lauf)
 		fass(-10.9, -5.4, 1.05, 2.3)
 	end
 	if stufe >= 3 then
-		local sack = teil(f, "Sack", V(2.1, 1.7, 1.7), CF(-6.6, BODEN + 0.7, -9.2) * W(0, 0.4, 0.12), F.samt, M.Fabric)
+		local sack = teil(f, "Sack", V(2.1, 1.7, 1.7), CF(-6.6, BODEN + 0.7, -9.2) * W(0, 0.4, 0.12), F.samt, M.Leather)
 		local rund = Instance.new("SpecialMesh")
 		rund.MeshType = Enum.MeshType.Sphere
 		rund.Parent = sack
-		teil(f, "Sack", V(0.5, 0.42, 0.42), CF(-6.75, BODEN + 1.62, -9.2) * W(0, 0, 1.3), F.seil, M.Fabric, WALZE)
+		teil(f, "Sack", V(0.5, 0.42, 0.42), CF(-6.75, BODEN + 1.62, -9.2) * W(0, 0, 1.3), F.seil, M.Leather, WALZE)
 	end
 end
 

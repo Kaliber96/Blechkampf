@@ -75,18 +75,18 @@ E.ofenstube = {
 	end,
 	gegen = function()
 		-- breites Sofa mit Decken, Stehlampe ohne Licht, Schrank
-		K(7.4, 1.5, 2.4, 0, 0, 1.4, c(196, 80, 66), M.Fabric)
-		K(7.4, 1.3, 0.7, 0, 1.5, 0.45, c(196, 80, 66), M.Fabric)
-		for _, x in { -3.3, 3.3 } do K(0.8, 2.2, 2.4, x, 0, 1.4, c(166, 62, 54), M.Fabric) end
-		K(1.6, 1.2, 0.5, -1.5, 1.5, 1.1, SCHNEE, M.Fabric)
-		K(1.6, 1.2, 0.5, 1.5, 1.5, 1.1, c(72, 130, 150), M.Fabric)
+		K(7.4, 1.5, 2.4, 0, 0, 1.4, c(196, 80, 66), M.Leather)
+		K(7.4, 1.3, 0.7, 0, 1.5, 0.45, c(196, 80, 66), M.Leather)
+		for _, x in { -3.3, 3.3 } do K(0.8, 2.2, 2.4, x, 0, 1.4, c(166, 62, 54), M.Leather) end
+		K(1.6, 1.2, 0.5, -1.5, 1.5, 1.1, SCHNEE, M.Leather)
+		K(1.6, 1.2, 0.5, 1.5, 1.5, 1.1, c(72, 130, 150), M.Leather)
 		K(2.8, 6.8, 1.7, -6.4, 0, 0.85, BRAUN, M.Wood)
 		Zg.fein(true)
 		for i = 0, 1 do K(2.2, 2.7, 0.2, -6.4, 0.6 + i * 3.1, 1.75, BRAUNH, M.WoodPlanks) end
 		Zg.fein(false)
 		S(0.4, 1.8, 6.4, 0, 1.4, BRAUN, M.Wood)
 		S(4.8, 0.35, 6.4, 0.4, 1.4, BRAUN, M.Wood)
-		S(1.7, 2.2, 6.4, 5, 1.4, c(250, 226, 170), M.Fabric)
+		S(1.7, 2.2, 6.4, 5, 1.4, c(250, 226, 170), M.Leather)
 	end,
 }
 

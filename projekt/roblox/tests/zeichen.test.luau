@@ -345,6 +345,29 @@ if TEIL ~= 1 then
 	pruefe("Je Grafikstufe die richtige Zahl, auf „Niedrig“ keins, beim Umschalten nichts doppelt", #stufen == 0, if #stufen > 0 then kurz(stufen) else "")
 	pruefe("Nach der Karte bleibt kein Bild liegen", #weg == 0, if #weg > 0 then kurz(weg) else "")
 
+	-- Jedes Bild steckt in einem Sammelbild, größer als das Tier, damit der Sprühnebel nicht abgeschnitten wird: 1 Zeichenbefehl statt rund 140
+	-- (Linien sind darin dünner: Jede braucht den Zuschlag, sonst fehlen die feinen Striche)
+	do
+		local p = M.inst("Part", "Probe")
+		p.Size = M.Vector3.new(0.05, 20, 20)
+		p.Parent = workspace
+		local g = Wappen.auf(p, M.Enum.NormalId.Left, "Drache", "rot", 3, { dreh = -90 })
+		local k = if g then g:GetChildren() else {}
+		local b = k[1]
+		local m = b and b:FindFirstChild("Motiv")
+		local duenn, linien = math.huge, 0
+		for _, q in if g then g:GetDescendants() else {} do
+			if q.ClassName == "Path2D" then
+				linien += 1
+				duenn = math.min(duenn, q.Thickness)
+			end
+		end
+		pruefe("Jedes Tier steckt in einem Sammelbild mit Luft für den Sprühnebel", #k == 1 and b.ClassName == "CanvasGroup" and m ~= nil and b.Rotation == -90 and m.Rotation == 0
+			and b.Size.X.Offset >= m.Size.X.Offset * 1.2 and b.Size.Y.Offset >= m.Size.Y.Offset * 1.2, if b then b.ClassName else "kein Bild")
+		pruefe("Linien darin sind dick genug", linien > 50 and duenn >= 2.3, string.format("%d Linien, die feinste %.1f Punkte", linien, duenn))
+		p:Destroy()
+	end
+
 	-- Lobby: sechs Banner, das Bild hinter dem Pokal und das Bild auf der Startplatte („oben“). Der Server baut in Schritten, der Rechner des Spielers fängt schon an zu malen: Was später dazukommt, wird nachgeholt
 	Lei.stufe = 3
 	holen("server/Lobby").bauen()

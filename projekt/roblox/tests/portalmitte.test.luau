@@ -203,6 +203,42 @@ do
 	for nr in weiss do table.insert(l, nr) end
 	pruefe("Farbe: Die Fläche hinter dem Wirbel ist nirgends fast weiß (schwächster Farbkanal höchstens 0,5)", #l == 0, string.format("höchstens %.2f, zu hell: %d Portale", schlimmst, #l))
 end
+-- Auch nicht in einer einzigen Farbe: Rote Bahnen vor rotem Himmel waren in echtem Roblox eine platte rote Fläche (das rote Licht war am Anschlag)
+do
+	local platt, werte = {}, {}
+	for name, st in ST.STOFFE do
+		local function zweiter(c: any): number -- zweitstärkster Farbkanal: erst er macht aus Rot ein Orange
+			local k = { c.R, c.G, c.B }
+			table.sort(k)
+			return k[2]
+		end
+		local h = st.himmel[2]:Lerp(st.himmel[1], 0.5)
+		if zweiter(st.kante) > 0.35 or zweiter(h) > 0.2 then continue end -- (Mischfarben haben noch Luft nach oben)
+		local arm = st.arm or st.kante2 or st.kante
+		local hell = math.max(h.R, h.G, h.B)
+		table.insert(werte, string.format("%s: Grund %.2f, zweite Bahn %.2f", name, hell, zweiter(arm)))
+		if hell > 0.25 or zweiter(arm) < 0.4 then table.insert(platt, name) end
+	end
+	pruefe("Farbe: Wo Rand und Grund dieselbe reine Farbe haben, ist der Grund fast schwarz und jede zweite Bahn eine andere Farbe", #platt == 0 and #werte > 0, table.concat(werte, "; "))
+end
+-- Hinter dem Motiv steht kein Kreuz: Kein Pfosten ragt über einen Balken hinaus, der an ihm beiderseits übersteht
+do
+	local We = holen("client/Portalwelt")
+	local kreuze = {}
+	for name, sz in We.SZENEN do
+		local l = We.auswahl(sz, We.MENGE[3])
+		for _, p in l do
+			if p[2] ~= "b" or p[5] > 1.3 or p[6] < 3 or math.abs(p[7] or 0) > 20 then continue end -- ein Pfosten
+			for _, b in l do
+				if b[2] ~= "b" or b[5] < 2 or b[6] > 1.2 or math.abs(b[7] or 0) > 20 then continue end -- ein Balken
+				local links, rechts = p[3] - p[5] / 2 - (b[3] - b[5] / 2), b[3] + b[5] / 2 - (p[3] + p[5] / 2)
+				local drueber = p[4] + p[6] / 2 - (b[4] + b[6] / 2)
+				if links > 0.25 and rechts > 0.25 and drueber > 0.25 then table.insert(kreuze, name) break end
+			end
+		end
+	end
+	pruefe("Welt: Hinter dem Motiv sieht nichts aus wie ein Kreuz", #kreuze == 0, if #kreuze == 0 then "keins" else table.concat(kreuze, ", "))
+end
 
 -- ---------- 5) Näher kommen: weich stärker ----------
 do

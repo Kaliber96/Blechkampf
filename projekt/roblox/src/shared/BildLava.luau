@@ -100,7 +100,7 @@ B.Lavagrube = {
 		-- Deckung: Gussblöcke, Schmelztiegel
 		{ namen = { "Kiste" }, stoff = M.Metal, walze = true, zu = M.CorrodedMetal, farben = { c(152, 104, 82), c(146, 110, 90), c(156, 114, 88) }, streuung = 0.12, variante = "BD_Rostplatte" },
 		{ namen = { "Kiste" }, stoff = M.Basalt, zu = M.CorrodedMetal, farben = { c(152, 132, 114), c(146, 128, 112) }, streuung = 0.12, variante = "BD_Rostblech" },
-		{ namen = { "Schlackenkruste" }, zu = M.Fabric, farbe = c(160, 140, 112), rest = 0.3 }, -- Plane
+		{ namen = { "Schlackenkruste" }, zu = M.Leather, farbe = c(160, 140, 112), rest = 0.3 }, -- Plane
 		{ namen = { "Tiegelrand", "Riesentiegel" }, farbe = c(128, 112, 100), rest = 0.3 },
 		{ namen = { "Glutring" }, zu = M.CorrodedMetal, farbe = c(104, 84, 72) }, -- Reifen
 		-- Häuser
@@ -241,7 +241,7 @@ B.Vulkankrater = {
 		{ namen = { "Tiegelrand" }, zu = M.Rock, farbe = c(124, 106, 94), rest = 0.3 },
 		{ namen = { "Kiste" }, stoff = M.Basalt, ab = 5, zu = M.Rock, farbe = c(150, 133, 118), variante = "BD_Fels" },
 		{ namen = { "Kiste" }, stoff = M.Basalt, zu = M.WoodPlanks, farben = { c(182, 150, 112), c(172, 142, 108) }, streuung = 0.12, variante = "BD_Kistenholz" },
-		{ namen = { "Schlackenkruste" }, bis = 4.4, zu = M.Fabric, farbe = c(166, 150, 122), rest = 0.3 }, -- Planen auf den Kisten
+		{ namen = { "Schlackenkruste" }, bis = 4.4, zu = M.Leather, farbe = c(166, 150, 122), rest = 0.3 }, -- Planen auf den Kisten
 		{ namen = { "Schlackenkruste" }, zu = M.Slate, farbe = c(132, 116, 104), rest = 0.3, variante = "BD_Schlacke" },
 		{ namen = { "Tiegelglut", "Turmglut" }, fort = true }, -- Glut am Tiegel der Gießerei
 		-- Kleinzeug

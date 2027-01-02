@@ -1469,7 +1469,7 @@ end
 BAU["Polarlicht"] = function(w: Bauer)
 	local FELL, FELL2, HOLZ, LEDER = C(236, 232, 222), C(204, 200, 198), C(186, 134, 78), C(92, 62, 44)
 	w.weg({ "BrustL", "BrustR", "Brustplatte", "Ader", "Rippe", "Tornisterdeckel", "Rueckenlicht", "Auspuff", "Auspuffglut", "Duese", "Duesenglut", "Schulterlicht", "Wange", "Stirn", "Kinn", "Ohr", "Finger", "Schurz" })
-	w.setze("Tornister", { form = "z", g = V(1.3, 0.6, 0.6), cf = CF(0, 0.56, 0.74), farbe = LEDER, mat = M.Fabric }) -- Fellrolle auf dem Rücken, aus ihr steigen die Schleier
+	w.setze("Tornister", { form = "z", g = V(1.3, 0.6, 0.6), cf = CF(0, 0.56, 0.74), farbe = LEDER, mat = M.Leather }) -- Fellrolle auf dem Rücken, aus ihr steigen die Schleier
 	-- Kopf: Kapuze mit dickem Fellkranz, darin die Eisbrille mit schmalem Spalt
 	Fo.kopf(w, "e", V(1.36, 1.36, 1.24), 0.08)
 	Fo.visier(w, "e", V(0.96, 0.84, 0.4), CF(0, 1.38, -0.44))

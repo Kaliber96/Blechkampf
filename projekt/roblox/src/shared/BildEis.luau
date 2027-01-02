@@ -49,7 +49,7 @@ local MANNSCHAFT: { Anstrich } = {
 	{ namen = { "Augen" }, matt = 0.4 },
 	{ namen = { "Detail" }, stoff = M.Leather, matt = 0.5 },
 	{ namen = { "Raum", "Laeufer", "Vogel", "Vogelfluegel", "FluegelL", "FluegelR" }, matt = 0.4 },
-	{ namen = { "Fassade" }, stoff = M.Fabric, matt = 0.4 },
+	{ namen = { "Fassade" }, stoff = M.Leather, matt = 0.4 },
 }
 
 -- ---------- Gletscher: blaues Eis, Forschungslager ----------

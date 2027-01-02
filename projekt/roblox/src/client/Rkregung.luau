@@ -128,7 +128,7 @@ local BLECH: Bruchart = { rand = rgb(146, 140, 134), randStoff = METALL, innen =
 local BRETT: Bruchart = { rand = SPLITTER, randStoff = HOLZ, innen = SPLITTER:Lerp(LOCH, 0.45), innenStoff = HOLZ, stueck = { SPLITTER, SPLITTER:Lerp(LOCH, 0.2), SPLITTER:Lerp(LOCH, 0.35) }, stab = false }
 local SACK: Bruchart = { rand = rgb(206, 182, 134), randStoff = STEIN, innen = rgb(168, 142, 98), innenStoff = STEIN, stueck = { rgb(190, 164, 116), rgb(176, 150, 104), rgb(204, 180, 132) }, stab = false }
 local function bruchart(b: any, stoff: Enum.Material): Bruchart
-	if stoff == Enum.Material.Fabric then return SACK end
+	if stoff == Enum.Material.Leather then return SACK end
 	if stoff == HOLZ or stoff == Enum.Material.WoodPlanks then return BRETT end
 	if b.art ~= "kern" and b.art ~= "lager" and (stoff == METALL or stoff == Enum.Material.DiamondPlate or stoff == Enum.Material.CorrodedMetal) then return BLECH end
 	return MAUER

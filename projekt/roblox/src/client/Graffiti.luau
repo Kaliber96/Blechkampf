@@ -8,6 +8,7 @@ local Bau = require(script.Parent.GraffitiBau)
 
 local G = {}
 G.PUNKTE = 900 -- Bildpunkte der längeren Seite eines Motivs (Schrift ist in Roblox höchstens 100 Punkte hoch: Für große Worte px = 450 ins Motiv schreiben)
+G.STRICH = 1.35 -- Zuschlag auf jede Linie in Bildpunkten, siehe malen()
 G.HOECHST = { 90, 170, 280 } -- so viele Teile darf ein Motiv je Stufe haben (Kern, Mittel, Hoch)
 
 local max, min, abs, floor, sqrt = math.max, math.min, math.abs, math.floor, math.sqrt
@@ -163,7 +164,8 @@ function G.malen(plan: Plan, farben: Farben, stufe: number, px: number?, weiter:
 					local x, y = p[3] / B, p[4] / H
 					l[i] = (Path2DControlPoint :: any).new(UDim2.fromScale(p[1] / B, p[2] / H), UDim2.fromScale(-x, -y), UDim2.fromScale(x, y))
 				end
-				q.Color3, q.Thickness, q.Closed, q.ZIndex = ton(t.f), max(1, (t.dick or 1) * s), t.zu == true, n
+				-- G.STRICH: Im Sammelbild (Wappen.gruppe) zeichnet Roblox Linien gut einen Bildpunkt dünner. Ohne den Zuschlag fehlten die feinen Striche in Zähnen und Mähne
+				q.Color3, q.Thickness, q.Closed, q.ZIndex = ton(t.f), max(1, (t.dick or 1) * s) + G.STRICH, t.zu == true, n
 				if t.d > 0 then
 					-- Path2D hat für Skripte keine Transparency (in Studio ausprobiert): Durchsichtig wird die Linie nur über einen Verlauf.
 					-- Der wird mit der Linienfarbe verrechnet, darum ist die Linie selbst weiß

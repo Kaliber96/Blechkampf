@@ -139,7 +139,7 @@ E.funkraum = {
 		-- Bank mit Decken, Schrank, Öltonne mit Seil
 		K(7.4, 1.5, 2.2, 0, 0, 1.2, HOLZH, M.WoodPlanks)
 		Zg.fein(true)
-		for i = -1, 1 do K(2.2, 0.5, 1.9, i * 2.4, 1.5, 1.2, ({ ROT, SCHNEE, BLAU })[i + 2], M.Fabric) end
+		for i = -1, 1 do K(2.2, 0.5, 1.9, i * 2.4, 1.5, 1.2, ({ ROT, SCHNEE, BLAU })[i + 2], M.Leather) end
 		Zg.fein(false)
 		schrank(-6.4, HOLZ, HOLZH, M.WoodPlanks)
 		S(3, 2.2, 6.4, 0, 1.4, ROT, M.Metal)
@@ -531,7 +531,7 @@ E.eisbaer = {
 	gegen = function()
 		K(7.4, 1.5, 2, 0, 0, 1.1, EIS, M.Ice)
 		Zg.schmuck(true)
-		K(7, 0.5, 1.8, 0, 1.5, 1.1, BLAU, M.Fabric)
+		K(7, 0.5, 1.8, 0, 1.5, 1.1, BLAU, M.Leather)
 		Zg.schmuck(false)
 		for _, u in { -1, 1 } do
 			K(2.5, 3, 2.1, u * 6.4, 0, 1.3, EIS, M.Ice)
@@ -563,13 +563,13 @@ E.kaminsaal = {
 	end,
 	gegen = function()
 		K(7.4, 1.5, 2.3, 0, 0, 1.3, HOLZH, M.WoodPlanks)
-		K(7.2, 0.5, 2.1, 0, 1.5, 1.3, ROT, M.Fabric)
+		K(7.2, 0.5, 2.1, 0, 1.5, 1.3, ROT, M.Leather)
 		for _, u in { -1, 1 } do
 			-- hohe Lehnstühle
 			K(2.5, 1.7, 2.1, u * 6.4, 0, 1.4, HOLZ, M.Wood)
 			K(2.5, 6.4, 0.5, u * 6.4, 0, 0.4, HOLZ, M.Wood)
 			Zg.fein(true)
-			K(1.7, 3.2, 0.2, u * 6.4, 2.4, 0.75, BLAU, M.Fabric)
+			K(1.7, 3.2, 0.2, u * 6.4, 2.4, 0.75, BLAU, M.Leather)
 			Zg.fein(false)
 		end
 	end,
@@ -593,7 +593,7 @@ E.schlitten = {
 		B(2.6, 2.6, 5, 1.5, c(196, 150, 104))
 		K(2.4, 2, 1.8, 0.5, 4.1, 1.5, HOLZH, M.WoodPlanks)
 		K(1.8, 1.6, 1.6, 0.4, 6.1, 1.4, BLAU)
-		K(3, 0.8, 0.8, 1.5, 7.8, 1.2, GRUEN, M.Fabric, nil, nil, 0.15)
+		K(3, 0.8, 0.8, 1.5, 7.8, 1.2, GRUEN, M.Leather, nil, nil, 0.15)
 	end,
 	gegen = function()
 		tisch(HOLZH, M.WoodPlanks, HOLZ, M.Wood)

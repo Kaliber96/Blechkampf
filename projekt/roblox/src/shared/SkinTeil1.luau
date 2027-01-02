@@ -299,7 +299,7 @@ BAU["Panda"] = function(w: Bauer)
 		wippe(w, "brust", "e", V(0.24, 0.06, 0.74), CF(a:Lerp(b, 0.96)) * W(0.2, 2.2 + i * 1.3, 0.3), CF(0, 0, -0.36), if i == 1 then HALM else BLATT, nil, 0.14, 2.1)
 		w.n("brust", "z", V(0.07, 0.27, 0.27), CF(a:Lerp(b, 0.76 - i * 0.06)) * d.Rotation * Fo.VORN, GRAU)
 	end
-	w.n("brust", "q", V(0.86, 0.16, 0.3), CF(-0.06, 0.56, 0.86) * W(0, 0, 0.98 - PI / 2), C(150, 96, 52), M.Fabric)
+	w.n("brust", "q", V(0.86, 0.16, 0.3), CF(-0.06, 0.56, 0.86) * W(0, 0, 0.98 - PI / 2), C(150, 96, 52), M.Leather)
 	if w.stufe < 3 then return end
 	for i = 0, 2 do
 		local a, b = halm(i)
@@ -535,7 +535,7 @@ BAU["Schokolade"] = function(w: Bauer)
 	local rueckwand = #tafel
 	-- Silberpapier steht unten ab, die Banderole hält es zusammen
 	w.n("brust", "q", V(2.4, 1.1, 0.42), CF(0, -0.5, Z), SILBER, M.Foil, nil, 0.25)
-	w.n("brust", "q", V(2.46, 0.4, 0.5), CF(0, -0.42, Z), SCHLEIFE, M.Fabric)
+	w.n("brust", "q", V(2.46, 0.4, 0.5), CF(0, -0.42, Z), SCHLEIFE, M.Leather)
 	-- Kopf: ein quadratisches Riegelstück mit erhabenem Feld
 	kopf(w, "q", V(1.2, 0.98, 1.06), w.ton(0), true)
 	if not w.hut then w.setze("Helmkamm", { form = "q", g = V(0.84, 0.16, 0.74), cf = CF(0, 1.92, 0), ton = 0.14 }) end
@@ -596,7 +596,7 @@ BAU["Tarnfleck"] = function(w: Bauer)
 	end
 	-- Rücken: großer Rucksack, quer darauf die Schlafrolle, seitlich die Peilstange
 	w.setze("Tornister", { form = "q", g = V(1.5, 1.56, 0.72), cf = CF(0, 0.24, 0.92), ton = -0.18 })
-	w.n("brust", "z", V(2.9, 0.62, 0.62), CF(0, 1.32, 1.0), SAND, M.Fabric)
+	w.n("brust", "z", V(2.9, 0.62, 0.62), CF(0, 1.32, 1.0), SAND, M.Leather)
 	local stange = w.zn("brust", "z", V(1.9, 0.08, 0.08), OLIV, M.Metal)
 	w.immer(function(t, v) w.stell(stange, CF(-0.84, 0.9, 1.3) * W(sin(t * 2.1) * 0.03 + min(0.2, v * 0.01), 0, 0.06 + sin(t * 1.7) * 0.05) * CF(0, 0.95, 0) * Fo.STEHT) end)
 	-- Weste mit vier Magazintaschen
@@ -939,7 +939,7 @@ BAU["Regenbogen"] = function(w: Bauer)
 	if w.stufe < 2 then return end
 	-- Hinten flattert ein buntes Band
 	local band: { Fo.Glied } = {}
-	for i = 1, 3 do table.insert(band, { form = "q", g = V(0.62 - i * 0.05, 0.6, 0.05), farbe = reihe((i - 1) * 0.42), mat = M.Fabric }) end
+	for i = 1, 3 do table.insert(band, { form = "q", g = V(0.62 - i * 0.05, 0.6, 0.05), farbe = reihe((i - 1) * 0.42), mat = M.Leather }) end
 	Fo.kette(w, "brust", CF(0, 0.52, 0.72) * W(-0.25, 0, 0), band, { schwung = 0.16, seit = 0.05, wind = 0.035, tempo = 2.6 })
 	if w.stufe < 3 then return end
 	for i = 0, 2 do reif(w, "brust", BM, BG, 0.3 - 0.3 * i, 0.15, reihe(0.05 + i * 0.4), W(0, 0, -0.55), 0.05) end -- Schärpe
@@ -1284,11 +1284,11 @@ BAU["Holzkiste"] = function(w: Bauer)
 	-- Vorn und hinten eine Strebe, auf dem Rücken eine Rolle Seil
 	w.l("brust", "q", V(1.56, 0.2, 0.1), CF(0, 0.42, -0.69) * W(0, 0, 0.6), 0.3)
 	w.l("brust", "q", V(1.56, 0.2, 0.1), CF(0, 0.42, 0.7) * W(0, 0, 0.6), 0.3)
-	w.n("brust", "z", V(0.22, 0.92, 0.92), CF(0.1, 0.4, 0.84) * Fo.VORN, SEIL, M.Fabric)
+	w.n("brust", "z", V(0.22, 0.92, 0.92), CF(0.1, 0.4, 0.84) * Fo.VORN, SEIL, M.Leather)
 	w.n("brust", "z", V(0.25, 0.5, 0.5), CF(0.1, 0.4, 0.84) * Fo.VORN, C(66, 42, 24), M.Wood)
 	if w.stufe < 3 then return end
 	w.n("brust", "z", V(0.27, 0.34, 0.34), CF(0.1, 0.4, 0.84) * Fo.VORN, w.ton(-0.12), w.stoff)
-	Fo.rohr(w, "brust", V(0.46, 0.3, 0.9), V(0.62, -0.5, 0.86), 0.12, SEIL, M.Fabric)
+	Fo.rohr(w, "brust", V(0.46, 0.3, 0.9), V(0.62, -0.5, 0.86), 0.12, SEIL, M.Leather)
 	w.paar(function(s) w.n("brust", "q", V(0.05, 1.06, 1.42), CF(0.3 * s, 0.42, 0), w.ton(-0.5)) end) -- Fugen zwischen den Brettern
 	-- Nägel in den Ecken
 	w.paar(function(s)

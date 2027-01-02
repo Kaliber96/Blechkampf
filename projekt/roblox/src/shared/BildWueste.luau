@@ -73,7 +73,7 @@ local FORT: { Anstrich } = {
 	{ namen = { "Balkenkopf", "Segelmast", "Stock" }, zu = M.Wood, farbe = c(140, 106, 74), rest = 0.2, variante = "BD_Balken" },
 	-- Deckung
 	{ namen = { "Kiste" }, stoff = M.WoodPlanks, farbe = c(208, 168, 128), streuung = 0.2, variante = "BD_Kistenholz" },
-	{ namen = { "Kiste", "Sandsack" }, stoff = M.Sand, zu = M.Fabric, farbe = c(196, 172, 128), streuung = 0.18 },
+	{ namen = { "Kiste", "Sandsack" }, stoff = M.Sand, zu = M.Leather, farbe = c(196, 172, 128), streuung = 0.18 },
 	{ namen = { "Sandsack", "Sackfuge" }, farbe = c(172, 148, 108), rest = 0.3 },
 	{ namen = { "Kiste" }, stoff = M.Slate, zu = M.Slate, farben = { c(184, 124, 92), c(196, 142, 104), c(170, 110, 82) }, streuung = 0.18 }, -- Tonkrüge
 	{ namen = { "Krughals", "Krugrand", "Tonkrug" }, farbe = c(178, 118, 88), rest = 0.4 },
@@ -236,7 +236,7 @@ B.Atomsiedlung = {
 			{ namen = { "Feuer", "F1", "F2", "F3" }, matt = 0.12 },
 			-- Deckung: Umzugskisten, Säcke, Blechtonnen
 			{ namen = { "Kiste" }, stoff = M.WoodPlanks, farbe = c(182, 166, 142), streuung = 0.2, variante = "BD_Kistenholz" },
-			{ namen = { "Kiste" }, stoff = M.Sand, zu = M.Fabric, farbe = c(178, 168, 146), streuung = 0.18 },
+			{ namen = { "Kiste" }, stoff = M.Sand, zu = M.Leather, farbe = c(178, 168, 146), streuung = 0.18 },
 			{ namen = { "Sandsack", "Sackfuge" }, farbe = c(158, 148, 126), rest = 0.3 },
 			{ namen = { "Kiste" }, stoff = M.Slate, zu = M.CorrodedMetal, farben = { c(176, 174, 164), c(166, 178, 170), c(186, 170, 150) }, streuung = 0.18, variante = "BD_BlechAlt" },
 			{ namen = { "Krughals", "Krugrand", "Krugmuster", "Tonkrug" }, zu = M.Metal, farbe = STAHL, rest = 0.2 },

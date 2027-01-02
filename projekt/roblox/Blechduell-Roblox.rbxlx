@@ -11068,7 +11068,7 @@ local MANNSCHAFT: { Anstrich } = {
 	{ namen = { "Augen" }, matt = 0.4 },
 	{ namen = { "Detail" }, stoff = M.Leather, matt = 0.5 },
 	{ namen = { "Raum", "Laeufer", "Vogel", "Vogelfluegel", "FluegelL", "FluegelR" }, matt = 0.4 },
-	{ namen = { "Fassade" }, stoff = M.Fabric, matt = 0.4 },
+	{ namen = { "Fassade" }, stoff = M.Leather, matt = 0.4 },
 }
 
 -- ---------- Gletscher: blaues Eis, Forschungslager ----------
@@ -12014,7 +12014,7 @@ B.Lavagrube = {
 		-- Deckung: Gussblöcke, Schmelztiegel
 		{ namen = { "Kiste" }, stoff = M.Metal, walze = true, zu = M.CorrodedMetal, farben = { c(152, 104, 82), c(146, 110, 90), c(156, 114, 88) }, streuung = 0.12, variante = "BD_Rostplatte" },
 		{ namen = { "Kiste" }, stoff = M.Basalt, zu = M.CorrodedMetal, farben = { c(152, 132, 114), c(146, 128, 112) }, streuung = 0.12, variante = "BD_Rostblech" },
-		{ namen = { "Schlackenkruste" }, zu = M.Fabric, farbe = c(160, 140, 112), rest = 0.3 }, -- Plane
+		{ namen = { "Schlackenkruste" }, zu = M.Leather, farbe = c(160, 140, 112), rest = 0.3 }, -- Plane
 		{ namen = { "Tiegelrand", "Riesentiegel" }, farbe = c(128, 112, 100), rest = 0.3 },
 		{ namen = { "Glutring" }, zu = M.CorrodedMetal, farbe = c(104, 84, 72) }, -- Reifen
 		-- Häuser
@@ -12155,7 +12155,7 @@ B.Vulkankrater = {
 		{ namen = { "Tiegelrand" }, zu = M.Rock, farbe = c(124, 106, 94), rest = 0.3 },
 		{ namen = { "Kiste" }, stoff = M.Basalt, ab = 5, zu = M.Rock, farbe = c(150, 133, 118), variante = "BD_Fels" },
 		{ namen = { "Kiste" }, stoff = M.Basalt, zu = M.WoodPlanks, farben = { c(182, 150, 112), c(172, 142, 108) }, streuung = 0.12, variante = "BD_Kistenholz" },
-		{ namen = { "Schlackenkruste" }, bis = 4.4, zu = M.Fabric, farbe = c(166, 150, 122), rest = 0.3 }, -- Planen auf den Kisten
+		{ namen = { "Schlackenkruste" }, bis = 4.4, zu = M.Leather, farbe = c(166, 150, 122), rest = 0.3 }, -- Planen auf den Kisten
 		{ namen = { "Schlackenkruste" }, zu = M.Slate, farbe = c(132, 116, 104), rest = 0.3, variante = "BD_Schlacke" },
 		{ namen = { "Tiegelglut", "Turmglut" }, fort = true }, -- Glut am Tiegel der Gießerei
 		-- Kleinzeug
@@ -12677,7 +12677,7 @@ B.Polarstation = {
 		{ namen = { "Berg" }, matt = 0.5 },
 		{ namen = { "Detail" }, stoff = M.Wood, ab = 1, farbe = c(116, 88, 64), rest = 0.5, variante = "BD_Balken" }, -- kleine Holzkisten und Schlitten
 		{ namen = { "Laeufer" }, farbe = c(92, 80, 66) },
-		{ namen = { "Fassade" }, stoff = M.Fabric, matt = 0.4 },
+		{ namen = { "Fassade" }, stoff = M.Leather, matt = 0.4 },
 		{ namen = { "Fassade" }, von = c(176, 220, 246), zu = M.SmoothPlastic, farbe = c(54, 66, 82), spiegel = 0.12 }, -- blinde Fenster: dunkles kaltes Glas
 		-- Holz: graubraun verwitterte Bretter, Rahmen und Pfosten aus rohem Balken
 		{ namen = { "Wand", "RaumHuelle" }, stoff = M.WoodPlanks, ab = 4, farbe = c(126, 103, 85), rest = 0.25, variante = "BD_Bretter" },
@@ -12788,8 +12788,8 @@ B.Containerhafen = {
 		{ namen = { "Brueckendeck", "Brueckenpfeiler", "Brueckenseil", "Wasserlinie" }, matt = 0.62 }, -- weit weg im Dunst: Kräftiges Rot sah aus wie Spielzeug
 		{ namen = { "Lichthof", "Mauerlicht" }, von = c(255, 138, 42), fort = true },
 		{ namen = { "Fassade" }, stoff = M.Wood, von = c(120, 80, 50), fort = true },
-		{ namen = { "Fassade" }, stoff = M.Fabric, von = c(186, 152, 100), bis = 1.6, fort = true },
-		{ namen = { "Fassade" }, stoff = M.Fabric, von = c(150, 118, 74), bis = 1.6, fort = true },
+		{ namen = { "Fassade" }, stoff = M.Leather, von = c(186, 152, 100), bis = 1.6, fort = true },
+		{ namen = { "Fassade" }, stoff = M.Leather, von = c(150, 118, 74), bis = 1.6, fort = true },
 		{ namen = { "Fassade" }, stoff = M.Metal, walze = false, von = c(196, 202, 212), bis = 1, fort = true },
 		{ namen = { "Fassade" }, stoff = M.SmoothPlastic, von = c(20, 24, 32), fort = true },
 		{ namen = { "Containerschild" }, fort = true },
@@ -13989,7 +13989,7 @@ local FORT: { Anstrich } = {
 	{ namen = { "Balkenkopf", "Segelmast", "Stock" }, zu = M.Wood, farbe = c(140, 106, 74), rest = 0.2, variante = "BD_Balken" },
 	-- Deckung
 	{ namen = { "Kiste" }, stoff = M.WoodPlanks, farbe = c(208, 168, 128), streuung = 0.2, variante = "BD_Kistenholz" },
-	{ namen = { "Kiste", "Sandsack" }, stoff = M.Sand, zu = M.Fabric, farbe = c(196, 172, 128), streuung = 0.18 },
+	{ namen = { "Kiste", "Sandsack" }, stoff = M.Sand, zu = M.Leather, farbe = c(196, 172, 128), streuung = 0.18 },
 	{ namen = { "Sandsack", "Sackfuge" }, farbe = c(172, 148, 108), rest = 0.3 },
 	{ namen = { "Kiste" }, stoff = M.Slate, zu = M.Slate, farben = { c(184, 124, 92), c(196, 142, 104), c(170, 110, 82) }, streuung = 0.18 }, -- Tonkrüge
 	{ namen = { "Krughals", "Krugrand", "Tonkrug" }, farbe = c(178, 118, 88), rest = 0.4 },
@@ -14152,7 +14152,7 @@ B.Atomsiedlung = {
 			{ namen = { "Feuer", "F1", "F2", "F3" }, matt = 0.12 },
 			-- Deckung: Umzugskisten, Säcke, Blechtonnen
 			{ namen = { "Kiste" }, stoff = M.WoodPlanks, farbe = c(182, 166, 142), streuung = 0.2, variante = "BD_Kistenholz" },
-			{ namen = { "Kiste" }, stoff = M.Sand, zu = M.Fabric, farbe = c(178, 168, 146), streuung = 0.18 },
+			{ namen = { "Kiste" }, stoff = M.Sand, zu = M.Leather, farbe = c(178, 168, 146), streuung = 0.18 },
 			{ namen = { "Sandsack", "Sackfuge" }, farbe = c(158, 148, 126), rest = 0.3 },
 			{ namen = { "Kiste" }, stoff = M.Slate, zu = M.CorrodedMetal, farben = { c(176, 174, 164), c(166, 178, 170), c(186, 170, 150) }, streuung = 0.18, variante = "BD_BlechAlt" },
 			{ namen = { "Krughals", "Krugrand", "Krugmuster", "Tonkrug" }, zu = M.Metal, farbe = STAHL, rest = 0.2 },
@@ -22281,7 +22281,7 @@ local M = Enum.Material
 local c = Color3.fromRGB
 local BEIDE = { -1, 1 }
 
-local SAND, HOLZ, BETON, ZIEGEL, ROST, METALL, STOFF, GLATT, NEON = M.Sand, M.WoodPlanks, M.Concrete, M.Brick, M.CorrodedMetal, M.Metal, M.Fabric, M.SmoothPlastic, M.Neon
+local SAND, HOLZ, BETON, ZIEGEL, ROST, METALL, STOFF, GLATT, NEON = M.Sand, M.WoodPlanks, M.Concrete, M.Brick, M.CorrodedMetal, M.Metal, M.Leather, M.SmoothPlastic, M.Neon
 local FELD, SOHLE, SCHLAMM = c(190, 156, 111), c(126, 100, 72), c(92, 74, 56)
 local BRETT, BRETT2, SACK, SACK2 = c(132, 98, 64), c(104, 76, 50), c(176, 158, 124), c(156, 138, 108)
 local LATTE = c(178, 146, 108) -- helles Holz in den Häusern: Rahmen, Deckenbalken, Decke
@@ -25057,7 +25057,7 @@ BAU["Frische Farbe"] = function(w: Bauer)
 	-- Rücken: Farbdose, darüber quer die Farbrolle
 	w.setze("Tornister", { form = "z", g = V(1.0, 0.92, 0.92), cf = CF(0.16, 0.34, 0.92) * Fo.STEHT, farbe = WEISS, mat = M.SmoothPlastic })
 	local rolle = if w.hut then CF(-1.3, 1.4, 1.24) * W(0, 0, 0.62) else CF(-1.3, 1.62, 1.0) * W(0, 0, 0.62)
-	w.n("brust", "z", V(1.18, 0.56, 0.56), rolle, FARBE, M.Fabric)
+	w.n("brust", "z", V(1.18, 0.56, 0.56), rolle, FARBE, M.Leather)
 	Fo.rohr(w, "brust", V(0.02, 0.5, 1.1), (rolle * CF(0.72, -0.02, 0)).Position, 0.13, BLECH, M.Metal)
 	-- Der Spritzer: breite Zungen steigen aus dem Guss, rollen sich nach außen und werfen Tropfen ab. Alles wabbelt in einer Welle, die um den Kopf läuft
 	local zungen: { { any } } = {}
@@ -25135,7 +25135,7 @@ BAU["Frische Farbe"] = function(w: Bauer)
 	w.n("brust", "q", V(0.26, 0.2, 0.14), CFrame.lookAt(V(0.33, 0.86, 0.99), V(0.62, 1.5, 1.12)) * W(-PI / 2, 0, 0), BLECH, M.Metal)
 	-- Rolle: zwei Farbstreifen laufen um, sobald er läuft
 	local streifen = {}
-	for i = 0, 1 do table.insert(streifen, { w.zn("brust", "q", V(1.12, 0.12, 0.06), WEISS, M.Fabric), i * PI }) end
+	for i = 0, 1 do table.insert(streifen, { w.zn("brust", "q", V(1.12, 0.12, 0.06), WEISS, M.Leather), i * PI }) end
 	local weg, vor = 0, 0
 	w.immer(function(t, tempo)
 		local dt = t - vor
@@ -25575,7 +25575,7 @@ BAU["Panda"] = function(w: Bauer)
 		wippe(w, "brust", "e", V(0.24, 0.06, 0.74), CF(a:Lerp(b, 0.96)) * W(0.2, 2.2 + i * 1.3, 0.3), CF(0, 0, -0.36), if i == 1 then HALM else BLATT, nil, 0.14, 2.1)
 		w.n("brust", "z", V(0.07, 0.27, 0.27), CF(a:Lerp(b, 0.76 - i * 0.06)) * d.Rotation * Fo.VORN, GRAU)
 	end
-	w.n("brust", "q", V(0.86, 0.16, 0.3), CF(-0.06, 0.56, 0.86) * W(0, 0, 0.98 - PI / 2), C(150, 96, 52), M.Fabric)
+	w.n("brust", "q", V(0.86, 0.16, 0.3), CF(-0.06, 0.56, 0.86) * W(0, 0, 0.98 - PI / 2), C(150, 96, 52), M.Leather)
 	if w.stufe < 3 then return end
 	for i = 0, 2 do
 		local a, b = halm(i)
@@ -25811,7 +25811,7 @@ BAU["Schokolade"] = function(w: Bauer)
 	local rueckwand = #tafel
 	-- Silberpapier steht unten ab, die Banderole hält es zusammen
 	w.n("brust", "q", V(2.4, 1.1, 0.42), CF(0, -0.5, Z), SILBER, M.Foil, nil, 0.25)
-	w.n("brust", "q", V(2.46, 0.4, 0.5), CF(0, -0.42, Z), SCHLEIFE, M.Fabric)
+	w.n("brust", "q", V(2.46, 0.4, 0.5), CF(0, -0.42, Z), SCHLEIFE, M.Leather)
 	-- Kopf: ein quadratisches Riegelstück mit erhabenem Feld
 	kopf(w, "q", V(1.2, 0.98, 1.06), w.ton(0), true)
 	if not w.hut then w.setze("Helmkamm", { form = "q", g = V(0.84, 0.16, 0.74), cf = CF(0, 1.92, 0), ton = 0.14 }) end
@@ -25872,7 +25872,7 @@ BAU["Tarnfleck"] = function(w: Bauer)
 	end
 	-- Rücken: großer Rucksack, quer darauf die Schlafrolle, seitlich die Peilstange
 	w.setze("Tornister", { form = "q", g = V(1.5, 1.56, 0.72), cf = CF(0, 0.24, 0.92), ton = -0.18 })
-	w.n("brust", "z", V(2.9, 0.62, 0.62), CF(0, 1.32, 1.0), SAND, M.Fabric)
+	w.n("brust", "z", V(2.9, 0.62, 0.62), CF(0, 1.32, 1.0), SAND, M.Leather)
 	local stange = w.zn("brust", "z", V(1.9, 0.08, 0.08), OLIV, M.Metal)
 	w.immer(function(t, v) w.stell(stange, CF(-0.84, 0.9, 1.3) * W(sin(t * 2.1) * 0.03 + min(0.2, v * 0.01), 0, 0.06 + sin(t * 1.7) * 0.05) * CF(0, 0.95, 0) * Fo.STEHT) end)
 	-- Weste mit vier Magazintaschen
@@ -26215,7 +26215,7 @@ BAU["Regenbogen"] = function(w: Bauer)
 	if w.stufe < 2 then return end
 	-- Hinten flattert ein buntes Band
 	local band: { Fo.Glied } = {}
-	for i = 1, 3 do table.insert(band, { form = "q", g = V(0.62 - i * 0.05, 0.6, 0.05), farbe = reihe((i - 1) * 0.42), mat = M.Fabric }) end
+	for i = 1, 3 do table.insert(band, { form = "q", g = V(0.62 - i * 0.05, 0.6, 0.05), farbe = reihe((i - 1) * 0.42), mat = M.Leather }) end
 	Fo.kette(w, "brust", CF(0, 0.52, 0.72) * W(-0.25, 0, 0), band, { schwung = 0.16, seit = 0.05, wind = 0.035, tempo = 2.6 })
 	if w.stufe < 3 then return end
 	for i = 0, 2 do reif(w, "brust", BM, BG, 0.3 - 0.3 * i, 0.15, reihe(0.05 + i * 0.4), W(0, 0, -0.55), 0.05) end -- Schärpe
@@ -26560,11 +26560,11 @@ BAU["Holzkiste"] = function(w: Bauer)
 	-- Vorn und hinten eine Strebe, auf dem Rücken eine Rolle Seil
 	w.l("brust", "q", V(1.56, 0.2, 0.1), CF(0, 0.42, -0.69) * W(0, 0, 0.6), 0.3)
 	w.l("brust", "q", V(1.56, 0.2, 0.1), CF(0, 0.42, 0.7) * W(0, 0, 0.6), 0.3)
-	w.n("brust", "z", V(0.22, 0.92, 0.92), CF(0.1, 0.4, 0.84) * Fo.VORN, SEIL, M.Fabric)
+	w.n("brust", "z", V(0.22, 0.92, 0.92), CF(0.1, 0.4, 0.84) * Fo.VORN, SEIL, M.Leather)
 	w.n("brust", "z", V(0.25, 0.5, 0.5), CF(0.1, 0.4, 0.84) * Fo.VORN, C(66, 42, 24), M.Wood)
 	if w.stufe < 3 then return end
 	w.n("brust", "z", V(0.27, 0.34, 0.34), CF(0.1, 0.4, 0.84) * Fo.VORN, w.ton(-0.12), w.stoff)
-	Fo.rohr(w, "brust", V(0.46, 0.3, 0.9), V(0.62, -0.5, 0.86), 0.12, SEIL, M.Fabric)
+	Fo.rohr(w, "brust", V(0.46, 0.3, 0.9), V(0.62, -0.5, 0.86), 0.12, SEIL, M.Leather)
 	w.paar(function(s) w.n("brust", "q", V(0.05, 1.06, 1.42), CF(0.3 * s, 0.42, 0), w.ton(-0.5)) end) -- Fugen zwischen den Brettern
 	-- Nägel in den Ecken
 	w.paar(function(s)
@@ -26798,7 +26798,7 @@ BAU["Goldritter"] = function(w: Bauer)
 		w.setze("Wange", function(s) return { form = "q", g = V(0.5, 0.62, 0.12), cf = CF(0.24 * s, 1.08, -0.58) * W(0.1, -0.5 * s, 0), farbe = w.ton(0.1), mat = w.stoff } end)
 		w.setze("Kinn", { form = "q", g = V(0.08, 0.66, 0.1), cf = CF(0, 1.08, -0.72) * W(0.1, 0, 0), farbe = GLANZ, mat = M.Foil })
 		local busch: { Fo.Glied } = {}
-		for i = 1, 5 do table.insert(busch, { form = if i == 5 then "w" else "q", g = V(0.18, 0.46, 0.5 - i * 0.03), farbe = TUCH:Lerp(w.frei(C(255, 70, 60), 0.2), (i % 2) * 0.4), mat = M.Fabric }) end
+		for i = 1, 5 do table.insert(busch, { form = if i == 5 then "w" else "q", g = V(0.18, 0.46, 0.5 - i * 0.03), farbe = TUCH:Lerp(w.frei(C(255, 70, 60), 0.2), (i % 2) * 0.4), mat = M.Leather }) end
 		Fo.kette(w, "kopf", CF(0, 2.02, 0.02) * W(-2.75, 0, 0), busch, { krumm = -0.5, schwung = 0.07, seit = 0.06, wind = 0.004, tempo = 2.2 })
 	else w.weg({ "Stirn", "Kinn", "Wange", "Ohr" }) end
 	Fo.visier(w, "q", V(1.02, 0.2, 0.3), CF(0, 1.52, -0.46))
@@ -26813,7 +26813,7 @@ BAU["Goldritter"] = function(w: Bauer)
 	w.paar(function(s, q) w.setze("Brust" .. q, { g = V(0.62, 0.84, 0.2), cf = CF(0.29 * s, 0.58, -0.56) * W(0.12, -0.36 * s, 0), ton = 0.25 }) end)
 	w.setze("Lampenring", { form = "q", g = V(0.14, 0.46, 0.46), cf = CF(0, 0.5, -0.74) * Fo.VORN * W(PI / 4, 0, 0), farbe = GLANZ })
 	w.setze("Brustlicht", { form = "q", g = V(0.14, 0.32, 0.32), cf = CF(0, 0.5, -0.78) * Fo.VORN * W(PI / 4, 0, 0) })
-	local rock: { Fo.Glied } = { { form = "q", g = V(0.58, 0.42, 0.05), farbe = TUCH, mat = M.Fabric }, { form = "q", g = V(0.62, 0.42, 0.05), farbe = TUCH, mat = M.Fabric } }
+	local rock: { Fo.Glied } = { { form = "q", g = V(0.58, 0.42, 0.05), farbe = TUCH, mat = M.Leather }, { form = "q", g = V(0.62, 0.42, 0.05), farbe = TUCH, mat = M.Leather } }
 	if mittel then table.insert(rock, { form = "q", g = V(0.64, 0.1, 0.06), farbe = GLANZ, mat = M.Foil }) end
 	Fo.kette(w, "huefte", CF(0, -0.62, -0.52), rock, { schwung = 0.06, wind = 0.02, tempo = 1.8 })
 	-- Schultern: geschobene Platten; spitze Eisenschuhe
@@ -26841,7 +26841,7 @@ BAU["Goldritter"] = function(w: Bauer)
 		w.n("schiene" .. q, "q", V(0.08, 0.5, 0.08), CF(0.37 * s, -1.62, -0.34), GLANZ, M.Foil)
 		if not w.hut then for i = 0, 1 do w.n("kopf", "q", V(0.22, 0.045, 0.05), CF(0.27 * s, 1.18 - 0.14 * i, -0.64) * W(0.1, -0.5 * s, 0), DUNKEL) end end -- Atemschlitze
 	end)
-	w.n("brust", "q", V(0.24, 1.46, 0.1), schild * CF(0, 0.22, 0.08) * W(0, 0, -0.9), TUCH, M.Fabric)
+	w.n("brust", "q", V(0.24, 1.46, 0.1), schild * CF(0, 0.22, 0.08) * W(0, 0, -0.9), TUCH, M.Leather)
 	w.n("brust", "q", V(0.36, 0.36, 0.16), schild * CF(0, 0.22, 0.12) * W(0, 0, PI / 4), GLANZ, M.Foil, nil, 0.2)
 end
 BAU["Bronzeveteran"] = function(w: Bauer)
@@ -26856,7 +26856,7 @@ BAU["Bronzeveteran"] = function(w: Bauer)
 		w.setze("Wange", function(s) return { form = "e", g = V(0.2, 0.78, 0.6), cf = CF(0.52 * s, 1.14, -0.36) * W(0.1, 0.25 * s, 0.08 * s), ton = 0.2 } end)
 		-- Bürste: ein hoher Fächer, der beim Laufen federt
 		local kamm: { any } = {}
-		for i = 1, 5 do table.insert(kamm, { w.zn("kopf", "q", V(0.56, 1.02, 0.26 + (i % 2) * 0.04), if i % 2 == 0 then BUERSTE:Lerp(SCHWARZ, 0.18) else BUERSTE, M.Fabric), (i - 3) * 0.52 }) end
+		for i = 1, 5 do table.insert(kamm, { w.zn("kopf", "q", V(0.56, 1.02, 0.26 + (i % 2) * 0.04), if i % 2 == 0 then BUERSTE:Lerp(SCHWARZ, 0.18) else BUERSTE, M.Leather), (i - 3) * 0.52 }) end
 		w.immer(function(t, v)
 			local kipp = CF(0, 1.5, 0.1) * W(sin(t * 2.4) * 0.03 + min(0.16, v * 0.012) * (1 + 0.3 * sin(t * 11)), 0, 0)
 			for _, e in kamm do w.stell(e[1], kipp * W(0, 0, -e[2]) * CF(0, 0.62, 0)) end
@@ -26884,7 +26884,7 @@ BAU["Bronzeveteran"] = function(w: Bauer)
 	local n = if w.stufe >= 3 then 9 else 7
 	for i = 1, n do
 		local a = (i - (n + 1) / 2) * 2 * PI / (n + (if w.stufe >= 3 then 0 else 2))
-		table.insert(rock, { w.zn("huefte", "q", V(0.3, 0.66, 0.07), if i % 2 == 0 then LEDER else w.ton(0.05), M.Fabric), CF(0, -0.58, 0) * W(0, -a, 0) * CF(0, 0, -0.52), i })
+		table.insert(rock, { w.zn("huefte", "q", V(0.3, 0.66, 0.07), if i % 2 == 0 then LEDER else w.ton(0.05), M.Leather), CF(0, -0.58, 0) * W(0, -a, 0) * CF(0, 0, -0.52), i })
 	end
 	w.immer(function(t, v) for _, e in rock do w.stell(e[1], e[2] * W(0.24 + sin(t * (2 + v * 0.5) + e[3] * 1.3) * (0.05 + min(0.2, v * 0.014)), 0, 0) * CF(0, -0.33, 0)) end end)
 	w.n("brust", "k", V(0.6, 0.6, 0.6), CF(0, 0.1, 1.12), BLANK, M.Foil, nil, 0.2) -- Schildbuckel
@@ -26894,7 +26894,7 @@ BAU["Bronzeveteran"] = function(w: Bauer)
 		w.n("brust", "q", V(0.1, 2.54, 0.2), CF(0.91 * s, 0.12, 0.92) * W(0, 0.38 * s, 0), BLANK, M.Foil, nil, 0.15)
 		w.n("brust", "e", V(0.42, 0.24, 0.2), CF(0.2 * s, 0.0, -0.53) * W(-0.15, -0.2 * s, 0), w.ton(0.16), M.Foil) -- Bauchmuskeln
 	end)
-	for i, farbe in { ROT, GOLD, BLAU } do w.n("brust", "q", V(0.13, 0.2, 0.06), CF(0.28 + 0.14 * (i - 1), 0.84, -0.63 + 0.05 * (i - 1)) * W(0.1, -0.35, 0), farbe, M.Fabric) end
+	for i, farbe in { ROT, GOLD, BLAU } do w.n("brust", "q", V(0.13, 0.2, 0.06), CF(0.28 + 0.14 * (i - 1), 0.84, -0.63 + 0.05 * (i - 1)) * W(0.1, -0.35, 0), farbe, M.Leather) end
 	w.n("brust", "q", V(0.46, 0.05, 0.08), CF(0.42, 0.95, -0.56) * W(0.1, -0.35, 0), BLANK, M.Foil)
 	for i = 0, 1 do w.n("brust", "q", V(0.04, 0.5, 0.03), CF(-0.2 + 0.36 * i, 0.72 - i * 1.2, 1.2) * W(0, 0, 0.6 + i * 0.3), LEDER) end -- Kratzer
 end
@@ -26925,7 +26925,7 @@ BAU["Silberwache"] = function(w: Bauer)
 	w.l("armL", "q", V(0.16, 0.8, 1.1), CF(-0.94, 1.38, 0.02) * W(0, 0, 0.16), 0.5)
 	w.setze("PanzerR", { form = "e", g = V(0.62, 0.5, 0.86), cf = CF(1.0, 0.88, 0) * W(0, 0, -0.25), ton = 0.2 })
 	local bahn: { Fo.Glied } = {}
-	for i = 1, 4 do table.insert(bahn, { form = "q", g = V(0.94 + 0.07 * i, 0.5, 0.09 + 0.012 * (i % 2)), farbe = TUCH:Lerp(SCHWARZ, 0.09 * (i % 2)), mat = M.Fabric }) end
+	for i = 1, 4 do table.insert(bahn, { form = "q", g = V(0.94 + 0.07 * i, 0.5, 0.09 + 0.012 * (i % 2)), farbe = TUCH:Lerp(SCHWARZ, 0.09 * (i % 2)), mat = M.Leather }) end
 	if w.stufe >= 2 then table.insert(bahn, { form = "q", g = V(1.24, 0.09, 0.12), farbe = HELL, mat = M.Metal }) end
 	Fo.kette(w, "brust", CF(1.04, 1.02, 0.12) * W(0, -PI / 2 + 0.25, 0) * W(0.62, 0, 0), bahn, { krumm = 0.17, schwung = 0.06, wind = -0.004, tempo = 1.9 })
 	w.l("brust", "e", V(0.7, 0.3, 1.0), CF(0.96, 1.06, 0.1) * W(0, 0, -0.3), 0.1)
@@ -27310,7 +27310,7 @@ BAU["Amethystmantel"] = function(w: Bauer)
 	if not w.hut then
 		Fo.kopf(w, "e", V(1.04, 1.16, 1.1), -0.4, { "Ohrfinne", "Ohrlicht" })
 		w.setze("Helmkamm", { form = "e", g = V(1.42, 1.52, 1.34), cf = CF(0, 1.48, 0.14), ton = 0.1 })
-		w.n("kopf", "c", V(1.24, 1.5, 1.14), CF(0, 1.9, 0.78) * W(1.05, 0, 0), STOFF, M.Fabric)
+		w.n("kopf", "c", V(1.24, 1.5, 1.14), CF(0, 1.9, 0.78) * W(1.05, 0, 0), STOFF, M.Leather)
 		w.setze("Stirn", { form = "e", g = V(1.22, 0.3, 0.8), cf = CF(0, 1.82, -0.36) * W(-0.3, 0, 0), ton = 0.2 })
 		Fo.visier(w, "e", V(1.02, 0.84, 0.5), CF(0, 1.38, -0.4))
 		Fo.augen(w, "e", V(0.3, 0.15, 0.1), 0.22, 1.44, -0.66, -0.2)
@@ -27319,18 +27319,18 @@ BAU["Amethystmantel"] = function(w: Bauer)
 	local kn = if w.stufe >= 2 then 5 else 3
 	for i = 1, kn do
 		local a = PI + (i - (kn + 1) / 2) * (if kn == 5 then 0.62 else 1.0)
-		w.n("brust", "q", V(if kn == 5 then 0.66 else 0.98, 1.0, 0.1), CF(0, 1.32 - 0.05 * abs(i - (kn + 1) / 2), 0.02) * W(0, -a, 0) * CF(0, 0, -0.84) * W(-0.24, 0, 0), if i % 2 == 0 then STOFF else SAMT, M.Fabric)
+		w.n("brust", "q", V(if kn == 5 then 0.66 else 0.98, 1.0, 0.1), CF(0, 1.32 - 0.05 * abs(i - (kn + 1) / 2), 0.02) * W(0, -a, 0) * CF(0, 0, -0.84) * W(-0.24, 0, 0), if i % 2 == 0 then STOFF else SAMT, M.Leather)
 	end
 	-- Mantel: Bahnen rundum, unten weit ausgestellt; sie wehen nacheinander, vorn bleibt ein Spalt
 	w.setze("Bauch", { form = "e", g = V(1.6, 1.6, 1.24), ton = 0 })
 	w.setze("Guertelring", { g = V(0.2, 1.12, 1.12), farbe = SPANGE })
-	w.setze("Taille", { form = "e", g = V(0.9, 1.16, 1.0), farbe = SAMT, mat = M.Fabric })
+	w.setze("Taille", { form = "e", g = V(0.9, 1.16, 1.0), farbe = SAMT, mat = M.Leather })
 	w.weg({ "Balg" })
 	local bahnen: { any } = {}
 	local n = if w.stufe >= 2 then 8 else 4
 	for i = 1, n do
 		local a = 0.42 + (i - 0.5) / n * (2 * PI - 0.84)
-		local z = w.zn("huefte", "q", V(if n == 8 then 0.98 else 1.5, 1.72, 0.09), if i % 2 == 0 then STOFF else SAMT, M.Fabric)
+		local z = w.zn("huefte", "q", V(if n == 8 then 0.98 else 1.5, 1.72, 0.09), if i % 2 == 0 then STOFF else SAMT, M.Leather)
 		table.insert(bahnen, { z, CF(0, -0.44, 0) * W(0, -a, 0) * CF(0, 0, -0.46), i, math.cos(a), if w.stufe >= 3 then w.zn("huefte", "q", V(0.92, 0.1, 0.13), A, M.Neon) else nil })
 	end
 	w.immer(function(t, v)
@@ -27399,13 +27399,13 @@ BAU["Rubinfürst"] = function(w: Bauer)
 	Fo.kantig(w, { rumpf = V(1.36, 1.2, 1.04), huefte = V(0.96, 0.42, 0.7), schenkel = V(0.66, 0.66, 0.64), schiene = V(0.48, 0.66, 0.44), fuss = V(0.56, 0.34, 0.92), arm = V(0.5, 0.48, 0.66), faust = 0.44, gelenk = C(96, 14, 30), mat = M.Metal, raute = true })
 	-- Pelzkragen: zottige Lagen, unten in Spitzen geschnitten
 	w.paar(function(s, q)
-		w.setze("Panzer" .. q, { form = "q", g = V(1.0, 0.4, 1.2), cf = CF(1.04 * s, 0.94, 0) * W(0, 0, -0.32 * s), farbe = PELZ, mat = M.Fabric, glanz = 0 })
+		w.setze("Panzer" .. q, { form = "q", g = V(1.0, 0.4, 1.2), cf = CF(1.04 * s, 0.94, 0) * W(0, 0, -0.32 * s), farbe = PELZ, mat = M.Leather, glanz = 0 })
 		if w.stufe >= 2 then
-			w.n("brust", "q", V(0.8, 0.4, 0.5), CF(0.38 * s, 1.02, 0.5) * W(0.3, 0.24 * s, 0), PELZ, M.Fabric)
-			w.n("brust", "w", V(0.5, 0.34, 0.6), CF(0.5 * s, 0.98, -0.4) * W(-0.1, 0.5 * s, 0), PELZ, M.Fabric)
+			w.n("brust", "q", V(0.8, 0.4, 0.5), CF(0.38 * s, 1.02, 0.5) * W(0.3, 0.24 * s, 0), PELZ, M.Leather)
+			w.n("brust", "w", V(0.5, 0.34, 0.6), CF(0.5 * s, 0.98, -0.4) * W(-0.1, 0.5 * s, 0), PELZ, M.Leather)
 		end
 	end)
-	if w.stufe < 2 then w.n("brust", "q", V(1.5, 0.4, 0.5), CF(0, 1.0, 0.5) * W(0.3, 0, 0), PELZ, M.Fabric) end
+	if w.stufe < 2 then w.n("brust", "q", V(1.5, 0.4, 0.5), CF(0, 1.0, 0.5) * W(0.3, 0, 0), PELZ, M.Leather) end
 	-- Rücken: kurzer Königsmantel, quer dahinter das Zepter
 	w.setze("Tornisterdeckel", { g = V(0.3, 0.22, 0.56), cf = CF(0.2, 1.03, 0.98), farbe = GOLDEN, mat = M.Foil })
 	w.setze("Tornister", { g = V(1.0, 0.8, 0.4), cf = CF(0, 0.44, 0.6), ton = 0.1 })
@@ -27414,10 +27414,10 @@ BAU["Rubinfürst"] = function(w: Bauer)
 	for i = 1, bahnen do
 		local k = i - (bahnen + 1) / 2
 		local ton = TUCH:Lerp(SCHWARZ, 0.22 * (i % 2))
-		local bahn: { Fo.Glied } = { { form = "q", g = V(breit, 1.12, 0.09), farbe = ton, mat = M.Fabric } }
+		local bahn: { Fo.Glied } = { { form = "q", g = V(breit, 1.12, 0.09), farbe = ton, mat = M.Leather } }
 		if w.stufe >= 3 then 
 			bahn[1].g = V(breit, 0.54, 0.09)
-			table.insert(bahn, { form = "q", g = V(breit + 0.03, 0.54, 0.1), farbe = ton, mat = M.Fabric })
+			table.insert(bahn, { form = "q", g = V(breit + 0.03, 0.54, 0.1), farbe = ton, mat = M.Leather })
 			table.insert(bahn, { form = "q", g = V(breit + 0.04, 0.1, 0.12), farbe = GOLDEN, mat = M.Foil })
 		end
 		Fo.kette(w, "brust", CF(k * breit * 0.9, 0.88, 0.94 - abs(k) * 0.12) * W(0, k * 0.24, 0) * W(-0.14, 0, k * 0.09), bahn, { schwung = 0.05, wind = 0.02, tempo = 1.8, versatz = i * 0.5 })
@@ -27452,11 +27452,11 @@ BAU["Rubinfürst"] = function(w: Bauer)
 	if w.stufe < 3 then return end
 	-- Tupfen im Pelz, Schärpe
 	w.paar(function(s, q)
-		w.n("arm" .. q, "q", V(0.2, 0.05, 0.1), CF(1.2 * s, 1.09, -0.3) * W(0, 0, -0.32 * s), TUPF, M.Fabric)
+		w.n("arm" .. q, "q", V(0.2, 0.05, 0.1), CF(1.2 * s, 1.09, -0.3) * W(0, 0, -0.32 * s), TUPF, M.Leather)
 	end)
 	Fo.rohr(w, "brust", z1:Lerp(z2, 0.92), z1:Lerp(z2, 0.97), 0.3, GOLDEN, M.Foil)
 	table.insert(steine, w.n("huefte", "q", V(0.17, 0.17, 0.17), CF(0, -0.56, -0.58) * ECK, STEIN, M.Neon))
-	w.n("brust", "q", V(0.2, 1.16, 0.08), CF(-0.38, 0.4, -0.63) * W(0, 0.25, -0.5), GOLDEN, M.Fabric)
+	w.n("brust", "q", V(0.2, 1.16, 0.08), CF(-0.38, 0.4, -0.63) * W(0, 0.25, -0.5), GOLDEN, M.Leather)
 	gleiten(steine, C(190, 20, 50), WEISS:Lerp(STEIN, 0.4), 5, w)
 end
 BAU["Diamant"] = function(w: Bauer)
@@ -27889,7 +27889,7 @@ BAU["Graffiti"] = function(w: Bauer)
 	Fo.augen(w, "q", V(0.3, 0.2, 0.1), 0.24, 1.5, -0.6, -0.2)
 	w.setze("Kinn", { form = "q", g = V(0.5, 0.44, 0.36), cf = CF(0, 1.12, -0.6) * W(0.2, 0, 0), farbe = BLECH })
 	w.paar(function(s) w.n("kopf", "q", V(0.26, 0.26, 0.22), CF(0.34 * s, 1.08, -0.7) * W(0, -0.5 * s, 0) * W(0, 0, PI / 4), BLECH, M.Metal) end)
-	Fo.kantig(w, { rumpf = V(1.42, 1.22, 1.06), huefte = V(1.0, 0.44, 0.72), schenkel = V(0.66, 0.78, 0.72), schiene = V(0.58, 0.62, 0.6), fuss = V(0.64, 0.38, 1.02), arm = V(0.56, 0.54, 0.66), faust = 0.42, gelenk = C(58, 60, 70), mat = M.Fabric })
+	Fo.kantig(w, { rumpf = V(1.42, 1.22, 1.06), huefte = V(1.0, 0.44, 0.72), schenkel = V(0.66, 0.78, 0.72), schiene = V(0.58, 0.62, 0.6), fuss = V(0.64, 0.38, 1.02), arm = V(0.56, 0.54, 0.66), faust = 0.42, gelenk = C(58, 60, 70), mat = M.Leather })
 	-- Rücken: zwei große Sprühdosen, weit nach außen gespreizt: Sie ragen links und rechts über die Schultern
 	local function dose(s: number, h: number): CFrame return CF(0.98 * s, 1.16, 0.96) * W(0, 0, -0.5 * s) * CF(0, h, 0) * Fo.STEHT end
 	local kappen: { any } = {}
@@ -27943,8 +27943,8 @@ BAU["Graffiti"] = function(w: Bauer)
 		w.n("brust", "z", V(0.14, 0.18, 0.18), dose(s, 1.21), SOHLE) -- Düse
 		w.n("fuss" .. q, "q", V(0.66, 0.1, 1.08), CF(0.4 * s, -2.22, -0.13), SOHLE)
 	end)
-	Fo.rohr(w, "brust", V(-0.72, 0.42, 1.22), V(0.6, 0.98, 1.22), 0.13, GUMMI, M.Fabric) -- Gurt um die Dosen, schräg
-	w.paar(function(s) Fo.rohr(w, "brust", V(0.3 * s, 0.86, -0.62), V(0.32 * s, 0.3 - 0.06 * s, -0.7), 0.06, SOHLE, M.Fabric) end) -- Kordeln
+	Fo.rohr(w, "brust", V(-0.72, 0.42, 1.22), V(0.6, 0.98, 1.22), 0.13, GUMMI, M.Leather) -- Gurt um die Dosen, schräg
+	w.paar(function(s) Fo.rohr(w, "brust", V(0.3 * s, 0.86, -0.62), V(0.32 * s, 0.3 - 0.06 * s, -0.7), 0.06, SOHLE, M.Leather) end) -- Kordeln
 	if not w.hut then
 		-- Kleckse auf der Kapuze: ein großer oben auf einer Seite, ein kleiner tief auf der anderen. Nie zwei gleiche nebeneinander, das sähe von hinten wie Augen aus
 		w.n("kopf", "q", V(0.74, 0.3, 0.06), CF(0.16, 1.5, 0.81) * W(0, 0, 0.3), w.frei(f[4], 0.4))
@@ -29431,7 +29431,7 @@ end
 BAU["Polarlicht"] = function(w: Bauer)
 	local FELL, FELL2, HOLZ, LEDER = C(236, 232, 222), C(204, 200, 198), C(186, 134, 78), C(92, 62, 44)
 	w.weg({ "BrustL", "BrustR", "Brustplatte", "Ader", "Rippe", "Tornisterdeckel", "Rueckenlicht", "Auspuff", "Auspuffglut", "Duese", "Duesenglut", "Schulterlicht", "Wange", "Stirn", "Kinn", "Ohr", "Finger", "Schurz" })
-	w.setze("Tornister", { form = "z", g = V(1.3, 0.6, 0.6), cf = CF(0, 0.56, 0.74), farbe = LEDER, mat = M.Fabric }) -- Fellrolle auf dem Rücken, aus ihr steigen die Schleier
+	w.setze("Tornister", { form = "z", g = V(1.3, 0.6, 0.6), cf = CF(0, 0.56, 0.74), farbe = LEDER, mat = M.Leather }) -- Fellrolle auf dem Rücken, aus ihr steigen die Schleier
 	-- Kopf: Kapuze mit dickem Fellkranz, darin die Eisbrille mit schmalem Spalt
 	Fo.kopf(w, "e", V(1.36, 1.36, 1.24), 0.08)
 	Fo.visier(w, "e", V(0.96, 0.84, 0.4), CF(0, 1.38, -0.44))
@@ -30953,7 +30953,7 @@ S.TAKT_SPIELER = 0.5 -- so oft darf ein Spieler etwas benutzen (Sekunden)
 S.TAKT_DING = 0.8 -- so oft geht dasselbe Ding
 
 local rgb = Color3.fromRGB
-local GLATT, METALL, HOLZ, NEON, STOFF = Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Wood, Enum.Material.Neon, Enum.Material.Fabric
+local GLATT, METALL, HOLZ, NEON, STOFF = Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Wood, Enum.Material.Neon, Enum.Material.Leather
 local SCHWARZ, DUNKEL, STAHL, HELL, WEISS = rgb(20, 22, 28), rgb(44, 49, 60), rgb(112, 120, 134), rgb(186, 192, 202), rgb(240, 238, 230)
 local ROT, BLAU, GRUEN, GELB, ORANGE = rgb(196, 54, 46), rgb(52, 104, 178), rgb(66, 140, 84), rgb(236, 188, 62), rgb(226, 120, 44)
 local MESSING, BRONZE, CREME, BRAUN, BRAUN2 = rgb(206, 158, 66), rgb(168, 108, 54), rgb(238, 224, 190), rgb(126, 82, 48), rgb(82, 54, 34)
@@ -86300,7 +86300,7 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 		for i = 1, n do
 			local function p(u: number): Vector3 return V(s * 2.06, 1.4 - 0.46 * sin(PI * u), -0.52 * cos(PI * u)) end
 			local a, e = p((i - 1) / n), p(i / n)
-			b.z((e - a).Magnitude + 0.06, 0.07, CFrame.lookAt((a + e) / 2, e) * W(0, PI / 2, 0), if i % 2 == 0 then C.seil:Lerp(RITZE, 0.25) else C.seil, M.Fabric)
+			b.z((e - a).Magnitude + 0.06, 0.07, CFrame.lookAt((a + e) / 2, e) * W(0, PI / 2, 0), if i % 2 == 0 then C.seil:Lerp(RITZE, 0.25) else C.seil, M.Leather)
 		end
 		b.gruppe = "k"
 	end
@@ -86322,11 +86322,11 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innen: Holzwolle, darauf Münzen, ein Zahnrad und ein Schraubenschlüssel
 	if innen then
 		b.q(3.3, 0.05, 2.14, CF(0, 1.53, 0), HELL, M.Neon, 1.2)
-		b.ei(3.2, 0.66, 2.0, CF(0, 1.56, 0), C.wolle, M.Fabric)
+		b.ei(3.2, 0.66, 2.0, CF(0, 1.56, 0), C.wolle, M.Leather)
 		b.ei(2.3, 0.74, 1.5, CF(0.1, 1.64, 0.06), C.schatz, M.Metal)
 		for i = 1, if fein >= 3 then 7 elseif fein >= 2 then 6 else 0 do
 			local w = i * 2.4
-			b.q(0.62, 0.05, 0.05, CF(cos(w) * 1.3, 1.84 + 0.05 * (i % 3), sin(w) * 0.78) * W(0.3 * sin(i * 1.7), w * 1.7, 0.35 * cos(i * 2.1)), if i % 2 == 0 then C.wolle else C.wolle:Lerp(HELL, 0.35), M.Fabric)
+			b.q(0.62, 0.05, 0.05, CF(cos(w) * 1.3, 1.84 + 0.05 * (i % 3), sin(w) * 0.78) * W(0.3 * sin(i * 1.7), w * 1.7, 0.35 * cos(i * 2.1)), if i % 2 == 0 then C.wolle else C.wolle:Lerp(HELL, 0.35), M.Leather)
 		end
 		for i = 0, ({ 3, 5, 6 })[fein] do
 			local w, r = i * 2.4, 0.16 + 0.62 * math.sqrt((i + 0.5) / 9)
@@ -86409,11 +86409,11 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innenseite des Deckels: Sackleinen mit Naht, zwei Leisten
 	if innen then
 		b.q(3.7, 0.05, 2.52, CF(0, 2.02, 0), HOLZ[4], M.Wood)
-		b.q(3.3, 0.04, 2.14, CF(0, 1.99, 0), C.samt, M.Fabric)
+		b.q(3.3, 0.04, 2.14, CF(0, 1.99, 0), C.samt, M.Leather)
 		for _, s in { -1, 1 } do b.q(0.26, 0.07, 2.5, CF(s * HALB, 1.97, 0), HOLZ[2], M.Wood) end
 		if fein >= 2 then
-			b.q(0.9, 0.03, 0.7, CF(0.16, 1.965, 0.24) * W(0, 0.2, 0), C.samt:Lerp(C.rost, 0.5), M.Fabric)
-			for i = -1, 1 do b.q(0.05, 0.03, 0.16, CF(0.16, 1.95, 0.24) * W(0, 0.2, 0) * CF(i * 0.27, 0, 0.34), C.seil, M.Fabric) end
+			b.q(0.9, 0.03, 0.7, CF(0.16, 1.965, 0.24) * W(0, 0.2, 0), C.samt:Lerp(C.rost, 0.5), M.Leather)
+			for i = -1, 1 do b.q(0.05, 0.03, 0.16, CF(0.16, 1.95, 0.24) * W(0, 0.2, 0) * CF(i * 0.27, 0, 0.34), C.seil, M.Leather) end
 			for _, s in { -1, 1 } do for _, z in if fein >= 3 then { -1, 1 } else {} do b.kugel(0.06, CF(s * HALB, 1.935, z * 1.0), BLANK, M.Metal) end end
 		end
 	end
@@ -86689,11 +86689,11 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	if innen then
 		b.q(3.66, 0.05, 2.54, CF(0, 2.0, 0), L, M.Neon, 0.7)
 		b.q(3.5, 0.05, 2.38, CF(0, 1.98, 0), NACHT, M.Metal)
-		if fein < 2 then b.q(3.3, 0.07, 2.2, CF(0, 1.965, 0), C.samt, M.Fabric) end
+		if fein < 2 then b.q(3.3, 0.07, 2.2, CF(0, 1.965, 0), C.samt, M.Leather) end
 		if fein >= 2 then
 			for _, s in { -1, 1 } do
-				b.q(1.6, 0.07, 2.2, CF(s * 0.86, 1.965, 0), C.samt, M.Fabric)
-				for _, z in { -0.55, 0.55 } do b.z(1.5, 0.46, CF(s * 0.86, 2.31, z), C.samt:Lerp(WEISS, 0.1), M.Fabric) end -- gesteppt: zwei Polster je Seite
+				b.q(1.6, 0.07, 2.2, CF(s * 0.86, 1.965, 0), C.samt, M.Leather)
+				for _, z in { -0.55, 0.55 } do b.z(1.5, 0.46, CF(s * 0.86, 2.31, z), C.samt:Lerp(WEISS, 0.1), M.Leather) end -- gesteppt: zwei Polster je Seite
 			end
 			b.q(0.6, 0.06, 0.6, CF(0, 1.93, 0) * W(0, PI / 4, 0), SILBER, M.Metal)
 			b.q(0.44, 0.08, 0.44, CF(0, 1.925, 0) * W(0, PI / 4, 0), NACHT, M.Metal)
@@ -86970,10 +86970,10 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innenseite des Deckels: Samt mit Polstern und leuchtendem Rand
 	if innen then
 		b.q(3.62, 0.05, 2.5, CF(0, 2.215, 0), L, M.Neon, 0.7)
-		b.q(3.46, 0.05, 2.34, CF(0, 2.195, 0), SAMT, M.Fabric)
+		b.q(3.46, 0.05, 2.34, CF(0, 2.195, 0), SAMT, M.Leather)
 		if fein >= 2 then
 			for i = -1, 1 do
-				for _, z in { -1, 1 } do b.ei(1.1, 0.2, 1.1, CF(i * 1.13, 2.18, z * 0.57), SAMT:Lerp(WEISS, 0.08), M.Fabric) end
+				for _, z in { -1, 1 } do b.ei(1.1, 0.2, 1.1, CF(i * 1.13, 2.18, z * 0.57), SAMT:Lerp(WEISS, 0.08), M.Leather) end
 			end
 			for _, i in { -1, 1 } do b.kugel(0.075, CF(i * 0.565, 2.13, 0), MESSING, M.Metal) end
 		end
@@ -87277,10 +87277,10 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	-- Innenseite des Deckels: roter Samt in goldenem Rahmen, in der Mitte eine Sonne
 	if innen then
 		b.q(3.56, 0.05, 2.5, CF(0, 2.565, 0), L, M.Neon, 0.7)
-		b.q(3.4, 0.05, 2.34, CF(0, 2.545, 0), C.samt, M.Fabric)
+		b.q(3.4, 0.05, 2.34, CF(0, 2.545, 0), C.samt, M.Leather)
 		if fein >= 2 then
 			for _, i in { -1, 1 } do
-				for _, z in { -1, 1 } do b.ei(1.3, 0.2, 0.98, CF(i * 0.96, 2.53, z * 0.56), C.samt:Lerp(WEISS, 0.1), M.Fabric) end
+				for _, z in { -1, 1 } do b.ei(1.3, 0.2, 0.98, CF(i * 0.96, 2.53, z * 0.56), C.samt:Lerp(WEISS, 0.1), M.Leather) end
 			end
 			for k = 0, if fein >= 3 then 3 else 1 do b.q(1.24, 0.06, 0.1, CF(0, 2.5, 0) * W(0, k * PI / 4, 0), GOLD, M.Metal) end
 			b.z(0.1, 0.33, CF(0, 2.5, 0) * STEHT, GOLD2, M.Metal)
@@ -89527,7 +89527,7 @@ local F = {}
 local rgb = Color3.fromRGB
 local PI = math.pi
 local NEON, GLATT, METALL, RIFFEL = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.DiamondPlate
-local GLAS, STOFF, HOLZ = Enum.Material.Glass, Enum.Material.Fabric, Enum.Material.WoodPlanks
+local GLAS, STOFF, HOLZ = Enum.Material.Glass, Enum.Material.Leather, Enum.Material.WoodPlanks
 local STAHL, HELL, DUNKEL, SCHWARZ = rgb(134, 142, 156), rgb(196, 202, 212), rgb(66, 72, 84), rgb(30, 33, 40)
 local GELB, KUPFER, ROT, WEISS = rgb(246, 188, 38), rgb(198, 120, 64), rgb(255, 58, 44), rgb(244, 247, 255)
 local GRUEN = rgb(80, 232, 160)
@@ -90468,7 +90468,7 @@ local M = {}
 local rgb, V3 = Color3.fromRGB, Vector3.new
 local PI = math.pi
 local NEON, GLATT, METALL, RIFFEL, ROST = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.DiamondPlate, Enum.Material.CorrodedMetal
-local GLAS, EIS, STOFF = Enum.Material.Glass, Enum.Material.Ice, Enum.Material.Fabric
+local GLAS, EIS, STOFF = Enum.Material.Glass, Enum.Material.Ice, Enum.Material.Leather
 local STAHL, HELL, DUNKEL, SCHWARZ = rgb(134, 142, 156), rgb(196, 202, 212), rgb(66, 72, 84), rgb(30, 33, 40)
 local GELB, KUPFER, ROT, WEISS = rgb(246, 188, 38), rgb(198, 120, 64), rgb(255, 58, 44), rgb(244, 247, 255)
 M.AUS = rgb(44, 48, 56) -- so sehen Lampen ohne Strom aus
@@ -101537,18 +101537,18 @@ E.ofenstube = {
 	end,
 	gegen = function()
 		-- breites Sofa mit Decken, Stehlampe ohne Licht, Schrank
-		K(7.4, 1.5, 2.4, 0, 0, 1.4, c(196, 80, 66), M.Fabric)
-		K(7.4, 1.3, 0.7, 0, 1.5, 0.45, c(196, 80, 66), M.Fabric)
-		for _, x in { -3.3, 3.3 } do K(0.8, 2.2, 2.4, x, 0, 1.4, c(166, 62, 54), M.Fabric) end
-		K(1.6, 1.2, 0.5, -1.5, 1.5, 1.1, SCHNEE, M.Fabric)
-		K(1.6, 1.2, 0.5, 1.5, 1.5, 1.1, c(72, 130, 150), M.Fabric)
+		K(7.4, 1.5, 2.4, 0, 0, 1.4, c(196, 80, 66), M.Leather)
+		K(7.4, 1.3, 0.7, 0, 1.5, 0.45, c(196, 80, 66), M.Leather)
+		for _, x in { -3.3, 3.3 } do K(0.8, 2.2, 2.4, x, 0, 1.4, c(166, 62, 54), M.Leather) end
+		K(1.6, 1.2, 0.5, -1.5, 1.5, 1.1, SCHNEE, M.Leather)
+		K(1.6, 1.2, 0.5, 1.5, 1.5, 1.1, c(72, 130, 150), M.Leather)
 		K(2.8, 6.8, 1.7, -6.4, 0, 0.85, BRAUN, M.Wood)
 		Zg.fein(true)
 		for i = 0, 1 do K(2.2, 2.7, 0.2, -6.4, 0.6 + i * 3.1, 1.75, BRAUNH, M.WoodPlanks) end
 		Zg.fein(false)
 		S(0.4, 1.8, 6.4, 0, 1.4, BRAUN, M.Wood)
 		S(4.8, 0.35, 6.4, 0.4, 1.4, BRAUN, M.Wood)
-		S(1.7, 2.2, 6.4, 5, 1.4, c(250, 226, 170), M.Fabric)
+		S(1.7, 2.2, 6.4, 5, 1.4, c(250, 226, 170), M.Leather)
 	end,
 }
 
@@ -102052,7 +102052,7 @@ E.funkraum = {
 		-- Bank mit Decken, Schrank, Öltonne mit Seil
 		K(7.4, 1.5, 2.2, 0, 0, 1.2, HOLZH, M.WoodPlanks)
 		Zg.fein(true)
-		for i = -1, 1 do K(2.2, 0.5, 1.9, i * 2.4, 1.5, 1.2, ({ ROT, SCHNEE, BLAU })[i + 2], M.Fabric) end
+		for i = -1, 1 do K(2.2, 0.5, 1.9, i * 2.4, 1.5, 1.2, ({ ROT, SCHNEE, BLAU })[i + 2], M.Leather) end
 		Zg.fein(false)
 		schrank(-6.4, HOLZ, HOLZH, M.WoodPlanks)
 		S(3, 2.2, 6.4, 0, 1.4, ROT, M.Metal)
@@ -102444,7 +102444,7 @@ E.eisbaer = {
 	gegen = function()
 		K(7.4, 1.5, 2, 0, 0, 1.1, EIS, M.Ice)
 		Zg.schmuck(true)
-		K(7, 0.5, 1.8, 0, 1.5, 1.1, BLAU, M.Fabric)
+		K(7, 0.5, 1.8, 0, 1.5, 1.1, BLAU, M.Leather)
 		Zg.schmuck(false)
 		for _, u in { -1, 1 } do
 			K(2.5, 3, 2.1, u * 6.4, 0, 1.3, EIS, M.Ice)
@@ -102476,13 +102476,13 @@ E.kaminsaal = {
 	end,
 	gegen = function()
 		K(7.4, 1.5, 2.3, 0, 0, 1.3, HOLZH, M.WoodPlanks)
-		K(7.2, 0.5, 2.1, 0, 1.5, 1.3, ROT, M.Fabric)
+		K(7.2, 0.5, 2.1, 0, 1.5, 1.3, ROT, M.Leather)
 		for _, u in { -1, 1 } do
 			-- hohe Lehnstühle
 			K(2.5, 1.7, 2.1, u * 6.4, 0, 1.4, HOLZ, M.Wood)
 			K(2.5, 6.4, 0.5, u * 6.4, 0, 0.4, HOLZ, M.Wood)
 			Zg.fein(true)
-			K(1.7, 3.2, 0.2, u * 6.4, 2.4, 0.75, BLAU, M.Fabric)
+			K(1.7, 3.2, 0.2, u * 6.4, 2.4, 0.75, BLAU, M.Leather)
 			Zg.fein(false)
 		end
 	end,
@@ -102506,7 +102506,7 @@ E.schlitten = {
 		B(2.6, 2.6, 5, 1.5, c(196, 150, 104))
 		K(2.4, 2, 1.8, 0.5, 4.1, 1.5, HOLZH, M.WoodPlanks)
 		K(1.8, 1.6, 1.6, 0.4, 6.1, 1.4, BLAU)
-		K(3, 0.8, 0.8, 1.5, 7.8, 1.2, GRUEN, M.Fabric, nil, nil, 0.15)
+		K(3, 0.8, 0.8, 1.5, 7.8, 1.2, GRUEN, M.Leather, nil, nil, 0.15)
 	end,
 	gegen = function()
 		tisch(HOLZH, M.WoodPlanks, HOLZ, M.Wood)
@@ -103132,7 +103132,7 @@ F.Gletscher = {
 			local fell, zahn = c(150, 100, 70), c(248, 238, 214)
 			sockel(1.1, { c(168, 216, 240), M.Ice })
 			platte(0.7, 0.9, GDUNKEL)
-			sattel(23, 11, 19.6, 12, { fell, M.Fabric })
+			sattel(23, 11, 19.6, 12, { fell, M.Leather })
 			sattel(24.4, 3.4, 6.2, 19.9, { GSCHNEE, M.Snow })
 			beide(function(u)
 				beide(function(v)
@@ -103192,11 +103192,11 @@ F["Wüstenfort"] = {
 			band(0.6, 0.5, WHOLZ)
 			platte(1.3, 0.5, WLEHM)
 			beide(function(u) for _, v in SEITEN do T(u * 11.2, 12, v * 8, u * 11.2, if v > 0 then 20 else 15.6, v * 8, 0.8, WHOLZ[1], M.Wood) end end)
-			for i = 0, 5 do K(4.4, 0.4, 18.4, -11 + i * 4.4, 17.6, 0, ({ WROT, WHELL[1], WTUERKIS })[i % 3 + 1], M.Fabric, -0.268) end
+			for i = 0, 5 do K(4.4, 0.4, 18.4, -11 + i * 4.4, 17.6, 0, ({ WROT, WHELL[1], WTUERKIS })[i % 3 + 1], M.Leather, -0.268) end
 			anBlickwand(b)
 			-- gefärbte Tücher trocknen auf einer Stange, daneben ein Färbebottich
 			quer(13, 0.5, 0, 8.6, WHOLZ[1], M.Wood)
-			for i, q in { { -4.4, 5.4, WROT }, { -0.9, 4.4, WOCKER }, { 2.4, 5.8, WTUERKIS } } do K(2.9, q[2] :: number, 0.24, q[1] :: number, 8.5 - (q[2] :: number), 0.4 - i % 2 * 0.06, q[3] :: Color3, M.Fabric, 0.03, nil, i * 0.03 - 0.06) end
+			for i, q in { { -4.4, 5.4, WROT }, { -0.9, 4.4, WOCKER }, { 2.4, 5.8, WTUERKIS } } do K(2.9, q[2] :: number, 0.24, q[1] :: number, 8.5 - (q[2] :: number), 0.4 - i % 2 * 0.06, q[3] :: Color3, M.Leather, 0.03, nil, i * 0.03 - 0.06) end
 		end,
 	},
 	-- Brunnenhaus: ein hoher Windturm mit Luftschlitzen kühlt das Wasser darunter
@@ -103356,7 +103356,7 @@ F.Containerhafen = {
 			anBlickwand(b)
 			-- an der Stange hängt ein in Falten gelegtes Fischernetz mit Schwimmern, ein Ruder lehnt daneben
 			quer(11, 0.5, -1.6, 8.7, c(120, 84, 60), M.Wood)
-			for i, h in { 5.6, 4.6, 5.2 } do rohr(h, 1.5, -5.4 + i * 1.35, 8.7 - h, if i == 2 then c(66, 106, 96) else c(84, 130, 114), M.Fabric) end
+			for i, h in { 5.6, 4.6, 5.2 } do rohr(h, 1.5, -5.4 + i * 1.35, 8.7 - h, if i == 2 then c(66, 106, 96) else c(84, 130, 114), M.Leather) end
 			for i = 0, 1 do rohr(0.9, 1.1, -4.05 + i * 2.7, 2.3 + i * 0.4, if i == 1 then c(236, 232, 220) else c(224, 130, 66)) end
 			Zg.schmuck(true)
 			stab(6.4, 5.2, 9.6, 0.42, c(168, 126, 86), M.Wood)
@@ -103380,7 +103380,7 @@ F.Containerhafen = {
 			-- Taufender hängen an einem Rohr, daneben Schlauch und Steigleitung
 			quer(10.8, 0.6, -1.4, 8.4, CWEISS[1], M.Metal)
 			Zg.schmuck(true)
-			for i = 0, 1 do rohr(3.6 - i * 0.5, 1.45, i * 3.4 - 4, 3 + i * 0.9, c(176, 142, 98), M.Fabric) end
+			for i = 0, 1 do rohr(3.6 - i * 0.5, 1.45, i * 3.4 - 4, 3 + i * 0.9, c(176, 142, 98), M.Leather) end
 			Zg.schmuck(false)
 			rohr(9.8, 0.9, 5.7, 1, CROT, M.Metal)
 		end,
@@ -103656,7 +103656,7 @@ F["Großstadt"] = {
 			Zg.schmuck(true)
 			quer(10.4, 0.26, -1.8, 8.3, c(238, 242, 246), M.Metal)
 			Zg.schmuck(false)
-			for i, q in { { -5.2, 3.6, c(214, 226, 234) }, { -2.2, 4.6, c(92, 142, 186) }, { 1.2, 3.1, c(226, 178, 104) } } do K(2.6, q[2] :: number, 0.2, q[1] :: number, 8.4 - (q[2] :: number), 0.4 - i % 2 * 0.05, q[3] :: Color3, M.Fabric, 0.03, nil, i * 0.03 - 0.05) end
+			for i, q in { { -5.2, 3.6, c(214, 226, 234) }, { -2.2, 4.6, c(92, 142, 186) }, { 1.2, 3.1, c(226, 178, 104) } } do K(2.6, q[2] :: number, 0.2, q[1] :: number, 8.4 - (q[2] :: number), 0.4 - i % 2 * 0.05, q[3] :: Color3, M.Leather, 0.03, nil, i * 0.03 - 0.05) end
 			rohr(8, 1.5, 5.6, 2.6, c(168, 176, 184), M.Metal)
 		end,
 	},
@@ -103677,7 +103677,7 @@ F["Großstadt"] = {
 			anBlickwand(b)
 			-- Löschschläuche hängen zum Trocknen an der Schiene, unten der Wasseranschluss
 			kiste(11, 0.6, -0.6, 8.9, c(150, 156, 164), M.Metal, 0.5)
-			for i, h in { 6.4, 5.4, 7 } do rohr(h, 0.8, -5.4 + i * 1.7, 9 - h, if i == 2 then c(206, 190, 150) else c(182, 78, 64), M.Fabric) end
+			for i, h in { 6.4, 5.4, 7 } do rohr(h, 0.8, -5.4 + i * 1.7, 9 - h, if i == 2 then c(206, 190, 150) else c(182, 78, 64), M.Leather) end
 			rohr(3.1, 1.4, 4, 1, c(206, 66, 58), M.Metal)
 		end,
 	},
@@ -103696,7 +103696,7 @@ F["Großstadt"] = {
 			for i = -1, 1 do Q(1.3, 7.3, i * 5, 21.6, 0, c(246, 214, 152), nil, 0.35) end
 			anBlickwand(b)
 			-- Mehlsäcke lehnen gestapelt an der Wand, daneben das Rohr vom Ofen
-			for i, p in { { -3.4, 1.75 }, { -0.2, 1.75 }, { -1.8, 3.1 } } do quer(3, 1.45, p[1], p[2], if i == 2 then c(214, 194, 158) else c(232, 218, 186), M.Fabric) end
+			for i, p in { { -3.4, 1.75 }, { -0.2, 1.75 }, { -1.8, 3.1 } } do quer(3, 1.45, p[1], p[2], if i == 2 then c(214, 194, 158) else c(232, 218, 186), M.Leather) end
 			rohr(9.8, 1.4, 5, 1, c(150, 118, 96), M.Metal)
 		end,
 	},
@@ -112138,7 +112138,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.15 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.16 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -113797,8 +113797,8 @@ function N.abweichung(f: Color3): Color3
 	return f:Lerp(if ton > 0 then WEISS else SCHWARZ, math.abs(ton))
 end
 -- Roblox-Muster färben mit: „LeafyGrass“ macht jede Farbe gut ein Drittel dunkler (in Studio an weißen Platten verglichen). Damit Blätter so
--- frisch aussehen wie gewollt, bekommen sie die hellere Farbe. „Fabric“ schluckt noch mehr und wird im ganzen Spiel nicht benutzt (Stoff = Leather,
--- grobes Gewebe und Fell = Carpet).
+-- frisch aussehen wie gewollt, bekommen sie die hellere Farbe. „Fabric“ wird fast schwarz (2.1.2027 nachgemessen: ein Viertel der Farbe)
+-- und darum im ganzen Spiel nicht benutzt: Stoff = Leather, grobes Gewebe und Fell = Carpet (Prüfung: tests/zeichen.sh).
 local LAUB_HELL = 1.6
 function N.farbe(f: Color3, mat: Enum.Material): Color3
 	if ton ~= 0 and mat ~= M.Neon then f = N.abweichung(f) end
@@ -130916,7 +130916,7 @@ local STIL: { [string]: Stil } = {
 	bowl = s(c(120, 104, 130), M.Concrete, BF, c(92, 78, 128), M.Concrete, BW, c(62, 56, 82), c(214, 92, 140), c(255, 170, 230)),
 	feuer = s(c(150, 146, 142), M.Concrete, BF, c(178, 74, 58), M.Brick, ZI, c(120, 112, 108), c(222, 214, 200), NEUTRAL),
 	waesch = s(c(170, 190, 198), M.Concrete, BF, c(174, 212, 222), M.Concrete, BW, c(150, 166, 172), c(72, 132, 170), KALT),
-	kino = s(c(112, 52, 56), M.Fabric, nil, c(104, 44, 52), M.Fabric, nil, c(52, 40, 46), c(176, 136, 62), WARM),
+	kino = s(c(52, 16, 20), M.Carpet, nil, c(104, 44, 52), M.Leather, nil, c(52, 40, 46), c(176, 136, 62), WARM),
 	schlaf = s(c(120, 128, 142), M.WoodPlanks, DI, c(120, 142, 172), M.Concrete, BW, c(96, 104, 120), c(72, 88, 116), KALT),
 	biblio = s(c(116, 82, 56), M.WoodPlanks, DI, c(86, 112, 88), M.Concrete, BW, c(96, 82, 66), c(92, 62, 40), WARM),
 	musik = s(c(150, 104, 70), M.WoodPlanks, DI, c(206, 158, 92), M.Concrete, BW, c(122, 96, 72), c(116, 58, 48), WARM),
@@ -131201,7 +131201,7 @@ function ZR.einrichten(B: any, Weg: any)
 		end
 		q(-7.4, 0, 1.4, 5, 5.6, 6.4, f, M.Metal)
 		q(-9.8, 0, 4, 0.3, 2.2, 5.6, c(40, 52, 60), M.Glass, true)
-		q(2.6, 0, 2.4, 14.4, 6.4, 6.8, plane, M.Fabric)
+		q(2.6, 0, 2.4, 14.4, 6.4, 6.8, plane, M.Leather)
 		q(0, 0, 1.3, 19, 1.1, 5, DUNKEL, M.Metal)
 		for _, l in { -7, 3.4, 7 } do
 			for _, s in { -1, 1 } do rolle(x + (if laengs then l else s * 2.9), z + (if laengs then s * 2.9 else l), 1.4, 1.4, 1.1, not laengs, GUMMI, M.SmoothPlastic, true) end
@@ -131271,8 +131271,8 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-33, 51, 7.6, 11, 1, 11, c(84, 88, 84), M.Metal)
 		for _, e in { { -4.7, -4.7 }, { 4.7, -4.7 }, { -4.7, 4.7 }, { 4.7, 4.7 } } do zier(-33 + e[1], 51 + e[2], 4, 0.6, 3.6, 0.6, c(76, 90, 66), M.Metal) end
 	end
-	if platz(-21.5, 50, 2.4, 6, 4) then k(-21.5, 50, 0, 2.4, 3.8, 6, c(150, 140, 112), M.Fabric) end
-	if platz(-42, 62, 9, 2.4, 4) then k(-42, 62, 0, 9, 3.4, 2.4, c(150, 140, 112), M.Fabric) end
+	if platz(-21.5, 50, 2.4, 6, 4) then k(-21.5, 50, 0, 2.4, 3.8, 6, c(150, 140, 112), M.Leather) end
+	if platz(-42, 62, 9, 2.4, 4) then k(-42, 62, 0, 9, 3.4, 2.4, c(150, 140, 112), M.Leather) end
 	faesser(-20, 39, c(92, 116, 98), c(170, 120, 52))
 	kisten(-46, 41, 2)
 	raum("kantine")
@@ -131423,7 +131423,7 @@ function ZR.einrichten(B: any, Weg: any)
 	kisten(130, 11, 1)
 	if platz(121, 2.5, 6, 6, 4) then -- Palette mit Säcken
 		k(121, 2.5, 0, 6, 0.8, 6, HOLZ, M.WoodPlanks)
-		k(121, 2.5, 0.8, 5.4, 2.6, 5.4, c(176, 164, 134), M.Fabric)
+		k(121, 2.5, 0.8, 5.4, 2.6, 5.4, c(176, 164, 134), M.Leather)
 	end
 	rohr(97, 20, 143, 20, 14.2, 0.6, EISEN)
 
@@ -131505,9 +131505,9 @@ function ZR.einrichten(B: any, Weg: any)
 	raum("ruhe")
 	for _, o in { { 0, -9, 0 }, { 0, 5.5, 1 } } do -- Sofas
 		if platz(o[1], o[2], 11, 4, 4) then
-			k(o[1], o[2], 0, 11, 1.8, 4, c(92, 112, 84), M.Fabric)
-			k(o[1], o[2] + (if o[3] == 0 then -1.6 else 1.6), 1.8, 11, 2, 0.9, c(82, 100, 74), M.Fabric)
-			for _, e in { -1, 1 } do k(o[1] + e * 5, o[2], 1.8, 1, 0.9, 4, c(82, 100, 74), M.Fabric) end
+			k(o[1], o[2], 0, 11, 1.8, 4, c(92, 112, 84), M.Leather)
+			k(o[1], o[2] + (if o[3] == 0 then -1.6 else 1.6), 1.8, 11, 2, 0.9, c(82, 100, 74), M.Leather)
+			for _, e in { -1, 1 } do k(o[1] + e * 5, o[2], 1.8, 1, 0.9, 4, c(82, 100, 74), M.Leather) end
 		end
 	end
 	tisch(0, -1.8, 6, 3, HOLZ)
@@ -131530,7 +131530,7 @@ function ZR.einrichten(B: any, Weg: any)
 				zier(o[1] + e * 2.2, o[2] + e * 1.58, 3, 2.1, 1.3, 0.1, c(150, 200, 235), M.Neon)
 				k(o[1] + e * 4, o[2], 0, 0.8, 2.5, 6.2, c(150, 152, 150), M.Metal)
 			end
-			zier(o[1], o[2], 2.8, 9, 1.8, 0.2, c(92, 108, 128), M.Fabric)
+			zier(o[1], o[2], 2.8, 9, 1.8, 0.2, c(92, 108, 128), M.Leather)
 		end
 	end
 	raum("pruef")
@@ -131561,16 +131561,16 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	raum("training")
 	if platz(-60, 49, 17, 17, 6) then -- Ring
-		k(-60, 49, 0, 17, 1.8, 17, c(62, 84, 120), M.Fabric)
-		zier(-60, 49, 1.8, 15.5, 0.08, 15.5, c(196, 190, 172), M.Fabric)
+		k(-60, 49, 0, 17, 1.8, 17, c(62, 84, 120), M.Leather)
+		zier(-60, 49, 1.8, 15.5, 0.08, 15.5, c(196, 190, 172), M.Leather)
 		for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do k(-60 + e[1] * 7.8, 49 + e[2] * 7.8, 1.8, 0.7, 4, 0.7, c(170, 60, 50), M.Metal) end
 		for _, y in { 3.2, 4.6 } do
-			for _, e in { -1, 1 } do zier(-60, 49 + e * 7.8, y, 15.6, 0.2, 0.2, c(226, 222, 208), M.Fabric); zier(-60 + e * 7.8, 49, y, 0.2, 0.2, 15.6, c(226, 222, 208), M.Fabric) end
+			for _, e in { -1, 1 } do zier(-60, 49 + e * 7.8, y, 15.6, 0.2, 0.2, c(226, 222, 208), M.Leather); zier(-60 + e * 7.8, 49, y, 0.2, 0.2, 15.6, c(226, 222, 208), M.Leather) end
 		end
 	end
 	for _, z in { 38, 50 } do -- Sandsäcke
 		if platz(-34, z, 3, 3, 9) then
-			walze(-34, z, 1.6, 1.4, 5.4, c(120, 62, 46), M.Fabric)
+			walze(-34, z, 1.6, 1.4, 5.4, c(120, 62, 46), M.Leather)
 			zier(-34, z, 7, 0.2, 9, 0.2, DUNKEL, M.Metal)
 		end
 	end
@@ -131578,7 +131578,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-82, 55, 0, 4.4, 2.4, 11.6, DUNKEL, M.Metal)
 		for i = -2, 2 do rolle(-82, 55 + i * 2.3, 3, 0.7, 3.4, true, c(60, 62, 66), M.Metal, true) end
 	end
-	if platz(-28, 63, 9, 5, 1) then k(-28, 63, 0, 9, 0.5, 5, c(54, 108, 118), M.Fabric) end
+	if platz(-28, 63, 9, 5, 1) then k(-28, 63, 0, 9, 0.5, 5, c(54, 108, 118), M.Leather) end
 	raum("modell")
 	if platz(33, 49, 22, 11, 6) then -- Modellstadt
 		k(33, 49, 0, 21, 2.4, 10, c(150, 108, 70), M.WoodPlanks)
@@ -131790,9 +131790,9 @@ function ZR.einrichten(B: any, Weg: any)
 		if not platz(x, z, 9, 4.4, 7) then return end
 		for _, y in { 1.2, 5 } do
 			k(x, z, y, 9, 0.5, 4.2, EISEN, M.Metal)
-			k(x, z, y + 0.5, 8.6, 0.7, 3.9, c(224, 222, 212), M.Fabric)
-			k(x + 1.4, z, y + 1.2, 5.8, 0.25, 4, f, M.Fabric)
-			k(x - 3.2, z, y + 1.2, 1.8, 0.5, 3, c(240, 240, 236), M.Fabric)
+			k(x, z, y + 0.5, 8.6, 0.7, 3.9, c(224, 222, 212), M.Leather)
+			k(x + 1.4, z, y + 1.2, 5.8, 0.25, 4, f, M.Leather)
+			k(x - 3.2, z, y + 1.2, 1.8, 0.5, 3, c(240, 240, 236), M.Leather)
 		end
 		for _, a in { -4.4, 4.4 } do for _, b in { -2, 2 } do k(x + a, z + b, 0, 0.35, 7.4, 0.35, EISEN, M.Metal) end end
 	end
@@ -131890,7 +131890,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-6, 4, 0.9, 6, 0.8, 26, DUNKEL, M.Metal)
 	end
 	spinde(17, -8, 7, c(204, 60, 48))
-	for i = -1, 1 do zier(14.9, -8 + i * 4.6, 2.6, 0.4, 3.6, 2, c(214, 176, 72), M.Fabric) end
+	for i = -1, 1 do zier(14.9, -8 + i * 4.6, 2.6, 0.4, 3.6, 2, c(214, 176, 72), M.Leather) end
 	if platz(14, 14, 5, 5, 16) then -- Rutschstange
 		walze(14, 14, 0, 2.4, 0.5, c(60, 62, 66), M.Rubber)
 		walze(14, 14, 0.5, 0.35, 15.5, c(222, 180, 84), M.Metal)
@@ -131898,7 +131898,7 @@ function ZR.einrichten(B: any, Weg: any)
 	for _, x in { -20, -14 } do -- aufgerollte Schläuche
 		if platz(x, 23, 4.4, 3, 5) then
 			k(x, 23, 0, 4, 0.6, 2.6, DUNKEL, M.Metal)
-			rolle(x, 23, 2.6, 2, 1.4, false, c(222, 214, 190), M.Fabric, true)
+			rolle(x, 23, 2.6, 2, 1.4, false, c(222, 214, 190), M.Leather, true)
 			rolle(x, 23, 2.6, 0.7, 1.7, false, c(204, 44, 38), M.Metal, false)
 		end
 	end
@@ -131917,13 +131917,13 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	for _, z in { -4, 16 } do
 		zier(-5, z, 12, 40, 0.15, 0.15, DUNKEL, M.SmoothPlastic)
-		for i = 0, 6 do zier(-20 + i * 5, z, 6.6 + (i % 3) * 0.6, 3.6, 5.4 - (i % 3) * 0.6, 0.14, ({ c(240, 240, 236), c(150, 200, 226), c(240, 206, 120), c(226, 130, 120) })[i % 4 + 1], M.Fabric) end
+		for i = 0, 6 do zier(-20 + i * 5, z, 6.6 + (i % 3) * 0.6, 3.6, 5.4 - (i % 3) * 0.6, 0.14, ({ c(240, 240, 236), c(150, 200, 226), c(240, 206, 120), c(226, 130, 120) })[i % 4 + 1], M.Leather) end
 	end
 	for _, o in { { -16, 21 }, { -6, 22 } } do -- Wäschewagen
 		if platz(o[1], o[2], 6, 4, 4) then
-			k(o[1], o[2], 0.8, 6, 2.6, 4, c(72, 132, 170), M.Fabric)
-			kugel(o[1] - 1, o[2], 3.4, 1.6, c(240, 240, 236), M.Fabric)
-			kugel(o[1] + 1.4, o[2], 3.2, 1.4, c(226, 130, 120), M.Fabric)
+			k(o[1], o[2], 0.8, 6, 2.6, 4, c(72, 132, 170), M.Leather)
+			kugel(o[1] - 1, o[2], 3.4, 1.6, c(240, 240, 236), M.Leather)
+			kugel(o[1] + 1.4, o[2], 3.2, 1.4, c(226, 130, 120), M.Leather)
 		end
 	end
 	if platz(17, -17, 7, 7, 11) then -- Trockner: eine große Trommel
@@ -131934,21 +131934,21 @@ function ZR.einrichten(B: any, Weg: any)
 
 	neu("kino") -- Leinwand, davor steigen die Reihen an
 	if platz(0, -21, 30, 3, 14) then
-		k(0, -21.6, 0, 30, 14, 1.4, c(48, 36, 42), M.Fabric)
+		k(0, -21.6, 0, 30, 14, 1.4, c(48, 36, 42), M.Leather)
 		zier(0, -20.8, 2.4, 26, 10.4, 0.15, c(206, 214, 226), M.Neon).Transparency = 0.25
 		zier(-5, -20.7, 3, 8, 5, 0.06, c(96, 116, 150), M.SmoothPlastic)
 		schraeg(6, -20.7, 6.5, V(7, 7, 0.06), CFrame.Angles(0, 0, math.pi / 4), c(214, 128, 92), M.SmoothPlastic)
-		for _, e in { -1, 1 } do zier(e * 14, -20.4, 0, 2.6, 14, 0.6, c(150, 34, 44), M.Fabric) end
+		for _, e in { -1, 1 } do zier(e * 14, -20.4, 0, 2.6, 14, 0.6, c(150, 34, 44), M.Leather) end
 	end
 	for r2 = 0, 2 do
 		for _, e in { -1, 1 } do
 			local z = -7 + r2 * 11
 			if platz(e * 10.5, z, 14, 4.4, 5) then
-				k(e * 10.5, z, 0, 14, 0.4 + r2 * 0.4, 4.4, c(66, 40, 46), M.Fabric)
+				k(e * 10.5, z, 0, 14, 0.4 + r2 * 0.4, 4.4, c(66, 40, 46), M.Leather)
 				for i = 0, 4 do
 					local x = e * 10.5 - 5.6 + i * 2.8
-					k(x, z - 0.4, 0.4 + r2 * 0.4, 2.2, 1.4, 2.4, c(172, 38, 46), M.Fabric)
-					k(x, z + 1.1, 0.4 + r2 * 0.4, 2.2, 3.4, 0.7, c(152, 30, 40), M.Fabric)
+					k(x, z - 0.4, 0.4 + r2 * 0.4, 2.2, 1.4, 2.4, c(172, 38, 46), M.Leather)
+					k(x, z + 1.1, 0.4 + r2 * 0.4, 2.2, 3.4, 0.7, c(152, 30, 40), M.Leather)
 				end
 			end
 		end
@@ -131998,9 +131998,9 @@ function ZR.einrichten(B: any, Weg: any)
 	end
 	for _, z in { 14, 23 } do -- Sessel
 		if platz(16, z, 5, 5, 5) then
-			k(16, z, 0, 4.6, 1.8, 4.6, c(120, 48, 46), M.Fabric)
-			k(17.9, z, 1.8, 0.9, 2.8, 4.6, c(106, 40, 40), M.Fabric)
-			for _, e in { -1, 1 } do k(16, z + e * 2, 1.8, 4, 1, 0.7, c(106, 40, 40), M.Fabric) end
+			k(16, z, 0, 4.6, 1.8, 4.6, c(120, 48, 46), M.Leather)
+			k(17.9, z, 1.8, 0.9, 2.8, 4.6, c(106, 40, 40), M.Leather)
+			for _, e in { -1, 1 } do k(16, z + e * 2, 1.8, 4, 1, 0.7, c(106, 40, 40), M.Leather) end
 		end
 	end
 
@@ -132017,7 +132017,7 @@ function ZR.einrichten(B: any, Weg: any)
 		for _, e in { -1, 1 } do
 			walze(-1 + e * 4.6, -17, 1.4, 0.12, 5, HELL, M.Metal)
 			schraeg(-1 + e * 4.6, -17, 6.4, V(3.2, 0.12, 3.2), CFrame.Angles(0.2, 0, e * 0.2), c(226, 184, 84), M.Metal)
-			k(-1 + e * 11, -17, 1.4, 5, 5, 3, c(48, 46, 50), M.Fabric)
+			k(-1 + e * 11, -17, 1.4, 5, 5, 3, c(48, 46, 50), M.Leather)
 			k(-1 + e * 11, -17, 6.4, 4.6, 1.6, 2.6, c(62, 58, 62), M.Metal)
 			rolle(-1 + e * 11, -15.45, 4, 1.7, 0.1, false, c(92, 88, 90), M.SmoothPlastic, false)
 		end
@@ -132032,12 +132032,12 @@ function ZR.einrichten(B: any, Weg: any)
 		for _, o in { { -4.4, 12 }, { 4.4, 12 }, { 0, 6.4 } } do walze(-9 + o[1], o[2], 0, 0.4, 2.6, c(30, 28, 32), M.SmoothPlastic) end
 		schraeg(-9, 6.6, 6.2, V(9.8, 0.25, 6.4), CFrame.Angles(0.9, 0, 0), c(36, 34, 38), M.SmoothPlastic)
 	end
-	if platz(-9, 18, 5, 2.4, 2) then k(-9, 18, 0, 4.6, 1.8, 2, c(116, 58, 48), M.Fabric) end
+	if platz(-9, 18, 5, 2.4, 2) then k(-9, 18, 0, 4.6, 1.8, 2, c(116, 58, 48), M.Leather) end
 	for i = 0, 2 do -- Stuhlreihe
 		if platz(12, 6 + i * 6, 9, 3, 4) then
 			for e = -1, 1 do
-				k(12 + e * 3, 6 + i * 6, 0, 2.2, 1.6, 2.2, c(116, 58, 48), M.Fabric)
-				k(12 + e * 3, 7 + i * 6, 1.6, 2.2, 2.2, 0.4, c(96, 46, 40), M.Fabric)
+				k(12 + e * 3, 6 + i * 6, 0, 2.2, 1.6, 2.2, c(116, 58, 48), M.Leather)
+				k(12 + e * 3, 7 + i * 6, 1.6, 2.2, 2.2, 0.4, c(96, 46, 40), M.Leather)
 			end
 		end
 	end
@@ -132279,7 +132279,7 @@ function ZR.einrichten(B: any, Weg: any)
 		k(-6, 24, 4, 7, 6.6, 7, c(196, 226, 240), M.Glass).Transparency = 0.7
 		k(-6, 24, 10.6, 7.8, 1.6, 7.8, c(236, 92, 140), M.SmoothPlastic)
 		zier(-6, 24, 12.2, 8, 0.4, 8, c(255, 226, 120), M.Neon)
-		for i = 0, 8 do kugel(-8 + i % 3 * 2, 22 + i // 3 * 2, 4.9 + (i * 5 % 3) * 0.3, 1.05, ({ c(255, 170, 80), c(120, 200, 255), c(170, 230, 120), c(240, 110, 130) })[i % 4 + 1], M.Fabric) end
+		for i = 0, 8 do kugel(-8 + i % 3 * 2, 22 + i // 3 * 2, 4.9 + (i * 5 % 3) * 0.3, 1.05, ({ c(255, 170, 80), c(120, 200, 255), c(170, 230, 120), c(240, 110, 130) })[i % 4 + 1], M.Leather) end
 		zier(-6, 24, 8, 0.2, 2.6, 0.2, HELL, M.Metal)
 		for i = 0, 2 do schraeg(-6, 24, 7.7, V(0.3, 1.6, 0.3), CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0.6, 0, 0) * CFrame.Angles(0, 0, 0.4), HELL, M.Metal) end
 	end
@@ -132761,8 +132761,8 @@ function ZR.bodenbild(B: any)
 	end
 	-- Teppich mit Rand
 	local function teppich(id: string, x: number, z: number, b: number, t: number, f: Color3)
-		flach(id, x, z, b, t, f:Lerp(Color3.new(0, 0, 0), 0.35), M.Fabric, 0.05)
-		flach(id, x, z, b - 1.2, t - 1.2, f, M.Fabric, 0.12)
+		flach(id, x, z, b, t, f:Lerp(Color3.new(0, 0, 0), 0.35), M.Carpet, 0.05)
+		flach(id, x, z, b - 1.2, t - 1.2, f, M.Carpet, 0.12)
 	end
 	-- Rahmen aus vier Streifen, ab = Abstand von der Wand
 	local function rahmen(id: string, ab: number, f: Color3)
@@ -136032,8 +136032,8 @@ local function kisten(h: Zeug, ab: number, je: number, eisen: Color3, planen: { 
 			if drin(h, (s.cf * CFrame.new(0, 0, 0.1)).Position, t) or drin(h, (s.cf * CFrame.new(b * 0.4, -hh * 0.3, 0.1)).Position, t) or drin(h, (s.cf * CFrame.new(-b * 0.4, -hh * 0.3, 0.1)).Position, t) then continue end
 			if plane then -- Plane: hängt an jeder Seite verschieden weit herunter, unten eine dicke Saumkante
 				local tief = hh * math.clamp(lang + (h.z() - 0.5) * 0.36, 0.3, 0.92)
-				h.teil(V(b + 0.1, tief, 0.09), s.cf * CFrame.new(0, hh / 2 - tief / 2 + 0.02, 0.055 + i * 0.004), dunkler(tuch, h.z() * 0.12), M.Fabric)
-				h.teil(V(b + 0.14, 0.12, 0.16), s.cf * CFrame.new(0, hh / 2 - tief + 0.05, 0.07 + i * 0.004), dunkler(tuch, 0.3), M.Fabric)
+				h.teil(V(b + 0.1, tief, 0.09), s.cf * CFrame.new(0, hh / 2 - tief / 2 + 0.02, 0.055 + i * 0.004), dunkler(tuch, h.z() * 0.12), M.Leather)
+				h.teil(V(b + 0.14, 0.12, 0.16), s.cf * CFrame.new(0, hh / 2 - tief + 0.05, 0.07 + i * 0.004), dunkler(tuch, 0.3), M.Leather)
 			else
 				for _, q in { -1, 1 } do h.teil(V(0.3, hh - 0.04, 0.05), s.cf * CFrame.new(q * (b / 2 - 0.13), 0, 0.02 + i * 0.003), eisen, M.Metal) end
 				h.teil(V(b - 0.56, 0.22, 0.05), s.cf * CFrame.new(0, hh / 2 - 0.2, 0.016), dunkler(eisen, 0.25), M.Metal)
@@ -136526,7 +136526,7 @@ local A = {} :: Bildart.Eigenbau
 
 local c, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local PI = math.pi
-local METALL, ROSTIG, HOLZ, STOFF, GLATT, GUMMI, BETON = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Wood, Enum.Material.Fabric, Enum.Material.SmoothPlastic, Enum.Material.Rubber, Enum.Material.Concrete
+local METALL, ROSTIG, HOLZ, STOFF, GLATT, GUMMI, BETON = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Wood, Enum.Material.Leather, Enum.Material.SmoothPlastic, Enum.Material.Rubber, Enum.Material.Concrete
 local WALZE = Enum.PartType.Cylinder
 local ROST = c(112, 70, 50)
 
@@ -136813,7 +136813,7 @@ local function kisten(h: Bildart.Anbauzeug, a: Art, bis: number)
 			for i = 1, n do
 				local l = s.h * (0.42 + h.z() * 0.26)
 				local bb = (s.b * 0.72) / n
-				h.teil(V(bb + 0.02, l, 0.06), s.cf * CFrame.new((i - 2) * bb, s.h / 2 - l / 2 + 0.04, 0.13 + (i % 2) * 0.03) * CFrame.Angles((i % 2) * 0.02, 0, 0), p:Lerp(Color3.new(), (i % 2) * 0.12), M.Fabric)
+				h.teil(V(bb + 0.02, l, 0.06), s.cf * CFrame.new((i - 2) * bb, s.h / 2 - l / 2 + 0.04, 0.13 + (i % 2) * 0.03) * CFrame.Angles((i % 2) * 0.02, 0, 0), p:Lerp(Color3.new(), (i % 2) * 0.12), M.Leather)
 			end
 		end
 	end
@@ -136862,7 +136862,7 @@ local function fuss(h: Bildart.Anbauzeug, a: Art, bis: number)
 					for j = 1, 5 + math.floor(h.z() * 4) do -- Laub und Papier: flach am Boden
 						local p, y = liegt((h.z() - 0.5) * 4, 0.35 + h.z() * 1.8)
 						local g = 0.2 + h.z() * 0.26
-						if p then h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), a.laub[1 + math.floor(h.z() * #a.laub) % #a.laub], M.Fabric) end
+						if p then h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), a.laub[1 + math.floor(h.z() * #a.laub) % #a.laub], M.Leather) end
 					end
 				else
 					for j = 1, 2 do -- Bretter
@@ -137217,7 +137217,7 @@ local function brocken(h: Bildart.Anbauzeug, p: Vector3, y: number, f: Color3, m
 end
 local function blatt(h: Bildart.Anbauzeug, p: Vector3, y: number, j: number, f: Color3)
 	local g = 0.2 + h.z() * 0.26
-	h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), f, M.Fabric)
+	h.teil(V(g, 0.03, g * 0.7), CFrame.new(p.X, y + 0.03 + j * 0.007, p.Z) * CFrame.Angles(0, h.z() * 6, 0), f, M.Leather)
 end
 -- Grasbüschel: drei schräge Halme
 local function bueschel(h: Bildart.Anbauzeug, x: number, y: number, z: number, f: Color3)
@@ -139463,7 +139463,7 @@ BB.NACHLADEN = 1.6 -- so lange nach dem Start kommt die nächste Rakete hoch
 local rgb = Color3.fromRGB
 local PI = math.pi
 local NEON, GLATT, METALL, RIFFEL = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.DiamondPlate
-local STEIN, GLAS, STOFF = Enum.Material.Concrete, Enum.Material.Glass, Enum.Material.Fabric
+local STEIN, GLAS, STOFF = Enum.Material.Concrete, Enum.Material.Glass, Enum.Material.Leather
 local BETON, BETON2 = rgb(166, 161, 150), rgb(118, 116, 112)
 local STAHL, HELL, DUNKEL, SCHWARZ = rgb(134, 142, 156), rgb(190, 197, 208), rgb(70, 76, 90), rgb(34, 37, 46)
 local GELB, KUPFER, ROT = rgb(246, 188, 38), rgb(198, 120, 64), rgb(255, 58, 44)
@@ -142008,8 +142008,7 @@ local function schrottZahl(eltern: Instance, pos: UDim2, gr: UDim2, hoch: number
 	local k = neu("Frame", { Name = "Schrott", BackgroundTransparency = 1, Position = pos, Size = gr, ZIndex = z }, eltern)
 	local s = neu("Frame", { Name = "Mutter", BackgroundTransparency = 1, Size = UDim2.new(0, hoch, 1, 0), ZIndex = z }, k)
 	Glas.symbol(s, "schrott", hoch - 1, GOLD, z)
-	local l = schrift(k, "Zahl", "", UDim2.fromOffset(hoch + 3, 0), UDim2.new(1, -hoch - 3, 1, 0), hoch, GOLD, true, z)
-	l:SetAttribute("Fest", true)
+	local l = schrift(k, "Zahl", "", UDim2.fromOffset(hoch + 3, 0), UDim2.new(1, -hoch - 3, 1, 0), hoch, GOLD, true, z) -- (nicht „Fest“: Der Übersetzer schreibt 2.800 je Sprache richtig, englisch 2,800)
 	return l, k
 end
 
@@ -142345,6 +142344,8 @@ local function zieleNeu(s: any)
 end
 
 -- ---------- Kacheln ----------
+-- Hinter Kacheln und Auswahl liegt tiefblaues Glas: Auf klarem Glas war die Schrift über der roten Bestie am Boden der Basis kaum zu lesen (in echtem Roblox gesehen)
+local TIEF = rgb(10, 24, 58)
 -- Eine Kachel: links das Bild, rechts Name und Preis (oder zwei Worte, warum nicht), unten rechts die Stufe. Mehr steht im großen Feld.
 -- Bei „Empfohlen“ steht statt dessen der Anlass da und rechts gleich ein Knopf zum Kaufen.
 local function kachelBauen(s: any, a: number, i: number): any
@@ -142443,12 +142444,12 @@ local function kacheln(s: any, a: number)
 	end
 	if a == RATEN then
 		local hoch = math.min(if klein then 44 else 92, math.floor((masse.h - 4 - 3 * luft) / 4))
-		local kb = if b < 160 then 0 elseif b < 220 then 60 elseif klein then 66 else 92 -- ganz schmal: ohne eigenen Knopf, der große reicht
+		local kb = if b < 160 then 0 elseif b < 220 then 54 elseif klein then 66 else 92 -- ganz schmal: ohne eigenen Knopf, der große reicht
 		for i, e in s.zeilen do
 			legen(e.f, 2, y, b, hoch)
-			local g = hoch - 8
-			e.kg, e.kasten.Size, e.kasten.Position = g, UDim2.fromOffset(g, g), UDim2.fromOffset(4 + g / 2, hoch / 2)
-			local x = g + (if klein then 8 else 12)
+			local g = math.min(hoch - 8, if b < 220 then 30 else 66) -- nicht größer: Sonst wird „Raketenabwehr“ kleiner geschrieben als die anderen Namen
+			e.kg, e.kasten.Size, e.kasten.Position = g, UDim2.fromOffset(g, g), UDim2.fromOffset(4 + g / 2 + (if klein then 0 else 3), hoch / 2)
+			local x = g + (if klein then 8 else 14)
 			if klein then
 				legen(e.name, x, 2, b - x - kb - 3, 14)
 				legen(e.text, x, 16, b - x - kb - 3, hoch - 17)
@@ -142621,8 +142622,8 @@ local function kachelnNeu()
 		local da = i == B.wahl
 		setze(e.name, "Text", z.name)
 		setze(e.name, "TextColor3", if hell or l.fertig then WEISS else GRAU)
-		setze(e.f, "BackgroundColor3", if da then A.farbe else WEISS)
-		setze(e.f, "BackgroundTransparency", if da then 0.62 elseif hell then 0.84 else 0.94)
+		setze(e.f, "BackgroundColor3", if da then TIEF:Lerp(A.farbe, 0.4) else TIEF)
+		setze(e.f, "BackgroundTransparency", if da then 0.4 elseif hell then 0.52 else 0.7)
 		setze(e.rand, "Transparency", if da then 0 else 1)
 		setze(e.kasten, "BackgroundColor3", ABTEILE[ABTEIL_VON[z]].farbe)
 		setze(e.kasten, "BackgroundTransparency", if hell then 0.5 else 0.8)
@@ -142775,7 +142776,6 @@ local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Fel
 		local x, b = fb - zu - 8 - kasse, kasse - 2
 		local weit = b > 100
 		L.kernWeit = weit
-		L.kernZahl:SetAttribute("Fest", if weit then nil else true)
 		legen(L.kasse, x, 5, if weit then b - 46 else b, 18)
 		L.kassePlus.Visible = weit
 		if weit then legen(L.kassePlus, x + b - 46, 6, 46, 16, 11) end
@@ -142794,7 +142794,6 @@ local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Fel
 		local b = fb - x - stufe - 60
 		L.kernWort.Visible = true
 		L.kernWeit = false
-		L.kernZahl:SetAttribute("Fest", true)
 		legen(L.kern, x, 6, b, 32)
 		legen(L.kernWort, 0, 0, b * 0.6, 17, 12)
 		legen(L.kernZahl, b * 0.5, 0, b * 0.5, 17, 13)
@@ -142814,7 +142813,7 @@ local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Fel
 		k.wort.Visible = not klein
 	end
 	-- Liste links, Feld rechts
-	local rechts = if klein then (if fb < 340 then 150 elseif fb < 450 then 176 else 184) elseif fb < 560 then 208 else 226
+	local rechts = if klein then (if fb < 340 then 140 elseif fb < 450 then 176 else 184) elseif fb < 560 then 208 else 226
 	masse.b, masse.h = fb - 2 * rand, fh - masse.oben - rand
 	masse.links = masse.b - rechts - 6
 	local h = masse.h
@@ -143083,7 +143082,7 @@ function B.sicht()
 end
 
 local function feldBauen() -- das große Feld rechts
-	D.f = neu("Frame", { Name = "Auswahl", BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, ZIndex = 4 }, feld)
+	D.f = neu("Frame", { Name = "Auswahl", BackgroundColor3 = TIEF, BackgroundTransparency = 0.48, BorderSizePixel = 0, ZIndex = 4 }, feld)
 	rund(D.f, 13)
 	Werk.strich(D.f, WEISS, 1, 0.82)
 	D.blitz = neu("Frame", { Name = "Blitz", BackgroundColor3 = GRUEN, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, D.f)
@@ -143135,7 +143134,6 @@ function B.bauen()
 	Glas.symbol(sym, "schrott", 12, GOLD, 5)
 	L.schrott = schrift(kopf, "Zahl", "0", UDim2.new(0, 20, 0.08, 0), UDim2.new(1, -24, 0.54, 0), 19, GOLD, true)
 	L.plus = schrift(kopf, "Plus", "", UDim2.new(0, 5, 0.6, 0), UDim2.new(1, -10, 0.34, 0), 12, WEISS)
-	L.schrott:SetAttribute("Fest", true)
 	L.plus:SetAttribute("Fest", true)
 	do
 		local b = neu("TextButton", { Name = "Kaufknopf", Text = "", AutoButtonColor = true, BackgroundColor3 = GRUEN, BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 4, Selectable = false }, leiste)
@@ -143191,7 +143189,6 @@ function B.bauen()
 	L.kernWort = schrift(L.kern, "Wort", "Dein Kern", UDim2.new(), UDim2.new(), 12, HELL, true, 6)
 	L.kernSpur, L.kernFuell = Werk.balken(L.kern, UDim2.new(), UDim2.fromOffset(60, 8), 0, GRUEN, 5)
 	L.kernZahl = schrift(L.kern, "Zahl", "", UDim2.new(), UDim2.new(), 13, WEISS, nil, 8)
-	L.kernZahl:SetAttribute("Fest", true)
 	L.basis = neu("Frame", { Name = "Basisstufe", BackgroundTransparency = 1, Visible = false, ZIndex = 5 }, feld)
 	L.basisText = schrift(L.basis, "Stufe", "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 17), 12, HELL, true, 6)
 	local _, bf = Werk.balken(L.basis, UDim2.fromOffset(0, 20), UDim2.new(1, 0, 0, 8), 0, GOLD, 5)
@@ -151934,7 +151931,7 @@ FB.FLUG = 0.34 -- so lange fliegen eingesammelte Stücke zum Roboter
 local rgb = Color3.fromRGB
 local PI = math.pi
 local NEON, GLATT, METALL, RIFFEL = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.DiamondPlate
-local STEIN, STOFF, ROST = Enum.Material.Concrete, Enum.Material.Fabric, Enum.Material.CorrodedMetal
+local STEIN, STOFF, ROST = Enum.Material.Concrete, Enum.Material.Leather, Enum.Material.CorrodedMetal
 local STAHL, HELL, DUNKEL, SCHWARZ = rgb(134, 142, 156), rgb(190, 197, 208), rgb(70, 76, 90), rgb(34, 37, 46)
 local GELB, KUPFER, ROT = rgb(246, 188, 38), rgb(198, 120, 64), rgb(255, 58, 44)
 local BETON2 = rgb(118, 116, 112)
@@ -158476,6 +158473,7 @@ local Bau = require(script.Parent.GraffitiBau)
 
 local G = {}
 G.PUNKTE = 900 -- Bildpunkte der längeren Seite eines Motivs (Schrift ist in Roblox höchstens 100 Punkte hoch: Für große Worte px = 450 ins Motiv schreiben)
+G.STRICH = 1.35 -- Zuschlag auf jede Linie in Bildpunkten, siehe malen()
 G.HOECHST = { 90, 170, 280 } -- so viele Teile darf ein Motiv je Stufe haben (Kern, Mittel, Hoch)
 
 local max, min, abs, floor, sqrt = math.max, math.min, math.abs, math.floor, math.sqrt
@@ -158631,7 +158629,8 @@ function G.malen(plan: Plan, farben: Farben, stufe: number, px: number?, weiter:
 					local x, y = p[3] / B, p[4] / H
 					l[i] = (Path2DControlPoint :: any).new(UDim2.fromScale(p[1] / B, p[2] / H), UDim2.fromScale(-x, -y), UDim2.fromScale(x, y))
 				end
-				q.Color3, q.Thickness, q.Closed, q.ZIndex = ton(t.f), max(1, (t.dick or 1) * s), t.zu == true, n
+				-- G.STRICH: Im Sammelbild (Wappen.gruppe) zeichnet Roblox Linien gut einen Bildpunkt dünner. Ohne den Zuschlag fehlten die feinen Striche in Zähnen und Mähne
+				q.Color3, q.Thickness, q.Closed, q.ZIndex = ton(t.f), max(1, (t.dick or 1) * s) + G.STRICH, t.zu == true, n
 				if t.d > 0 then
 					-- Path2D hat für Skripte keine Transparency (in Studio ausprobiert): Durchsichtig wird die Linie nur über einen Verlauf.
 					-- Der wird mit der Linienfarbe verrechnet, darum ist die Linie selbst weiß
@@ -167480,12 +167479,12 @@ function B.bauen(stufe: number): Hub
 	f(1, "block", { 0.55, 0.3, 8.4 }, { -3.05, 1.95, 0.5 }, FLICK, M.CorrodedMetal) -- abgetretene Schwelle
 	table.insert(kasten, f(1, "block", { 5.7, 5, 0.3 }, { 0, 4.4, 5.1 }, LACK2, M.Metal))
 	-- Rückenbank, Halteschlaufen, Kisten
-	f(1, "block", { 1.0, 0.5, 8.4 }, { 1.9, 2.75, 0.5 }, POLSTER, M.Fabric)
-	f(1, "block", { 0.3, 1.8, 8.4 }, { 2.6, 3.9, 0.5 }, POLSTER, M.Fabric)
+	f(1, "block", { 1.0, 0.5, 8.4 }, { 1.9, 2.75, 0.5 }, POLSTER, M.Leather)
+	f(1, "block", { 0.3, 1.8, 8.4 }, { 2.6, 3.9, 0.5 }, POLSTER, M.Leather)
 	f(2, "walze", { 8.8, 0.18, 0.18 }, { -1.5, 6.55, 0.5 }, HELL, M.Metal, { 0, 90, 0 })
 	for i = 0, 3 do
-		f(3, "block", { 0.12, 0.7, 0.35 }, { -1.5, 6.15, -2.7 + i * 2.1 }, FLICK, M.Fabric)
-		f(3, "block", { 0.9, 0.08, 0.12 }, { 1.9, 3.03, -2.4 + i * 1.9 }, DUNKEL, M.Fabric)
+		f(3, "block", { 0.12, 0.7, 0.35 }, { -1.5, 6.15, -2.7 + i * 2.1 }, FLICK, M.Leather)
+		f(3, "block", { 0.9, 0.08, 0.12 }, { 1.9, 3.03, -2.4 + i * 1.9 }, DUNKEL, M.Leather)
 	end
 	f(2, "block", { 1.5, 1.2, 1.1 }, { 0.6, 2.6, 4.3 }, FLICK2, M.Metal)
 
@@ -167499,9 +167498,9 @@ function B.bauen(stufe: number): Hub
 		f(1, "block", { 0.12, 2.8, 2.0 }, { 2.7 * x, 5.3, -5.2 }, GLASBLAU, M.Glass, nil, 0.5)
 		f(1, "block", { 0.3, 0.3, 4.1 }, { 2.62 * x, 5.25, -7.35 }, LACK2, M.Metal, { -49, 0, 0 })
 		f(2, "block", { 0.3, 3.0, 0.35 }, { 2.72 * x, 5.3, -6.15 }, LACK2, M.Metal)
-		f(1, "block", { 1.5, 0.4, 1.5 }, { 1.3 * x, 2.7, -6.4 + 0.2 }, POLSTER, M.Fabric)
-		f(1, "block", { 1.5, 2.2, 0.35 }, { 1.3 * x, 4.1, -5.35 }, POLSTER, M.Fabric)
-		f(2, "block", { 0.9, 0.7, 0.3 }, { 1.3 * x, 5.5, -5.35 }, DUNKEL, M.Fabric)
+		f(1, "block", { 1.5, 0.4, 1.5 }, { 1.3 * x, 2.7, -6.4 + 0.2 }, POLSTER, M.Leather)
+		f(1, "block", { 1.5, 2.2, 0.35 }, { 1.3 * x, 4.1, -5.35 }, POLSTER, M.Leather)
+		f(2, "block", { 0.9, 0.7, 0.3 }, { 1.3 * x, 5.5, -5.35 }, DUNKEL, M.Leather)
 	end
 	f(2, "block", { 0.25, 0.3, 4.1 }, { 0, 5.3, -7.33 }, LACK2, M.Metal, { -49, 0, 0 })
 	f(2, "block", { 4.6, 0.7, 0.8 }, { 0, 3.9, -7.6 }, DUNKEL, M.Metal, { 20, 0, 0 })
@@ -169585,7 +169584,7 @@ local KB = {}
 KB.beiWare = {} :: { [string]: { (any) -> () } } -- Wer auf ein Ereignis zu Waren („rkware“) hören will, trägt sich hier ein: Name des Ereignisses → Funktionen
 
 local rgb, PI = Color3.fromRGB, math.pi
-local NEON, METALL, RIFFEL, STOFF, HOLZ, STEIN = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.DiamondPlate, Enum.Material.Fabric, Enum.Material.Wood, Enum.Material.Concrete
+local NEON, METALL, RIFFEL, STOFF, HOLZ, STEIN = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.DiamondPlate, Enum.Material.Leather, Enum.Material.Wood, Enum.Material.Concrete
 local STAHL, HELL, DUNKEL, SCHWARZ = rgb(146, 154, 168), rgb(200, 207, 218), rgb(78, 84, 98), rgb(36, 39, 48)
 local GELB, KUPFER, ROT, GRUEN, BLAU, GLUT = rgb(246, 188, 38), rgb(198, 120, 64), rgb(255, 58, 44), rgb(120, 236, 130), rgb(110, 200, 255), rgb(255, 126, 40)
 local SAND, SAND2, OLIV, BRAUN, WEISS, BETON = rgb(158, 136, 98), rgb(126, 110, 80), rgb(96, 108, 72), rgb(126, 92, 58), rgb(238, 240, 244), rgb(140, 138, 132)
@@ -178586,7 +178585,7 @@ local function leiter(x: number, y: number, _b: number, h: number)
 	local u, o = y - h / 2, y + math.min(h / 2, 5) - 0.2
 	for _, s in { -1, 1 } do rohr(x + s * 0.62, u, o, 0.17, BRAUN, HOLZ, 0.08) end
 	for i = 1, math.floor((o - u) / 0.8) do liegt(u + i * 0.8 - 0.3, x - 0.86, x + 0.86, 0.13, c(150, 108, 68), HOLZ, 0.16) end
-	for _, s in { -1, 1 } do k(x + s * 0.62, o - 0.5, 0.27, 0.16, 0.28, SEIL, Enum.Material.Fabric) end
+	for _, s in { -1, 1 } do k(x + s * 0.62, o - 0.5, 0.27, 0.16, 0.28, SEIL, Enum.Material.Leather) end
 end
 
 -- Kirschgarten
@@ -178641,7 +178640,7 @@ local function bambus(x: number, y: number, b: number, h: number)
 			end
 		end
 	end
-	for _, v in { 0.22, 0.58 } do k(x, u + h * v, b - 0.3, 0.13, 0.34, SEIL, Enum.Material.Fabric) end
+	for _, v in { 0.22, 0.58 } do k(x, u + h * v, b - 0.3, 0.13, 0.34, SEIL, Enum.Material.Leather) end
 end
 
 -- Bergwerk
@@ -178676,9 +178675,9 @@ local function seilrolle(x: number, y: number, b: number, h: number)
 	local r = math.min(b / 2, (h - 0.9) / 2, 1.3) - 0.15
 	y += 0.42
 	rund(x, y + r - 0.05, 0.2, 0.36, DUNKEL, METALL)
-	for i = 0, 2 do ring(x + (i - 1) * 0.05, y - i * 0.05, r - i * 0.11, 0.13, 0.12, if i == 1 then dunkler(SEIL, 0.14) else SEIL, 9, Enum.Material.Fabric, i * 0.08) end
-	stab(x + r * 0.5, y - r * 0.8, x + r * 0.62, y - r - 0.7, 0.13, 0.12, SEIL, Enum.Material.Fabric)
-	k(x + r * 0.62, y - r - 0.8, 0.22, 0.22, 0.16, dunkler(SEIL, 0.2), Enum.Material.Fabric)
+	for i = 0, 2 do ring(x + (i - 1) * 0.05, y - i * 0.05, r - i * 0.11, 0.13, 0.12, if i == 1 then dunkler(SEIL, 0.14) else SEIL, 9, Enum.Material.Leather, i * 0.08) end
+	stab(x + r * 0.5, y - r * 0.8, x + r * 0.62, y - r - 0.7, 0.13, 0.12, SEIL, Enum.Material.Leather)
+	k(x + r * 0.62, y - r - 0.8, 0.22, 0.22, 0.16, dunkler(SEIL, 0.2), Enum.Material.Leather)
 end
 local function ader(farben: { Color3 }, splitter: boolean): (number, number, number, number) -> ()
 	-- Riss mit etwas Leuchtendem darin: Kristalle in der Höhle, Glut in der Lava
@@ -178804,7 +178803,7 @@ local function anker(x: number, y: number, b: number, h: number)
 		table.insert(p, x + e[1] * g)
 		table.insert(p, y + e[2] * g)
 	end
-	for i = 1, #p / 2 - 1 do stab(p[i * 2 - 1], p[i * 2], p[i * 2 + 1], p[i * 2 + 2], g * 0.15, 0.13, if i % 2 == 0 then SEIL else dunkler(SEIL, 0.1), Enum.Material.Fabric, 0.2) end
+	for i = 1, #p / 2 - 1 do stab(p[i * 2 - 1], p[i * 2], p[i * 2 + 1], p[i * 2 + 2], g * 0.15, 0.13, if i % 2 == 0 then SEIL else dunkler(SEIL, 0.1), Enum.Material.Leather, 0.2) end
 end
 
 -- ---------- Spuren vom Kampf ----------
@@ -180583,7 +180582,7 @@ return M
             <string name="Source"><![CDATA[--!strict
 -- Mittelbild (24.12.): das große Bild in der Mitte jeder Arena – der Ring mit dem Schriftzug, und daraus bricht je Welt eine andere gesprühte Bestie hervor
 -- (Kobra im Tempel, Skorpion in der Wüste, Wolf im Eis …). Bis zum 23.12. lagen dort flache Zeichen: Zahnrad, Sonne, Schneeflocke, Kompass.
--- Alles ist aus einfachen Flächen gemalt und liegt auf EINEM durchsichtigen Teil: Roblox zeichnet es in einem Zug. Der Server legt nur Ring und Fläche
+-- Alles ist aus einfachen Flächen gemalt und liegt auf EINEM durchsichtigen Teil, zusammengefasst in einem Sammelbild (Wappen.gruppe): Roblox zeichnet es in einem Zug. Der Server legt nur Ring und Fläche
 -- hin (Weltding.mittelzeichen); das sieht man auf „Niedrig“. Aufgehängt wird das Bild von Zierwerk.luau.
 local Wappen = require(script.Parent.Wappen)
 
@@ -180788,8 +180787,10 @@ function MB.legen(welt: string, wohin: Instance, weiter: (() -> boolean)?, stufe
 	g.ResetOnSpawn = false
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- die Bestie steckt in einem eigenen Rahmen und liegt als Ganzes über dem Ring
 	g.Parent = p
+	local blatt = Wappen.gruppe(UDim2.fromScale(1, 1)) -- fast 300 Zeichenbefehle werden einer
+	blatt.Parent = g
 	luft = weiter
-	local fertig = MB.malen(g, welt, stufe)
+	local fertig = MB.malen(blatt, welt, stufe)
 	luft = nil
 	if not fertig or not wohin.Parent then
 		p:Destroy()
@@ -186628,12 +186629,14 @@ end
 -- kante: Farbe des Randes (kante2: rechts eine andere) · kern: der gleißende Faden darin · farben: Bruchstücke · glut: die wenigen, die glühen · gang: wie sie sich bewegen (Portalbild.luau)
 -- fels: Randsteine und Bruchkante (zwei Töne) aus felsstoff · himmel: oben, Mitte, am Horizont · schatten: so dunkel sind die nächsten Schattenrisse der Welt
 -- rund: Hülsen statt Keile · platte: flache Bleche statt Keile · zweit: zweite Farbe in der Tiefe · werfen(Liste, Fläche, aus der es kommt, Farbe) · ziehen(Liste, Scheibe des Wirbels, beide Stoffe (nur „Hoch“), Düse der Rakete)
-export type Stoff = { kante: Color3, kante2: Color3?, kern: Color3, farben: { Color3 }, stoff: Enum.Material, glanz: number, durch: number?, glut: Color3, gang: string, rund: boolean?, platte: boolean?,
+-- arm: zweite Farbe für die Lichtbahnen des Wirbels (sonst kante2 oder kante)
+export type Stoff = { kante: Color3, kante2: Color3?, arm: Color3?, kern: Color3, farben: { Color3 }, stoff: Enum.Material, glanz: number, durch: number?, glut: Color3, gang: string, rund: boolean?, platte: boolean?,
 	fels: { Color3 }, felsstoff: Enum.Material, felsglanz: number?, himmel: { Color3 }, schatten: Color3, zweit: Color3, werfen: (l: { Quelle }, mund: Part, f: Color3) -> (), ziehen: (l: { Quelle }, an: Instance, zwei: boolean, duese: Instance?) -> () }
 local ALLE: { [string]: Stoff } = {
 	-- Deathmatch: glühende Metallspäne regnen heraus, Glut steigt auf
-	dm = { kante = rgb(255, 44, 48), kern = rgb(255, 206, 170), farben = { rgb(86, 62, 56), rgb(58, 56, 62), rgb(112, 66, 46) }, stoff = Enum.Material.CorrodedMetal, glanz = 0, glut = rgb(255, 96, 24), gang = "ruckt",
-		fels = { rgb(92, 72, 76), rgb(62, 50, 56) }, felsstoff = Enum.Material.CorrodedMetal, himmel = { rgb(38, 4, 14), rgb(190, 22, 34), rgb(255, 150, 96) }, schatten = rgb(26, 5, 12),
+	-- (Der Himmel ist fast schwarz und jede zweite Bahn orange: Rot auf Rot war in echtem Roblox eine platte Fläche, vom Wirbel sah man nichts)
+	dm = { kante = rgb(255, 44, 48), arm = rgb(255, 132, 44), kern = rgb(255, 206, 170), farben = { rgb(86, 62, 56), rgb(58, 56, 62), rgb(112, 66, 46) }, stoff = Enum.Material.CorrodedMetal, glanz = 0, glut = rgb(255, 96, 24), gang = "ruckt",
+		fels = { rgb(92, 72, 76), rgb(62, 50, 56) }, felsstoff = Enum.Material.CorrodedMetal, himmel = { rgb(14, 2, 8), rgb(98, 14, 20), rgb(255, 160, 84) }, schatten = rgb(26, 5, 12),
 		zweit = rgb(255, 116, 26), werfen = function(l, mund, _)
 		quelle(l, "Spaene", mund, FLECK, 24, 1, 1.7, 12, function(e)
 			wurf(e, 9, 18, 42, Vector3.new(0, -15, 0), 0.6, 0)
@@ -186879,6 +186882,7 @@ return ST
 -- Die Farben kommen von der Spielart (Portalstoff: himmel), nur die Lichter darin (a, b) von der Karte: So erkennt man von fern die Spielart und von nah die Karte.
 -- Ein Schattenriss: { Entfernung 1 fern … 3 nah, Form, x, y, Breite, Höhe, Drehung in Grad, Ton }
 --   Form: b Kasten · k Keil, rechts hoch · j Keil, links hoch · o Scheibe    Ton: nichts = Schatten, 1 = a, 2 = b, 3 = gleißend
+-- Ein Querbalken liegt oben auf seinen Pfosten und ragt kaum über: Sonst stehen hinter dem Roboter zwei Kreuze (in echtem Roblox gesehen)
 -- Die Reihenfolge zählt: W.auswahl nimmt zuerst den Boden davor, dann fern und mittel abwechselnd in dieser Reihenfolge.
 local W = {}
 local rgb = Color3.fromRGB
@@ -186892,13 +186896,13 @@ W.SZENEN = {
 	-- Werkhalle: Stützen und Streben in die Tiefe, Kranhaken, hinten das offene, glühende Tor
 	hall = { a = rgb(255, 176, 60), b = rgb(255, 226, 170), sonne = { 0, 7, 8 }, teile = {
 		{ 3, "b", -5.4, 8.4, 1.5, 17 }, { 3, "b", 5.7, 8.4, 1.5, 17 }, { 1, "b", 0.2, 6.4, 4.8, 8.6, 0, 3 }, { 3, "b", 0, 15.4, 13, 1.2, 2 }, { 3, "k", 2.6, 1.2, 9, 2.6, -3 },
-		{ 2, "b", -3.4, 8, 0.8, 15 }, { 2, "b", 3.7, 8, 0.8, 15 }, { 2, "b", 0, 13.6, 9, 0.7 }, { 2, "b", 1.6, 11.8, 0.22, 4 }, { 2, "b", 1.6, 9.4, 1.5, 1.1, 0, 1 }, { 3, "b", -3.9, 2.6, 2.8, 2.6, 4 }, { 2, "b", -0.9, 13.1, 1.9, 0.3, 0, 3 },
+		{ 2, "b", -3.4, 8, 0.8, 15 }, { 2, "b", 3.7, 8, 0.8, 15 }, { 2, "b", 0, 15.2, 8.2, 0.8 }, { 2, "b", 1.6, 11.8, 0.22, 4 }, { 2, "b", 1.6, 9.4, 1.5, 1.1, 0, 1 }, { 3, "b", -3.9, 2.6, 2.8, 2.6, 4 }, { 2, "b", -0.9, 13.1, 1.9, 0.3, 0, 3 },
 		{ 3, "b", -4, 13.6, 4.6, 0.7, 42 }, { 3, "b", 4.3, 13.6, 4.6, 0.7, -42 }, { 1, "b", -2.6, 7, 0.4, 12 }, { 3, "j", -3.2, 1, 7, 2.2, 3 }, { 3, "o", -4.1, 4.7, 1.9, 1.9 }, { 2, "k", 1.6, 8.3, 0.9, 1.2, 180 },
 	} },
 	-- Neonstadt: Schlucht aus Türmen, Hochbahn, Leuchtreklame
 	neon = { a = rgb(60, 236, 255), b = rgb(255, 70, 190), sonne = { 0.4, 8, 9 }, teile = {
 		{ 3, "b", -5.6, 8, 3, 17, 1.5 }, { 3, "b", 5.8, 5.4, 3, 15 }, { 2, "b", -3, 5.6, 2, 12 }, { 2, "b", 3.1, 6, 1.9, 16, -1.5 }, { 1, "b", 0.3, 6, 2.4, 15 },
-		{ 3, "b", -4.2, 9, 0.22, 10, 0, 1 }, { 3, "b", 4.4, 8.4, 0.22, 12, 0, 2 }, { 2, "b", 0, 8.8, 11, 0.6 }, { 2, "b", 0, 8.35, 11, 0.16, 0, 1 }, { 3, "b", 4.7, 6, 0.9, 3.4, 0, 1 }, { 1, "b", -1.7, 5, 1.1, 11 }, { 2, "b", -2.2, 9.6, 3.2, 1.2 },
+		{ 3, "b", -4.2, 9, 0.22, 10, 0, 1 }, { 3, "b", 4.4, 8.4, 0.22, 12, 0, 2 }, { 2, "b", 0, 8.8, 11, 0.6 }, { 2, "b", 0, 8.35, 11, 0.16, 0, 1 }, { 3, "b", 4.7, 6, 0.9, 3.4, 0, 1 }, { 1, "b", -1.7, 5, 1.6, 11 }, { 2, "b", -2.2, 9.6, 3.2, 1.2 },
 		{ 1, "b", 0.3, 14.2, 0.24, 4 }, { 2, "b", -2.2, 9.7, 2.8, 0.4, 0, 3 }, { 2, "k", -3, 12.9, 2, 2.6 }, { 3, "j", 5.7, 14.4, 3, 3.2 }, { 3, "k", 2.4, 1, 9, 2.2, -2 }, { 3, "j", -3, 0.9, 7.5, 1.9, 3 },
 	} },
 	-- Tempel: gestufte Pyramide im Gegenlicht, Säulen, Ranken
@@ -186939,14 +186943,14 @@ W.SZENEN = {
 	} },
 	-- Hafen: Containerstapel, der große Kran
 	port = { a = rgb(255, 170, 70), b = rgb(90, 200, 255), sonne = { -1.4, 8.6, 9 }, teile = {
-		{ 2, "b", 1.6, 13, 12, 1 }, { 2, "b", -1.4, 7, 0.9, 13 }, { 2, "b", 2.9, 7, 0.9, 13 }, { 3, "b", -5, 4, 3.8, 7.4 }, { 3, "b", 5.4, 5.4, 3.8, 10.4 },
+		{ 2, "b", 0.75, 13.2, 5.2, 1 }, { 2, "b", -1.4, 7, 0.9, 13 }, { 2, "b", 2.9, 7, 0.9, 13 }, { 3, "b", -5, 4, 3.8, 7.4 }, { 3, "b", 5.4, 5.4, 3.8, 10.4 },
 		{ 3, "k", 2.2, 0.9, 10, 2.2, -2 }, { 2, "b", 0.6, 11.2, 0.2, 3.4 }, { 2, "b", 0.6, 9, 2.8, 1.4, 0, 1 }, { 3, "b", -4.4, 8.8, 3.4, 2.4, 3 }, { 1, "b", -3, 5.4, 4, 4 }, { 2, "b", -1.4, 15.8, 0.6, 5 }, { 2, "b", 1.2, 15.5, 6.4, 0.3, -32 },
 		{ 2, "b", 0.8, 6.4, 5.6, 0.4, 58 }, { 3, "b", -3.2, 4, 0.2, 7, 0, 1 }, { 3, "b", 3.6, 5.4, 0.2, 10, 0, 2 }, { 3, "j", -2.6, 0.8, 9, 1.8, 3 }, { 1, "k", -3, 8.4, 3.4, 2.4 }, { 2, "o", 5.2, 13.8, 0.6, 0.6, 0, 3 },
 	} },
 	-- Kirschgarten: Torbogen, Kronen, der ferne Berg mit heller Kuppe
 	sakura = { a = rgb(255, 160, 210), b = rgb(255, 224, 160), sonne = { -1, 11, 9 }, teile = {
 		{ 1, "k", -2.7, 8, 4.6, 7.6 }, { 1, "j", 1.9, 8, 4.6, 7.6 }, { 3, "o", -4.6, 13.6, 6, 6, 0, 1 }, { 3, "b", -5, 6, 1, 12, -5 }, { 3, "j", -2, 1.1, 10, 2.4, 2 },
-		{ 2, "b", -1.5, 5.4, 0.8, 8 }, { 2, "b", 2.3, 5.4, 0.8, 8 }, { 2, "b", 0.4, 9.7, 6.4, 0.8 }, { 2, "b", 0.4, 8.2, 5, 0.5 }, { 3, "o", 5, 14.4, 4.6, 4.6, 0, 1 }, { 1, "k", -1, 11, 1.2, 1.9, 0, 3 }, { 1, "j", 0.2, 11, 1.2, 1.9, 0, 3 },
+		{ 2, "b", -1.5, 5.4, 0.8, 8 }, { 2, "b", 2.3, 5.4, 0.8, 8 }, { 2, "b", 0.4, 9.7, 5.4, 0.8 }, { 2, "b", 0.4, 8.2, 3.2, 0.5 }, { 3, "o", 5, 14.4, 4.6, 4.6, 0, 1 }, { 1, "k", -1, 11, 1.2, 1.9, 0, 3 }, { 1, "j", 0.2, 11, 1.2, 1.9, 0, 3 },
 		{ 3, "b", 5.4, 7, 0.9, 13, 5 }, { 3, "o", -2.4, 15.8, 3.4, 3.4, 0, 1 }, { 2, "b", -2.9, 10.1, 0.9, 0.7, 24 }, { 3, "k", 3.2, 1, 8, 2.2, -3 }, { 3, "b", 3.6, 2.8, 0.9, 2.6 }, { 3, "b", 3.6, 4.4, 1.1, 1, 0, 2 },
 	} },
 	-- Kristallhöhle: Kristalle aus Boden und Decke
@@ -186964,7 +186968,7 @@ W.SZENEN = {
 	-- Startplatz (Raketenkrieg): Gittertürme mit Lampen, Tanks, Hügel. Die Rakete selbst steht davor (Portalmotiv.luau)
 	rk = { a = rgb(255, 176, 60), b = rgb(255, 226, 170), sonne = { 0.2, 7, 10 }, teile = {
 		{ 3, "j", -2.4, 1, 9.5, 2.2, 2 }, { 3, "k", 3, 1, 8, 2.2, -3 }, { 1, "b", -4.9, 8, 1.2, 15 }, { 2, "b", 4.9, 7, 1.5, 14 }, { 1, "k", -2.9, 3.6, 5, 4.4 }, { 2, "b", 3.7, 11.4, 2.6, 0.7 },
-		{ 1, "b", 2.9, 4.4, 1.8, 6.4 }, { 2, "b", -4.9, 10.6, 2.6, 0.6, 0, 1 }, { 1, "j", 3.9, 3, 4, 3.6 }, { 2, "b", 4.9, 13.4, 1.6, 0.5, 0, 1 },
+		{ 1, "b", 2.9, 4.4, 1.8, 6.4 }, { 2, "b", -4.1, 10.6, 1.8, 0.6, 0, 1 }, { 1, "j", 3.9, 3, 4, 3.6 }, { 2, "b", 4.9, 13.4, 1.6, 0.5, 0, 1 },
 	} },
 } :: { [string]: Szene }
 
@@ -187094,7 +187098,7 @@ end
 -- Farben der Spielart: außen die Farbe des Randes, nach innen heller. Zwei Heere: Die Arme gehören abwechselnd zu ihnen
 function W.faerben(w: Wirbel, st: ST.Stoff)
 	for _, a in w.arme do
-		local f: Color3 = if (a.nr + a.scheibe) % 2 == 0 then (st.kante2 or st.kante) else st.kante
+		local f: Color3 = if (a.nr + a.scheibe) % 2 == 0 then (st.arm or st.kante2 or st.kante) else st.kante
 		if a.dunkel then
 			a.b.Color = ST.farben(st.schatten:Lerp(f, 0.12), st.schatten)
 		else
@@ -193466,7 +193470,7 @@ local BLECH: Bruchart = { rand = rgb(146, 140, 134), randStoff = METALL, innen =
 local BRETT: Bruchart = { rand = SPLITTER, randStoff = HOLZ, innen = SPLITTER:Lerp(LOCH, 0.45), innenStoff = HOLZ, stueck = { SPLITTER, SPLITTER:Lerp(LOCH, 0.2), SPLITTER:Lerp(LOCH, 0.35) }, stab = false }
 local SACK: Bruchart = { rand = rgb(206, 182, 134), randStoff = STEIN, innen = rgb(168, 142, 98), innenStoff = STEIN, stueck = { rgb(190, 164, 116), rgb(176, 150, 104), rgb(204, 180, 132) }, stab = false }
 local function bruchart(b: any, stoff: Enum.Material): Bruchart
-	if stoff == Enum.Material.Fabric then return SACK end
+	if stoff == Enum.Material.Leather then return SACK end
 	if stoff == HOLZ or stoff == Enum.Material.WoodPlanks then return BRETT end
 	if b.art ~= "kern" and b.art ~= "lager" and (stoff == METALL or stoff == Enum.Material.DiamondPlate or stoff == Enum.Material.CorrodedMetal) then return BLECH end
 	return MAUER
@@ -193810,7 +193814,7 @@ St.TOENE = { 12, 20, 26 } -- ab so vielen Tönen der Schlacht zugleich fallen le
 St.an = false
 
 local rgb, PI = Color3.fromRGB, math.pi
-local NEON, GLATT, METALL, STOFF = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Fabric
+local NEON, GLATT, METALL, STOFF = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Leather
 local BEIDE = { -1, 1 }
 local ordner: Folder? = nil
 local stufe = 0
@@ -200793,7 +200797,7 @@ local suchAb, taktAb, letzterTakt = 0, 0, 0
 local WEICH, BLECH, HOLZ = { 0.76, 0.75 }, { 1.2, 1.05 }, { 0.9, 1.1 }
 T.BODEN = {
 	[Enum.Material.Snow] = WEICH, [Enum.Material.Sand] = WEICH, [Enum.Material.Grass] = WEICH, [Enum.Material.LeafyGrass] = WEICH, [Enum.Material.Ground] = WEICH,
-	[Enum.Material.Mud] = WEICH, [Enum.Material.Fabric] = WEICH, [Enum.Material.Carpet] = WEICH,
+	[Enum.Material.Mud] = WEICH, [Enum.Material.Leather] = WEICH, [Enum.Material.Carpet] = WEICH, -- Leather = Stoff (Säcke, Planen, Polster), Carpet = Teppich und Fell
 	[Enum.Material.Metal] = BLECH, [Enum.Material.DiamondPlate] = BLECH, [Enum.Material.CorrodedMetal] = BLECH, [Enum.Material.Foil] = BLECH,
 	[Enum.Material.Wood] = HOLZ, [Enum.Material.WoodPlanks] = HOLZ,
 } :: { [Enum.Material]: { number } }
@@ -202443,11 +202447,11 @@ function S.raum(b: H.Lauf)
 		fass(-10.9, -5.4, 1.05, 2.3)
 	end
 	if stufe >= 3 then
-		local sack = teil(f, "Sack", V(2.1, 1.7, 1.7), CF(-6.6, BODEN + 0.7, -9.2) * W(0, 0.4, 0.12), F.samt, M.Fabric)
+		local sack = teil(f, "Sack", V(2.1, 1.7, 1.7), CF(-6.6, BODEN + 0.7, -9.2) * W(0, 0.4, 0.12), F.samt, M.Leather)
 		local rund = Instance.new("SpecialMesh")
 		rund.MeshType = Enum.MeshType.Sphere
 		rund.Parent = sack
-		teil(f, "Sack", V(0.5, 0.42, 0.42), CF(-6.75, BODEN + 1.62, -9.2) * W(0, 0, 1.3), F.seil, M.Fabric, WALZE)
+		teil(f, "Sack", V(0.5, 0.42, 0.42), CF(-6.75, BODEN + 1.62, -9.2) * W(0, 0, 1.3), F.seil, M.Leather, WALZE)
 	end
 end
 
@@ -205352,7 +205356,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		local px, py = x, y + H / 2
 		for i = 1, n do
 			local qx, qy = x + (if i % 2 == 0 then 0.1 else -0.1) * B * (0.5 + z() * 0.5), y + H / 2 - H * i / n
-			w.stab(px, py, qx, qy, 0.09, 0.08, ORANGE, M.Fabric, 0.16 + i * 0.006)
+			w.stab(px, py, qx, qy, 0.09, 0.08, ORANGE, M.Leather, 0.16 + i * 0.006)
 			w.rund(qx, qy, 0.2, 0.32, STAHL, METALL)
 			px, py = qx, qy
 		end
@@ -206031,7 +206035,7 @@ return function(w: Wandbau.Werkzeug, b: Wandbau.Bausteine): { [string]: Wandbau.
 		local px, py = x, y + H / 2
 		for i = 1, n do
 			local qx, qy = x + (if i % 2 == 0 then 0.03 else -0.03) * B * (0.5 + z() * 0.5), y + H / 2 - H * i / n
-			w.stab(px, py, qx, qy, 0.09, 0.08, SIGNAL, M.Fabric, 0.16 + i * 0.006)
+			w.stab(px, py, qx, qy, 0.09, 0.08, SIGNAL, M.Leather, 0.16 + i * 0.006)
 			w.rund(qx, qy, 0.2, 0.32, GRAU, METALL)
 			px, py = qx, qy
 		end
@@ -206433,7 +206437,7 @@ end
 local Wandbau = require(script.Parent.Wandbau)
 
 local c = Color3.fromRGB
-local METALL, HOLZ, BRETT, STOFF = Enum.Material.Metal, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Fabric
+local METALL, HOLZ, BRETT, STOFF = Enum.Material.Metal, Enum.Material.Wood, Enum.Material.WoodPlanks, Enum.Material.Leather
 local ROST = c(98, 70, 50)
 
 type Rechteck = Wandbau.Rechteck
@@ -207715,6 +207719,19 @@ function W.bild(name: string, farben: string, stufe: number, px: number, o: Wuns
 	return bild:Clone(), zahl
 end
 
+-- Sammelbild: Alles darin malt Roblox einmal auf ein eigenes Blatt und legt danach nur noch dieses Blatt hin. In echtem Roblox gemessen (2.1.2027):
+-- Das Bild in der Kartenmitte kostete vorher 280 Zeichenbefehle, jetzt 1; ein Tier vor der Mauer 138, jetzt 1. Das Blatt belegt nur Speicher, solange man es sieht.
+-- Es schneidet am Rand ab – darum ist es hier größer als das Bild (W.LUFT), damit der Sprühnebel weich ausläuft
+W.LUFT = 1.25
+function W.gruppe(groesse: UDim2): CanvasGroup
+	local g = Instance.new("CanvasGroup")
+	g.Name = "Blatt"
+	g.BackgroundTransparency, g.BorderSizePixel = 1, 0
+	g.AnchorPoint, g.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	g.Size = groesse
+	return g
+end
+
 -- Sprüht ein Motiv auf eine Seite eines Teils. Breite und Höhe der Fläche bestimmen die Größe; das Bild bleibt immer ganz darauf
 function W.auf(p: BasePart, seite: Enum.NormalId, name: string, farben: string, stufe: number, o: Wunsch?, weiter: (() -> boolean)?): SurfaceGui?
 	local m = W.finde(name)
@@ -207747,9 +207764,11 @@ function W.auf(p: BasePart, seite: Enum.NormalId, name: string, farben: string, 
 	s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	s.ResetOnSpawn = false
 	s:SetAttribute("Motiv", name .. " " .. farben) -- für die Prüfung
-	bild.Rotation = dreh
-	bild.Position = UDim2.fromScale(w.x or 0.5, w.y or 0.5)
-	bild.Parent = s
+	local blatt = W.gruppe(UDim2.fromOffset(math.ceil(bild.Size.X.Offset * W.LUFT), math.ceil(bild.Size.Y.Offset * W.LUFT)))
+	blatt.Rotation = dreh
+	blatt.Position = UDim2.fromScale(w.x or 0.5, w.y or 0.5)
+	bild.Parent = blatt
+	blatt.Parent = s
 	s.Parent = p
 	W.teile += zahl
 	return s

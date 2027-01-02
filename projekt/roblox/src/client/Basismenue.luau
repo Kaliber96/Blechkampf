@@ -488,8 +488,7 @@ local function schrottZahl(eltern: Instance, pos: UDim2, gr: UDim2, hoch: number
 	local k = neu("Frame", { Name = "Schrott", BackgroundTransparency = 1, Position = pos, Size = gr, ZIndex = z }, eltern)
 	local s = neu("Frame", { Name = "Mutter", BackgroundTransparency = 1, Size = UDim2.new(0, hoch, 1, 0), ZIndex = z }, k)
 	Glas.symbol(s, "schrott", hoch - 1, GOLD, z)
-	local l = schrift(k, "Zahl", "", UDim2.fromOffset(hoch + 3, 0), UDim2.new(1, -hoch - 3, 1, 0), hoch, GOLD, true, z)
-	l:SetAttribute("Fest", true)
+	local l = schrift(k, "Zahl", "", UDim2.fromOffset(hoch + 3, 0), UDim2.new(1, -hoch - 3, 1, 0), hoch, GOLD, true, z) -- (nicht „Fest“: Der Übersetzer schreibt 2.800 je Sprache richtig, englisch 2,800)
 	return l, k
 end
 
@@ -825,6 +824,8 @@ local function zieleNeu(s: any)
 end
 
 -- ---------- Kacheln ----------
+-- Hinter Kacheln und Auswahl liegt tiefblaues Glas: Auf klarem Glas war die Schrift über der roten Bestie am Boden der Basis kaum zu lesen (in echtem Roblox gesehen)
+local TIEF = rgb(10, 24, 58)
 -- Eine Kachel: links das Bild, rechts Name und Preis (oder zwei Worte, warum nicht), unten rechts die Stufe. Mehr steht im großen Feld.
 -- Bei „Empfohlen“ steht statt dessen der Anlass da und rechts gleich ein Knopf zum Kaufen.
 local function kachelBauen(s: any, a: number, i: number): any
@@ -923,12 +924,12 @@ local function kacheln(s: any, a: number)
 	end
 	if a == RATEN then
 		local hoch = math.min(if klein then 44 else 92, math.floor((masse.h - 4 - 3 * luft) / 4))
-		local kb = if b < 160 then 0 elseif b < 220 then 60 elseif klein then 66 else 92 -- ganz schmal: ohne eigenen Knopf, der große reicht
+		local kb = if b < 160 then 0 elseif b < 220 then 54 elseif klein then 66 else 92 -- ganz schmal: ohne eigenen Knopf, der große reicht
 		for i, e in s.zeilen do
 			legen(e.f, 2, y, b, hoch)
-			local g = hoch - 8
-			e.kg, e.kasten.Size, e.kasten.Position = g, UDim2.fromOffset(g, g), UDim2.fromOffset(4 + g / 2, hoch / 2)
-			local x = g + (if klein then 8 else 12)
+			local g = math.min(hoch - 8, if b < 220 then 30 else 66) -- nicht größer: Sonst wird „Raketenabwehr“ kleiner geschrieben als die anderen Namen
+			e.kg, e.kasten.Size, e.kasten.Position = g, UDim2.fromOffset(g, g), UDim2.fromOffset(4 + g / 2 + (if klein then 0 else 3), hoch / 2)
+			local x = g + (if klein then 8 else 14)
 			if klein then
 				legen(e.name, x, 2, b - x - kb - 3, 14)
 				legen(e.text, x, 16, b - x - kb - 3, hoch - 17)
@@ -1101,8 +1102,8 @@ local function kachelnNeu()
 		local da = i == B.wahl
 		setze(e.name, "Text", z.name)
 		setze(e.name, "TextColor3", if hell or l.fertig then WEISS else GRAU)
-		setze(e.f, "BackgroundColor3", if da then A.farbe else WEISS)
-		setze(e.f, "BackgroundTransparency", if da then 0.62 elseif hell then 0.84 else 0.94)
+		setze(e.f, "BackgroundColor3", if da then TIEF:Lerp(A.farbe, 0.4) else TIEF)
+		setze(e.f, "BackgroundTransparency", if da then 0.4 elseif hell then 0.52 else 0.7)
 		setze(e.rand, "Transparency", if da then 0 else 1)
 		setze(e.kasten, "BackgroundColor3", ABTEILE[ABTEIL_VON[z]].farbe)
 		setze(e.kasten, "BackgroundTransparency", if hell then 0.5 else 0.8)
@@ -1255,7 +1256,6 @@ local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Fel
 		local x, b = fb - zu - 8 - kasse, kasse - 2
 		local weit = b > 100
 		L.kernWeit = weit
-		L.kernZahl:SetAttribute("Fest", if weit then nil else true)
 		legen(L.kasse, x, 5, if weit then b - 46 else b, 18)
 		L.kassePlus.Visible = weit
 		if weit then legen(L.kassePlus, x + b - 46, 6, 46, 16, 11) end
@@ -1274,7 +1274,6 @@ local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Fel
 		local b = fb - x - stufe - 60
 		L.kernWort.Visible = true
 		L.kernWeit = false
-		L.kernZahl:SetAttribute("Fest", true)
 		legen(L.kern, x, 6, b, 32)
 		legen(L.kernWort, 0, 0, b * 0.6, 17, 12)
 		legen(L.kernZahl, b * 0.5, 0, b * 0.5, 17, 13)
@@ -1294,7 +1293,7 @@ local function innen(fb: number, fh: number) -- Kopfzeile, Reiter, Liste und Fel
 		k.wort.Visible = not klein
 	end
 	-- Liste links, Feld rechts
-	local rechts = if klein then (if fb < 340 then 150 elseif fb < 450 then 176 else 184) elseif fb < 560 then 208 else 226
+	local rechts = if klein then (if fb < 340 then 140 elseif fb < 450 then 176 else 184) elseif fb < 560 then 208 else 226
 	masse.b, masse.h = fb - 2 * rand, fh - masse.oben - rand
 	masse.links = masse.b - rechts - 6
 	local h = masse.h
@@ -1563,7 +1562,7 @@ function B.sicht()
 end
 
 local function feldBauen() -- das große Feld rechts
-	D.f = neu("Frame", { Name = "Auswahl", BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, ZIndex = 4 }, feld)
+	D.f = neu("Frame", { Name = "Auswahl", BackgroundColor3 = TIEF, BackgroundTransparency = 0.48, BorderSizePixel = 0, ZIndex = 4 }, feld)
 	rund(D.f, 13)
 	Werk.strich(D.f, WEISS, 1, 0.82)
 	D.blitz = neu("Frame", { Name = "Blitz", BackgroundColor3 = GRUEN, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, D.f)
@@ -1615,7 +1614,6 @@ function B.bauen()
 	Glas.symbol(sym, "schrott", 12, GOLD, 5)
 	L.schrott = schrift(kopf, "Zahl", "0", UDim2.new(0, 20, 0.08, 0), UDim2.new(1, -24, 0.54, 0), 19, GOLD, true)
 	L.plus = schrift(kopf, "Plus", "", UDim2.new(0, 5, 0.6, 0), UDim2.new(1, -10, 0.34, 0), 12, WEISS)
-	L.schrott:SetAttribute("Fest", true)
 	L.plus:SetAttribute("Fest", true)
 	do
 		local b = neu("TextButton", { Name = "Kaufknopf", Text = "", AutoButtonColor = true, BackgroundColor3 = GRUEN, BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 4, Selectable = false }, leiste)
@@ -1671,7 +1669,6 @@ function B.bauen()
 	L.kernWort = schrift(L.kern, "Wort", "Dein Kern", UDim2.new(), UDim2.new(), 12, HELL, true, 6)
 	L.kernSpur, L.kernFuell = Werk.balken(L.kern, UDim2.new(), UDim2.fromOffset(60, 8), 0, GRUEN, 5)
 	L.kernZahl = schrift(L.kern, "Zahl", "", UDim2.new(), UDim2.new(), 13, WEISS, nil, 8)
-	L.kernZahl:SetAttribute("Fest", true)
 	L.basis = neu("Frame", { Name = "Basisstufe", BackgroundTransparency = 1, Visible = false, ZIndex = 5 }, feld)
 	L.basisText = schrift(L.basis, "Stufe", "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 17), 12, HELL, true, 6)
 	local _, bf = Werk.balken(L.basis, UDim2.fromOffset(0, 20), UDim2.new(1, 0, 0, 8), 0, GOLD, 5)

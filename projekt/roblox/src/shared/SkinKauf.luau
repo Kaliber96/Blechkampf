@@ -62,7 +62,7 @@ BAU["Frische Farbe"] = function(w: Bauer)
 	-- Rücken: Farbdose, darüber quer die Farbrolle
 	w.setze("Tornister", { form = "z", g = V(1.0, 0.92, 0.92), cf = CF(0.16, 0.34, 0.92) * Fo.STEHT, farbe = WEISS, mat = M.SmoothPlastic })
 	local rolle = if w.hut then CF(-1.3, 1.4, 1.24) * W(0, 0, 0.62) else CF(-1.3, 1.62, 1.0) * W(0, 0, 0.62)
-	w.n("brust", "z", V(1.18, 0.56, 0.56), rolle, FARBE, M.Fabric)
+	w.n("brust", "z", V(1.18, 0.56, 0.56), rolle, FARBE, M.Leather)
 	Fo.rohr(w, "brust", V(0.02, 0.5, 1.1), (rolle * CF(0.72, -0.02, 0)).Position, 0.13, BLECH, M.Metal)
 	-- Der Spritzer: breite Zungen steigen aus dem Guss, rollen sich nach außen und werfen Tropfen ab. Alles wabbelt in einer Welle, die um den Kopf läuft
 	local zungen: { { any } } = {}
@@ -140,7 +140,7 @@ BAU["Frische Farbe"] = function(w: Bauer)
 	w.n("brust", "q", V(0.26, 0.2, 0.14), CFrame.lookAt(V(0.33, 0.86, 0.99), V(0.62, 1.5, 1.12)) * W(-PI / 2, 0, 0), BLECH, M.Metal)
 	-- Rolle: zwei Farbstreifen laufen um, sobald er läuft
 	local streifen = {}
-	for i = 0, 1 do table.insert(streifen, { w.zn("brust", "q", V(1.12, 0.12, 0.06), WEISS, M.Fabric), i * PI }) end
+	for i = 0, 1 do table.insert(streifen, { w.zn("brust", "q", V(1.12, 0.12, 0.06), WEISS, M.Leather), i * PI }) end
 	local weg, vor = 0, 0
 	w.immer(function(t, tempo)
 		local dt = t - vor

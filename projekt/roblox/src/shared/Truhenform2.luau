@@ -246,11 +246,11 @@ local function bauen(b: Truhenkasten.Bau, st: Truhen.Stufe, wahl: Truhenkasten.W
 	if innen then
 		b.q(3.66, 0.05, 2.54, CF(0, 2.0, 0), L, M.Neon, 0.7)
 		b.q(3.5, 0.05, 2.38, CF(0, 1.98, 0), NACHT, M.Metal)
-		if fein < 2 then b.q(3.3, 0.07, 2.2, CF(0, 1.965, 0), C.samt, M.Fabric) end
+		if fein < 2 then b.q(3.3, 0.07, 2.2, CF(0, 1.965, 0), C.samt, M.Leather) end
 		if fein >= 2 then
 			for _, s in { -1, 1 } do
-				b.q(1.6, 0.07, 2.2, CF(s * 0.86, 1.965, 0), C.samt, M.Fabric)
-				for _, z in { -0.55, 0.55 } do b.z(1.5, 0.46, CF(s * 0.86, 2.31, z), C.samt:Lerp(WEISS, 0.1), M.Fabric) end -- gesteppt: zwei Polster je Seite
+				b.q(1.6, 0.07, 2.2, CF(s * 0.86, 1.965, 0), C.samt, M.Leather)
+				for _, z in { -0.55, 0.55 } do b.z(1.5, 0.46, CF(s * 0.86, 2.31, z), C.samt:Lerp(WEISS, 0.1), M.Leather) end -- gesteppt: zwei Polster je Seite
 			end
 			b.q(0.6, 0.06, 0.6, CF(0, 1.93, 0) * W(0, PI / 4, 0), SILBER, M.Metal)
 			b.q(0.44, 0.08, 0.44, CF(0, 1.925, 0) * W(0, PI / 4, 0), NACHT, M.Metal)

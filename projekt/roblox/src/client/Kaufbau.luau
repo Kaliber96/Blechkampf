@@ -22,7 +22,7 @@ local KB = {}
 KB.beiWare = {} :: { [string]: { (any) -> () } } -- Wer auf ein Ereignis zu Waren („rkware“) hören will, trägt sich hier ein: Name des Ereignisses → Funktionen
 
 local rgb, PI = Color3.fromRGB, math.pi
-local NEON, METALL, RIFFEL, STOFF, HOLZ, STEIN = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.DiamondPlate, Enum.Material.Fabric, Enum.Material.Wood, Enum.Material.Concrete
+local NEON, METALL, RIFFEL, STOFF, HOLZ, STEIN = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.DiamondPlate, Enum.Material.Leather, Enum.Material.Wood, Enum.Material.Concrete
 local STAHL, HELL, DUNKEL, SCHWARZ = rgb(146, 154, 168), rgb(200, 207, 218), rgb(78, 84, 98), rgb(36, 39, 48)
 local GELB, KUPFER, ROT, GRUEN, BLAU, GLUT = rgb(246, 188, 38), rgb(198, 120, 64), rgb(255, 58, 44), rgb(120, 236, 130), rgb(110, 200, 255), rgb(255, 126, 40)
 local SAND, SAND2, OLIV, BRAUN, WEISS, BETON = rgb(158, 136, 98), rgb(126, 110, 80), rgb(96, 108, 72), rgb(126, 92, 58), rgb(238, 240, 244), rgb(140, 138, 132)

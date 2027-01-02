@@ -732,7 +732,7 @@ local suchAb, taktAb, letzterTakt = 0, 0, 0
 local WEICH, BLECH, HOLZ = { 0.76, 0.75 }, { 1.2, 1.05 }, { 0.9, 1.1 }
 T.BODEN = {
 	[Enum.Material.Snow] = WEICH, [Enum.Material.Sand] = WEICH, [Enum.Material.Grass] = WEICH, [Enum.Material.LeafyGrass] = WEICH, [Enum.Material.Ground] = WEICH,
-	[Enum.Material.Mud] = WEICH, [Enum.Material.Fabric] = WEICH, [Enum.Material.Carpet] = WEICH,
+	[Enum.Material.Mud] = WEICH, [Enum.Material.Leather] = WEICH, [Enum.Material.Carpet] = WEICH, -- Leather = Stoff (Säcke, Planen, Polster), Carpet = Teppich und Fell
 	[Enum.Material.Metal] = BLECH, [Enum.Material.DiamondPlate] = BLECH, [Enum.Material.CorrodedMetal] = BLECH, [Enum.Material.Foil] = BLECH,
 	[Enum.Material.Wood] = HOLZ, [Enum.Material.WoodPlanks] = HOLZ,
 } :: { [Enum.Material]: { number } }

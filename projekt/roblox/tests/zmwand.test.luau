@@ -119,7 +119,7 @@ end
 -- NAH: Bei weniger Abstand flimmern sie aus der Ferne. Verdeckte Stellen (ein drittes Teil liegt davor) zählen nicht
 local NAH, KLEIN = 0.0049, 0.3
 local GROSS, NAH_GROSS = 3, 0.0199 -- große Flächen sieht man von weit weg: Sie brauchen mehr Abstand
-local GEMUSTERT: { [string]: boolean } = { Concrete = true, Brick = true, WoodPlanks = true, DiamondPlate = true, Slate = true, Fabric = true }
+local GEMUSTERT: { [string]: boolean } = { Concrete = true, Brick = true, WoodPlanks = true, DiamondPlate = true, Slate = true, Leather = true, Carpet = true }
 local function flimmern(ax: number, seite: number): ({ string }, number)
 	local a, b = ax % 3 + 1, (ax + 1) % 3 + 1
 	local gruppen, faelle = {}, 0

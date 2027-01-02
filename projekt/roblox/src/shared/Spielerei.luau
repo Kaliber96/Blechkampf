@@ -36,7 +36,7 @@ S.TAKT_SPIELER = 0.5 -- so oft darf ein Spieler etwas benutzen (Sekunden)
 S.TAKT_DING = 0.8 -- so oft geht dasselbe Ding
 
 local rgb = Color3.fromRGB
-local GLATT, METALL, HOLZ, NEON, STOFF = Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Wood, Enum.Material.Neon, Enum.Material.Fabric
+local GLATT, METALL, HOLZ, NEON, STOFF = Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Wood, Enum.Material.Neon, Enum.Material.Leather
 local SCHWARZ, DUNKEL, STAHL, HELL, WEISS = rgb(20, 22, 28), rgb(44, 49, 60), rgb(112, 120, 134), rgb(186, 192, 202), rgb(240, 238, 230)
 local ROT, BLAU, GRUEN, GELB, ORANGE = rgb(196, 54, 46), rgb(52, 104, 178), rgb(66, 140, 84), rgb(236, 188, 62), rgb(226, 120, 44)
 local MESSING, BRONZE, CREME, BRAUN, BRAUN2 = rgb(206, 158, 66), rgb(168, 108, 54), rgb(238, 224, 190), rgb(126, 82, 48), rgb(82, 54, 34)
